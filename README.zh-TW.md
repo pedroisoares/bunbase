@@ -28,6 +28,9 @@ Bun 支援仍在積極開發中。Node.js 24+ 仍是參考執行環境：品質�
 
 需要 Bun 1.4+ 和 Git。Windows 使用者請使用 WSL。以下範例使用 SQLite，無需另外架設資料庫伺服器。
 
+> [!TIP]
+> 剛開始接觸，或者在用 Windows？[WSL 逐步安裝指南](./guides/install-wsl.md)（英文，另有[葡萄牙文版](./guides/install-wsl.pt-BR.md)）從安裝 WSL 和 Ubuntu 一路講到首次登入，並附有疑難排解一節。
+
 ```bash
 git clone https://github.com/pedroisoares/bunbase.git
 cd bunbase

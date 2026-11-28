@@ -28,6 +28,9 @@ Bun 지원은 활발히 개발 중입니다. 기준 런타임은 여전히 Node.
 
 Bun 1.4+와 Git이 필요합니다. Windows 사용자는 WSL을 사용하세요. 이 예제는 SQLite를 사용하므로 별도의 데이터베이스 서버가 필요 없습니다.
 
+> [!TIP]
+> 처음이거나 Windows를 사용하나요? [WSL 단계별 설치 가이드](./guides/install-wsl.md)(영어, [포르투갈어판](./guides/install-wsl.pt-BR.md)도 있음)는 WSL과 Ubuntu 설치부터 첫 로그인까지 모두 다루며, 문제 해결 섹션도 있습니다.
+
 ```bash
 git clone https://github.com/pedroisoares/bunbase.git
 cd bunbase
