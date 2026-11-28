@@ -1,0 +1,69 @@
+name: V3 Bun database integration
+
+# Runs every dialect's integration suite with Vitest, the ORM and the database driver on the Bun runtime
+# (NOCOBASE_TEST_RUNTIME=bun), against the same disposable Compose services the Node.js suites use. Pull requests run
+# it when they touch the database packages or the Bun runtime; pushes to the default branch and a nightly schedule
+# run it always.
+
+on:
+  pull_request:
+    branches: [v3, v3-develop]
+    paths:
+      - 'packages/libs/db/**'
+      - 'packages/libs/db-*/**'
+      - 'packages/app/app-server/src/bun/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/v3-bun-db-integration.yml'
+  push:
+    branches: [v3, v3-develop]
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bun-db-integration-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: ${{ matrix.dialect }} integration suite on Bun
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        dialect: [sqlite, postgres, mysql, mssql, oracle]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      # The suite's runner and package scripts call `node`; on Bun they run on Bun too.
+      - name: Run `node` as Bun
+        run: |
+          mkdir -p "$RUNNER_TEMP/bun-node"
+          ln -s "$(command -v bun)" "$RUNNER_TEMP/bun-node/node"
+          echo "$RUNNER_TEMP/bun-node" >> "$GITHUB_PATH"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install dependencies with Bun
+        run: bun install
+
+      - name: Run the ${{ matrix.dialect }} integration suite on Bun
+        working-directory: packages/libs/db-${{ matrix.dialect }}
+        env:
+          NOCOBASE_TEST_RUNTIME: bun
+        run: bun --bun run test:integration

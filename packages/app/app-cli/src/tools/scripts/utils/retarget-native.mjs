@@ -15,6 +15,7 @@ import {
   findBinaries,
   findNativeModules,
   formatMegabytes,
+  describeRuntime,
   parseTarget,
   readJson,
   sizeOf,
@@ -43,6 +44,9 @@ function recordBuildTarget() {
   distPackage.nocobase = {
     ...distPackage.nocobase,
     buildTarget: {
+      // Omitted for Node.js, which every dist/ built before Bun support targets.
+      ...(target.runtime === 'bun' ? { runtime: 'bun' } : {}),
+      ...(target.bunVersion ? { bunVersion: target.bunVersion } : {}),
       platform: target.platform,
       arch: target.arch,
       libc: target.libc,
@@ -61,16 +65,16 @@ if (target.isCurrentMachine) {
   // Said on every build, not only when it is wrong: the default produces binaries for this machine, so a
   // deployment build that forgot --target looks identical to a successful one until it reaches the server.
   console.log(
-    `Native modules target this machine (${target.label}, Node ${target.nodeMajor}, ABI ${target.abi}).`,
+    `Native modules target this machine (${target.label}, ${describeRuntime(target)}).`,
   );
   console.log(
-    'Deploying elsewhere? Rebuild with --target linux-x64 (or linux-arm64, linux-x64-musl) and --node-version.',
+    'Deploying elsewhere? Rebuild with --target linux-x64 (or linux-arm64, linux-x64-musl) and --node-version, or --runtime bun.',
   );
   process.exit(0);
 }
 
 console.log(
-  `Retargeting native modules for ${target.label} (Node ${target.nodeMajor}, ABI ${target.abi}).`,
+  `Retargeting native modules for ${target.label} (${describeRuntime(target)}).`,
 );
 
 /**

@@ -159,6 +159,21 @@ const NODE_ABI = { 20: 115, 22: 127, 24: 137, 26: 147 };
  */
 const DEFAULT_NODE_MAJOR = 24;
 
+/**
+ * The Node.js line Bun presents itself as. Bun loads Node-API addons, which do not depend on an ABI, and reports
+ * `process.versions.node` and `process.versions.modules` of this line, so a binary fetched for a Bun deployment is
+ * fetched for it. Bun 1.4 reports Node 26 (ABI 147).
+ */
+const BUN_NODE_MAJOR = 26;
+
+const RUNTIMES = ['node', 'bun'];
+
+/** How a build target names its runtime in messages: `Node 24, ABI 137` or `Bun (Node 26, ABI 147)`. */
+export function describeRuntime(target) {
+  const node = `Node ${target.nodeMajor}, ABI ${target.abi}`;
+  return target.runtime === 'bun' ? `Bun (${node})` : node;
+}
+
 const readFlag = (argv, name) => {
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -183,8 +198,23 @@ const readFlag = (argv, name) => {
  */
 export function parseTarget(argv = []) {
   const requested = readFlag(argv, '--target') ?? 'current';
+  const currentRuntime = process.versions.bun ? 'bun' : 'node';
+  const requestedRuntime = readFlag(argv, '--runtime');
+  const runtime =
+    requestedRuntime ?? (requested === 'current' ? currentRuntime : 'node');
+  if (!RUNTIMES.includes(runtime)) {
+    throw new Error(
+      `Unsupported --runtime ${runtime}. Use ${RUNTIMES.join(' or ')}.`,
+    );
+  }
+  if (requested === 'current' && runtime !== currentRuntime) {
+    throw new Error(
+      `--target current builds for the runtime running the build (${currentRuntime}). To build for ${runtime}, run the build with ${runtime}, or name the platform: --target linux-x64 --runtime ${runtime}.`,
+    );
+  }
   const nodeMajorRaw =
-    readFlag(argv, '--node-version') ?? String(DEFAULT_NODE_MAJOR);
+    readFlag(argv, '--node-version') ??
+    String(runtime === 'bun' ? BUN_NODE_MAJOR : DEFAULT_NODE_MAJOR);
   const nodeMajor = Number.parseInt(String(nodeMajorRaw).split('.')[0], 10);
 
   const abi = NODE_ABI[nodeMajor];
@@ -203,6 +233,8 @@ export function parseTarget(argv = []) {
     const label = `${process.platform}-${process.arch}`;
     return {
       isCurrentMachine: true,
+      runtime,
+      ...(process.versions.bun ? { bunVersion: process.versions.bun } : {}),
       platform: process.platform,
       arch: process.arch,
       libc,
@@ -242,6 +274,7 @@ export function parseTarget(argv = []) {
 
   return {
     isCurrentMachine: false,
+    runtime,
     platform,
     arch,
     libc,

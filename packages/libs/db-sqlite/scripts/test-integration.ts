@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
 import {
   parseDatabaseIntegrationArguments,
+  vitestCommand,
   type DatabaseIntegrationTestArguments,
 } from '@nocobase/db-testkit/integration-runner';
 
@@ -51,18 +52,13 @@ function runVitest(
       argument === '--reporter' || argument.startsWith('--reporter='),
   );
   return new Promise((resolve, reject) => {
-    const child = spawn(
-      'pnpm',
-      [
-        'exec',
-        'vitest',
-        'run',
-        'tests/integration/core-suite.test.ts',
-        ...(hasReporter ? [] : ['--reporter=verbose']),
-        ...arguments_,
-      ],
-      { stdio: 'inherit', env: environment },
-    );
+    const { command, args } = vitestCommand([
+      'run',
+      'tests/integration/core-suite.test.ts',
+      ...(hasReporter ? [] : ['--reporter=verbose']),
+      ...arguments_,
+    ]);
+    const child = spawn(command, args, { stdio: 'inherit', env: environment });
     child.once('error', reject);
     child.once('close', (code) => resolve(code ?? 1));
   });

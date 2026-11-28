@@ -1,6 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
-import { parseDatabaseIntegrationArguments } from './integration-arguments.js';
+import {
+  parseDatabaseIntegrationArguments,
+  vitestCommand,
+} from './integration-arguments.js';
 
 /** The Compose service a dialect's tests run against, and how its address reaches them. */
 export interface DatabaseServiceOptions {
@@ -51,10 +54,7 @@ export async function runDatabaseIntegration(
   }
   return runWithDatabaseService({
     ...options,
-    command: 'pnpm',
-    args: [
-      'exec',
-      'vitest',
+    ...vitestCommand([
       'run',
       'tests/integration/core-suite.test.ts',
       ...(!parsedArguments.vitestArguments.some(
@@ -64,7 +64,7 @@ export async function runDatabaseIntegration(
         ? ['--reporter=verbose']
         : []),
       ...parsedArguments.vitestArguments,
-    ],
+    ]),
     ...(parsedArguments.testFiles.length > 0
       ? {
           environment: {
@@ -289,5 +289,7 @@ async function pauseForInspection(projectName: string): Promise<void> {
 
 export {
   parseDatabaseIntegrationArguments,
+  TEST_RUNTIME_ENVIRONMENT_VARIABLE,
+  vitestCommand,
   type DatabaseIntegrationTestArguments,
 } from './integration-arguments.js';

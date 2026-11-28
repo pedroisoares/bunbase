@@ -21,12 +21,14 @@ Checks configured database drivers against production dependencies before buildi
 Options are passed to the build:
   --target <target>       Deployment platform, such as linux-x64 or linux-arm64-musl (default: current).
   --node-version <major>  Target Node major for an explicit platform target (default: 24).
+  --runtime <node|bun>    Runtime the deployment runs on (default: node, or the running one for current).
   --tar                   Also create storage/exports/dist.tar.gz after a successful build.
 
 dist retarget and dist check rerun those two steps on a dist/ that is already built.`;
   static override examples: Command.Example[] = [
     '<%= config.bin %> build',
     '<%= config.bin %> build --target linux-x64 --node-version 24 --tar',
+    '<%= config.bin %> build --target linux-x64 --runtime bun',
   ];
 
   override async run(): Promise<void> {

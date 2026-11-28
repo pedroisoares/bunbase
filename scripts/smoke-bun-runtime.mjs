@@ -1,10 +1,17 @@
 // Starts an application template on the Bun runtime from its sources and checks that it serves requests: health,
-// email sign-in, an authenticated API read and a realtime WebSocket connection.
+// email sign-in, an authenticated API read and a realtime WebSocket connection, then that it shuts down cleanly on
+// SIGTERM.
 //
 // Usage (under Bun, after `bun install`):
 //   bun scripts/smoke-bun-runtime.mjs [--app packages/templates/app-template-default] [--port 13000]
+//     [--dialect sqlite|postgres] [--adapter bun|node]
 //
-// The application must not have a config.yml yet: this writes one for SQLite with `nocobase config init`, applies its
+// --adapter selects the HTTP server through APP_SERVER_ADAPTER: bun (Bun.serve, the default on Bun) or node
+// (@hono/node-server on Bun's node:http). --dialect postgres connects to an empty database named by SMOKE_PG_HOST,
+// SMOKE_PG_PORT, SMOKE_PG_DATABASE, SMOKE_PG_USER and SMOKE_PG_PASSWORD (default 127.0.0.1:5432, nocobase for the
+// rest).
+//
+// The application must not have a config.yml yet: this writes one with `nocobase config init`, applies its
 // migrations and seeds, and afterwards removes the configuration and the database and restores package.json and
 // pnpm-lock.yaml, which `config init` edits to declare and install the dialect's driver, unless --keep is given.
 import { spawn, spawnSync } from 'node:child_process';
@@ -26,6 +33,8 @@ const appDir = path.resolve(
 );
 const port = Number(option('port', '13000'));
 const keep = process.argv.includes('--keep');
+const dialect = option('dialect', 'sqlite');
+const adapter = option('adapter', 'bun');
 const origin = `http://127.0.0.1:${port}`;
 const generated = [
   'config.yml',
@@ -34,6 +43,14 @@ const generated = [
   'database.sqlite-shm',
 ];
 
+if (!['sqlite', 'postgres'].includes(dialect)) {
+  console.error(`--dialect must be sqlite or postgres, not ${dialect}.`);
+  process.exit(1);
+}
+if (!['bun', 'node'].includes(adapter)) {
+  console.error(`--adapter must be bun or node, not ${adapter}.`);
+  process.exit(1);
+}
 if (!process.versions.bun) {
   console.error('Run this script with Bun: bun scripts/smoke-bun-runtime.mjs');
   process.exit(1);
@@ -104,6 +121,22 @@ function openWebSocket(cookie) {
   });
 }
 
+/** Sends SIGTERM and resolves with the exit code, or `null` when the server had to be killed after 15 s. */
+function stopServer(child) {
+  if (child.exitCode !== null) return Promise.resolve(child.exitCode);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL');
+      resolve(null);
+    }, 15_000);
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      resolve(code);
+    });
+    child.kill('SIGTERM');
+  });
+}
+
 const manifestPath = path.join(appDir, 'package.json');
 const manifest = readFileSync(manifestPath, 'utf8');
 // `config init` installs the driver it declares, which rewrites the repository lockfile too.
@@ -112,8 +145,20 @@ const lockfile = readFileSync(lockfilePath, 'utf8');
 
 let server;
 try {
-  step(`Configure ${path.relative(ROOT, appDir)} for SQLite`);
-  nocobase('config', 'init', '--dialect', 'sqlite');
+  step(`Configure ${path.relative(ROOT, appDir)} for ${dialect}`);
+  nocobase('config', 'init', '--dialect', dialect);
+  if (dialect === 'postgres') {
+    const env = process.env;
+    const connection = {
+      host: env.SMOKE_PG_HOST ?? '127.0.0.1',
+      port: env.SMOKE_PG_PORT ?? '5432',
+      database: env.SMOKE_PG_DATABASE ?? 'nocobase',
+      username: env.SMOKE_PG_USER ?? 'nocobase',
+      password: env.SMOKE_PG_PASSWORD ?? 'nocobase',
+    };
+    for (const [key, value] of Object.entries(connection))
+      nocobase('config', 'set', `database.connections.main.${key}=${value}`);
+  }
   const config = readFileSync(path.join(appDir, 'config.yml'), 'utf8');
   const email = /email:\s*(\S+)/u.exec(config)?.[1];
   const password = /password:\s*(\S+)/u.exec(config)?.[1];
@@ -125,11 +170,15 @@ try {
   nocobase('db', 'apply');
 
   step(
-    `Start the server on Bun ${process.versions.bun} from server/standalone.ts`,
+    `Start the server on Bun ${process.versions.bun} from server/standalone.ts with the ${adapter} adapter`,
   );
   server = spawn(process.execPath, ['server/standalone.ts'], {
     cwd: appDir,
-    env: { ...process.env, APP_SERVER_PORT: String(port) },
+    env: {
+      ...process.env,
+      APP_SERVER_PORT: String(port),
+      APP_SERVER_ADAPTER: adapter,
+    },
     stdio: ['ignore', 'inherit', 'inherit'],
   });
   const started = Date.now();
@@ -161,24 +210,20 @@ try {
   await openWebSocket(cookie);
   expect(true, 'WebSocket /main/ws opened');
 
+  step('Shut down on SIGTERM');
+  const stopped = Date.now();
+  const exitCode = await stopServer(server);
+  expect(
+    exitCode === 0,
+    `the server exited with ${exitCode} after ${Date.now() - stopped} ms`,
+  );
+
   console.log('\nBun runtime smoke test passed.');
 } catch (error) {
   console.error(`\nBun runtime smoke test failed: ${error.message}`);
   process.exitCode = 1;
 } finally {
-  if (server && server.exitCode === null) {
-    server.kill('SIGTERM');
-    await new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        server.kill('SIGKILL');
-        resolve();
-      }, 10_000);
-      server.once('exit', () => {
-        clearTimeout(timer);
-        resolve();
-      });
-    });
-  }
+  if (server && server.exitCode === null) await stopServer(server);
   if (!keep) {
     writeFileSync(manifestPath, manifest);
     writeFileSync(lockfilePath, lockfile);

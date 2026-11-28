@@ -5,6 +5,12 @@ import { loggingToken } from '../logging/token.js';
 import type { Application } from '../application/index.js';
 import { NodeServerProxy, type NodeServerProxyOptions } from './proxy.js';
 import {
+  resolveStandaloneServerAdapter,
+  type StandaloneServerAdapter,
+} from '../bun/adapter.js';
+import { BunServerProxy } from '../bun/proxy.js';
+import { startBunAppServer } from '../bun/server.js';
+import {
   resolveAppRuntime,
   type AppRuntimeDefinition,
   type ResolvedAppRuntime,
@@ -40,6 +46,8 @@ export interface StandaloneServer extends ClosableNodeAppServer {
   /** Shutdown budget resolved from the environment; empty keeps the defaults. */
   readonly shutdownOptions: NodeShutdownOptions;
   readonly signal: AbortSignal;
+  /** The HTTP adapter `start` listens with, from `APP_SERVER_ADAPTER` and the runtime. */
+  readonly serverAdapter: StandaloneServerAdapter;
 }
 
 export type StandaloneServerFactory = (scope: AppScope) => Promise<Application>;
@@ -91,8 +99,11 @@ export async function createStandaloneServer(
       application,
       application.publicBasePath,
     );
+    const serverAdapter = resolveStandaloneServerAdapter(scope.env);
     const proxy = configureProxy
-      ? new NodeServerProxy(configureProxy({ application }))
+      ? serverAdapter === 'bun'
+        ? new BunServerProxy(configureProxy({ application }))
+        : new NodeServerProxy(configureProxy({ application }))
       : undefined;
     if (proxy) scope.registerDisposer('standalone-proxy', () => proxy.close());
     const serverConfigValue = application.config.get<NodeServerConfig>(
@@ -114,6 +125,7 @@ export async function createStandaloneServer(
       proxy,
       listenOptions,
       signal: scope.signal,
+      serverAdapter,
     };
 
     if (mounted.websocket) {
@@ -229,29 +241,32 @@ async function startStandaloneServer(
     return;
   }
 
-  try {
-    await startNodeAppServer(app, {
-      ...(logger
-        ? {
-            logger: {
-              error: (message: string, err?: unknown) =>
-                logger.error({ err }, message),
-            },
-          }
-        : {}),
-      ...app.shutdownOptions,
-      hostname: app.listenOptions.hostname,
-      port: app.listenOptions.port,
-      onListen: (info): void => {
-        if (!app.listenOptions.startLog) {
-          return;
+  const listen = {
+    ...(logger
+      ? {
+          logger: {
+            error: (message: string, err?: unknown) =>
+              logger.error({ err }, message),
+          },
         }
+      : {}),
+    ...app.shutdownOptions,
+    hostname: app.listenOptions.hostname,
+    port: app.listenOptions.port,
+    onListen: (info: { address: string; port: number }): void => {
+      if (!app.listenOptions.startLog) {
+        return;
+      }
 
-        const message = `App server listening on http://${info.address}:${info.port}`;
-        if (logger) logger.info(message);
-        else console.log(message);
-      },
-    });
+      const message = `App server listening on http://${info.address}:${info.port}`;
+      if (logger) logger.info(message);
+      else console.log(message);
+    },
+  };
+
+  try {
+    if (app.serverAdapter === 'bun') await startBunAppServer(app, listen);
+    else await startNodeAppServer(app, listen);
   } catch (error) {
     await disposeAfterStartupFailure(() => app.close(), error);
   } finally {

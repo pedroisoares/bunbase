@@ -1,8 +1,10 @@
 name: V3 Bun runtime
 
 # Installs the workspace with Bun and runs the default application template on the Bun runtime from its sources:
-# migrations and seeds on SQLite, then health, sign-in, an authenticated API read and a realtime WebSocket. The Node.js
-# Quality checks stay the reference; this job keeps the Bun runtime from regressing alongside them.
+# migrations and seeds, then health, sign-in, an authenticated API read, a realtime WebSocket and a clean SIGTERM
+# shutdown, with the Bun.serve adapter on SQLite and PostgreSQL and the Node adapter on SQLite. A second job runs the
+# Bun adapter's own tests, which start Bun processes from Vitest on Node.js. The Node.js Quality checks stay the
+# reference; these jobs keep the Bun runtime from regressing alongside them.
 
 on:
   pull_request:
@@ -20,9 +22,30 @@ concurrency:
 
 jobs:
   smoke:
-    name: Install and start app-template-default on Bun
+    name: Start app-template-default on Bun (${{ matrix.adapter }} adapter, ${{ matrix.dialect }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { adapter: bun, dialect: sqlite }
+          - { adapter: bun, dialect: postgres }
+          - { adapter: node, dialect: sqlite }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nocobase
+          POSTGRES_PASSWORD: nocobase
+          POSTGRES_DB: nocobase
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nocobase -d nocobase"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
@@ -53,4 +76,41 @@ jobs:
         run: bun install
 
       - name: Start the default template on Bun
-        run: bun scripts/smoke-bun-runtime.mjs --port 13000
+        env:
+          ADAPTER: ${{ matrix.adapter }}
+          DIALECT: ${{ matrix.dialect }}
+          SMOKE_PG_HOST: 127.0.0.1
+          SMOKE_PG_PORT: '5432'
+        run: bun scripts/smoke-bun-runtime.mjs --port 13000 --adapter "$ADAPTER" --dialect "$DIALECT"
+
+  adapter:
+    name: Bun.serve adapter tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      # The suites run on Node.js; the adapter's tests start their Bun processes with the `bun` on PATH.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test the Bun adapter
+        working-directory: packages/app/app-server
+        run: pnpm exec vitest run tests/bun-server.test.ts tests/node-server.test.ts tests/node-proxy.test.ts tests/node-runtime.test.ts

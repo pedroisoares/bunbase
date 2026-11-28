@@ -23,6 +23,10 @@ Options:
                           Known ABI mappings: 20, 22, 24, 26 (default: 24).
                           current uses the running Node version and ABI.
                           The application requires Node >=24.
+  --runtime <node|bun>    Runtime the deployment runs on (default: node, or
+                          the running one for current). bun fetches binaries
+                          for the Node line Bun presents (26) unless
+                          --node-version says otherwise.
   --tar                   Also create storage/exports/dist.tar.gz containing dist/
                           and config.example.yml (and the Dockerfile with its
                           .dockerignore, when present) after a successful build.
@@ -31,10 +35,12 @@ Examples:
   pnpm build
   pnpm build --target linux-x64 --node-version 24
   pnpm build --target=linux-arm64-musl --node-version=24 --tar
+  pnpm build --target linux-x64 --runtime bun
 
 Deployment metadata:
   dist/package.json -> nocobase.buildTarget
-  Fields: platform, arch, libc (Linux only), nodeMajor, nodeAbi.
+  Fields: platform, arch, libc (Linux only), nodeMajor, nodeAbi, and
+  runtime: bun (with bunVersion for a current build) for a Bun target.
   Use these with engines.node to check the deployment runtime.
   dist/package.json -> nocobase.relocatable, nocobase.builtAt
   The client is not tied to a mount path, and when the build started (UTC).
