@@ -13,7 +13,7 @@ export function AppBrand(inputProps: AppBrandProps): ReactElement {
 
   return (
     <Link
-      aria-label={t('navigation.brandHome', { defaultValue: 'NocoBase home' })}
+      aria-label={t('navigation.brandHome', { defaultValue: 'BunBase home' })}
       className='flex min-w-0 items-center text-foreground'
       to='/'
     >
@@ -34,12 +34,12 @@ export function AppBrand(inputProps: AppBrandProps): ReactElement {
         <span className='h-8 min-w-0 overflow-hidden'>
           <img
             src={resolveAssetUrl('/assets/logo.png')}
-            alt='NocoBase'
+            alt='BunBase'
             className='h-full w-auto object-contain dark:hidden'
           />
           <img
             src={resolveAssetUrl('/assets/logo-dark.png')}
-            alt='NocoBase'
+            alt='BunBase'
             className='hidden h-full w-auto object-contain dark:block'
           />
         </span>

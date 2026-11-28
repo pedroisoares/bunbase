@@ -36,10 +36,7 @@ export function BrandLoadingMark({
           strokeLinecap='round'
         />
       </g>
-      <g
-        transform='translate(15 17.176475219726562) scale(.34)'
-        fill='currentColor'
-      >
+      <g transform='translate(21.4 19.4) scale(.36)' fill='currentColor'>
         <g transform={BRAND_MARK_TRANSLATE}>
           <path d={BRAND_MARK_PATH} />
         </g>

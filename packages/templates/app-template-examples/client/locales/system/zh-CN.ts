@@ -130,13 +130,13 @@ const systemZhCN: SystemResource = {
   'auth.continueWith': '使用 {provider} 继续',
   'auth.about': '关于此应用',
   'auth.platform': 'AI 原生应用平台',
-  'auth.marketingTitleFirst': 'AI + NocoBase',
+  'auth.marketingTitleFirst': 'AI + BunBase',
   'auth.marketingTitleSecond': 'Build reliable business systems',
   'auth.marketingDescription':
-    '让 AI 在灵活的前端框架上构建体验，由 NocoBase 保障底层数据、权限与治理',
+    '让 AI 在灵活的前端框架上构建体验，由基于 NocoBase 的 BunBase 保障底层数据、权限与治理',
   'auth.frontend': 'AI 原生前端',
   'auth.frontendDescription': '在灵活的框架上自由构建界面',
-  'auth.foundation': 'NocoBase 基础能力',
+  'auth.foundation': 'BunBase 基础能力',
   'auth.foundationDescription': '可靠的数据、访问控制与治理',
   'auth.marketingFooter': '自由构建，可靠支撑',
   'status.loading': '加载中',
@@ -148,8 +148,8 @@ const systemZhCN: SystemResource = {
   'status.reloadPage': '重新加载页面',
   'status.retryFailedDescription':
     '仍然无法加载。可以重新加载整个页面，但本页未保存的修改可能丢失。',
-  'navigation.brandHome': 'NocoBase 首页',
-  'navigation.brandApps': 'NocoBase 应用',
+  'navigation.brandHome': 'BunBase 首页',
+  'navigation.brandApps': 'BunBase 应用',
   'routeOverlay.close': '关闭',
   'routeOverlay.discardTitle': '放弃修改？',
   'routeOverlay.discardDescription': '修改尚未保存，离开后将丢失。',
@@ -160,7 +160,8 @@ const systemZhCN: SystemResource = {
     '无法加载 {{packageName}} 的路由 {{label}}。',
   shell: {
     basedOnTemplate: '基于 {{name}} 模板 v{{version}}',
-    brandPartnership: 'AI + <brand>NocoBase</brand>',
+    brandPartnership: 'AI + BunBase',
+    poweredBy: '由 <brand>NocoBase</brand> 驱动',
     buildReliableSystems: 'Build reliable business systems',
   },
   appearance: {
@@ -173,7 +174,7 @@ const systemZhCN: SystemResource = {
     themes: { default: '宽松', compact: '紧凑' },
   },
   app: {
-    title: 'NocoBase',
+    title: 'BunBase',
   },
   actions: {
     close: '关闭',

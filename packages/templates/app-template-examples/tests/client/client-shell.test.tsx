@@ -109,7 +109,8 @@ describe('application shell', () => {
     );
     expect(
       screen.getByText('NocoBase', { selector: 'a' }).parentElement,
-    ).toHaveTextContent('AI + NocoBase');
+    ).toHaveTextContent('Powered by NocoBase');
+    expect(screen.getByText('AI + BunBase')).toBeVisible();
     expect(
       screen.getByText('Based on the Enterprise template v1.2.3'),
     ).toBeVisible();
@@ -217,7 +218,7 @@ describe('application shell', () => {
     ).toHaveAttribute('aria-pressed', 'true');
     // The footer keeps only its shield; focusing it shows the slogan, name and version.
     const footerIcon = screen.getByRole('img', {
-      name: 'AI + NocoBase Build reliable business systems Based on the Enterprise template v1.2.3',
+      name: 'AI + BunBase Build reliable business systems Powered by NocoBase Based on the Enterprise template v1.2.3',
     });
     act(() => footerIcon.focus());
     expect(
@@ -227,7 +228,7 @@ describe('application shell', () => {
     ).toBeVisible();
 
     expect(
-      screen.getByText('AI + NocoBase', {
+      screen.getByText('AI + BunBase', {
         selector: '[data-slot="tooltip-content"] span',
       }),
     ).toBeVisible();
@@ -248,7 +249,7 @@ describe('application shell', () => {
       ),
     );
     expect(
-      screen.queryByRole('img', { name: /AI \+ NocoBase/ }),
+      screen.queryByRole('img', { name: /AI \+ BunBase/ }),
     ).not.toBeInTheDocument();
   });
 

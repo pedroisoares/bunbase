@@ -105,10 +105,10 @@ describe('application authentication pages', () => {
     expect(panel).toHaveClass('hidden', 'xl:block');
     expect(panel).toHaveTextContent('AI-native application platform');
     expect(within(panel).getByRole('heading', { level: 2 })).toHaveTextContent(
-      /^AI \+ NocoBase\s*Build reliable business systems$/,
+      /^AI \+ BunBase\s*Build reliable business systems$/,
     );
     expect(panel).toHaveTextContent('AI-native frontend');
-    expect(panel).toHaveTextContent('NocoBase foundation');
+    expect(panel).toHaveTextContent('BunBase foundation');
     expect(panel).toHaveTextContent('Freedom above. Confidence below.');
   });
 

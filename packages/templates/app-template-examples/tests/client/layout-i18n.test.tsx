@@ -136,7 +136,7 @@ describe('shell translations', () => {
     expect(screen.getByText(/^基于 .+ 模板 v/)).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'NocoBase' }).parentElement,
-    ).toHaveTextContent('AI + NocoBase');
+    ).toHaveTextContent('由 NocoBase 驱动');
     expect(
       screen.getByRole('button', { name: '展开或收起导航' }),
     ).toHaveAttribute('title', '展开或收起导航');
