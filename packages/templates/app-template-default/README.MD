@@ -32,6 +32,18 @@ pnpm dev
 
 `pnpm dev` starts the API server and the Vite client together, picks free ports if the defaults are taken, and prints the URL to open. Use the printed URL rather than assuming a port.
 
+### Running on Bun
+
+The application also runs on [Bun](https://bun.sh/) 1.4 or later. Install dependencies with `pnpm install` as usual; pnpm stays the package manager, and Node.js 24+ stays the reference runtime for the test suites and deployments. Bun then runs the command line, the development server and the built server. Pass `--bun` every time: the CLI's entry points start with `#!/usr/bin/env node`, so without it the `node` on your `PATH` runs them, and with it Bun runs them and every process they start, Vite and the API server included:
+
+```bash
+bun --bun nocobase config init --dialect sqlite
+bun --bun nocobase config check
+bun --bun run dev
+```
+
+Every `pnpm nocobase <topic> <command>` in this document has the Bun form `bun --bun nocobase <topic> <command>`, and `pnpm dev`, `pnpm build` and `pnpm start` become `bun --bun run dev`, `bun --bun run build` and `bun --bun run start`. Keep `pnpm test`, `pnpm typecheck`, `pnpm lint` and `pnpm check` on Node.js: running the Vitest suites on Bun is not supported yet.
+
 ### Develop against another backend
 
 Set `PROXY_TARGET_URL` to the backend application's public URL, including its mount path but excluding `/api`:
@@ -135,7 +147,7 @@ The three files named `runtime.ts`, `plugins.ts`, and `routes.ts` are compositio
 
 ## Scripts
 
-`pnpm dev`, `pnpm build` and `pnpm start` are the application's scripts. Everything else is `pnpm nocobase <topic> <command>`, which pnpm resolves to the application's CLI without a script; `pnpm nocobase --help` lists them all.
+`pnpm dev`, `pnpm build` and `pnpm start` are the application's scripts. Everything else is `pnpm nocobase <topic> <command>`, which pnpm resolves to the application's CLI without a script; `pnpm nocobase --help` lists them all. On Bun, run them as described in [Running on Bun](#running-on-bun).
 
 ### Everyday development
 

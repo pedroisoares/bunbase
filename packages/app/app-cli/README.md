@@ -18,6 +18,10 @@ The bin finds the application from the nearest `package.json` above the working 
 
 In a source application the bin registers the application's own `tsx` before it imports anything the application wrote, so `cli/plugins.ts` and `cli/commands/*.ts` load as they are.
 
+## Running on Bun
+
+The bin also runs on Bun 1.4 or later. Run it as `bun --bun nocobase <topic> <command>` in an application: the bin starts with `#!/usr/bin/env node`, so without `--bun` the `node` on `PATH` runs it, and with it Bun runs the CLI and every process it starts, including `dev`'s Vite and API server. Installing, `config`, `db`, `dev`, `build` and `start` are covered by the repository's Bun smoke test; Node.js 24+ remains the reference runtime, and the Vitest suites run on Node.js only. The repository's [Bun runtime rules](../../../.agents/rules/bun-runtime.md) list the Node.js APIs Bun does not implement.
+
 ## Commands
 
 Preinstalled plugins belong in devDependencies and provide Skills. Run `pnpm nocobase plugin register <name>` to enable one. Run `plugin unregister <name>` to retain it for development or `plugin remove <name>` to uninstall it together with its synchronized Skills.
@@ -218,6 +222,7 @@ An application may have a command line of its own for people and agents, besides
 
 ```bash
 node ./bin/run.js --help                 # runs the sources directly; Node 24 strips the types
+bun ./bin/run.js --help                  # the same on Bun 1.4+, which runs TypeScript natively
 pnpm --filter @nocobase/app-cli check    # lint, format, typecheck, test and build
 ```
 

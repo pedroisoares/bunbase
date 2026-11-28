@@ -49,7 +49,7 @@ For everyday development and exploring examples in this repository, run `pnpm ex
 | Examples | `pnpm examples:dev` | `pnpm examples:build` | `pnpm examples:start`       |
 | Default  | `pnpm default:dev`  | `pnpm default:build`  | `pnpm default:start`        |
 
-Inside a template's own directory, use `pnpm dev`, `pnpm build`, and `pnpm start`.
+Inside a template's own directory, use `pnpm dev`, `pnpm build`, and `pnpm start`. To run a template on Bun 1.4+, use `bun --bun run dev`, `bun --bun run build` and `bun --bun run start` inside its directory instead; the root commands above go through pnpm and run on the `node` on your `PATH`. A template's README describes what runs on Bun in its Running on Bun section.
 
 ## `apps/`
 

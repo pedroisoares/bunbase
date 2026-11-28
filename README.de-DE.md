@@ -1,98 +1,64 @@
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/brand/bunbase-logo-dark.svg">
+    <img src="./.github/assets/brand/bunbase-logo-light.svg" width="340" alt="BunBase">
+  </picture>
+</h1>
+
+<p align="center"><strong>NocoBase 3, betrieben mit Bun.</strong></p>
+
 [English](./README.md) | [Español](./README.es-ES.md) | [Français](./README.fr-FR.md) | Deutsch | [Português](./README.pt-BR.md) | [Русский](./README.ru-RU.md) | [Bahasa Indonesia](./README.id-ID.md) | [Tiếng Việt](./README.vi-VN.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | [日本語](./README.ja-JP.md) | [한국어](./README.ko-KR.md)
 
-[▶ Demo ansehen](https://static-docs.nocobase.com/nocobase-3-de.mp4)
+BunBase ist ein Community-Fork von [NocoBase](https://github.com/nocobase/nocobase), der Open-Source-Plattform zum Erstellen, Betreiben und Weiterentwickeln von Geschäftssystemen mit KI. Er folgt NocoBase 3 und passt den Workspace, das Kommandozeilenwerkzeug und den Anwendungsserver an die Laufzeitumgebung [Bun](https://bun.sh/) an.
 
-<p align="center">
-<a href="https://trendshift.io/repositories/4112" target="_blank"><img src="https://trendshift.io/api/badge/repositories/4112" alt="nocobase%2Fnocobase | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-<a href="https://www.producthunt.com/posts/nocobase?embed=true&utm_source=badge-top-post-topic-badge&utm_medium=badge&utm_souce=badge-nocobase" target="_blank"><img src="https://api.producthunt.com/widgets/embed-image/v1/top-post-topic-badge.svg?post_id=456520&theme=light&period=weekly&topic_id=267" alt="NocoBase - Scalability&#0045;first&#0044;&#0032;open&#0045;source&#0032;no&#0045;code&#0032;platform | Product Hunt" style="width: 250px; height: 54px;" width="250" height="54" /></a>
-</p>
+> [!NOTE]
+> BunBase ist ein unabhängiges Projekt. Es ist weder mit NocoBase Pte. Ltd. noch mit dem Bun-Projekt verbunden und wird von diesen weder unterstützt noch betreut. „NocoBase“ und „Bun“ sind Namen ihrer jeweiligen Inhaber und werden hier nur verwendet, um zu beschreiben, woher dieser Code stammt und worauf er läuft.
 
-## Was ist NocoBase
+## Warum BunBase
 
-NocoBase ist die Open-Source-Plattform, mit der Sie Geschäftssysteme mit KI entwickeln, betreiben und weiterentwickeln. Agenten schreiben den Code und erledigen die Arbeit, NocoBase liefert Fundament und Governance, und Menschen treffen die Entscheidungen.
+- **Bun als Laufzeitumgebung.** Installieren Sie den Workspace mit `bun install`, führen Sie die CLI mit `bun --bun nocobase` aus und starten Sie den Anwendungsserver direkt aus seinen TypeScript-Quellen.
+- **Dasselbe Fundament.** Berechtigungen, Workflows, Dateien und die Plugin-Architektur stammen unverändert aus NocoBase 3, daher gilt dessen Dokumentation weiterhin.
+- **Nah am Upstream.** Der Fork hält seine Änderungen möglichst klein und folgt den NocoBase-Releases, damit Fehlerbehebungen und Funktionen aus dem Originalprojekt weiterhin einfließen.
 
-[Website](https://www.nocobase.com/de-DE/) · [Dokumentation](https://docs.nocobase.com/) · [Schnellstart](#quick-start) · [Community](https://forum.nocobase.com/)
+## Status
 
-## Warum NocoBase
-
-**KI schreibt Code im Handumdrehen. Zuverlässige Geschäftssysteme zu bauen, bleibt schwer.**
-
-Ihr Team entwickelt bereits mit KI oder per Vibe Coding. Der Code entsteht schnell, doch neue Probleme kommen hinzu.
-
-- **Das Fundament entsteht jedes Mal neu**
-
-  Auch wenn KI den Code schreibt, bleiben Berechtigungen, Workflow-Engines und Freigaben schwer von Grund auf zu entwerfen. Es gibt viele Sonderfälle, und die Wartung ist aufwendig.
-
-- **Die Architektur gerät außer Kontrolle**
-
-  Wechseln Entwickler, Modell oder auch nur die Sitzung, kann die KI jedes Mal anders improvisieren. Das System wird immer schwerer wartbar.
-
-- **Mehr parallele Arbeit, als sich prüfen lässt**
-
-  Sie jonglieren mit mehreren Projekten und Aufgaben, wechseln zwischen Terminals und Chats, und die Agenten liefern immer mehr Änderungen. Niemand kann alles prüfen, doch die Kontrolle abzugeben, scheint zu riskant.
-
-- **Wissen lässt sich schwer festhalten und teilen**
-
-  Anforderungskontext, Geschäftsunterlagen und Erfahrungen verteilen sich auf Chats auf verschiedenen Rechnern. Wechseln Menschen oder Agenten, findet man sie kaum wieder.
-
-<a id="quick-start"></a>
+Die Bun-Unterstützung befindet sich in aktiver Entwicklung. Node.js 24+ bleibt die Referenz-Laufzeitumgebung: Qualitätsprüfungen, Testsuiten und Deployments laufen weiterhin darauf, und pnpm bleibt der maßgebliche Paketmanager. Unter Bun 1.4+ werden die Installation des Workspace, die CLI (`config`, `db`, `dev`, `build`, `start`) und der Anwendungsserver unterstützt und durch einen Smoke-Test abgedeckt. Die Vitest-Suiten unter Bun auszuführen, wird noch nicht unterstützt. Details stehen in [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md).
 
 ## Schnellstart
 
-Voraussetzungen sind Node.js 24+ und pnpm 11. Verwende unter Windows WSL. Die Beispiele nutzen SQLite; ein separater Datenbankserver ist nicht erforderlich.
-
-### Mit einem Coding-Agenten
-
-Öffne einen Coding-Agenten mit Skills-Unterstützung in einem leeren Verzeichnis und installiere den Skill zur Anwendungserstellung:
+Erfordert Bun 1.4+ und Git. Windows-Nutzer sollten WSL verwenden. Die Beispiele nutzen SQLite, daher ist kein separater Datenbankserver nötig.
 
 ```bash
-npx skills@latest add nocobase/skills-v3 --skill nocobase-create-app -g
+git clone https://github.com/pedroisoares/bunbase.git
+cd bunbase
+bun install
+
+cd packages/templates/app-template-default
+bun --bun nocobase config init --dialect sqlite
+bun --bun nocobase config check
+bun --bun nocobase dev
 ```
 
-Wähle bei der Installation deinen Agenten aus. Falls er den neuen Skill nicht erkennt, starte eine neue Sitzung. Sende anschließend:
-
-```text
-Befolge den Skill nocobase-create-app, um im aktuellen leeren Verzeichnis eine NocoBase-3-Anwendung mit der Standardvorlage und SQLite zu erstellen und zu starten.
-```
-
-### Im Terminal
-
-Führe die folgenden Befehle im übergeordneten Verzeichnis deiner Projekte aus:
+`--bun` sorgt dafür, dass Bun und nicht das `node` in Ihrem `PATH` die CLI und die von ihr gestarteten Prozesse ausführt, etwa Vite und den API-Server. Installationsskripte rufen `node` beim Namen auf. Wenn Ihr `node` älter als Version 24 ist oder fehlt, lassen Sie Bun vor der Installation unter diesem Namen antworten:
 
 ```bash
-PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 pnpm create @nocobase/app@beta my-app --template-tag=beta
-cd my-app
-pnpm nocobase config init --dialect sqlite
-pnpm nocobase config check
-pnpm dev
+mkdir -p ~/.bun-node && ln -sf "$(command -v bun)" ~/.bun-node/node
+export PATH="$HOME/.bun-node:$PATH"
 ```
 
-Weitere Einrichtungsschritte und Entwicklungsanleitungen findest du in der [Dokumentation](https://docs.nocobase.com/).
+Um zu prüfen, ob alles unter Bun funktioniert, führen Sie `bun run bun:smoke` im Stammverzeichnis des Repositorys aus: Es startet die Standardvorlage mit SQLite und prüft Health-Check, Anmeldung, API und den Echtzeit-WebSocket.
 
-## Das NocoBase-Ökosystem
+## Dokumentation
 
-- **[NocoBase Core](https://www.nocobase.com/de-DE/core/)**
-
-  **Ihre Agenten kümmern sich um die Geschäftslogik. Das Fundament steht bereit.**
-
-  NocoBase Core ist das Open-Source-Anwendungsfundament für Geschäftssysteme, die mit KI entwickelt und betrieben werden. Berechtigungen, Workflows, Dateien und weitere Bausteine sind sofort einsatzbereit. So entwickeln Agenten nur, was Ihr Geschäft ausmacht, auf einer einheitlichen Architektur.
-
-- **[NocoBase Studio](https://www.nocobase.com/de-DE/studio/)**
-
-  **Agenten treiben die Arbeit voran. Ihr Team behält die Kontrolle.**
-
-  NocoBase Studio ist die Governance-Plattform für Menschen und Agenten, die gemeinsam Software entwickeln. Es bündelt Claude Code, Codex und OpenCode zu einem Agenten-Team, das Aufgaben selbstständig vorantreibt. Der Fortschritt ist auf einen Blick sichtbar, und die wichtigen Entscheidungen treffen Menschen.
-
-- **[NocoBase Solution](https://www.nocobase.com/de-DE/solutions/)**
-
-  **Geschäftsanwendungen als Open Source. KI-gesteuert, sofort einsatzbereit.**
-
-  NocoBase Solution ist eine Reihe agentengesteuerter Geschäftsanwendungen auf Basis von Core. Agenten erledigen den Großteil der Arbeit, Menschen treffen nur die wichtigen Entscheidungen.
+BunBase behält die Architektur und die APIs von NocoBase bei, daher ist die [NocoBase-Dokumentation](https://docs.nocobase.com/) der Leitfaden zum Erstellen von Anwendungen und Plugins. Bun-spezifische Hinweise stehen in [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md).
 
 ## Community und Beiträge
 
-- Stelle Fragen und teile deine Erfahrungen im [Community-Forum](https://forum.nocobase.com/).
-- Melde reproduzierbare Fehler und schlage Verbesserungen über [GitHub Issues](https://github.com/nocobase/nocobase/issues) vor.
-- Lies die [Dokumentation](https://docs.nocobase.com/), um das Framework und die Plugins kennenzulernen.
+- Melden Sie Probleme, die nur unter Bun oder in diesem Fork auftreten, in den [BunBase-Issues](https://github.com/pedroisoares/bunbase/issues).
+- Melden Sie Probleme, die auch upstream unter Node.js auftreten, in den [NocoBase-Issues](https://github.com/nocobase/nocobase/issues), und stellen Sie allgemeine Fragen im [NocoBase-Forum](https://forum.nocobase.com/).
 
-Beiträge sind willkommen. Lies vor Änderungen an diesem Repository [AGENTS.md](./AGENTS.md) und die für deine Änderung relevanten Entwicklungsanweisungen.
+Beiträge sind willkommen. Lesen Sie vor Änderungen an diesem Repository [AGENTS.md](./AGENTS.md) und die für Ihre Änderung relevanten Entwicklungsanweisungen.
+
+## Lizenz und Namensnennung
+
+BunBase ist von NocoBase abgeleitet, Copyright NocoBase Pte. Ltd. Der Code steht weiterhin unter der [NocoBase-Lizenzvereinbarung](./LICENSE.txt), deren Bedingungen für die Community Edition die [Apache License 2.0](./LICENSE-APACHE.txt) einschließen. Die Copyright- und Schutzrechtshinweise im Code sowie der NocoBase-Hinweis, den die Lizenz in der Anwendungsoberfläche verlangt, bleiben unverändert erhalten. Der Name und das Logo BunBase gelten nur für die Dokumentation dieses Forks.

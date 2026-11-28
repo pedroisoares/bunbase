@@ -1,98 +1,64 @@
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/brand/bunbase-logo-dark.svg">
+    <img src="./.github/assets/brand/bunbase-logo-light.svg" width="340" alt="BunBase">
+  </picture>
+</h1>
+
+<p align="center"><strong>Bun で動く NocoBase 3。</strong></p>
+
 [English](./README.md) | [Español](./README.es-ES.md) | [Français](./README.fr-FR.md) | [Deutsch](./README.de-DE.md) | [Português](./README.pt-BR.md) | [Русский](./README.ru-RU.md) | [Bahasa Indonesia](./README.id-ID.md) | [Tiếng Việt](./README.vi-VN.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | 日本語 | [한국어](./README.ko-KR.md)
 
-[▶ デモを見る](https://static-docs.nocobase.com/nocobase-3-ja.mp4)
+BunBase は [NocoBase](https://github.com/nocobase/nocobase) のコミュニティフォークです。NocoBase は、AI とともに業務システムを構築・運用・進化させるためのオープンソースプラットフォームです。BunBase は NocoBase 3 に追従し、ワークスペース、コマンドラインツール、アプリケーションサーバーを [Bun](https://bun.sh/) ランタイムで動くように調整しています。
 
-<p align="center">
-<a href="https://trendshift.io/repositories/4112" target="_blank"><img src="https://trendshift.io/api/badge/repositories/4112" alt="nocobase%2Fnocobase | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-<a href="https://www.producthunt.com/posts/nocobase?embed=true&utm_source=badge-top-post-topic-badge&utm_medium=badge&utm_souce=badge-nocobase" target="_blank"><img src="https://api.producthunt.com/widgets/embed-image/v1/top-post-topic-badge.svg?post_id=456520&theme=light&period=weekly&topic_id=267" alt="NocoBase - Scalability&#0045;first&#0044;&#0032;open&#0045;source&#0032;no&#0045;code&#0032;platform | Product Hunt" style="width: 250px; height: 54px;" width="250" height="54" /></a>
-</p>
+> [!NOTE]
+> BunBase は独立したプロジェクトです。NocoBase Pte. Ltd. および Bun プロジェクトとは提携しておらず、承認や保守も受けていません。「NocoBase」と「Bun」はそれぞれの所有者の名称であり、ここではこのコードの出自と動作環境を示すためだけに使用しています。
 
-## NocoBase とは
+## BunBase を選ぶ理由
 
-NocoBase は、AI で業務システムを継続的に開発・運用するためのオープンソースプラットフォームです。エージェントがコードを書いて実行し、NocoBase が基盤とガバナンスを提供し、人が意思決定を行います。
+- **ランタイムに Bun を採用。** `bun install` でワークスペースをインストールし、`bun --bun nocobase` で CLI を実行し、アプリケーションサーバーを TypeScript ソースから直接起動できます。
+- **同じ基盤。** 権限、ワークフロー、ファイル、プラグインアーキテクチャはすべて NocoBase 3 のままなので、そのドキュメントがそのまま使えます。
+- **上流に近い。** フォークでの変更を小さく保ち、NocoBase のリリースに追従することで、元のプロジェクトの修正や新機能を取り込み続けることを目指しています。
 
-[公式サイト](https://www.nocobase.com/ja-JP/) · [ドキュメント](https://docs.nocobase.com/) · [クイックスタート](#quick-start) · [コミュニティ](https://forum.nocobase.com/)
+## ステータス
 
-## なぜ NocoBase なのか
-
-**AI でコードはすぐに書ける。 それでも、信頼できる業務システムをつくるのは簡単ではない。**
-
-すでに AI による開発やバイブコーディングを取り入れ、コードは速く書けるようになりました。しかし、新たな課題も生まれています。
-
-- **基盤をゼロから作ることになる**
-
-  AI に任せても、権限、ワークフローエンジン、承認といった基盤モジュールをゼロから開発するのは設計が難しく、例外ケースも多く、保守の負担も大きくなります。
-
-- **アーキテクチャが場当たり的に崩れていく**
-
-  担当者やモデル、さらには会話が変わるたびに、AI はその場しのぎの実装をしがちです。システムはどんどん保守しにくくなります。
-
-- **並行作業が増え、人の確認が追いつかない**
-
-  複数のプロジェクトとタスクを同時に抱え、いくつものターミナルや会話を行き来するうちに、エージェントから届く変更も増えていきます。すべてを確認しきれず、かといって任せきることもできません。
-
-- **知識やノウハウが蓄積・共有されない**
-
-  要件の背景、業務資料、プロジェクトの経験が、別々の PC の別々の会話に散らばり、担当者やエージェントが変わると見つけられなくなります。
-
-<a id="quick-start"></a>
+Bun 対応は活発に開発中です。基準となるランタイムは引き続き Node.js 24+ で、品質チェック、テストスイート、デプロイはこれで実行され、正式なパッケージマネージャーも引き続き pnpm です。Bun 1.4+ では、ワークスペースのインストール、CLI（`config`、`db`、`dev`、`build`、`start`）、アプリケーションサーバーがサポートされ、スモークテストで確認されています。Bun 上での Vitest スイートの実行はまだサポートされていません。詳細は [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md) を参照してください。
 
 ## クイックスタート
 
-Node.js 24 以降と pnpm 11 が必要です。Windows では WSL を使用してください。以下の例では SQLite を使用するため、別途データベースサーバーを用意する必要はありません。
-
-### コーディングエージェントを使う
-
-空のディレクトリで Skills 対応のコーディングエージェントを開き、アプリ作成用の Skill をインストールします。
+Bun 1.4+ と Git が必要です。Windows では WSL を使用してください。以下の例は SQLite を使うため、別途データベースサーバーは不要です。
 
 ```bash
-npx skills@latest add nocobase/skills-v3 --skill nocobase-create-app -g
+git clone https://github.com/pedroisoares/bunbase.git
+cd bunbase
+bun install
+
+cd packages/templates/app-template-default
+bun --bun nocobase config init --dialect sqlite
+bun --bun nocobase config check
+bun --bun nocobase dev
 ```
 
-インストール時に使用するエージェントを選択してください。新しい Skill が認識されない場合は、新しいセッションを開始します。その後、次の指示を送信します。
-
-```text
-nocobase-create-app Skill に従い、現在の空のディレクトリに、デフォルトのテンプレートと SQLite を使用して NocoBase 3 アプリを作成し、起動してください。
-```
-
-### ターミナルを使う
-
-プロジェクトを保存する親ディレクトリで、次のコマンドを実行します。
+`--bun` を付けると、`PATH` 上の `node` ではなく Bun が CLI と、それが起動する Vite や API サーバーなどのプロセスを実行します。 インストールスクリプトは `node` を名前で呼び出します。お使いの `node` がバージョン 24 より古いか存在しない場合は、インストール前に Bun がその名前で応答するようにしてください。
 
 ```bash
-PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 pnpm create @nocobase/app@beta my-app --template-tag=beta
-cd my-app
-pnpm nocobase config init --dialect sqlite
-pnpm nocobase config check
-pnpm dev
+mkdir -p ~/.bun-node && ln -sf "$(command -v bun)" ~/.bun-node/node
+export PATH="$HOME/.bun-node:$PATH"
 ```
 
-詳しいセットアップ手順と開発ガイドは[ドキュメント](https://docs.nocobase.com/)をご覧ください。
+Bun ですべてが動作することを確認するには、リポジトリのルートで `bun run bun:smoke` を実行します。デフォルトテンプレートを SQLite で起動し、ヘルスチェック、サインイン、API、リアルタイム WebSocket を確認します。
 
-## NocoBase エコシステム
+## ドキュメント
 
-- **[NocoBase Core](https://www.nocobase.com/ja-JP/core/)**
+BunBase は NocoBase のアーキテクチャと API を維持しているため、アプリケーションやプラグインの開発には [NocoBase ドキュメント](https://docs.nocobase.com/) を参照してください。Bun 固有の注意点は [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md) にあります。
 
-  **エージェントは業務の開発に専念。 基盤はもう整っている。**
+## コミュニティとコントリビューション
 
-  NocoBase Core は、AI で業務システムを開発・運用するためのオープンソースのアプリケーション基盤です。権限、ワークフロー、ファイルなどの共通機能がそろっているため、エージェントは統一されたアーキテクチャの上で、自社の業務部分だけを開発します。
+- Bun 上、またはこのフォークでのみ発生する問題は [BunBase Issues](https://github.com/pedroisoares/bunbase/issues) で報告してください。
+- 上流の Node.js 環境でも発生する問題は [NocoBase Issues](https://github.com/nocobase/nocobase/issues) で報告し、一般的な質問は [NocoBase フォーラム](https://forum.nocobase.com/) でどうぞ。
 
-- **[NocoBase Studio](https://www.nocobase.com/ja-JP/studio/)**
+コントリビューションを歓迎します。このリポジトリを変更する前に、[AGENTS.md](./AGENTS.md) と変更内容に関係する開発手順を読んでください。
 
-  **エージェントが自律的に推進し、 チームが全体を掌握する。**
+## ライセンスと帰属表示
 
-  NocoBase Studio は、人とエージェントが協働開発するためのガバナンスプラットフォームです。Claude Code、Codex、OpenCode をひとつのエージェントチームにまとめ、タスクを自律的に進めます。進捗はひと目でわかり、重要な判断は人が下します。
-
-- **[NocoBase Solution](https://www.nocobase.com/ja-JP/solutions/)**
-
-  **オープンソースの業務アプリ。 AI 駆動で、すぐに使える。**
-
-  NocoBase Solution は、Core 上に構築された、エージェントが動かす業務アプリのシリーズです。実務の大部分はエージェントが担い、人は重要な判断だけを行います。
-
-## コミュニティと貢献
-
-- [コミュニティフォーラム](https://forum.nocobase.com/)で質問や経験を共有できます。
-- 再現可能な不具合の報告や改善の提案は [GitHub Issues](https://github.com/nocobase/nocobase/issues) へお寄せください。
-- フレームワークとプラグインについては[ドキュメント](https://docs.nocobase.com/)をご覧ください。
-
-貢献を歓迎します。このリポジトリを変更する前に、[AGENTS.md](./AGENTS.md) と変更内容に関連する開発ガイドをお読みください。
+BunBase は NocoBase から派生したもので、著作権は NocoBase Pte. Ltd. に帰属します。コードは引き続き [NocoBase ライセンス契約](./LICENSE.txt) の下にあり、その Community Edition の条件には [Apache License 2.0](./LICENSE-APACHE.txt) が組み込まれています。コード内の著作権および知的財産に関する表示と、ライセンスがアプリケーション画面に求める NocoBase の表示は、そのまま維持しています。BunBase の名称とロゴは、このフォークのドキュメントにのみ適用されます。
