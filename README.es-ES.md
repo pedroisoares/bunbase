@@ -28,6 +28,9 @@ El soporte de Bun está en desarrollo activo. Node.js 24+ sigue siendo el runtim
 
 Requiere Bun 1.4+ y Git. Los usuarios de Windows deben usar WSL. Estos ejemplos usan SQLite, así que no hace falta un servidor de base de datos aparte.
 
+> [!TIP]
+> ¿Empiezas desde cero o usas Windows? La [guía paso a paso de instalación en WSL](./guides/install-wsl.md) (en inglés, también [en portugués](./guides/install-wsl.pt-BR.md)) cubre todo, desde instalar WSL y Ubuntu hasta iniciar sesión, e incluye una sección de solución de problemas.
+
 ```bash
 git clone https://github.com/pedroisoares/bunbase.git
 cd bunbase

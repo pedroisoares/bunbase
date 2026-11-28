@@ -28,6 +28,9 @@ Bun support is under active development. Node.js 24+ remains the reference runti
 
 Requires Bun 1.4+ and Git. Windows users should use WSL. These examples use SQLite, so no separate database server is needed.
 
+> [!TIP]
+> New to this, or on Windows? The [step-by-step WSL installation guide](./guides/install-wsl.md) walks through everything from installing WSL and Ubuntu to signing in, with a troubleshooting section.
+
 ```bash
 git clone https://github.com/pedroisoares/bunbase.git
 cd bunbase

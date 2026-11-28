@@ -28,6 +28,9 @@ BunBase — это форк сообщества [NocoBase](https://github.com/n
 
 Нужны Bun 1.4+ и Git. Пользователям Windows следует использовать WSL. В примерах используется SQLite, поэтому отдельный сервер базы данных не нужен.
 
+> [!TIP]
+> Только начинаете или работаете в Windows? [Пошаговое руководство по установке в WSL](./guides/install-wsl.md) (на английском, также [на португальском](./guides/install-wsl.pt-BR.md)) описывает всё: от установки WSL и Ubuntu до первого входа, и содержит раздел по устранению неполадок.
+
 ```bash
 git clone https://github.com/pedroisoares/bunbase.git
 cd bunbase

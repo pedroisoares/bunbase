@@ -28,6 +28,9 @@ Bun 対応は活発に開発中です。基準となるランタイムは引き�
 
 Bun 1.4+ と Git が必要です。Windows では WSL を使用してください。以下の例は SQLite を使うため、別途データベースサーバーは不要です。
 
+> [!TIP]
+> はじめての方や Windows をお使いの方は、[WSL へのステップバイステップのインストールガイド](./guides/install-wsl.md)（英語、[ポルトガル語版](./guides/install-wsl.pt-BR.md)もあります）をご覧ください。WSL と Ubuntu のインストールから最初のサインインまでを説明し、トラブルシューティングの節もあります。
+
 ```bash
 git clone https://github.com/pedroisoares/bunbase.git
 cd bunbase
