@@ -8,7 +8,7 @@
 # The language the application starts in, for the browser and the server alike. Which languages it offers follows
 # from the files in client/locales and server/locales, not from configuration.
 # i18n:
-#   defaultLocale: zh-CN
+#   defaultLocale: en-US # BunBase starts in pt-BR unless this or APP_DEFAULT_LOCALE says otherwise.
 
 # Limits every /api request meets before its route, each off until set. bodyLimit refuses a larger body with 413
 # BODY_TOO_LARGE; a route may set its own, usually smaller, limit. timeout answers 503 REQUEST_TIMEOUT when a handler
