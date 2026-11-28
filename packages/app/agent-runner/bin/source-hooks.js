@@ -3,9 +3,11 @@
 // Workspace packages such as @nocobase/agent-protocol export their TypeScript sources, which import their siblings by
 // the compiled name (`./x.js`). Node strips types but does not map extensions, so a relative `.js` that does not exist
 // is retried as `.ts` when the importer is a `.ts` file outside node_modules.
-import { registerHooks } from 'node:module';
+//
+// Bun resolves `./x.js` to `./x.ts` by itself and has no `registerHooks`, so the hook is installed only where it exists.
+import * as nodeModule from 'node:module';
 
-registerHooks({
+nodeModule.registerHooks?.({
   resolve(specifier, context, nextResolve) {
     try {
       return nextResolve(specifier, context);

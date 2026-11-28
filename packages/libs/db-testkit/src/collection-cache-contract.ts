@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { findPackageJSON } from 'node:module';
-import { pathToFileURL } from 'node:url';
+import * as nodeModule from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import type { Knex } from 'knex';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -439,8 +440,30 @@ function deferred(): {
   return { promise, resolve, reject };
 }
 
+/**
+ * The manifest of the resolved `@nocobase/db`. `module.findPackageJSON` answers directly on Node. Bun does not implement
+ * it, and Vitest's module runner refuses `import.meta.resolve`, so there the package is found the way Node resolves a
+ * bare specifier: in the nearest `node_modules` above this module that holds it.
+ */
+function findDatabasePackageJson(): string | undefined {
+  const find = (
+    nodeModule as {
+      findPackageJSON?: (specifier: string, base: string) => string | undefined;
+    }
+  ).findPackageJSON;
+  if (find) return find('@nocobase/db', import.meta.url);
+  let directory = dirname(fileURLToPath(import.meta.url));
+  for (;;) {
+    const candidate = join(directory, 'node_modules/@nocobase/db/package.json');
+    if (existsSync(candidate)) return candidate;
+    const parent = dirname(directory);
+    if (parent === directory) return undefined;
+    directory = parent;
+  }
+}
+
 async function databaseModuleUrl(): Promise<string> {
-  const manifest = findPackageJSON('@nocobase/db', import.meta.url);
+  const manifest = findDatabasePackageJson();
   if (!manifest) throw new Error('Cannot locate the @nocobase/db package.');
   const parsed = JSON.parse(await readFile(manifest, 'utf8')) as {
     exports: { '.': { import: string } };
