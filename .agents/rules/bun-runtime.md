@@ -24,7 +24,7 @@ Bun then reports itself as a Node.js 24+ compatible version. Its `node` name doe
 
 ## Running
 
-From an application directory, `bun nocobase <command>` runs the CLI and `bun server/standalone.ts` starts the server from its sources. `bun scripts/smoke-bun-runtime.mjs` (`bun run bun:smoke`) configures the default template for SQLite, starts it on Bun and checks health, sign-in, an authenticated API read and the realtime WebSocket, then restores the template.
+From an application directory, `bun --bun nocobase <command>` runs the CLI and `bun server/standalone.ts` starts the server from its sources. Keep `--bun`: the CLI's bin starts with `#!/usr/bin/env node`, so `bun nocobase` without it runs the CLI on the `node` on `PATH`, which is Node.js whenever one is installed; with it, Bun runs the CLI and every process it starts, so `bun --bun run dev` runs Vite and the API server on Bun too. `bun scripts/smoke-bun-runtime.mjs` (`bun run bun:smoke`) configures the default template for SQLite, starts it on Bun and checks health, sign-in, an authenticated API read and the realtime WebSocket, then restores the template.
 
 Running the Vitest suites on the Bun runtime (`bun --bun vitest`) is not supported: inside Vitest on Bun, `import { z } from 'zod'` resolves to `undefined`, while the same import works when Bun runs the code directly. Run the tests on Node.js.
 

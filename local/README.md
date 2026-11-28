@@ -11,6 +11,8 @@ pnpm dev:default
 
 First start generates `local/default/` from the Default template in the current checkout, installs its workspace dependencies and initializes SQLite. Open the application URL printed by the dev server. Later starts reuse its configuration, database and plugin registrations. The generated app is gitignored and its package is private.
 
+To run the local app on Bun 1.4+ once it has been generated, start it from its own directory with `cd local/default && bun --bun run dev`; `pnpm dev:default` itself runs on Node.js.
+
 Edit plugin source under `packages/plugins/`. Run application commands from the local app to keep experimental registrations there. For example, to enable the preinstalled Verification plugin:
 
 ```sh

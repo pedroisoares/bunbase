@@ -16,7 +16,7 @@ BunBase は [NocoBase](https://github.com/nocobase/nocobase) のコミュニテ�
 
 ## BunBase を選ぶ理由
 
-- **ランタイムに Bun を採用。** `bun install` でワークスペースをインストールし、`bun nocobase` で CLI を実行し、アプリケーションサーバーを TypeScript ソースから直接起動できます。
+- **ランタイムに Bun を採用。** `bun install` でワークスペースをインストールし、`bun --bun nocobase` で CLI を実行し、アプリケーションサーバーを TypeScript ソースから直接起動できます。
 - **同じ基盤。** 権限、ワークフロー、ファイル、プラグインアーキテクチャはすべて NocoBase 3 のままなので、そのドキュメントがそのまま使えます。
 - **上流に近い。** フォークでの変更を小さく保ち、NocoBase のリリースに追従することで、元のプロジェクトの修正や新機能を取り込み続けることを目指しています。
 
@@ -34,12 +34,12 @@ cd bunbase
 bun install
 
 cd packages/templates/app-template-default
-bun nocobase config init --dialect sqlite
-bun nocobase config check
-bun nocobase dev
+bun --bun nocobase config init --dialect sqlite
+bun --bun nocobase config check
+bun --bun nocobase dev
 ```
 
-インストールスクリプトは `node` を名前で呼び出します。お使いの `node` がバージョン 24 より古いか存在しない場合は、インストール前に Bun がその名前で応答するようにしてください。
+`--bun` を付けると、`PATH` 上の `node` ではなく Bun が CLI と、それが起動する Vite や API サーバーなどのプロセスを実行します。 インストールスクリプトは `node` を名前で呼び出します。お使いの `node` がバージョン 24 より古いか存在しない場合は、インストール前に Bun がその名前で応答するようにしてください。
 
 ```bash
 mkdir -p ~/.bun-node && ln -sf "$(command -v bun)" ~/.bun-node/node

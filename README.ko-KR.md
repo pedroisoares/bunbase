@@ -16,7 +16,7 @@ BunBase는 [NocoBase](https://github.com/nocobase/nocobase)의 커뮤니티 포�
 
 ## BunBase를 선택하는 이유
 
-- **Bun 런타임.** `bun install`로 워크스페이스를 설치하고, `bun nocobase`로 CLI를 실행하며, 애플리케이션 서버를 TypeScript 소스에서 바로 시작할 수 있습니다.
+- **Bun 런타임.** `bun install`로 워크스페이스를 설치하고, `bun --bun nocobase`로 CLI를 실행하며, 애플리케이션 서버를 TypeScript 소스에서 바로 시작할 수 있습니다.
 - **같은 기반.** 권한, 워크플로, 파일, 플러그인 아키텍처는 모두 NocoBase 3 그대로이므로 NocoBase 문서를 그대로 참고할 수 있습니다.
 - **업스트림과 가깝게.** 이 포크는 변경을 작게 유지하고 NocoBase 릴리스를 따라가, 원 프로젝트의 수정 사항과 기능이 계속 반영되도록 하는 것을 목표로 합니다.
 
@@ -34,12 +34,12 @@ cd bunbase
 bun install
 
 cd packages/templates/app-template-default
-bun nocobase config init --dialect sqlite
-bun nocobase config check
-bun nocobase dev
+bun --bun nocobase config init --dialect sqlite
+bun --bun nocobase config check
+bun --bun nocobase dev
 ```
 
-설치 스크립트는 `node`를 이름으로 호출합니다. `node`가 24 버전보다 오래되었거나 없다면, 설치 전에 Bun이 그 이름으로 응답하도록 설정하세요.
+`--bun`을 붙이면 `PATH`의 `node`가 아니라 Bun이 CLI와 CLI가 시작하는 Vite, API 서버 같은 프로세스를 실행합니다. 설치 스크립트는 `node`를 이름으로 호출합니다. `node`가 24 버전보다 오래되었거나 없다면, 설치 전에 Bun이 그 이름으로 응답하도록 설정하세요.
 
 ```bash
 mkdir -p ~/.bun-node && ln -sf "$(command -v bun)" ~/.bun-node/node

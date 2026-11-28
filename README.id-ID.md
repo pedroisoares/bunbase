@@ -16,7 +16,7 @@ BunBase adalah fork komunitas dari [NocoBase](https://github.com/nocobase/nocoba
 
 ## Mengapa BunBase
 
-- **Bun sebagai runtime.** Pasang workspace dengan `bun install`, jalankan CLI dengan `bun nocobase`, dan mulai server aplikasi langsung dari sumber TypeScript-nya.
+- **Bun sebagai runtime.** Pasang workspace dengan `bun install`, jalankan CLI dengan `bun --bun nocobase`, dan mulai server aplikasi langsung dari sumber TypeScript-nya.
 - **Fondasi yang sama.** Izin, workflow, file, dan arsitektur plugin berasal dari NocoBase 3 tanpa perubahan, sehingga dokumentasinya tetap berlaku.
 - **Dekat dengan upstream.** Fork ini berupaya menjaga perubahannya tetap kecil dan mengikuti rilis NocoBase, agar perbaikan dan fitur dari proyek aslinya terus masuk.
 
@@ -34,12 +34,12 @@ cd bunbase
 bun install
 
 cd packages/templates/app-template-default
-bun nocobase config init --dialect sqlite
-bun nocobase config check
-bun nocobase dev
+bun --bun nocobase config init --dialect sqlite
+bun --bun nocobase config check
+bun --bun nocobase dev
 ```
 
-Skrip instalasi memanggil `node` berdasarkan namanya. Jika `node` Anda lebih lama dari versi 24 atau tidak ada, biarkan Bun menjawab nama tersebut sebelum memasang:
+`--bun` membuat Bun, bukan `node` di `PATH` Anda, yang menjalankan CLI beserta proses yang dimulainya, seperti Vite dan server API. Skrip instalasi memanggil `node` berdasarkan namanya. Jika `node` Anda lebih lama dari versi 24 atau tidak ada, biarkan Bun menjawab nama tersebut sebelum memasang:
 
 ```bash
 mkdir -p ~/.bun-node && ln -sf "$(command -v bun)" ~/.bun-node/node

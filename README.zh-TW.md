@@ -16,7 +16,7 @@ BunBase 是 [NocoBase](https://github.com/nocobase/nocobase) 的社群分支。N
 
 ## 為什麼選擇 BunBase
 
-- **以 Bun 作為執行環境。** 使用 `bun install` 安裝工作區，使用 `bun nocobase` 執行 CLI，並直接從 TypeScript 原始碼啟動應用伺服器。
+- **以 Bun 作為執行環境。** 使用 `bun install` 安裝工作區，使用 `bun --bun nocobase` 執行 CLI，並直接從 TypeScript 原始碼啟動應用伺服器。
 - **相同的基礎。** 權限、工作流程、檔案和外掛架構皆原封不動地來自 NocoBase 3，因此其文件依然適用。
 - **緊跟上游。** 本分支盡量保持改動精簡並跟進 NocoBase 的版本發佈，讓原專案的修正和新功能持續同步進來。
 
@@ -34,12 +34,12 @@ cd bunbase
 bun install
 
 cd packages/templates/app-template-default
-bun nocobase config init --dialect sqlite
-bun nocobase config check
-bun nocobase dev
+bun --bun nocobase config init --dialect sqlite
+bun --bun nocobase config check
+bun --bun nocobase dev
 ```
 
-安裝腳本會依名稱呼叫 `node`。如果你的 `node` 低於 24 版或不存在，請在安裝前讓 Bun 以這個名稱執行：
+`--bun` 讓 Bun（而不是 `PATH` 中的 `node`）執行 CLI 及其啟動的程序，例如 Vite 和 API 伺服器。 安裝腳本會依名稱呼叫 `node`。如果你的 `node` 低於 24 版或不存在，請在安裝前讓 Bun 以這個名稱執行：
 
 ```bash
 mkdir -p ~/.bun-node && ln -sf "$(command -v bun)" ~/.bun-node/node

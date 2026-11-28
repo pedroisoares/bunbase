@@ -16,7 +16,7 @@ BunBase é um fork comunitário do [NocoBase](https://github.com/nocobase/nocoba
 
 ## Por que BunBase
 
-- **Bun como runtime.** Instale o workspace com `bun install`, rode a CLI com `bun nocobase` e inicie o servidor da aplicação direto do código-fonte TypeScript.
+- **Bun como runtime.** Instale o workspace com `bun install`, rode a CLI com `bun --bun nocobase` e inicie o servidor da aplicação direto do código-fonte TypeScript.
 - **A mesma base.** Permissões, workflows, arquivos e a arquitetura de plugins vêm do NocoBase 3 sem alterações, então a documentação dele continua valendo.
 - **Perto do upstream.** O fork busca manter suas mudanças pequenas e acompanhar as versões do NocoBase, para que correções e recursos do projeto original continuem chegando.
 
@@ -34,12 +34,12 @@ cd bunbase
 bun install
 
 cd packages/templates/app-template-default
-bun nocobase config init --dialect sqlite
-bun nocobase config check
-bun nocobase dev
+bun --bun nocobase config init --dialect sqlite
+bun --bun nocobase config check
+bun --bun nocobase dev
 ```
 
-Os scripts de instalação chamam `node` pelo nome. Se o seu `node` for anterior à versão 24 ou não existir, deixe o Bun responder por esse nome antes de instalar:
+O `--bun` faz o Bun, e não o `node` do seu `PATH`, executar a CLI e os processos que ela inicia, como o Vite e o servidor da API. Os scripts de instalação chamam `node` pelo nome. Se o seu `node` for anterior à versão 24 ou não existir, deixe o Bun responder por esse nome antes de instalar:
 
 ```bash
 mkdir -p ~/.bun-node && ln -sf "$(command -v bun)" ~/.bun-node/node
