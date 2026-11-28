@@ -35,3 +35,6 @@ packages/templates/app-template-default/workflows
 /.business-baseline/
 
 /local/default/
+
+# Bun migrates pnpm-lock.yaml into bun.lock on every fresh install; pnpm-lock.yaml stays the only committed lockfile.
+/bun.lock

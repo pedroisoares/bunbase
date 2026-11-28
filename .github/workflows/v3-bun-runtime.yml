@@ -1,0 +1,56 @@
+name: V3 Bun runtime
+
+# Installs the workspace with Bun and runs the default application template on the Bun runtime from its sources:
+# migrations and seeds on SQLite, then health, sign-in, an authenticated API read and a realtime WebSocket. The Node.js
+# Quality checks stay the reference; this job keeps the Bun runtime from regressing alongside them.
+
+on:
+  pull_request:
+    branches: [v3, v3-develop]
+  push:
+    branches: [v3, v3-develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bun-runtime-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Install and start app-template-default on Bun
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      # Install scripts and package.json scripts call `node`. The runner's preinstalled Node.js is older than the
+      # Node.js 24 the CLI requires, so `node` resolves to Bun, which reports a Node.js 24+ compatible version.
+      - name: Run `node` as Bun
+        run: |
+          mkdir -p "$RUNNER_TEMP/bun-node"
+          ln -s "$(command -v bun)" "$RUNNER_TEMP/bun-node/node"
+          echo "$RUNNER_TEMP/bun-node" >> "$GITHUB_PATH"
+
+      - name: Check the Bun workspace fields
+        run: bun scripts/sync-bun-workspace.mjs --check
+
+      # The pnpm install scripts of the root and the templates (dev-config build, Skills sync) run through pnpm.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install dependencies with Bun
+        run: bun install
+
+      - name: Start the default template on Bun
+        run: bun scripts/smoke-bun-runtime.mjs --port 13000
