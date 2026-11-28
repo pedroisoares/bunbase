@@ -1,98 +1,64 @@
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/brand/bunbase-logo-dark.svg">
+    <img src="./.github/assets/brand/bunbase-logo-light.svg" width="340" alt="BunBase">
+  </picture>
+</h1>
+
+<p align="center"><strong>執行在 Bun 上的 NocoBase 3。</strong></p>
+
 [English](./README.md) | [Español](./README.es-ES.md) | [Français](./README.fr-FR.md) | [Deutsch](./README.de-DE.md) | [Português](./README.pt-BR.md) | [Русский](./README.ru-RU.md) | [Bahasa Indonesia](./README.id-ID.md) | [Tiếng Việt](./README.vi-VN.md) | [简体中文](./README.zh-CN.md) | 繁體中文 | [日本語](./README.ja-JP.md) | [한국어](./README.ko-KR.md)
 
-[▶ 觀看展示](https://static-docs.nocobase.com/nocobase-3-zh-TW.mp4)
+BunBase 是 [NocoBase](https://github.com/nocobase/nocobase) 的社群分支。NocoBase 是借助 AI 建構、執行與演進業務系統的開源平台。BunBase 跟隨 NocoBase 3，並對工作區、命令列工具和應用伺服器進行調整，使其執行在 [Bun](https://bun.sh/) 執行環境上。
 
-<p align="center">
-<a href="https://trendshift.io/repositories/4112" target="_blank"><img src="https://trendshift.io/api/badge/repositories/4112" alt="nocobase%2Fnocobase | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-<a href="https://www.producthunt.com/posts/nocobase?embed=true&utm_source=badge-top-post-topic-badge&utm_medium=badge&utm_souce=badge-nocobase" target="_blank"><img src="https://api.producthunt.com/widgets/embed-image/v1/top-post-topic-badge.svg?post_id=456520&theme=light&period=weekly&topic_id=267" alt="NocoBase - Scalability&#0045;first&#0044;&#0032;open&#0045;source&#0032;no&#0045;code&#0032;platform | Product Hunt" style="width: 250px; height: 54px;" width="250" height="54" /></a>
-</p>
+> [!NOTE]
+> BunBase 是一個獨立專案，與 NocoBase Pte. Ltd. 及 Bun 專案沒有隸屬關係，也未獲得其認可或維護。「NocoBase」和「Bun」是其各自所有者的名稱，此處僅用於說明這些程式碼的來源及其執行環境。
 
-## 什麼是 NocoBase
+## 為什麼選擇 BunBase
 
-NocoBase 是以 AI 持續開發與運行業務系統的開源平台。Agent 寫程式、做執行，NocoBase 提供基礎平台與治理能力，人來做決策。
+- **以 Bun 作為執行環境。** 使用 `bun install` 安裝工作區，使用 `bun nocobase` 執行 CLI，並直接從 TypeScript 原始碼啟動應用伺服器。
+- **相同的基礎。** 權限、工作流程、檔案和外掛架構皆原封不動地來自 NocoBase 3，因此其文件依然適用。
+- **緊跟上游。** 本分支盡量保持改動精簡並跟進 NocoBase 的版本發佈，讓原專案的修正和新功能持續同步進來。
 
-[官網](https://www.nocobase.com/zh-TW/) · [文件](https://docs.nocobase.com/) · [快速開始](#quick-start) · [社群](https://forum.nocobase.com/)
+## 狀態
 
-## 為什麼需要 NocoBase
-
-**AI 寫程式很快，但打造可靠的業務系統依然不簡單。**
-
-你的企業已經在用 AI 開發或 Vibe Coding，程式寫得很快，但新的問題也隨之而來。
-
-- **底層能力得從零打造**
-
-  即使交給 AI，權限、工作流程引擎、簽核等底層模組從零開發，設計難度依然很高，邊界情況多，維護工作量大。
-
-- **架構隨機漂移，逐漸失控**
-
-  換人、換模型甚至換對話，AI 都可能隨意發揮，系統越來越難維護。
-
-- **並行任務太多，人確認不過來**
-
-  同時處理多個專案和任務，在多個終端機和對話之間切換，Agent 交回的變更越來越多，人看不過來，又不敢放手。
-
-- **知識和經驗難以累積與分享**
-
-  需求背景、業務資料、專案經驗散落在不同電腦的不同對話裡，換人、換 Agent 就很難找到。
-
-<a id="quick-start"></a>
+Bun 支援仍在積極開發中。Node.js 24+ 仍是參考執行環境：品質檢查、測試套件和部署仍在其上執行，pnpm 仍是正式的套件管理工具。在 Bun 1.4+ 上，工作區安裝、CLI（`config`、`db`、`dev`、`build`、`start`）和應用伺服器皆已支援，並由冒煙測試涵蓋。目前尚不支援在 Bun 上執行 Vitest 測試套件。詳情請見 [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md)。
 
 ## 快速開始
 
-需要 Node.js 24+ 和 pnpm 11，Windows 使用者請使用 WSL。以下範例使用 SQLite，無需另外安裝資料庫服務。
-
-### 使用 Coding Agent
-
-在空目錄中開啟支援 Skills 的 Coding Agent，安裝建立應用程式的 Skill：
+需要 Bun 1.4+ 和 Git。Windows 使用者請使用 WSL。以下範例使用 SQLite，無需另外架設資料庫伺服器。
 
 ```bash
-npx skills@latest add nocobase/skills-v3 --skill nocobase-create-app -g
+git clone https://github.com/pedroisoares/bunbase.git
+cd bunbase
+bun install
+
+cd packages/templates/app-template-default
+bun nocobase config init --dialect sqlite
+bun nocobase config check
+bun nocobase dev
 ```
 
-安裝時選擇目前使用的 Agent；若未辨識到新 Skill，請重新開啟工作階段。然後傳送：
-
-```text
-請按照 nocobase-create-app Skill，在目前的空目錄中建立並啟動 NocoBase 3 應用程式，使用預設範本和 SQLite。
-```
-
-### 使用終端機
-
-在用於存放專案的父目錄中執行：
+安裝腳本會依名稱呼叫 `node`。如果你的 `node` 低於 24 版或不存在，請在安裝前讓 Bun 以這個名稱執行：
 
 ```bash
-PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 pnpm create @nocobase/app@beta my-app --template-tag=beta
-cd my-app
-pnpm nocobase config init --dialect sqlite
-pnpm nocobase config check
-pnpm dev
+mkdir -p ~/.bun-node && ln -sf "$(command -v bun)" ~/.bun-node/node
+export PATH="$HOME/.bun-node:$PATH"
 ```
 
-更多建立步驟和開發指引，請參閱[文件](https://docs.nocobase.com/)。
+要確認一切在 Bun 上正常運作，請在儲存庫根目錄執行 `bun run bun:smoke`：它會以 SQLite 啟動預設範本，並檢查健康狀態、登入、API 和即時 WebSocket。
 
-## NocoBase 生態系
+## 文件
 
-- **[NocoBase Core](https://www.nocobase.com/zh-TW/core/)**
-
-  **讓 Agent 專心寫業務，地基已經打好。**
-
-  NocoBase Core 是以 AI 開發與運行業務系統的開源應用基礎平台。權限、流程、檔案等基礎能力現成可用，Agent 在統一架構上只開發企業自己的業務。
-
-- **[NocoBase Studio](https://www.nocobase.com/zh-TW/studio/)**
-
-  **Agent 自主推進，團隊掌控全局。**
-
-  NocoBase Studio 是人與 Agent 協同開發的治理平台。把 Claude Code、Codex、OpenCode 組成一支 Agent 團隊自主推進任務，進度一目了然，關鍵處由人做決策。
-
-- **[NocoBase Solution](https://www.nocobase.com/zh-TW/solutions/)**
-
-  **開源業務應用，AI 驅動，開箱即用。**
-
-  NocoBase Solution 是由 Agent 驅動、以 Core 打造的一系列企業業務應用，Agent 做大部分執行工作，人只做關鍵決策。
+BunBase 保留了 NocoBase 的架構和 API，因此建構應用和外掛請參考 [NocoBase 文件](https://docs.nocobase.com/)。Bun 相關的說明請見 [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md)。
 
 ## 社群與貢獻
 
-- 在[社群論壇](https://forum.nocobase.com/)提問、交流經驗和分享實務。
-- 透過 [GitHub Issues](https://github.com/nocobase/nocobase/issues) 回報可重現的問題或提出改善建議。
-- 閱讀[文件](https://docs.nocobase.com/)，了解框架和外掛的使用方式。
+- 僅在 Bun 上或本分支中出現的問題，請在 [BunBase Issues](https://github.com/pedroisoares/bunbase/issues) 中回報。
+- 在上游 Node.js 環境中同樣出現的問題，請在 [NocoBase Issues](https://github.com/nocobase/nocobase/issues) 中回報；一般性問題可在 [NocoBase 論壇](https://forum.nocobase.com/) 提問。
 
-歡迎參與貢獻。修改本儲存庫前，請先閱讀 [AGENTS.md](./AGENTS.md) 以及與變更相關的開發指引。
+歡迎貢獻。修改本儲存庫之前，請先閱讀 [AGENTS.md](./AGENTS.md) 以及與你的改動相關的開發說明。
+
+## 授權與署名
+
+BunBase 源自 NocoBase，版權歸 NocoBase Pte. Ltd. 所有。程式碼仍遵循 [NocoBase 授權協議](./LICENSE.txt)，其社群版條款納入了 [Apache License 2.0](./LICENSE-APACHE.txt)。程式碼中的版權和智慧財產權聲明，以及授權協議要求在應用介面中保留的 NocoBase 聲明，皆維持原樣。BunBase 的名稱和標誌僅用於本分支的文件。
