@@ -29,7 +29,8 @@ const templateVersion =
   (isTemplatePackage ? manifest.version : undefined);
 
 /**
- * The application's sidebar footer: the NocoBase slogan's two lines, then its source template and version.
+ * The application's sidebar footer: the BunBase slogan's two lines, the NocoBase attribution its license requires, then
+ * its source template and version.
  * In icon mode only the shield remains, and a tooltip carries the same text.
  */
 export function AppSidebarFooter(): ReactElement {
@@ -44,9 +45,12 @@ export function AppSidebarFooter(): ReactElement {
           version: templateVersion,
         })
       : `v${templateVersion ?? manifest.version}`;
-  // The tooltip and the icon's accessible name have no link, so the brand's markup is dropped there.
   const brandPartnership = t('shell.brandPartnership', {
-    defaultValue: 'AI + <brand>NocoBase</brand>',
+    defaultValue: 'AI + BunBase',
+  });
+  // The tooltip and the icon's accessible name have no link, so the brand's markup is dropped there.
+  const poweredBy = t('shell.poweredBy', {
+    defaultValue: 'Powered by <brand>NocoBase</brand>',
   }).replace(/<\/?brand>/g, '');
   const buildReliableSystems = t('shell.buildReliableSystems', {
     defaultValue: 'Build reliable business systems',
@@ -73,7 +77,7 @@ export function AppSidebarFooter(): ReactElement {
               <span
                 aria-label={
                   iconOnly
-                    ? `${brandPartnership} ${buildReliableSystems} ${versionLabel}`
+                    ? `${brandPartnership} ${buildReliableSystems} ${poweredBy} ${versionLabel}`
                     : undefined
                 }
                 className='flex h-5 shrink-0 items-center rounded-sm text-sidebar-foreground/80 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring'
@@ -91,22 +95,27 @@ export function AppSidebarFooter(): ReactElement {
           >
             <span className='font-medium'>{brandPartnership}</span>
             <span>{buildReliableSystems}</span>
+            <span className='mt-1'>{poweredBy}</span>
             <span className='mt-1 opacity-70'>{versionLabel}</span>
           </TooltipContent>
         </Tooltip>
         <div className='min-w-0 flex-1 group-data-[collapsible=icon]:hidden'>
           <p className='font-medium text-balance text-sidebar-foreground'>
-            <Trans
-              t={t}
-              i18nKey='shell.brandPartnership'
-              defaults='AI + <brand>NocoBase</brand>'
-              components={{ brand: brandLink }}
-            >
-              AI + {brandLink}
-            </Trans>
+            {brandPartnership}
           </p>
           <p className='text-balance text-muted-foreground'>
             {buildReliableSystems}
+          </p>
+          {/* The NocoBase license requires this attribution to stay visible in the interface. */}
+          <p className='mt-1 text-balance text-muted-foreground'>
+            <Trans
+              t={t}
+              i18nKey='shell.poweredBy'
+              defaults='Powered by <brand>NocoBase</brand>'
+              components={{ brand: brandLink }}
+            >
+              Powered by {brandLink}
+            </Trans>
           </p>
           <p
             className='mt-1 break-words text-muted-foreground'

@@ -688,7 +688,7 @@ const enUS = {
       description:
         'Read orders and customers from a database another system owns, through an external connection and its metadata files.',
     },
-    eyebrow: 'NocoBase Examples',
+    eyebrow: 'BunBase Examples',
     title: 'Explore working examples',
     description:
       'Learn by using complete examples. Browse content, explore related records, and see how application features work together.',

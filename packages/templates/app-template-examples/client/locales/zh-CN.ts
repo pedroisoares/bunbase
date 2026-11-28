@@ -649,7 +649,7 @@ const zhCN: AppResource = {
       description:
         '通过 external 连接和元数据文件，读取另一个系统拥有的数据库中的订单和客户。',
     },
-    eyebrow: 'NocoBase 示例中心',
+    eyebrow: 'BunBase 示例中心',
     title: '从可运行的示例开始',
     description:
       '体验完整功能，理解应用如何构建。管理文章、探索关联数据，通过实际操作了解各项能力。',

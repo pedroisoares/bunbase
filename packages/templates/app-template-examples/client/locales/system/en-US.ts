@@ -139,14 +139,14 @@ const systemEnUS = {
   'auth.continueWith': 'Continue with {provider}',
   'auth.about': 'About this application',
   'auth.platform': 'AI-native application platform',
-  'auth.marketingTitleFirst': 'AI + NocoBase',
+  'auth.marketingTitleFirst': 'AI + BunBase',
   'auth.marketingTitleSecond': 'Build reliable business systems',
   'auth.marketingDescription':
-    'Give AI a flexible frontend framework to shape each experience, while NocoBase secures the data, permissions and governance underneath.',
+    'Give AI a flexible frontend framework to shape each experience, while BunBase, built on NocoBase, secures the data, permissions and governance underneath.',
   'auth.frontend': 'AI-native frontend',
   'auth.frontendDescription':
     'Compose interfaces freely on a flexible framework.',
-  'auth.foundation': 'NocoBase foundation',
+  'auth.foundation': 'BunBase foundation',
   'auth.foundationDescription': 'Reliable data, access control and governance.',
   'auth.marketingFooter': 'Freedom above. Confidence below.',
   'status.loading': 'Loading',
@@ -158,8 +158,8 @@ const systemEnUS = {
   'status.reloadPage': 'Reload page',
   'status.retryFailedDescription':
     'It still could not be loaded. Reloading the whole page may help; unsaved changes on this page may be lost.',
-  'navigation.brandHome': 'NocoBase home',
-  'navigation.brandApps': 'NocoBase applications',
+  'navigation.brandHome': 'BunBase home',
+  'navigation.brandApps': 'BunBase applications',
   'routeOverlay.close': 'Close',
   'routeOverlay.discardTitle': 'Discard changes?',
   'routeOverlay.discardDescription':
@@ -171,7 +171,8 @@ const systemEnUS = {
     'Route {{label}} from {{packageName}} could not be loaded.',
   shell: {
     basedOnTemplate: 'Based on the {{name}} template v{{version}}',
-    brandPartnership: 'AI + <brand>NocoBase</brand>',
+    brandPartnership: 'AI + BunBase',
+    poweredBy: 'Powered by <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
   },
   appearance: {
@@ -184,7 +185,7 @@ const systemEnUS = {
     themes: { default: 'Spacious', compact: 'Compact' },
   },
   app: {
-    title: 'NocoBase',
+    title: 'BunBase',
   },
   actions: {
     close: 'Close',

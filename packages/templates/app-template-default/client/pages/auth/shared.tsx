@@ -15,7 +15,7 @@ export interface AuthPageProps {
 }
 
 /**
- * The frame every sign-in, sign-up and password page shares: the form on the left, and on wide screens the NocoBase
+ * The frame every sign-in, sign-up and password page shares: the form on the left, and on wide screens the BunBase
  * brand panel on the right. Replace `BrandPanel` with the application's own content, or install
  * `auth-centered-layout` from the UI Library to drop the panel.
  */
