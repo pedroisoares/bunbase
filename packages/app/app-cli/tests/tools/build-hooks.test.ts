@@ -47,7 +47,7 @@ describe('plugin CLI hook reading', () => {
       [CLI_HOOKS_ENV]: JSON.stringify({
         build: {
           afterServerBuild: [
-            { label: 'Compile workflows', command: ['pnpm', 'wf', 'build'] },
+            { label: 'Compile workflows', command: ['bun', 'wf', 'build'] },
           ],
         },
       }),
@@ -58,7 +58,7 @@ describe('plugin CLI hook reading', () => {
         beforeBuild: [],
         afterClientBuild: [],
         afterServerBuild: [
-          { label: 'Compile workflows', command: ['pnpm', 'wf', 'build'] },
+          { label: 'Compile workflows', command: ['bun', 'wf', 'build'] },
         ],
         afterBuild: [],
       },
@@ -82,7 +82,7 @@ describe('plugin CLI hook reading', () => {
     const run = vi.fn<StepRunner>();
     const hooks: HookStages = {
       afterBuild: [
-        { label: 'First', command: ['pnpm', 'one', '--flag'] },
+        { label: 'First', command: ['bun', 'one', '--flag'] },
         { label: 'Second', command: ['node', 'two.mjs'] },
       ],
     };
@@ -91,14 +91,14 @@ describe('plugin CLI hook reading', () => {
     runHookStage(hooks, 'beforeBuild', run);
 
     expect(run.mock.calls).toEqual([
-      ['First', 'pnpm', ['one', '--flag']],
+      ['First', 'bun', ['one', '--flag']],
       ['Second', 'node', ['two.mjs']],
     ]);
   });
 });
 
 /**
- * The real build pipeline, with `pnpm` and `node` replaced on PATH by shims that record what was asked of them.
+ * The real build pipeline, with `bun` and `node` replaced on PATH by shims that record what was asked of them.
  *
  * The build itself is spawned by absolute path, so only the steps it delegates go through the shims. That makes the
  * whole step sequence observable — including where each hook stage sits relative to the steps around it — without
@@ -129,12 +129,15 @@ describe('build pipeline hook stages', () => {
   const hookStages = {
     build: {
       beforeBuild: [
-        { label: 'Before build hook', command: ['pnpm', 'demo', 'before'] },
+        {
+          label: 'Before build hook',
+          command: ['bun', 'run', 'demo', 'before'],
+        },
       ],
       afterClientBuild: [
         {
           label: 'After client hook',
-          command: ['pnpm', 'demo', 'after-client'],
+          command: ['bun', 'run', 'demo', 'after-client'],
         },
       ],
       afterServerBuild: [
@@ -144,7 +147,10 @@ describe('build pipeline hook stages', () => {
         },
       ],
       afterBuild: [
-        { label: 'After build hook', command: ['pnpm', 'demo', 'after-build'] },
+        {
+          label: 'After build hook',
+          command: ['bun', 'run', 'demo', 'after-build'],
+        },
       ],
     },
   };
@@ -175,18 +181,18 @@ describe('build pipeline hook stages', () => {
       path.join(root, 'package.json'),
       JSON.stringify({
         name: 'fixture-app',
+        workspaces: ['packages/*'],
         dependencies: { 'fixture-dependency': 'workspace:*' },
       }),
-    );
-    writeFileSync(
-      path.join(root, 'pnpm-workspace.yaml'),
-      "packages: ['packages/*']\n",
     );
     const dependencyDir = path.join(root, 'packages', 'fixture-dependency');
     mkdirSync(dependencyDir, { recursive: true });
     writeFileSync(
       path.join(dependencyDir, 'package.json'),
-      JSON.stringify({ name: 'fixture-dependency' }),
+      JSON.stringify({
+        name: 'fixture-dependency',
+        scripts: { build: 'true' },
+      }),
     );
     if (options.cliPluginsSource !== undefined) {
       mkdirSync(path.join(root, 'cli'), { recursive: true });
@@ -199,13 +205,13 @@ describe('build pipeline hook stages', () => {
     const sentinel = path.join(root, 'dist', 'stale.txt');
     writeFileSync(sentinel, 'previous build');
 
-    const pnpmShim = [
+    const bunShim = [
       '#!/bin/sh',
-      // A real `pnpm exec tsc` is what first recreates dist after the build clears it; the install step then runs
+      // A real `bun run tsc` is what first recreates dist after the build clears it; the install step then runs
       // inside it, so a shim that never creates it fails that step on a missing working directory.
       'mkdir -p "$NOCOBASE_TOOL_ROOT/dist"',
-      'printf "pnpm %s\\n" "$*" >> "$HOOK_LOG"',
-      'if [ "$*" = "exec vite build" ]; then printf "%s" "$BUILD_INPUT" > "$NOCOBASE_TOOL_ROOT/vite-input.txt"; fi',
+      'printf "bun %s\\n" "$*" >> "$HOOK_LOG"',
+      'if [ "$*" = "run vite build" ]; then printf "%s" "$BUILD_INPUT" > "$NOCOBASE_TOOL_ROOT/vite-input.txt"; fi',
       'if [ -n "$REWRITE_ON" ] && [ "$*" = "$REWRITE_ON" ]; then printf "\\n// rewritten\\n" >> "$NOCOBASE_TOOL_ROOT/cli/plugins.ts"; fi',
       'if [ -n "$FAIL_ON" ] && [ "$*" = "$FAIL_ON" ]; then exit "${FAIL_STATUS:-1}"; fi',
       'exit 0',
@@ -224,7 +230,7 @@ describe('build pipeline hook stages', () => {
       '',
     ].join('\n');
     for (const [name, content] of [
-      ['pnpm', pnpmShim],
+      ['bun', bunShim],
       ['node', nodeShim],
     ] as const) {
       const shimPath = path.join(shimDir, name);
@@ -287,23 +293,23 @@ describe('build pipeline hook stages', () => {
       expect(result.stderr).toBe('');
       expect(result.status).toBe(0);
       expect(commands).toEqual([
-        'pnpm demo before',
-        'pnpm -r --workspace-concurrency=2 --filter fixture-dependency --if-present build',
-        'pnpm exec tsc',
-        'pnpm exec tsc -p tsconfig.node.json',
-        'pnpm exec vite build',
-        'pnpm demo after-client',
-        'pnpm exec tsc -p tsconfig.server.json',
-        'pnpm exec tsc-alias -p tsconfig.server.json',
+        'bun run demo before',
+        'bun run build',
+        'bun run tsc',
+        'bun run tsc -p tsconfig.node.json',
+        'bun run vite build',
+        'bun run demo after-client',
+        'bun run tsc -p tsconfig.server.json',
+        'bun run tsc-alias -p tsconfig.server.json',
         'node after-server.mjs',
-        'pnpm exec nocobase config variables --out dist/variables.json',
+        'bun run nocobase config variables --out dist/variables.json',
         'node build-server-dist-package.mjs',
-        'pnpm install --prod --no-lockfile',
+        'bun install --production --no-save',
         'node clean-dist-bin.mjs',
         'node retarget-native.mjs --tar',
         'node prune-dist-artifacts.mjs',
         'node verify-server-deps.mjs',
-        'pnpm demo after-build',
+        'bun run demo after-build',
         'node pack-dist.mjs',
       ]);
       for (const label of [
@@ -353,7 +359,7 @@ describe('build pipeline hook stages', () => {
       expect(commands).toContain(
         'node retarget-native.mjs --target linux-x64 --node-version 24',
       );
-      expect(commands.at(-1)).toBe('pnpm demo after-build');
+      expect(commands.at(-1)).toBe('bun run demo after-build');
       expect(commands).not.toContain('node pack-dist.mjs');
     },
   );
@@ -450,7 +456,7 @@ describe('build pipeline hook stages', () => {
     () => {
       const { result, commands, sentinel } = runBuild([], {
         cliPluginsSource: 'export default defineCliPlugins([tools]);\n',
-        rewriteCliPluginsOn: 'demo after-client',
+        rewriteCliPluginsOn: 'run demo after-client',
       });
 
       expect(result.status).not.toBe(0);
@@ -468,13 +474,13 @@ describe('build pipeline hook stages', () => {
     'exits with a failed hook status and runs nothing after it',
     () => {
       const { result, commands } = runBuild([], {
-        failOn: 'demo after-client',
+        failOn: 'run demo after-client',
         failStatus: 4,
       });
 
       expect(result.status).toBe(4);
-      expect(commands.at(-1)).toBe('pnpm demo after-client');
-      expect(commands).not.toContain('pnpm exec tsc -p tsconfig.server.json');
+      expect(commands.at(-1)).toBe('bun run demo after-client');
+      expect(commands).not.toContain('bun run tsc -p tsconfig.server.json');
     },
   );
 });

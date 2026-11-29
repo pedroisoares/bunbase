@@ -1,9 +1,18 @@
 import { access } from 'node:fs/promises';
 import path from 'node:path';
 
-export type PackageManager = 'npm' | 'pnpm' | 'yarn';
+export type PackageManager = 'bun' | 'npm' | 'pnpm' | 'yarn';
+
+const PACKAGE_MANAGERS: readonly PackageManager[] = [
+  'bun',
+  'npm',
+  'pnpm',
+  'yarn',
+];
 
 const LOCKFILES: Array<[string, PackageManager]> = [
+  ['bun.lock', 'bun'],
+  ['bun.lockb', 'bun'],
   ['pnpm-lock.yaml', 'pnpm'],
   ['yarn.lock', 'yarn'],
   ['package-lock.json', 'npm'],
@@ -21,15 +30,15 @@ async function exists(target: string): Promise<boolean> {
 /**
  * Picks the package manager a project is already using, so running a script through the CLI does not create a second
  * lockfile next to the one that is there. The `packageManager` field wins when present because it is a deliberate
- * declaration; otherwise the lockfile on disk is the evidence. pnpm is the fallback, matching what the templates use.
+ * declaration; otherwise the lockfile on disk is the evidence. Bun is the fallback, matching what the templates use.
  */
 export async function detectPackageManager(
   directory: string,
   declared?: string,
 ): Promise<PackageManager> {
-  const fromField = String(declared ?? '').split('@')[0];
+  const fromField = String(declared ?? '').split('@')[0] as PackageManager;
 
-  if (fromField === 'npm' || fromField === 'pnpm' || fromField === 'yarn') {
+  if (PACKAGE_MANAGERS.includes(fromField)) {
     return fromField;
   }
 
@@ -39,5 +48,5 @@ export async function detectPackageManager(
     }
   }
 
-  return 'pnpm';
+  return 'bun';
 }

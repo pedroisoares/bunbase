@@ -314,7 +314,7 @@ describe('runConfigInit', () => {
       reason: 'driver-missing',
       suggestion: {
         message: 'Install the driver:',
-        run: { command: 'pnpm', args: ['add', '@nocobase/db-postgres'] },
+        run: { command: 'bun', args: ['add', '@nocobase/db-postgres'] },
       },
     });
     expect(existsSync(path.join(rootDir, 'config.yml'))).toBe(false);
@@ -333,7 +333,7 @@ describe('runConfigInit', () => {
   });
 
   /**
-   * A bare `pnpm add` installs the newest driver, which during a prerelease can be one the installed runtime was never
+   * A bare `bun add` installs the newest driver, which during a prerelease can be one the installed runtime was never
    * built against. The runtime already declares the range it supports for every official driver.
    */
   it('pins the suggested install to the range the installed runtime accepts', async () => {
@@ -363,26 +363,26 @@ describe('runConfigInit', () => {
       );
 
     expect(await suggestion('postgres')).toEqual({
-      command: 'pnpm',
+      command: 'bun',
       args: ['add', '@nocobase/db-postgres@^1.2.0-beta.3'],
     });
     // A range with spaces is one argument, so nothing has to quote it.
     expect(await suggestion('mysql')).toEqual({
-      command: 'pnpm',
+      command: 'bun',
       args: ['add', '@nocobase/db-mysql@>=1.0.0 <2.0.0'],
     });
     // A workspace protocol means nothing outside this repository, so it is not repeated back.
     expect(await suggestion('oracle')).toEqual({
-      command: 'pnpm',
+      command: 'bun',
       args: ['add', '@nocobase/db-oracle'],
     });
 
     // The one-line form a config check finding carries has to reach pnpm as a single argument too.
     expect(installCommand(rootDir, '@nocobase/db-mysql')).toBe(
-      'pnpm add "@nocobase/db-mysql@>=1.0.0 <2.0.0"',
+      'bun add "@nocobase/db-mysql@>=1.0.0 <2.0.0"',
     );
     expect(installCommand(rootDir, '@nocobase/db-postgres')).toBe(
-      'pnpm add @nocobase/db-postgres@^1.2.0-beta.3',
+      'bun add @nocobase/db-postgres@^1.2.0-beta.3',
     );
   });
 
@@ -394,7 +394,7 @@ describe('runConfigInit', () => {
     ).rejects.toMatchObject({
       reason: 'no-drivers',
       suggestion: {
-        run: { command: 'pnpm', args: ['add', '@nocobase/db-sqlite'] },
+        run: { command: 'bun', args: ['add', '@nocobase/db-sqlite'] },
       },
     });
   });
@@ -456,7 +456,7 @@ describe('runConfigInit', () => {
       expect(result).toMatchObject({
         status: 'unchanged',
         configFile: existing,
-        nextCommands: ['pnpm nocobase config check', 'pnpm dev'],
+        nextCommands: ['bun run nocobase config check', 'bun run dev'],
       });
       expect(await readFile(existing, 'utf8')).toBe('kept');
     },
@@ -564,7 +564,7 @@ describe('runConfigInit', () => {
     });
     expect(postgres).toMatchObject({
       status: 'configured',
-      nextCommands: ['pnpm nocobase config check', 'pnpm dev'],
+      nextCommands: ['bun run nocobase config check', 'bun run dev'],
       requiredSettings: [
         'database.connections.main.host',
         'database.connections.main.port',
@@ -796,7 +796,7 @@ describe('config init --json', () => {
         configFile: path.join(rootDir, 'config.yml'),
         configKey: 'database.connections.main',
         requiredSettings: [],
-        nextCommands: ['pnpm nocobase config check', 'pnpm dev'],
+        nextCommands: ['bun run nocobase config check', 'bun run dev'],
       },
       warnings: [],
     });
@@ -842,7 +842,7 @@ describe('config init --json', () => {
     });
   });
 
-  it('refuses a missing driver with DRIVER_MISSING and the pnpm add that installs it', async () => {
+  it('refuses a missing driver with DRIVER_MISSING and the bun add that installs it', async () => {
     const { rootDir } = await createApplication({ drivers: ['sqlite'] });
 
     const output = await run(rootDir, ['--dialect', 'postgres']);
@@ -857,7 +857,7 @@ describe('config init --json', () => {
         suggestions: [
           {
             message: 'Install the driver:',
-            run: { command: 'pnpm', args: ['add', '@nocobase/db-postgres'] },
+            run: { command: 'bun', args: ['add', '@nocobase/db-postgres'] },
           },
         ],
         details: {

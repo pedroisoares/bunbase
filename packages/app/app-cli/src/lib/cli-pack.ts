@@ -6,7 +6,7 @@
 //
 // 1. Stage the package: for the CLI, a package of its own (`bin/run.js`, its `nocobase.cli`, the skills it ships) that
 //    depends on `@nocobase/app-cli-client`; for the runner, `@nocobase/agent-runner` itself.
-// 2. Vendor every dependency that is linked from a source checkout (a workspace package): build it, `pnpm pack` it
+// 2. Vendor every dependency that is linked from a source checkout (a workspace package): build it, pack it
 //    (which turns `workspace:` and `catalog:` ranges into versions) into `vendor/`, and point the manifest at the file.
 //    Dependencies installed from a registry stay registry dependencies.
 // 3. Install the production dependencies once with npm, leaving optional dependencies out (the only ones are the
@@ -44,6 +44,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { CommandError } from '../command/errors.ts';
+import {
+  bunExecutable,
+  packWorkspacePackage,
+} from '../tools/scripts/utils/pack-package.mjs';
 import { cliEntry, runtimeBrand, type CliApplication } from './cli-brand.ts';
 
 /** The targets a build packs when it names none. Windows is not supported. */
@@ -200,8 +204,8 @@ async function sha256Of(file: string): Promise<string> {
 }
 
 /**
- * `pnpm pack`s the linked package in `dir` into `destination`, after building it unless `skipBuild`; returns the
- * tarball's file name.
+ * Packs the linked package in `dir` into `destination` the way it is published (`workspace:` and `catalog:` ranges
+ * resolved, `publishConfig` applied), after building it unless `skipBuild`; returns the tarball's file name.
  */
 async function packLinked(
   dir: string,
@@ -210,19 +214,22 @@ async function packLinked(
 ): Promise<string> {
   const manifest = await readManifest(dir);
   if (!options.skipBuild && manifest.scripts?.['build'] !== undefined)
-    await runCommand('pnpm', ['run', 'build'], { cwd: dir, log: options.log });
-  const before = new Set(await readdir(destination));
-  await runCommand('pnpm', ['pack', '--pack-destination', destination], {
-    cwd: dir,
-    log: options.log,
-  });
-  const packed = (await readdir(destination)).find(
-    (entry) => !before.has(entry) && entry.endsWith('.tgz'),
-  );
-  if (packed === undefined)
-    throw new CommandError(`pnpm pack wrote no tarball for ${dir}.`, {
-      code: 'CLI_BUILD_STEP_FAILED',
+    await runCommand(bunExecutable(), ['run', 'build'], {
+      cwd: dir,
+      log: options.log,
     });
+  const packed = `${String(manifest.name).replace(/^@/u, '').replace(/\//gu, '-')}-${String(manifest.version)}.tgz`;
+  try {
+    await packWorkspacePackage({
+      directory: dir,
+      archivePath: path.join(destination, packed),
+    });
+  } catch (error) {
+    throw new CommandError(
+      `Packing ${dir} failed: ${(error as Error).message}`,
+      { code: 'CLI_BUILD_STEP_FAILED', cause: error },
+    );
+  }
   return packed;
 }
 

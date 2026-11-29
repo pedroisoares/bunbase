@@ -142,8 +142,8 @@ export function inspectDatabaseDrivers(
       : installSpecifier(root, packageName);
     const command =
       state === 'not-installed'
-        ? 'pnpm install'
-        : `pnpm add --save-prod ${quoteForShell(spec)}`;
+        ? 'bun install'
+        : `bun add --save-prod ${quoteForShell(spec)}`;
     const fix =
       mode === 'deployment'
         ? `In the application sources, run ${command}, rebuild and redeploy.`

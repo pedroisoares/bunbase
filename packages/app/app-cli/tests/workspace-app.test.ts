@@ -76,8 +76,8 @@ describe('workspace app resolution', () => {
     const workspaceRoot = await createWorkspace();
     await writePackage(path.join(workspaceRoot, 'acme'), 'acme');
     await writeFile(
-      path.join(workspaceRoot, 'pnpm-workspace.yaml'),
-      "packages:\n  - 'packages/*/*'\n  - 'acme'\n",
+      path.join(workspaceRoot, 'package.json'),
+      JSON.stringify({ private: true, workspaces: ['packages/*/*', 'acme'] }),
     );
 
     await expect(resolveWorkspaceApp(workspaceRoot, 'acme')).resolves.toEqual({

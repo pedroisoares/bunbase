@@ -35,10 +35,18 @@ describe('detectPackageManager', () => {
   it('ignores a packageManager field naming something unknown', async () => {
     const directory = await createDirectory('yarn.lock');
 
-    expect(await detectPackageManager(directory, 'bun@1.0.0')).toBe('yarn');
+    expect(await detectPackageManager(directory, 'deno@2.0.0')).toBe('yarn');
+  });
+
+  it('honours a packageManager field naming Bun', async () => {
+    const directory = await createDirectory('pnpm-lock.yaml');
+
+    expect(await detectPackageManager(directory, 'bun@1.4.4')).toBe('bun');
   });
 
   it.each([
+    ['bun.lock', 'bun'],
+    ['bun.lockb', 'bun'],
     ['pnpm-lock.yaml', 'pnpm'],
     ['yarn.lock', 'yarn'],
     ['package-lock.json', 'npm'],
@@ -48,7 +56,7 @@ describe('detectPackageManager', () => {
     );
   });
 
-  it('falls back to pnpm, which is what the templates use', async () => {
-    expect(await detectPackageManager(await createDirectory())).toBe('pnpm');
+  it('falls back to Bun, which is what the templates use', async () => {
+    expect(await detectPackageManager(await createDirectory())).toBe('bun');
   });
 });

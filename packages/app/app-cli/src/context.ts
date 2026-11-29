@@ -144,8 +144,8 @@ export class AppCommand extends Command {
   }
 
   /**
-   * The command line that runs this CLI with `args`, the way it runs where this command runs: `pnpm nocobase` in a
-   * source checkout, and `node <dist>/cli/index.js` in a built `dist/`, which has no pnpm. Use it for a suggestion's
+   * The command line that runs this CLI with `args`, the way it runs where this command runs: `bun run nocobase` in a
+   * source checkout, and `node <dist>/cli/index.js` in a built `dist/`, which needs no package manager. Use it for a suggestion's
    * `run`, such as `{ message: 'Rebuild it:', run: this.cliCommand(['app', 'reindex']) }`.
    */
   protected cliCommand(args: readonly string[]): {

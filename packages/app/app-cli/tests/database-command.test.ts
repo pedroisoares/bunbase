@@ -1467,8 +1467,9 @@ describe('refusing a destructive run without --force', () => {
               message:
                 'Show the user this plan and rerun with --force only if they confirm.',
               run: {
-                command: 'pnpm',
+                command: 'bun',
                 args: [
+                  'run',
                   'nocobase',
                   'db',
                   name,
@@ -1481,8 +1482,9 @@ describe('refusing a destructive run without --force', () => {
             {
               message: 'Preview the plan without changing anything:',
               run: {
-                command: 'pnpm',
+                command: 'bun',
                 args: [
+                  'run',
                   'nocobase',
                   'db',
                   name,
@@ -1533,8 +1535,8 @@ describe('refusing a destructive run without --force', () => {
       run.json().error as { suggestions: { run: { args: string[] } }[] }
     ).suggestions;
     expect(suggestions.map((suggestion) => suggestion.run.args)).toEqual([
-      ['nocobase', 'db', 'rollback', '--all', '--force'],
-      ['nocobase', 'db', 'rollback', '--all', '--dry-run', '--json'],
+      ['run', 'nocobase', 'db', 'rollback', '--all', '--force'],
+      ['run', 'nocobase', 'db', 'rollback', '--all', '--dry-run', '--json'],
     ]);
   });
 });
@@ -1610,8 +1612,9 @@ throw new TaskLockBusyError({
             message:
               'If the user confirms the other run is gone, release its lock. It was still sending heartbeats, so this needs --force:',
             run: {
-              command: 'pnpm',
+              command: 'bun',
               args: [
+                'run',
                 'nocobase',
                 'db',
                 'unlock',
@@ -1644,8 +1647,8 @@ throw new TaskLockBusyError({
             message:
               'If the user confirms the other run is gone, release its lock:',
             run: {
-              command: 'pnpm',
-              args: ['nocobase', 'db', 'unlock', '--connection', 'main'],
+              command: 'bun',
+              args: ['run', 'nocobase', 'db', 'unlock', '--connection', 'main'],
             },
           },
         ],
@@ -1726,8 +1729,8 @@ describe('the collections commands', () => {
           {
             message: 'Run without --check to write them:',
             run: {
-              command: 'pnpm',
-              args: ['nocobase', 'collections', 'generate'],
+              command: 'bun',
+              args: ['run', 'nocobase', 'collections', 'generate'],
             },
           },
         ],
@@ -1809,8 +1812,9 @@ describe('the collections commands', () => {
           {
             message: 'Delete the records whose table is gone:',
             run: {
-              command: 'pnpm',
+              command: 'bun',
               args: [
+                'run',
                 'nocobase',
                 'collections',
                 'doctor',

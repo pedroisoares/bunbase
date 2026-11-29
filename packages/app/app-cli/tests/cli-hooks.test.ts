@@ -112,7 +112,10 @@ describe('build hook collection', () => {
         plugin('@nocobase/app-plugin-b', 'b', {
           buildHooks: {
             afterServerBuild: [
-              { label: 'Build b', command: ['pnpm', 'nocobase', 'b', 'build'] },
+              {
+                label: 'Build b',
+                command: ['bun', 'run', 'nocobase', 'b', 'build'],
+              },
             ],
           },
         }),
@@ -130,7 +133,7 @@ describe('build hook collection', () => {
       {
         packageName: '@nocobase/app-plugin-b',
         label: 'Build b',
-        command: ['pnpm', 'nocobase', 'b', 'build'],
+        command: ['bun', 'run', 'nocobase', 'b', 'build'],
       },
     ]);
     expect(collected.build.afterClientBuild).toEqual([]);

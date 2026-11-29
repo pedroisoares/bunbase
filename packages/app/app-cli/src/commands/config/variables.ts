@@ -11,7 +11,7 @@ export default class AppConfigVariables extends AppCommand {
   static override summary =
     'Describe the environment variables the application reads, for a deployment.';
   static override description =
-    'Loads the application the way a start would, without starting it, and builds its variables manifest: every environment variable it reads, with the configuration path each sets, a description, whether it is a secret, whether a deployment must supply it, whether a deployment may generate it and whether it is read only on the first start. A variable is required when neither the code defaults nor config.example.yml give its path a value — an example placeholder such as admin123 counts as none — and nothing can generate it. Values from the environment and config.yml play no part and are never printed. `pnpm build` writes the manifest to dist/variables.json with --out.';
+    'Loads the application the way a start would, without starting it, and builds its variables manifest: every environment variable it reads, with the configuration path each sets, a description, whether it is a secret, whether a deployment must supply it, whether a deployment may generate it and whether it is read only on the first start. A variable is required when neither the code defaults nor config.example.yml give its path a value — an example placeholder such as admin123 counts as none — and nothing can generate it. Values from the environment and config.yml play no part and are never printed. `bun run build` writes the manifest to dist/variables.json with --out.';
 
   static override examples: Command.Example[] = [
     '<%= config.bin %> <%= command.id %>',

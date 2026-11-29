@@ -149,7 +149,7 @@ export async function runConfigCheck(
       driverFindings = inspectDatabaseDrivers(
         runtime,
         mode,
-        options.retry ?? 'pnpm nocobase config check',
+        options.retry ?? 'bun run nocobase config check',
       ).findings;
       findings.push(...driverFindings);
       if (driverFindings.length === 0)
@@ -277,7 +277,7 @@ function secretFindings(
         : 'This application has no configuration, and it does not start without secrets.keys.',
       fix: configured
         ? 'Add secrets.keys to the configuration file with a key from: openssl rand -hex 32, or set SECRETS_KEYS=1:<key> in the environment.'
-        : 'pnpm nocobase config init',
+        : 'bun run nocobase config init',
     });
   }
 

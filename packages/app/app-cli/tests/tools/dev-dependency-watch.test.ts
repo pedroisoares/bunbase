@@ -22,8 +22,10 @@ it('watches the manifest and what a package manager writes while installing', ()
     path.join('/app', 'node_modules'),
   ]);
   expect([...watches[0].filenames]).toContain('package.json');
+  expect([...watches[0].filenames]).toContain('bun.lock');
   expect([...watches[0].filenames]).toContain('pnpm-lock.yaml');
   // Linking finishes last, so this is what says the install is really done.
+  expect([...watches[1].filenames]).toContain('.bun');
   expect([...watches[1].filenames]).toContain('.modules.yaml');
 });
 
@@ -54,8 +56,8 @@ it('includes the enclosing workspace installation state and deduplicates a root 
   );
   try {
     fs.writeFileSync(
-      path.join(root, 'pnpm-workspace.yaml'),
-      "packages: ['packages/*']\n",
+      path.join(root, 'package.json'),
+      JSON.stringify({ private: true, workspaces: ['packages/*'] }),
     );
     const app = path.join(root, 'packages', 'app');
     fs.mkdirSync(app, { recursive: true });
@@ -69,7 +71,7 @@ it('includes the enclosing workspace installation state and deduplicates a root 
     );
     const rootWatches = resolveDependencyWatch(root);
     expect(rootWatches).toHaveLength(2);
-    expect(rootWatches[0].filenames.has('pnpm-workspace.yaml')).toBe(true);
+    expect(rootWatches[0].filenames.has('bun.lock')).toBe(true);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

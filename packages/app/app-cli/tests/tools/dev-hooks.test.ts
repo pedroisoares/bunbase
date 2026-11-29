@@ -21,7 +21,7 @@ function runPreflight(result: { status?: number | null; error?: Error }) {
   const env = { APP_SERVER_PORT: '13000' };
   const hook = {
     label: 'Build plugin artifacts',
-    command: ['pnpm', 'nocobase', 'demo', 'build'],
+    command: ['bun', 'run', 'nocobase', 'demo', 'build'],
   };
   runInNewContext(preflight, {
     progress: vi.fn(),
@@ -52,11 +52,15 @@ function runPreflight(result: { status?: number | null; error?: Error }) {
 describe('development hook preflight', () => {
   it('runs a registered hook through the application CLI', () => {
     const { sync, exit, env } = runPreflight({ status: 0 });
-    expect(sync).toHaveBeenCalledWith('pnpm', ['nocobase', 'demo', 'build'], {
-      cwd: '/app',
-      env,
-      stdio: 'inherit',
-    });
+    expect(sync).toHaveBeenCalledWith(
+      'bun',
+      ['run', 'nocobase', 'demo', 'build'],
+      {
+        cwd: '/app',
+        env,
+        stdio: 'inherit',
+      },
+    );
     expect(exit).not.toHaveBeenCalled();
   });
 

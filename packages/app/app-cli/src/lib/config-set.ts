@@ -280,7 +280,7 @@ async function confirmApplied(
     return [
       `The file was updated, but the configuration does not load yet: ${
         error instanceof Error ? error.message : String(error)
-      } Run pnpm nocobase config check for details.`,
+      } Run bun run nocobase config check for details.`,
     ];
   }
   try {

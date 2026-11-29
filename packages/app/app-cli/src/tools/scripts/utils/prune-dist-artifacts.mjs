@@ -1,6 +1,6 @@
 // Removes files a deployment never reads: type declarations, third-party source maps, and third-party documentation.
 //
-// The deployment tree is installed by `pnpm install --prod`, which fetches whole published packages. A package ships
+// The deployment tree is installed by `bun install --production`, which fetches whole published packages. A package ships
 // what its author chose to publish, and for most of them that includes the `.d.ts` files a consumer compiles against,
 // the source maps a consumer debugs with, and a README. None of it is reachable from a running server: Node loads the
 // `.js`, and nothing in the tree opens a declaration or a map unless a debugger asks for one.
@@ -21,7 +21,7 @@ const distDir = path.join(rootDir, 'dist');
  * Trees to prune.
  *
  * Both are pruned because they are the same files. `dist/package.json` refers to each workspace package by a `file:`
- * path, and pnpm satisfies a `file:` dependency with hard links, so `vendor/x/dist/index.js` and
+ * path, and a package manager may satisfy a `file:` dependency with hard links, so `vendor/x/dist/index.js` and
  * `node_modules/x/dist/index.js` share one inode. Deleting through one path leaves the other link — and therefore the
  * file — in place, and `tar` writes a hard-linked file into the archive as a full second copy.
  *
@@ -124,7 +124,7 @@ const prune = (directory, treeRoot, removed) => {
 };
 
 if (!fs.existsSync(distDir)) {
-  throw new Error('Missing dist. Run pnpm build first.');
+  throw new Error('Missing dist. Run bun run build first.');
 }
 
 const removed = { bytes: 0, count: 0 };

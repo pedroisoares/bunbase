@@ -685,7 +685,7 @@ async function runDevMode(
   );
   const watch = vi.fn(() => ({ close: vi.fn() }));
   const hook: DevHook = {
-    command: ['pnpm', 'nocobase', 'demo', 'build'],
+    command: ['bun', 'run', 'nocobase', 'demo', 'build'],
     label: 'Build plugin artifacts',
   };
   const log = vi.fn();

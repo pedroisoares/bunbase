@@ -1,6 +1,6 @@
 // `nocobase cli build` and `cli link`: the application's CLI as package.json declares it (`nocobase.cli`), the entry and
 // launcher a packaged CLI starts with, and the local link. Packing itself installs from a registry and downloads Node.js,
-// so it is checked by hand (`pnpm nocobase cli build --targets <this platform> --host-node`), not here.
+// so it is checked by hand (`bun run nocobase cli build --targets <this platform> --host-node`), not here.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {

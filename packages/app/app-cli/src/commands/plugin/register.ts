@@ -595,6 +595,6 @@ function manualEditInstructions(
     `  2. inside ${registerCallName}([...]):  ${edit.entry}`,
     '',
     'Or install TypeScript and re-run this command to have it written for you:',
-    '  pnpm add -D typescript',
+    '  bun add -d typescript',
   ];
 }

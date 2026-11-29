@@ -55,7 +55,7 @@ describe('build command help', () => {
 
       expect(result.stderr).toBe('');
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain('Usage: pnpm build [options]');
+      expect(result.stdout).toContain('Usage: bun run build [options]');
       for (const option of [
         '--target',
         '--node-version',
@@ -206,24 +206,26 @@ describe('native module retargeting', () => {
         writeFileSync(path.join(packageDir, binary), 'binary');
       }
     }
+    // A package Bun does not trust has its install script skipped, as `trustedDependencies` in dist/package.json says.
     writeFileSync(
-      path.join(root, 'dist', 'pnpm-workspace.yaml'),
-      [
-        'nodeLinker: hoisted',
-        'allowBuilds:',
-        '  # comment',
-        ...skipped.map((name) => `  '${name}': false`),
-        '  oracledb: true',
-        '',
-      ].join('\n'),
+      path.join(root, 'dist', 'package.json'),
+      JSON.stringify({
+        name: 'fixture-app',
+        trustedDependencies: [
+          ...packages
+            .map((fixture) => fixture.name)
+            .filter((name) => !skipped.includes(name)),
+          'oracledb',
+        ],
+      }),
     );
-    // Stands in for `npx prebuild-install`, recording which package it was asked to fetch for.
+    // Stands in for `bun x prebuild-install`, recording which package it was asked to fetch for.
     const binDir = path.join(root, 'bin');
-    const npxLog = path.join(root, 'npx.log');
+    const fetchLog = path.join(root, 'fetch.log');
     mkdirSync(binDir);
     writeFileSync(
-      path.join(binDir, 'npx'),
-      `#!/bin/sh\necho "$(basename "$PWD") $*" >> "${npxLog}"\n`,
+      path.join(binDir, 'bun'),
+      `#!/bin/sh\necho "$(basename "$PWD") $*" >> "${fetchLog}"\n`,
       { mode: 0o755 },
     );
     const result = spawnSync(
@@ -245,14 +247,14 @@ describe('native module retargeting', () => {
         },
       },
     );
-    const npxCalls = existsSync(npxLog)
-      ? readFileSync(npxLog, 'utf8').trim().split('\n')
+    const fetchCalls = existsSync(fetchLog)
+      ? readFileSync(fetchLog, 'utf8').trim().split('\n')
       : [];
-    return { result, nodeModules, npxCalls };
+    return { result, nodeModules, fetchCalls };
   }
 
-  it('leaves a package whose build allowBuilds skips and that ships no binary as installed', () => {
-    const { result, nodeModules, npxCalls } = retargetPackages(
+  it('leaves a package whose build is not trusted and that ships no binary as installed', () => {
+    const { result, nodeModules, fetchCalls } = retargetPackages(
       [
         {
           name: 'cpu-features',
@@ -267,7 +269,7 @@ describe('native module retargeting', () => {
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('cpu-features: build skipped');
-    expect(npxCalls).toEqual([]);
+    expect(fetchCalls).toEqual([]);
     expect(() =>
       readFileSync(path.join(nodeModules, 'cpu-features', 'package.json')),
     ).not.toThrow();
@@ -305,7 +307,7 @@ describe('native module retargeting', () => {
   });
 
   it('classifies a skipped package with an install script by the binaries it ships', () => {
-    const { result, nodeModules, npxCalls } = retargetPackages(
+    const { result, nodeModules, fetchCalls } = retargetPackages(
       [
         {
           name: 'better-sqlite3',
@@ -323,7 +325,7 @@ describe('native module retargeting', () => {
 
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
-    expect(npxCalls).toEqual([]);
+    expect(fetchCalls).toEqual([]);
     const prebuilds = path.join(nodeModules, 'better-sqlite3', 'prebuilds');
     expect(() =>
       readFileSync(path.join(prebuilds, 'linux-arm64.node')),
@@ -334,7 +336,7 @@ describe('native module retargeting', () => {
   });
 
   it('still fetches the target binary for a native package whose build runs', () => {
-    const { result, npxCalls } = retargetPackages(
+    const { result, fetchCalls } = retargetPackages(
       [
         {
           name: 'native-driver',
@@ -351,8 +353,8 @@ describe('native module retargeting', () => {
 
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
-    expect(npxCalls).toEqual([
-      'native-driver --yes prebuild-install --platform linux --arch arm64 --target 24.0.0',
+    expect(fetchCalls).toEqual([
+      'native-driver x prebuild-install --platform linux --arch arm64 --target 24.0.0',
     ]);
   });
 });

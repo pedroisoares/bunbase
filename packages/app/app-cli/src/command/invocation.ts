@@ -1,6 +1,6 @@
 // How to run this command line from where the current run is, for the commands a suggestion or a next step names.
 //
-// A source checkout runs it as `pnpm nocobase`. A built `dist/` has no `.bin` and its runtime image has no pnpm, so a
+// A source checkout runs it as `bun run nocobase`. A built `dist/` has no `.bin` and its runtime image may have no Bun, so a
 // suggestion written that way cannot be run exactly where the runtime commands — `db`, `config`, `collections` — are
 // most often used. There it is `node <dist>/cli/index.js`, with the absolute path so it runs from any directory.
 import path from 'node:path';
@@ -16,7 +16,7 @@ export interface CliInvocation {
 
 /**
  * The executable and leading arguments that run this command line, for `location` or, without one, for the application
- * the runner located. Outside a run, as in a test that binds a command directly, it is `pnpm nocobase`.
+ * the runner located. Outside a run, as in a test that binds a command directly, it is `bun run nocobase`.
  */
 export function cliInvocation(
   location?: Pick<AppLocation, 'kind' | 'root'>,
@@ -28,7 +28,7 @@ export function cliInvocation(
       args: [path.join(where.root, 'cli', 'index.js')],
     };
   }
-  return { command: 'pnpm', args: ['nocobase'] };
+  return { command: 'bun', args: ['run', 'nocobase'] };
 }
 
 /** `cliInvocation()` followed by `args`, such as `['db', 'unlock']`. */

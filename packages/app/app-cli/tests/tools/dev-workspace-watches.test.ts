@@ -22,12 +22,9 @@ it('watches reachable internal packages, including client dependencies and cycle
       JSON.stringify(manifest),
     );
   };
-  fs.writeFileSync(
-    path.join(root, 'pnpm-workspace.yaml'),
-    "packages: ['packages/*']\n",
-  );
   writePackage(root, {
     name: 'app',
+    workspaces: ['packages/*'],
     dependencies: { '@app/service': 'workspace:*', '@app/registry': '^1.0.0' },
     devDependencies: { '@app/ui': 'workspace:*' },
   });

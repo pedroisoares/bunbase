@@ -129,7 +129,7 @@ describe('documented argument contract', () => {
 
   /**
    * `--workspace-root` targets an application inside this monorepo rather than a generated one, which is what the
-   * repository root passes as `pnpm nocobase plugin register --workspace-root .`. `update` is the exception: it upgrades an installed package, and
+   * repository root passes as `bun run nocobase plugin register --workspace-root .`. `update` is the exception: it upgrades an installed package, and
    * a workspace application's plugins are linked from source rather than installed.
    */
   it.each([

@@ -63,7 +63,7 @@ describe('development plugin watches', () => {
   });
 
   it('answers a generated application without loading the TypeScript compiler', () => {
-    // The compiler is 24 MB and an unguarded module-level import makes every `pnpm dev` pay for it, including the
+    // The compiler is 24 MB and an unguarded module-level import makes every `bun run dev` pay for it, including the
     // runs answered with `[]`. Asserting the guard itself is what keeps the import from drifting back to the top of
     // the module, where nothing about the returned value would change. It runs in a child process because the other
     // tests in this file do load the compiler, into a module cache they all share.

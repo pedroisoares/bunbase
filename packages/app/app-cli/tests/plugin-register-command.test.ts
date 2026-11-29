@@ -327,7 +327,7 @@ describe('app plugin register command', () => {
         packageNames: ['@nocobase/app-plugin-audit-log'],
         commands: [
           {
-            command: 'pnpm',
+            command: 'bun',
             args: ['update', '@nocobase/app-plugin-audit-log'],
           },
         ],
@@ -418,8 +418,9 @@ describe('app plugin register command', () => {
     );
     // The full package name through `--package`, not the compatibility `--plugin` that `skills sync` steers away from.
     expect(response.result.suggestions).toContainEqual({
-      command: 'pnpm',
+      command: 'bun',
       args: [
+        'run',
         'nocobase',
         'skills',
         'sync',
@@ -595,8 +596,9 @@ describe('app plugin register command', () => {
       }),
     );
     expect(response.result.suggestions).toContainEqual({
-      command: 'pnpm',
+      command: 'bun',
       args: [
+        'run',
         'nocobase',
         'plugin',
         'register',
@@ -672,8 +674,9 @@ describe('app plugin register command', () => {
     };
     expect(response.result.suggestions).toEqual([
       {
-        command: 'pnpm',
+        command: 'bun',
         args: [
+          'run',
           'nocobase',
           'plugin',
           'register',
@@ -715,8 +718,9 @@ describe('app plugin register command', () => {
     // A suggestion is a command that exists and targets the same App the inspection did.
     expect(response.result.suggestions).toEqual([
       {
-        command: 'pnpm',
+        command: 'bun',
         args: [
+          'run',
           'nocobase',
           'plugin',
           'register',

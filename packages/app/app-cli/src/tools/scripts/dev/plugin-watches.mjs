@@ -11,7 +11,7 @@ export const resolvePluginWatchIncludes = async (rootDir) => {
   const workspacePackages = listWorkspacePackages(rootDir);
   // Only a workspace neighbour has sources to watch, and watching one requires importing it by name here, so a file
   // naming none of them cannot produce a single entry. Deciding that by substring keeps TypeScript — 24 MB of
-  // compiler — out of every `pnpm dev` that would only have been told `[]`. That is every generated application:
+  // compiler — out of every `bun run dev` that would only have been told `[]`. That is every generated application:
   // its plugins are installed under `node_modules`, and whatever sits beside it belongs to unrelated projects.
   if (![...workspacePackages.keys()].some((name) => text.includes(name)))
     return [];

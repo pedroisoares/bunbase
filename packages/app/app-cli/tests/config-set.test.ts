@@ -283,7 +283,7 @@ describe('runConfigSet', () => {
     ).rejects.toMatchObject({
       reason: 'not-configured',
       suggestion: {
-        run: { command: 'pnpm', args: ['nocobase', 'config', 'init'] },
+        run: { command: 'bun', args: ['run', 'nocobase', 'config', 'init'] },
       },
     });
   });
@@ -367,7 +367,10 @@ describe('config set --json', () => {
         suggestions: [
           {
             message: 'Write one first:',
-            run: { command: 'pnpm', args: ['nocobase', 'config', 'init'] },
+            run: {
+              command: 'bun',
+              args: ['run', 'nocobase', 'config', 'init'],
+            },
           },
         ],
       },

@@ -15,6 +15,10 @@ import { runInNewContext } from 'node:vm';
 import { build, createServer } from 'vite';
 import { afterEach, expect, it, vi } from 'vitest';
 
+import {
+  buildWorkspaceDependencies,
+  resolveBuildWorkspacePackages,
+} from '../../src/tools/scripts/utils/build-workspace.mjs';
 import { resolveWorkspaceWatchIncludes } from '../../src/tools/scripts/dev/workspace-watches.mjs';
 
 const require = createRequire(import.meta.url);
@@ -41,27 +45,23 @@ function write(root: string, file: string, contents: string | object) {
   );
 }
 
-function pnpm(root: string, args: string[]) {
-  return execFileSync('pnpm', args, {
+function bun(root: string, args: string[]) {
+  return execFileSync('bun', args, {
     cwd: root,
     encoding: 'utf8',
     timeout: 30_000,
-    env: { ...process.env, CI: 'true' },
   });
 }
 
 function createApplication() {
   const root = temporaryDirectory();
-  write(
-    root,
-    'pnpm-workspace.yaml',
-    "packages: ['packages/*']\nverifyDepsBeforeRun: false\nautoInstallPeers: false\n",
-  );
+  write(root, 'bunfig.toml', '[install]\npeer = false\n');
   write(root, 'package.json', {
     name: '@fixture/root-app',
     version: '0.0.1',
     private: true,
     type: 'module',
+    workspaces: ['packages/*'],
     dependencies: { '@fixture/service': 'workspace:*' },
     devDependencies: { '@fixture/ui': 'workspace:*' },
   });
@@ -123,13 +123,13 @@ function createApplication() {
     compilerOptions: { ...compilerOptions, rootDir: '.', outDir: 'dist' },
     include: ['server'],
   });
-  pnpm(root, ['install', '--offline', '--ignore-scripts']);
+  bun(root, ['install', '--ignore-scripts']);
   return root;
 }
 
 it('builds a root application with transitive private packages and runs its deployment outside the workspace', async () => {
   const root = createApplication();
-  pnpm(root, ['--filter', '@fixture/root-app^...', 'build']);
+  await buildWorkspaceDependencies(root, resolveBuildWorkspacePackages(root));
   execFileSync(process.execPath, [tsc, '-p', 'tsconfig.server.json'], {
     cwd: root,
   });
@@ -166,13 +166,7 @@ it('builds a root application with transitive private packages and runs its depl
   const deployment = temporaryDirectory();
   cpSync(path.join(root, 'dist'), deployment, { recursive: true });
   rmSync(root, { recursive: true, force: true });
-  pnpm(deployment, [
-    'install',
-    '--offline',
-    '--prod',
-    '--ignore-scripts',
-    '--no-lockfile',
-  ]);
+  bun(deployment, ['install', '--production', '--ignore-scripts', '--no-save']);
   expect(
     execFileSync(
       process.execPath,

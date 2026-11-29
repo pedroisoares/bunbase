@@ -129,6 +129,6 @@ describe('deployment tree pruning', () => {
     const result = prune(root);
 
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('Missing dist. Run pnpm build first.');
+    expect(result.stderr).toContain('Missing dist. Run bun run build first.');
   });
 });

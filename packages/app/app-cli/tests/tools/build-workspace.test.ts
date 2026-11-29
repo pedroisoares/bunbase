@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -13,6 +12,7 @@ import { afterEach, expect, it } from 'vitest';
 
 import {
   buildNodeOptions,
+  buildWorkspaceDependencies,
   resolveBuildWorkspacePackages,
 } from '../../src/tools/scripts/utils/build-workspace.mjs';
 
@@ -22,17 +22,14 @@ afterEach(() => {
     rmSync(directory, { recursive: true, force: true });
 });
 
-it('builds root runtime and client packages in order without building dependency test applications', () => {
+it('builds root runtime and client packages in order without building dependency test applications', async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'build-workspace-'));
   directories.push(root);
-  writeFileSync(
-    path.join(root, 'pnpm-workspace.yaml'),
-    "packages: ['packages/*']\nverifyDepsBeforeRun: false\n",
-  );
   writeFileSync(
     path.join(root, 'package.json'),
     JSON.stringify({
       name: '@fixture/app',
+      workspaces: ['packages/*'],
       dependencies: {
         '@fixture/plugin': 'workspace:*',
         '@fixture/published': '^1.0.0',
@@ -89,7 +86,7 @@ it('builds root runtime and client packages in order without building dependency
     '@fixture/plugin',
     '@fixture/shared',
   ]);
-  // Remove the cycle before asking pnpm to topologically order this fixture.
+  // Remove the cycle so the order below is fully determined.
   writeFileSync(
     path.join(root, 'packages/shared/package.json'),
     JSON.stringify({
@@ -97,20 +94,9 @@ it('builds root runtime and client packages in order without building dependency
       scripts: { build: 'node build.cjs' },
     }),
   );
-  execFileSync(
-    'pnpm',
-    [
-      '-r',
-      '--workspace-concurrency=2',
-      ...resolveBuildWorkspacePackages(root).flatMap((name: string) => [
-        '--filter',
-        name,
-      ]),
-      '--if-present',
-      'build',
-    ],
-    { cwd: root, env: { ...process.env, CI: 'true' } },
-  );
+  await buildWorkspaceDependencies(root, resolveBuildWorkspacePackages(root), {
+    concurrency: 2,
+  });
   const built = readFileSync(path.join(root, 'built.txt'), 'utf8')
     .trim()
     .split('\n');
@@ -138,10 +124,7 @@ it('returns no workspace build targets for an application with only published de
       dependencies: { react: '^19.0.0' },
     }),
   );
-  writeFileSync(
-    path.join(root, 'pnpm-workspace.yaml'),
-    'autoInstallPeers: false\n',
-  );
+  writeFileSync(path.join(root, 'bunfig.toml'), '[install]\npeer = false\n');
   expect(resolveBuildWorkspacePackages(root)).toEqual([]);
 });
 

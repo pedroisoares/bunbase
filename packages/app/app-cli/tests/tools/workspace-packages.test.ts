@@ -37,8 +37,8 @@ function writePackage(directory: string, name: string): string {
 function createMonorepo(patterns: readonly string[]): string {
   const root = createDirectory();
   writeFileSync(
-    path.join(root, 'pnpm-workspace.yaml'),
-    `packages:\n${patterns.map((pattern) => `  - '${pattern}'`).join('\n')}\n`,
+    path.join(root, 'package.json'),
+    JSON.stringify({ private: true, workspaces: patterns }),
   );
   writePackage(path.join(root, 'acme'), 'acme');
   writePackage(
@@ -63,10 +63,14 @@ function createMonorepo(patterns: readonly string[]): string {
 describe('listWorkspacePackages', () => {
   it('includes the root application and its internal packages without discovering neighbouring projects', () => {
     const parent = createDirectory();
-    const root = writePackage(path.join(parent, 'app'), '@fixture/root-app');
+    const root = path.join(parent, 'app');
+    mkdirSync(root, { recursive: true });
     writeFileSync(
-      path.join(root, 'pnpm-workspace.yaml'),
-      "packages: ['packages/*', '!packages/excluded']\n",
+      path.join(root, 'package.json'),
+      JSON.stringify({
+        name: '@fixture/root-app',
+        workspaces: { packages: ['packages/*', '!packages/excluded'] },
+      }),
     );
     const shared = writePackage(
       path.join(root, 'packages', 'shared'),
@@ -121,16 +125,17 @@ describe('listWorkspacePackages', () => {
     ).toEqual(['@fixture/plugin-demo', 'acme']);
   });
 
-  it('keeps scanning beside a generated application whose own pnpm-workspace.yaml declares no packages', () => {
+  it('keeps scanning beside a generated application whose package.json declares no workspaces', () => {
     const parent = createDirectory();
-    const app = writePackage(path.join(parent, 'crm'), 'crm');
+    const app = path.join(parent, 'crm');
+    mkdirSync(app, { recursive: true });
     writeFileSync(
-      path.join(app, 'pnpm-workspace.yaml'),
-      'allowBuilds:\n  esbuild: true\n',
+      path.join(app, 'package.json'),
+      JSON.stringify({ name: 'crm', trustedDependencies: ['esbuild'] }),
     );
     writePackage(path.join(parent, 'plugin-local'), '@fixture/plugin-local');
 
-    expect(findWorkspaceRoot(app)).toBe(app);
+    expect(findWorkspaceRoot(app)).toBeUndefined();
     expect([...listWorkspacePackages(app).keys()].sort()).toEqual([
       '@fixture/plugin-local',
       'crm',

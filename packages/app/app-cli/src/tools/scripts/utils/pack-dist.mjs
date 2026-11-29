@@ -1,4 +1,4 @@
-// Archives the deployment build as `storage/exports/dist.tar.gz`, for `pnpm build --tar`.
+// Archives the deployment build as `storage/exports/dist.tar.gz`, for `bun run build --tar`.
 //
 // The archive holds `dist/` as a directory rather than its contents, so extracting it anywhere produces a `dist/`
 // alongside `config.example.yml` — the same two paths a deployment starts from, in the same relative positions they
@@ -38,7 +38,7 @@ const OPTIONAL_ENTRIES = ['Dockerfile', 'Dockerfile.dockerignore'];
  *
  * A `.bin` entry is a symlink into a sibling package, or on Windows a shell script holding a path resolved on the
  * machine that installed it. Neither is meaningful once the tree is extracted somewhere else, and a dangling symlink
- * is worse than an absent one: `pnpm install` in the extracted tree reports a corrupt store rather than repairing it.
+ * is worse than an absent one: `bun install` in the extracted tree reports a corrupt store rather than repairing it.
  *
  * `clean-dist-bin.mjs` already removes these before the archive is built, and nothing between the two puts one back —
  * `retarget-native.mjs` fetches binaries and renames extracted tarballs without running an install. This is the
@@ -62,7 +62,7 @@ const includeEntry = (entryPath) => {
 };
 
 if (!fs.existsSync(distDir)) {
-  throw new Error('Missing dist. Run pnpm build first.');
+  throw new Error('Missing dist. Run bun run build first.');
 }
 
 const missing = ARCHIVE_ENTRIES.filter(

@@ -72,7 +72,7 @@ function bound<T extends typeof AppCommand>(command: T, id: string): T {
 
 const helpSuggestion = (words: string[], label = 'flags') => ({
   message: `See the command's ${label}:`,
-  run: { command: 'pnpm', args: ['nocobase', ...words, '--help'] },
+  run: { command: 'bun', args: ['run', 'nocobase', ...words, '--help'] },
 });
 
 describe('a flag that does not exist', () => {
@@ -149,7 +149,7 @@ describe('a flag that does not exist', () => {
       oclif: { exit: 2 },
       suggestions: [
         'Did you mean --connection?',
-        "See the command's flags: pnpm nocobase db apply --help",
+        "See the command's flags: bun run nocobase db apply --help",
       ],
     });
     expect(run.exitCode).toBe(2);
@@ -370,7 +370,7 @@ describe('an unknown command', () => {
   };
   const listEverything = {
     message: 'List every command:',
-    run: { command: 'pnpm', args: ['nocobase', 'commands', '--json'] },
+    run: { command: 'bun', args: ['run', 'nocobase', 'commands', '--json'] },
   };
 
   it('suggests the closest command ids and the catalog', () => {
@@ -384,7 +384,7 @@ describe('an unknown command', () => {
       suggestions: [
         {
           message: 'Did you mean db apply?',
-          run: { command: 'pnpm', args: ['nocobase', 'db', 'apply'] },
+          run: { command: 'bun', args: ['run', 'nocobase', 'db', 'apply'] },
         },
         listEverything,
       ],
@@ -399,7 +399,7 @@ describe('an unknown command', () => {
     expect(failure?.suggestions).toEqual([
       {
         message: 'See the db commands:',
-        run: { command: 'pnpm', args: ['nocobase', 'db', '--help'] },
+        run: { command: 'bun', args: ['run', 'nocobase', 'db', '--help'] },
       },
       listEverything,
     ]);
@@ -413,7 +413,7 @@ describe('an unknown command', () => {
     expect(failure?.suggestions).toEqual([
       {
         message: 'Did you mean plugin? See its commands:',
-        run: { command: 'pnpm', args: ['nocobase', 'plugin', '--help'] },
+        run: { command: 'bun', args: ['run', 'nocobase', 'plugin', '--help'] },
       },
       listEverything,
     ]);

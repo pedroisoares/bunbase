@@ -1,3 +1,4 @@
+import { spawn as spawnProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -48,7 +49,7 @@ export function buildNodeOptions(options = '') {
 export async function buildWorkspaceDependencies(
   rootDir,
   names,
-  { concurrency = 2, env = process.env, spawn } = {},
+  { concurrency = 2, env = process.env, spawn = spawnProcess } = {},
 ) {
   const packages = listWorkspacePackages(rootDir);
   const selected = new Set(names);
@@ -78,7 +79,7 @@ export async function buildWorkspaceDependencies(
         .map(([dependency]) => dependency),
     );
   }
-  // A cycle would never start: drop the edges that close one, in name order, as pnpm breaks cycles.
+  // A cycle would never start: drop the edges that close one, in name order.
   const order = [];
   const state = new Map();
   const visit = (name) => {

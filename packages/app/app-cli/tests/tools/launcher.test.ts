@@ -50,7 +50,7 @@ it('fails with a build hint when dist/server/standalone.js is missing', async ()
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      'Missing dist/server/standalone.js. Run pnpm build first.',
+      'Missing dist/server/standalone.js. Run bun run build first.',
     );
   } finally {
     await rm(rootDir, { recursive: true, force: true });

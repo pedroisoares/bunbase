@@ -79,33 +79,14 @@ console.log(
 
 /**
  * Whether the deployment install skipped a package's install script. Bun runs the scripts of the packages
- * `dist/package.json` lists under `trustedDependencies` and skips every other one. A `dist/` built while pnpm was the
- * package manager records the same decision as `allowBuilds: false` entries in `dist/pnpm-workspace.yaml` instead,
- * read line by line rather than with a YAML parser the deployment tree does not carry.
+ * `dist/package.json` lists under `trustedDependencies` and skips every other one.
  */
 function readSkippedBuilds() {
-  const workspacePath = path.join(distDir, 'pnpm-workspace.yaml');
-  if (!fs.existsSync(workspacePath)) {
-    const manifestPath = path.join(distDir, 'package.json');
-    if (!fs.existsSync(manifestPath)) return new Set();
-    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-    const trusted = new Set(manifest.trustedDependencies ?? []);
-    return { has: (name) => !trusted.has(name) };
-  }
-  const skipped = new Set();
-  let inAllowBuilds = false;
-  for (const line of fs.readFileSync(workspacePath, 'utf8').split(/\r?\n/u)) {
-    if (/^\S/u.test(line)) {
-      inAllowBuilds = /^allowBuilds:\s*$/u.test(line);
-      continue;
-    }
-    if (!inAllowBuilds) continue;
-    const entry = /^\s+(['"]?)([^'"\s:#][^'":#]*)\1:\s*false\s*(#.*)?$/u.exec(
-      line,
-    );
-    if (entry) skipped.add(entry[2].trim());
-  }
-  return skipped;
+  const manifestPath = path.join(distDir, 'package.json');
+  if (!fs.existsSync(manifestPath)) return new Set();
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const trusted = new Set(manifest.trustedDependencies ?? []);
+  return { has: (name) => !trusted.has(name) };
 }
 
 /**

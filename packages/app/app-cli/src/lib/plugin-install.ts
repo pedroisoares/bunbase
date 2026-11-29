@@ -1,6 +1,6 @@
 // Installs and uninstalls a plugin package in a generated application.
 //
-// In this repository a plugin is a workspace directory and `pnpm install` links it. A generated application has no
+// In this repository a plugin is a workspace directory and `bun install` links it. A generated application has no
 // workspace, so the package has to come from the registry, which is the one step of registration that does not exist
 // on the monorepo side.
 import { access, readFile } from 'node:fs/promises';
@@ -26,7 +26,10 @@ export function addDependencyCommand(
       ? ['install', save, specifier]
       : packageManager === 'pnpm'
         ? ['add', save, specifier]
-        : ['add', ...(development ? ['--dev'] : []), specifier];
+        : packageManager === 'bun'
+          ? // `--save-prod` moves a dependency another group lists, such as a preinstalled plugin, into dependencies.
+            ['add', development ? '--dev' : '--save-prod', specifier]
+          : ['add', ...(development ? ['--dev'] : []), specifier];
   return { args, packageManager };
 }
 
