@@ -368,13 +368,56 @@ async function prepare(options) {
   );
   // Build with normal dependency resolution before using the empty isolated registry.
   console.log('Building publishable workspace packages...');
-  run('pnpm', ['-r', '--filter', '!@nocobase/docs', '--if-present', 'build'], {
-    env: { ...process.env, NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD: '1' },
+  run(
+    'bun',
+    ['./scripts/run-workspaces.mjs', 'build', '--filter', '!@nocobase/docs'],
+    {
+      env: { ...process.env, NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD: '1' },
+    },
+  );
+  // Publish the tarballs pack:check builds and validates, as the release does: they carry the publishConfig fields
+  // and resolved catalog and workspace ranges that publishing a package directory with npm would leave out.
+  const packDir = path.join(path.dirname(state.npmrc), 'pack');
+  const publishDir = path.join(path.dirname(state.npmrc), 'publish');
+  fs.rmSync(packDir, { recursive: true, force: true });
+  fs.rmSync(publishDir, { recursive: true, force: true });
+  fs.mkdirSync(publishDir, { recursive: true });
+  console.log('Packing the checkout...');
+  run('bun', ['run', 'pack:check'], {
+    env: { ...process.env, PACK_DIR: packDir, PACK_CHECK_PREBUILT: '1' },
   });
   const env = registryEnv(state);
   assertRegistries(state, env);
+  const plan = path.join(publishDir, 'publish-plan.json');
+  run('bun', ['run', 'changeset', 'publish-plan', '--output', plan], { env });
+  run(
+    'bun',
+    [
+      './scripts/prepare-release-pack.mjs',
+      '--plan',
+      plan,
+      '--artifacts',
+      packDir,
+      '--output',
+      publishDir,
+      '--repo-root',
+      repo,
+    ],
+    { env },
+  );
   console.log('Publishing the checkout to the isolated local npm registry...');
-  run('pnpm', ['changeset', 'publish', '--no-git-tag'], { env });
+  run(
+    'bun',
+    [
+      'run',
+      'changeset',
+      'publish',
+      '--from-pack-dir',
+      publishDir,
+      '--no-git-tag',
+    ],
+    { env },
+  );
   // The repository is in prerelease mode. Explicitly expose this snapshot as latest for manual pnpm create.
   for (const pkg of packages)
     run(

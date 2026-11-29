@@ -67,9 +67,9 @@ export default {
       const lint = `eslint --fix --no-warn-ignored --max-warnings 0 ${quote(group)}`;
 
       // A self-linting directory needs its own ESLint, resolved from its own node_modules and reading its own
-      // configuration. `pnpm --dir` runs the binary there while the paths stay absolute, so they resolve either way.
+      // configuration. `bun run --cwd` runs the binary there while the paths stay absolute, so they resolve either way.
       return SELF_LINTING_DIRECTORIES.includes(key)
-        ? `pnpm --dir ${JSON.stringify(key)} exec ${lint}`
+        ? `bun run --cwd ${JSON.stringify(key)} ${lint}`
         : lint;
     });
 

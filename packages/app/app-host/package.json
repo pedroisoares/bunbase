@@ -66,14 +66,14 @@
     "lint:fix": "eslint . --fix --max-warnings 0",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
-    "fix": "pnpm lint:fix && pnpm format",
-    "dev": "pnpm build && tsx ./dist/cli.js",
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build",
+    "fix": "bun run lint:fix && bun run format",
+    "dev": "bun run build && tsx ./dist/cli.js",
     "start": "tsx ./dist/cli.js",
-    "prepack": "pnpm build",
-    "pretest": "pnpm build",
+    "prepack": "bun run build",
+    "pretest": "bun run build",
     "test": "vitest run",
-    "pack:check": "pnpm pack --out \"$PACK_DIR/nocobase-app-host.tgz\" && pnpm exec publint . && pnpm exec attw \"$PACK_DIR/nocobase-app-host.tgz\" --profile esm-only"
+    "pack:check": "bun ../../../scripts/lib/pack.mjs --out \"$PACK_DIR/nocobase-app-host.tgz\" && bun run publint . && bun run attw \"$PACK_DIR/nocobase-app-host.tgz\" --profile esm-only"
   },
   "devDependencies": {
     "@nocobase/realtime": "workspace:^",

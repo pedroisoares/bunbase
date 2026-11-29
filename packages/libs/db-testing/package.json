@@ -44,8 +44,8 @@
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "test": "vitest run",
-    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
-    "fix": "pnpm lint:fix && pnpm format"
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build",
+    "fix": "bun run lint:fix && bun run format"
   },
   "peerDependencies": {
     "@nocobase/db": "workspace:^",

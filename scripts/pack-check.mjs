@@ -12,6 +12,8 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 
+import { bunExecutable, packWorkspacePackage } from './lib/pack.mjs';
+
 const execFileAsync = promisify(execFile);
 
 export function archiveNameForPackage(packageName) {
@@ -137,7 +139,7 @@ export function validatePackageManifest(manifest, directory) {
 
 // packages/ groups its packages one level deep, as packages/<category>/<package>. The category directories themselves
 // carry no package.json, so publishable packages are found by descending into each of them. Reading only the top level
-// would discover nothing and let `pnpm pack:check` pass without checking anything.
+// would discover nothing and let `bun run pack:check` pass without checking anything.
 async function listPackageDirectories(packagesDirectory) {
   const categories = await readdir(packagesDirectory, { withFileTypes: true });
   const directories = [];
@@ -302,15 +304,18 @@ async function smokeTestDevConfig(archivePath, packageDirectory) {
   }
 }
 
-// A `prepack` script chains the steps a package needs before it can be packed, typically `pnpm assets:build &&
-// pnpm build`. When the workspace has just been built, the build half repeats work already on disk: in a release it
+// A `prepack` script chains the steps a package needs before it can be packed, typically `bun run assets:build &&
+// bun run build`. When the workspace has just been built, the build half repeats work already on disk: in a release it
 // recompiled fourteen packages one at a time. Prebuilt mode keeps every other step and drops only the build.
 export function prepackStepsWithoutBuild(prepack) {
   if (typeof prepack !== 'string' || prepack.trim().length === 0) return [];
   return prepack
     .split('&&')
     .map((step) => step.trim())
-    .filter((step) => step.length > 0 && !/^pnpm (?:run )?build$/u.test(step));
+    .filter(
+      (step) =>
+        step.length > 0 && !/^(?:bun run|pnpm(?: run)?) build$/u.test(step),
+    );
 }
 
 async function runPrepackWithoutBuild({ directory, manifest }, env) {
@@ -325,7 +330,7 @@ async function runPrepackWithoutBuild({ directory, manifest }, env) {
       await access(path.join(directory, 'dist'));
     } catch {
       throw new Error(
-        `${manifest.name} has no dist directory. Run pnpm build before pack:check with PACK_CHECK_PREBUILT=1.`,
+        `${manifest.name} has no dist directory. Run bun run build before pack:check with PACK_CHECK_PREBUILT=1.`,
       );
     }
   }
@@ -343,30 +348,32 @@ async function checkPackage({
   await rm(archivePath, { force: true });
   if (prebuilt) {
     await runPrepackWithoutBuild(packageInfo, env);
-    await run(
-      'pnpm',
-      ['pack', '--out', archivePath, '--config.ignore-scripts=true'],
-      { cwd: directory, env },
-    );
-  } else {
-    await run('pnpm', ['pack', '--out', archivePath], {
-      cwd: directory,
+    await packWorkspacePackage({
+      directory,
+      archivePath,
+      ignoreScripts: true,
       env,
     });
+  } else {
+    await packWorkspacePackage({ directory, archivePath, env });
   }
 
   const packedManifest = await readPackedManifest(archivePath);
   validatePackedManifest(manifest, packedManifest);
-  await run('pnpm', ['exec', 'publint', 'run', archivePath], {
+  await run(bunExecutable(), ['run', 'publint', 'run', archivePath], {
     cwd: repoRoot,
     env,
   });
 
   if (hasTypeEntrypoints(packedManifest)) {
-    await run('pnpm', ['exec', 'attw', archivePath, '--profile', 'esm-only'], {
-      cwd: repoRoot,
-      env,
-    });
+    await run(
+      bunExecutable(),
+      ['run', 'attw', archivePath, '--profile', 'esm-only'],
+      {
+        cwd: repoRoot,
+        env,
+      },
+    );
   }
 
   if (manifest.name === '@nocobase/dev-config') {

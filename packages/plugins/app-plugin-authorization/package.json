@@ -121,16 +121,16 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && nocobase-db-manifests",
-    "typecheck": "tsc -p tsconfig.json --noEmit && pnpm test:types",
+    "typecheck": "tsc -p tsconfig.json --noEmit && bun run test:types",
     "test": "vitest run --passWithNoTests",
-    "prepack": "pnpm build",
-    "pack:check": "pnpm pack --out \"$PACK_DIR/nocobase-app-plugin-authorization.tgz\" && pnpm exec publint .",
+    "prepack": "bun run build",
+    "pack:check": "bun ../../../scripts/lib/pack.mjs --out \"$PACK_DIR/nocobase-app-plugin-authorization.tgz\" && bun run publint .",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
-    "fix": "pnpm lint:fix && pnpm format",
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build",
+    "fix": "bun run lint:fix && bun run format",
     "test:types": "tsc -p tests/tsconfig.json"
   },
   "dependencies": {

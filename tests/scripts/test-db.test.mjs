@@ -25,20 +25,20 @@ test('runs each filtered package test script with the remaining arguments', () =
     filters: ['@nocobase/app-plugin-scheduler', '@nocobase/db-testing'],
     testArguments: ['tests/database.test.ts'],
   });
-  assert.deepEqual(testDbCommand(parsed), {
-    command: 'pnpm',
-    args: [
-      '--filter',
-      '@nocobase/app-plugin-scheduler',
-      '--filter',
-      '@nocobase/db-testing',
-      '--workspace-concurrency=1',
-      '--no-bail',
-      'run',
-      'test',
-      'tests/database.test.ts',
-    ],
-  });
+  const { command, args } = testDbCommand(parsed);
+  assert.equal(command, process.versions.bun ? process.execPath : 'bun');
+  assert.deepEqual(args.slice(1), [
+    'test',
+    '--filter',
+    '@nocobase/app-plugin-scheduler',
+    '--filter',
+    '@nocobase/db-testing',
+    '--concurrency=1',
+    '--no-bail',
+    '--',
+    'tests/database.test.ts',
+  ]);
+  assert.match(args[0], /scripts[\\/]run-workspaces\.mjs$/u);
 });
 
 test('accepts --all in place of filters', () => {

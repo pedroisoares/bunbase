@@ -1,7 +1,7 @@
 // Runs packages' tests against one database dialect:
 //
-//   pnpm test:db <dialect> --filter <package> [--filter <package>…] [-- <arguments for each package's test script>]
-//   pnpm test:db <dialect> --all [-- <arguments>]
+//   bun run test:db <dialect> --filter <package> [--filter <package>…] [-- <arguments for each package's test script>]
+//   bun run test:db <dialect> --all [-- <arguments>]
 //
 // --all selects every package that declares @nocobase/db-testing or @nocobase/app-testing as a dependency, and those
 // two themselves: the packages whose tests take their database from db-testing, directly or, for a plugin or an
@@ -33,7 +33,7 @@ export function parseTestDbArguments(argv) {
   const [dialect, ...rest] = argv;
   if (!dialect || dialect.startsWith('-')) {
     throw new TestDbUsageError(
-      'Usage: pnpm test:db <dialect> (--filter <package> | --all) [-- <test arguments>]',
+      'Usage: bun run test:db <dialect> (--filter <package> | --all) [-- <test arguments>]',
     );
   }
   if (!/^[a-z][a-z0-9-]*$/.test(dialect)) {
@@ -77,22 +77,21 @@ export function parseTestDbArguments(argv) {
   return { dialect, all, filters, testArguments };
 }
 
-/** The pnpm invocation that runs the filtered packages' tests, one package after another. */
+/** The invocation that runs the filtered packages' tests, one package after another (scripts/run-workspaces.mjs). */
 export function testDbCommand({ filters, testArguments }) {
   return {
-    command: 'pnpm',
+    command: process.versions.bun ? process.execPath : 'bun',
     args: [
+      path.join(repoRoot, 'scripts', 'run-workspaces.mjs'),
+      'test',
       ...filters.flatMap((filter) => ['--filter', filter]),
       // One package at a time: several suites at once compete for one machine and one database server, and a
       // timeout they cause reads as a test failure.
-      '--workspace-concurrency=1',
+      '--concurrency=1',
       // Every package runs even after one fails, so a run reports each package's result on the dialect.
       '--no-bail',
-      'run',
-      'test',
-      // `pnpm run` hands everything after the script name to the script; a `--` would reach Vitest as one more
-      // argument and stop it treating the rest as file filters.
-      ...testArguments,
+      // run-workspaces hands what follows `--` to each package's script, which `bun run` passes on as is.
+      ...(testArguments.length > 0 ? ['--', ...testArguments] : []),
     ],
   };
 }

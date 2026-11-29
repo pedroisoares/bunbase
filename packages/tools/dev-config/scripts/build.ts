@@ -1,8 +1,8 @@
 // Builds `dist` without ever leaving it missing.
 //
 // Every other package's `eslint.config.js`, and several of their Vitest and Vite configurations, import this package
-// from `dist`. The repository scripts that lint, format, or test build this package first, and pnpm runs the packages
-// in parallel, so a build that deleted `dist` before invoking `tsc` opened a window in which a sibling package
+// from `dist`. The repository scripts that lint, format, or test build this package first, and the workspace runs the
+// packages in parallel, so a build that deleted `dist` before invoking `tsc` opened a window in which a sibling package
 // resolving `@nocobase/dev-config/eslint` failed with ERR_MODULE_NOT_FOUND. The failure landed on whichever package
 // happened to start during that window, which made it read as a problem with that package rather than with this one.
 //
@@ -21,8 +21,8 @@ const stagingDirectory: string = path.join(packageRoot, 'dist.build');
 await rm(stagingDirectory, { force: true, recursive: true });
 
 const result = spawnSync(
-  'pnpm',
-  ['exec', 'tsc', '-p', 'tsconfig.build.json', '--outDir', stagingDirectory],
+  process.versions.bun ? process.execPath : 'bun',
+  ['run', 'tsc', '-p', 'tsconfig.build.json', '--outDir', stagingDirectory],
   { cwd: packageRoot, stdio: 'inherit' },
 );
 

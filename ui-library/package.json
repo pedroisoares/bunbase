@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:registry": "pnpm registry:build",
-    "registry:build": "pnpm exec shadcn build registry.json --output public/r",
-    "build": "pnpm registry:build && vite build",
+    "dev:registry": "bun run registry:build",
+    "registry:build": "bun run shadcn build registry.json --output public/r",
+    "build": "bun run registry:build && vite build",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.registry.json --noEmit",
     "test": "vitest run",
     "lint": "eslint . --max-warnings 0",
@@ -84,7 +84,7 @@
     "vitest": "catalog:",
     "@nocobase/app-plugin-file": "workspace:^"
   },
-  "packageManager": "pnpm@11.7.0",
+  "packageManager": "bun@1.4.4",
   "imports": {
     "#components/ui/*": "./website/components/ui/*.tsx",
     "#hooks/*": "./website/hooks/*.ts",
@@ -144,6 +144,7 @@
     "#extensions/nocobase-device-approval/device-approval": "./registry/auth/device-approval/device-approval.tsx",
     "#extensions/nocobase-device-approval/use-device-approval": "./registry/auth/device-approval/use-device-approval.ts",
     "#extensions/nocobase-device-approval/locales/en-US": "./registry/auth/device-approval/locales/en-US.ts",
+    "#extensions/nocobase-device-approval/locales/pt-BR": "./registry/auth/device-approval/locales/pt-BR.ts",
     "#extensions/nocobase-device-approval/locales/zh-CN": "./registry/auth/device-approval/locales/zh-CN.ts",
     "#components/permission-editor": "./registry/authorization/permission-editor.tsx",
     "#components/permission-editor-model": "./registry/authorization/permission-editor-model.ts",

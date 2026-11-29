@@ -57,7 +57,14 @@ function createRepository(t) {
   };
   const manifest = (name, dependencies = {}) =>
     JSON.stringify({ name, version: '0.0.0', dependencies });
-  write('pnpm-workspace.yaml', "packages:\n  - packages/*/*\n  - 'docs'\n");
+  write(
+    'package.json',
+    JSON.stringify({
+      name: 'root',
+      private: true,
+      workspaces: { packages: ['packages/*/*', 'docs'] },
+    }),
+  );
   write('packages/libs/lib/package.json', manifest('@nocobase/lib'));
   write('packages/libs/db/package.json', manifest('@nocobase/db'));
   write(
@@ -243,10 +250,9 @@ test('the CLI writes its outputs and falls back to everything for a push', (t) =
 test('global paths run everything', () => {
   for (const file of [
     'package.json',
-    'pnpm-lock.yaml',
-    'pnpm-workspace.yaml',
+    'bun.lock',
+    'bunfig.toml',
     '.npmrc',
-    '.pnpmfile.cjs',
     'eslint.config.js',
     'lint-staged.config.mjs',
     'patches/knex.patch',
@@ -473,8 +479,8 @@ test('every path dependency names a path and consumers that still exist', () => 
   }
   for (const file of [
     'package.json',
-    'pnpm-lock.yaml',
-    'pnpm-workspace.yaml',
+    'bun.lock',
+    'bunfig.toml',
     'eslint.config.js',
     'lint-staged.config.mjs',
   ]) {
@@ -482,7 +488,7 @@ test('every path dependency names a path and consumers that still exist', () => 
   }
 });
 
-test('pnpm filter arguments accept package names only', () => {
+test('filter arguments accept package names only', () => {
   assert.equal(
     filterArguments(['@nocobase/a', 'b']),
     '--filter=@nocobase/a --filter=b',

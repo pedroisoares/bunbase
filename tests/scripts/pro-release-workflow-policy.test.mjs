@@ -219,12 +219,13 @@ test('pro-candidate writes the Pro changelog into the tested tree as the standal
 
 // pro-candidate requires versioning the tested commit again to reproduce the tested tree, so every job that versions Pro runs the same command, and only the release that leaves prerelease mode runs version-first-stable.mjs.
 test('every job that versions a release versions it the same way, with version-first-stable.mjs only when leaving prerelease mode', async () => {
-  const gate = (script) =>
+  // The open-source release versions with Bun, its package manager; Pro still versions with pnpm.
+  const gate = (script, versioner = 'pnpm changeset version') =>
     [
       'if [ "$EXITING" = true ]; then',
       `  node ${script} --root .`,
       'else',
-      '  pnpm changeset version',
+      `  ${versioner}`,
       'fi',
     ].join('\n');
   const step = (job, name) =>
@@ -237,7 +238,7 @@ test('every job that versions a release versions it the same way, with version-f
   const prepare = workflowJob(release, 'prepare');
   assert.ok(
     runBlock(prepare, 'Version').includes(
-      gate('../scripts/version-first-stable.mjs'),
+      gate('../scripts/version-first-stable.mjs', 'bun run changeset version'),
     ),
   );
   assert.match(
@@ -267,7 +268,8 @@ test('every job that versions a release versions it the same way, with version-f
   );
   for (const source of [release, standalone]) {
     const versioning = source.match(/changeset version$/gmu) ?? [];
-    const gated = source.match(/^\s+pnpm changeset version$/gmu) ?? [];
+    const gated =
+      source.match(/^\s+(?:pnpm|bun run) changeset version$/gmu) ?? [];
     assert.equal(versioning.length, gated.length);
   }
   assert.equal(

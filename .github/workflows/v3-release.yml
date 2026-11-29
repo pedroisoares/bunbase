@@ -81,22 +81,20 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           persist-credentials: false
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          run_install: false
+          bun-version: 1.4.4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: release-source/pnpm-lock.yaml
           registry-url: https://registry.npmjs.org
           scope: '@nocobase'
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       # The tooling checkout's script reads the release base's pre.json: mode pre is the beta channel, no pre.json or mode exit the stable channel.
       - name: Choose the release channel
@@ -196,7 +194,7 @@ jobs:
           if [ "$EXITING" = true ]; then
             node ../scripts/version-first-stable.mjs --root .
           else
-            pnpm changeset version
+            bun run changeset version
           fi
 
       # changesets updates package versions but does not know about create-app's defaultTemplateVersion field.
@@ -294,17 +292,15 @@ jobs:
           path: release-source
           fetch-depth: 0
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          run_install: false
+          bun-version: 1.4.4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: release-source/pnpm-lock.yaml
           registry-url: https://registry.npmjs.org
           scope: '@nocobase'
 
@@ -327,19 +323,19 @@ jobs:
             --branch "$RELEASE_BRANCH"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       # Templates publish their sources rather than a dist, and the smoke jobs build applications generated from the
       # packed templates, so building the templates here produced nothing a release uses. They were half the build.
       - name: Build
-        run: NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD=1 pnpm -r --if-present --filter '!./packages/templates/**' build
+        run: NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD=1 bun ./scripts/run-workspaces.mjs build --filter '!./packages/templates/**'
 
       # The build above already produced every dist, so pack:check skips the build half of each prepack script.
       - name: Pack checked workspace packages
         env:
           PACK_DIR: ${{ runner.temp }}/release-smoke-packages
           PACK_CHECK_PREBUILT: '1'
-        run: pnpm pack:check
+        run: bun run pack:check
 
       # Select the real publish set against the release registry state, then reuse the exact tarballs pack:check
       # validated for the smoke tests.
@@ -348,7 +344,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           mkdir -p "$RUNNER_TEMP/release-pack"
-          pnpm changeset publish-plan --output "$RUNNER_TEMP/release-pack/publish-plan.json"
+          bun run changeset publish-plan --output "$RUNNER_TEMP/release-pack/publish-plan.json"
           node ../scripts/prepare-release-pack.mjs \
             --plan "$RUNNER_TEMP/release-pack/publish-plan.json" \
             --artifacts "$RUNNER_TEMP/release-smoke-packages" \
@@ -397,17 +393,15 @@ jobs:
           path: release-source
           fetch-depth: 0
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          run_install: false
+          bun-version: 1.4.4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: release-source/pnpm-lock.yaml
           registry-url: https://registry.npmjs.org
           scope: '@nocobase'
 
@@ -430,7 +424,7 @@ jobs:
             --branch "$RELEASE_BRANCH"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       # --no-sort starts each package's tests as soon as a slot is free. Tests do not depend on one another, and the
       # default topological order made every level wait for its slowest package. Generated applications run the three
@@ -465,17 +459,15 @@ jobs:
           path: release-source
           fetch-depth: 0
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          run_install: false
+          bun-version: 1.4.4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: release-source/pnpm-lock.yaml
 
       - name: Download release source state
         uses: actions/download-artifact@v4
@@ -1164,17 +1156,15 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           persist-credentials: false
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          run_install: false
+          bun-version: 1.4.4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: release-source/pnpm-lock.yaml
           registry-url: https://registry.npmjs.org
           scope: '@nocobase'
 
@@ -1202,7 +1192,7 @@ jobs:
           git config user.email "179432756+nocobase[bot]@users.noreply.github.com"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Download publish tarballs
         uses: actions/download-artifact@v4
@@ -1225,7 +1215,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           mkdir -p "$RUNNER_TEMP/release-publish"
-          pnpm changeset publish-plan --output "$RUNNER_TEMP/release-publish/publish-plan.json"
+          bun run changeset publish-plan --output "$RUNNER_TEMP/release-publish/publish-plan.json"
           node ../scripts/prepare-release-pack.mjs \
             --plan "$RUNNER_TEMP/release-publish/publish-plan.json" \
             --artifacts "$RUNNER_TEMP/release-pack/packages" \
@@ -1298,7 +1288,7 @@ jobs:
         if: '!inputs.dry_run'
         id: publish
         run: |
-          pnpm changeset publish --from-pack-dir "$RUNNER_TEMP/release-publish"
+          bun run changeset publish --from-pack-dir "$RUNNER_TEMP/release-publish"
           echo "published=true" >> "$GITHUB_OUTPUT"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

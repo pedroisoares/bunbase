@@ -16,7 +16,7 @@
 //
 // The application must not have a config.yml yet: this writes one with `nocobase config init`, applies its
 // migrations and seeds, and afterwards removes the configuration and the database and restores package.json and
-// pnpm-lock.yaml, which `config init` edits to declare and install the dialect's driver, unless --keep is given.
+// bun.lock, which `config init` edits to declare and install the dialect's driver, unless --keep is given.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -147,7 +147,7 @@ function stopServer(child) {
 const manifestPath = path.join(appDir, 'package.json');
 const manifest = readFileSync(manifestPath, 'utf8');
 // `config init` installs the driver it declares, which rewrites the repository lockfile too.
-const lockfilePath = path.join(ROOT, 'pnpm-lock.yaml');
+const lockfilePath = path.join(ROOT, 'bun.lock');
 const lockfile = readFileSync(lockfilePath, 'utf8');
 
 let server;

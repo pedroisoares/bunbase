@@ -52,22 +52,21 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          run_install: false
+          bun-version: 1.4.4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Build shared development config
-        run: pnpm dev-config:build
+        run: bun run dev-config:build
 
       - name: Test on ${{ matrix.dialect }}
         env:
@@ -75,9 +74,9 @@ jobs:
           FILTER: ${{ inputs.filter }}
         run: |
           if [[ -n "$FILTER" ]]; then
-            pnpm test:db "$DIALECT" --filter "$FILTER"
+            bun run test:db "$DIALECT" --filter "$FILTER"
           else
-            pnpm test:db "$DIALECT" --all
+            bun run test:db "$DIALECT" --all
           fi
 
   plan:
@@ -118,22 +117,21 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          run_install: false
+          bun-version: 1.4.4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Build shared development config
-        run: pnpm dev-config:build
+        run: bun run dev-config:build
 
       - name: Test ${{ matrix.suite.tests }} on ${{ matrix.suite.dialect }}
         env:
@@ -141,4 +139,4 @@ jobs:
           FILTER: ${{ matrix.suite.filter }}
           TESTS: ${{ matrix.suite.tests }}
         # TESTS is a space-separated list of test files, split on purpose.
-        run: pnpm test:db "$DIALECT" --filter "$FILTER" -- $TESTS
+        run: bun run test:db "$DIALECT" --filter "$FILTER" -- $TESTS

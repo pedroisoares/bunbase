@@ -15,18 +15,16 @@ const sharedDirectories = [
 
 const sharedFiles = new Set([
   'package.json',
-  'pnpm-lock.yaml',
-  'pnpm-workspace.yaml',
+  'bun.lock',
+  'bunfig.toml',
   '.npmrc',
-  '.pnpmfile.cjs',
-  'pnpmfile.cjs',
   'scripts/select-db-integration-matrix.mjs',
   'tests/scripts/select-db-integration-matrix.test.mjs',
 ]);
 
 // Package tests whose subject is dialect-specific behavior, such as row locks, lock waits and indexed column changes. The
 // matrix above runs the dialect packages' own suites; these run a package's named tests on that dialect through
-// `pnpm test:db`, in the Database tests workflow, when a path they guard changes.
+// `bun run test:db`, in the Database tests workflow, when a path they guard changes.
 export const packageSuites = [
   ...['postgres', 'mysql'].map((dialect) => ({
     paths: ['packages/libs/backup/'],

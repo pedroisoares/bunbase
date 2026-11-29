@@ -13,8 +13,8 @@ on:
       - 'packages/libs/db-*/**'
       - 'packages/app/app-server/src/bun/**'
       - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
+      - 'bun.lock'
+      - 'bunfig.toml'
       - '.github/workflows/v3-bun-db-integration.yml'
   push:
     branches: [v3, v3-develop]
@@ -56,11 +56,8 @@ jobs:
           ln -s "$(command -v bun)" "$RUNNER_TEMP/bun-node/node"
           echo "$RUNNER_TEMP/bun-node" >> "$GITHUB_PATH"
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-
       - name: Install dependencies with Bun
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: Run the ${{ matrix.dialect }} integration suite on Bun
         working-directory: packages/libs/db-${{ matrix.dialect }}

@@ -29,29 +29,28 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          run_install: false
+          bun-version: 1.4.4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Check the local Default workspace app
         run: |
           node --test tests/scripts/dev-local.test.mjs
-          pnpm local:refresh default
+          bun run local:refresh default
           git diff --exit-code -- pnpm-lock.yaml packages/templates/app-template-default
 
       - name: Validate product plugin policies
         run: |
-          pnpm plugins:check
+          bun run plugins:check
           node --test tests/scripts/check-plugin-policies.test.mjs
 
       - name: Validate changeset files

@@ -1,14 +1,14 @@
-import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { listWorkspacePackageDirectories } from '../tools/scripts/utils/workspace-packages.mjs';
 
 const DEFAULT_WORKSPACE_APP = 'app-template-default';
-// Without a `pnpm-workspace.yaml` declaring `packages`, one root is enough: the scan below recurses, so it reaches every
+// Without a package.json declaring `workspaces`, one root is enough: the scan below recurses, so it reaches every
 // package under `packages/`, whichever category directory it sits in.
 const WORKSPACE_PACKAGE_ROOTS = ['packages'] as const;
 const SKIPPED_DIRECTORIES = new Set([
+  '.bun',
   '.git',
   '.pnpm',
   'build',
@@ -104,13 +104,11 @@ export async function resolveWorkspaceApp(
 }
 
 /**
- * The manifests of the packages the workspace declares in `pnpm-workspace.yaml`, so an application outside `packages/`,
- * such as a product package at the repository root, can be selected too.
+ * The manifests of the packages the workspace declares in its package.json `workspaces`, so an application outside
+ * `packages/`, such as a product package at the repository root, can be selected too.
  */
 async function listPackageJsonFiles(workspaceRoot: string): Promise<string[]> {
-  const declared = existsSync(path.join(workspaceRoot, 'pnpm-workspace.yaml'))
-    ? listWorkspacePackageDirectories(workspaceRoot)
-    : undefined;
+  const declared = listWorkspacePackageDirectories(workspaceRoot);
   if (declared !== undefined) {
     return declared.map((directory) => path.join(directory, 'package.json'));
   }
