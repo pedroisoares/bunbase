@@ -20,9 +20,9 @@ This Skill gets a new project created, configured and running locally: source co
 
   Hand a request to deploy over to `nocobase-app-installer`, and stop here.
 - On Windows, work in WSL. The commands below assume a POSIX shell such as Bash; the subshell and the inline environment variable do not work in PowerShell or cmd.
-- Check `node --version` (24 or later) and `pnpm --version` (11). If either is missing or does not match, stop before creating anything and tell the user:
+- Check `node --version` (24 or later) and `bun --version` (1.4.4 or later). If either is missing or does not match, stop before creating anything and tell the user:
   - which tool is missing or which version was found, and which version is required;
-  - the command to install it on their operating system, preferring a version manager they already use, such as `nvm install 24` or `fnm install 24`, and for pnpm `corepack enable && corepack prepare pnpm@11 --activate` or `npm install -g pnpm@11`;
+  - the command to install it on their operating system, preferring a version manager they already use, such as `nvm install 24` or `fnm install 24`, and for Bun `curl -fsSL https://bun.sh/install | bash` or `npm install -g bun`;
   - to open a new shell afterwards, so the new version is on `PATH`.
 
   Do not install either yourself unless the user asks. Check both versions again before continuing.
@@ -50,7 +50,7 @@ npm view @nocobase/app-template-multi-portal@beta version --registry=https://pkg
 Reuse valid credentials. If authentication is missing or expired, use the host's secure secret-input tool when available, or have the user log in through their terminal:
 
 ```bash
-pnpm login --registry=https://pkg-v3.nocobase.com/ --scope=@nocobase
+npm login --registry=https://pkg-v3.nocobase.com/ --scope=@nocobase
 ```
 
 This intentionally configures the `@nocobase` scope for the commercial registry. The password prompt takes the registry read token. Do not ask for the token in chat, print credentials, put them in command arguments, or copy them into project files. For secure file delivery, create an isolated npm user config outside the project (directory mode 700, file mode 600), containing the scoped registry and host-scoped token. Pass its path through `NPM_CONFIG_USERCONFIG` to every download/install command; never print its contents or change the global login. Remove that temporary copy after verification, and explain that future installs need the user's own login. After login, check package access again. A successful `whoami` alone does not establish download permission. On 401/403, resolve authentication or package access; on 404 or a missing channel, confirm the package/version is published and accessible. Stop creation if unavailable; do not silently select Default or claim an unreleased package is available. For an explicitly requested local preview registry, use that registry and its test credentials instead.
@@ -58,7 +58,7 @@ This intentionally configures the `@nocobase` scope for the commercial registry.
 After access succeeds, create from the parent directory:
 
 ```bash
-(cd <parent-directory> && PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 NOCOBASE_REGISTRY=https://pkg-v3.nocobase.com/ npm_config_registry=https://registry.npmjs.org bunx @nocobase/create-app@beta <name> --template=multi-portal --template-tag=beta --json)
+(cd <parent-directory> && NOCOBASE_REGISTRY=https://pkg-v3.nocobase.com/ npm_config_registry=https://registry.npmjs.org bunx @nocobase/create-app@beta <name> --template=multi-portal --template-tag=beta --json)
 ```
 
 `multi-portal` resolves to `@nocobase/app-template-multi-portal` and honors `--template-tag`. With a create-app version that predates the alias, use `--template=@nocobase/app-template-multi-portal@beta` instead; a full package specifier ignores `--template-tag`, so include the channel or explicit version in the specifier. Reuse the user's chosen registry/version rather than replacing it with these defaults. Registry selection is explicit even after login because create-app otherwise defaults to public npm. The generated `.npmrc` contains the registry URL, not credentials.
@@ -68,10 +68,10 @@ Create-app `0.1.0-beta.36` includes the private-registry installation fix: `NOCO
 For an explicitly selected older create-app release such as `0.1.0-beta.35`, use `--no-install`, then run the following in the generated app. Also use this recovery command when a previous attempt already created files but failed at dependency installation; do not create the project again:
 
 ```bash
-(cd <parent-directory>/<name> && PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 npm_config_registry=https://registry.npmjs.org bun install)
+(cd <parent-directory>/<name> && npm_config_registry=https://registry.npmjs.org bun install)
 ```
 
-Reuse the same authentication configuration for recovery. With `--no-install`, `ok: true` means scaffolding only and `dependenciesInstalled` is false. Confirm the project `.npmrc` has the intended `@nocobase:registry` URL without credentials. Once created, use the application's own `AGENTS.md`, `.agents/rules/multi-portal.md` and installed Skills for portal development. The portal command is `pnpm create @nocobase/portal`; generated portals start uninstalled and an authorized administrator installs them through System settings → Portals. Do not use `pnpm create:module` or replace business authorization with a grant to all users.
+Reuse the same authentication configuration for recovery. With `--no-install`, `ok: true` means scaffolding only and `dependenciesInstalled` is false. Confirm the project `.npmrc` has the intended `@nocobase:registry` URL without credentials. Once created, use the application's own `AGENTS.md`, `.agents/rules/multi-portal.md` and installed Skills for portal development. The portal command is `bunx @nocobase/create-portal`; generated portals start uninstalled and an authorized administrator installs them through System settings → Portals. Do not use `bun run create:module` or replace business authorization with a grant to all users.
 
 ### Commercial multi-app template
 
@@ -86,7 +86,7 @@ npm view @nocobase/app-template-multi-app@beta version --registry=https://pkg-v3
 Check the selected generator's `--help` for `multi-app` in the supported template names. Once package access and alias support are confirmed, create Main from the parent directory:
 
 ```bash
-(cd <parent-directory> && PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 NOCOBASE_REGISTRY=https://pkg-v3.nocobase.com/ npm_config_registry=https://registry.npmjs.org bunx @nocobase/create-app@beta <name> --template multi-app --template-tag beta --json)
+(cd <parent-directory> && NOCOBASE_REGISTRY=https://pkg-v3.nocobase.com/ npm_config_registry=https://registry.npmjs.org bunx @nocobase/create-app@beta <name> --template multi-app --template-tag beta --json)
 ```
 
 A generator without this alias, including create-app `0.1.0-beta.36`, can use `--template=@nocobase/app-template-multi-app@beta` instead; omit `--template-tag` because the package specifier already selects the channel. This still requires a published, accessible template. If the package or requested version is unavailable, report the blocker rather than substituting Default. For an explicitly requested unreleased preview, use the actual packed template artifact provided for that preview. Reuse the user's selected registry and version.
@@ -103,10 +103,10 @@ When the user selected SSO, prefer the commercial `sub-app` template (`@nocobase
 
 ```bash
 mkdir -p <main-directory>/packages
-(cd <main-directory>/packages && PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 bunx @nocobase/create-app@beta child-app --template default --template-tag beta --no-install --json)
+(cd <main-directory>/packages && bunx @nocobase/create-app@beta child-app --template default --template-tag beta --no-install --json)
 ```
 
-Use `--no-install` so the workspace boundary can be checked before dependency installation; `dependenciesInstalled: false` is expected at this step. Main's default workspace includes `packages/*`. For a child nested under Main, preserve existing workspace settings and exclude that exact child from Main's `pnpm-workspace.yaml` package globs (for the default directory, append `!packages/child-app`). Keep the child's generated `pnpm-workspace.yaml` and its own lockfile; do not add it as a Main dependency. From the child directory, verify `pnpm root -w` points to the child's `node_modules` before running `bun install`. For a custom location, check any enclosing workspace and establish the same independent boundary. Do not relocate the user's requested target silently.
+Use `--no-install` so the workspace boundary can be checked before dependency installation; `dependenciesInstalled: false` is expected at this step. Main's default workspace includes `packages/*`. For a child nested under Main, preserve existing workspace settings and exclude that exact child from the `workspaces` globs in Main's `package.json` (for the default directory, append `!packages/child-app`). Keep the child's generated `workspaces` and its own `bun.lock`; do not add it as a Main dependency. After running `bun install` in the child directory, verify that `bun.lock` and `node_modules` were written there and that Main's `bun.lock` did not change. For a custom location, check any enclosing workspace and establish the same independent boundary. Do not relocate the user's requested target silently.
 
 Read the child's own `AGENTS.md`, install dependencies there, and follow Configure and Start for that child. Keep its configuration, database and storage independent from Main, and select a different local port. Keep child source and runtime files out of Main's deployment archive; Main consumes the child's separately built archive.
 
@@ -119,13 +119,12 @@ Verify child startup and, when selected, the actual SSO flow before reporting th
 `bunx @nocobase/create-app@beta` does not accept `.` as the name. Run it from the parent directory with the target directory's name, which generates the files directly into it:
 
 ```bash
-(cd <parent-directory> && PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 npm_config_registry=https://registry.npmjs.org bunx @nocobase/create-app@beta <name> --template-tag=beta --json)
+(cd <parent-directory> && npm_config_registry=https://registry.npmjs.org bunx @nocobase/create-app@beta <name> --template-tag=beta --json)
 ```
 
-- Open-source NocoBase 3 packages, `@nocobase/create-app` included, are published to public npm; commercial packages require the private registry described above. `NOCOBASE_REGISTRY` selects the template registry and a non-public `@nocobase` override in the generated `.npmrc`. Since create-app `0.1.0-beta.36`, automatic installation leaves third-party dependencies on the package manager's default registry. Keep the user's persistent pnpm configuration unchanged; preserve an explicitly chosen public mirror. For a local snapshot, authenticate/configure its `@nocobase` scope before launching `pnpm create`, so the creation tool itself also comes from that snapshot.
-- Use the `beta` channel for both the creation tool (`@nocobase/app@beta`) and the template (`--template-tag=beta`); selecting only the tool does not select the template channel. Do not fall back to `latest` if `beta` cannot be resolved. An explicit version or local snapshot requested by the user takes precedence.
+- Open-source NocoBase 3 packages, `@nocobase/create-app` included, are published to public npm; commercial packages require the private registry described above. `NOCOBASE_REGISTRY` selects the template registry and a non-public `@nocobase` override in the generated `.npmrc`. Since create-app `0.1.0-beta.36`, automatic installation leaves third-party dependencies on the package manager's default registry. Keep the user's persistent npm configuration (`~/.npmrc`, which Bun reads too) unchanged; preserve an explicitly chosen public mirror. For a local snapshot, authenticate/configure its `@nocobase` scope before launching `bunx`, so the creation tool itself also comes from that snapshot.
+- Use the `beta` channel for both the creation tool (`@nocobase/create-app@beta`) and the template (`--template-tag=beta`); selecting only the tool does not select the template channel. Do not fall back to `latest` if `beta` cannot be resolved. An explicit version or local snapshot requested by the user takes precedence.
 - `NOCOBASE_REGISTRY` is set only when the shell is pointed at another registry, such as an unreleased snapshot; `create-app` reads it too.
-- `PNPM_CONFIG_MINIMUM_RELEASE_AGE=0` lets bun install versions published minutes ago.
 - `--json` never prompts. It prints one JSON document on stdout and progress on stderr, so parse stdout only. It is the envelope every `bun run nocobase … --json` command prints: `ok` says whether creation worked, `result` holds what it produced, and a failure's `error.code`, `error.message` and `error.details` say where it stopped. create-app 0.1.0-beta.23 and earlier print a flat result instead, with `status` `success` or `error` and `stage`, `message`, `directory` and `nextCommands` at the top level; read the same fields there.
 - The default template is the one to develop an application from and needs no `--template` flag; keep `--template-tag=beta`. Add `--template=examples` when the user wants to explore NocoBase through its example features first.
 
@@ -171,7 +170,7 @@ The last of the `nextCommands`, `bun run dev`, does not exit. Run it in the back
 
 For an explicitly requested installation test, use published packages in a fresh disposable directory and record resolved versions. Verify dependency installation, configuration, successful server startup/migrations, and an HTTP response at the actual application entry. Respect the user's LAN-only preference and configure the public origin to the address used for login; do not infer login success from a homepage HTTP 200.
 
-For multi-portal smoke tests, also exercise `pnpm create @nocobase/portal@beta <name>` with the same scoped registry/authentication, verify Client/Server registration, sign in through the actual LAN origin, and verify the portal is initially uninstalled and can be installed by the administrator. Read the authenticated API document for request contracts; portal installation also requires an `Idempotency-Key` in `<13-digit Unix milliseconds>.<UUID>` form. Retain one key for retries of the same request. Check anonymous management access is rejected, and run `bun run build` to validate the generated template and portal together. Do not add a sample portal to an ordinary new project unless requested.
+For multi-portal smoke tests, also exercise `bunx @nocobase/create-portal@beta <name>` with the same scoped registry/authentication, verify Client/Server registration, sign in through the actual LAN origin, and verify the portal is initially uninstalled and can be installed by the administrator. Read the authenticated API document for request contracts; portal installation also requires an `Idempotency-Key` in `<13-digit Unix milliseconds>.<UUID>` form. Retain one key for retries of the same request. Check anonymous management access is rejected, and run `bun run build` to validate the generated template and portal together. Do not add a sample portal to an ordinary new project unless requested.
 
 Distinguish HTTP/API verification from browser interaction, and report any workaround separately from the original command's result. A working app after recovery does not mean one-command creation passed. Clean up temporary credentials and session cookies, leaving the requested preview available.
 
@@ -203,11 +202,10 @@ If the Skills are not loaded but the user wants to keep working in this session 
 | Symptom                                              | Fix                                                                                                          |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `@nocobase/create-app` not found (404) when creating | Check the package name and public npm access. For a private snapshot, set `NOCOBASE_REGISTRY` to the registry that contains it and rerun the Create command. |
-| `Unknown option: 'registry'` when creating             | `pnpm create` takes no `--registry`. Run the Create command as written, with the registry in `npm_config_registry`. |
 | `@nocobase/...` not found (404) in the application   | Check the package name and version. For a private registry, confirm the project's `.npmrc` has the matching `@nocobase:registry` entry. |
-| Third-party package (for example `@tailwindcss/vite`) returns 404 from pkg-v3 | Keep `@nocobase:registry` private and run `npm_config_registry=https://registry.npmjs.org PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 bun install` in the existing app. Use create-app `0.1.0-beta.36` or a later release containing the fix for new apps; use `--no-install` only when deliberately retaining an older affected version. |
-| No version matches, or the newest one is ignored     | Set `PNPM_CONFIG_MINIMUM_RELEASE_AGE=0` for the command.                                                     |
-| `Could not locate the bindings file`                 | No prebuilt `better-sqlite3` binary matches this platform. Install a C++ toolchain, set `better-sqlite3: true` under `allowBuilds` in `pnpm-workspace.yaml`, then run `rm -rf node_modules && bun install`. |
+| Third-party package (for example `@tailwindcss/vite`) returns 404 from pkg-v3 | Keep `@nocobase:registry` private and run `npm_config_registry=https://registry.npmjs.org bun install` in the existing app. Use create-app `0.1.0-beta.36` or a later release containing the fix for new apps; use `--no-install` only when deliberately retaining an older affected version. |
+| No version matches, or the newest one is ignored     | Check `minimumReleaseAge` in the application's `bunfig.toml` and in `~/.bunfig.toml`; a generated application sets none. |
+| `Could not locate the bindings file`                 | No prebuilt `better-sqlite3` binary matches this platform. Install a C++ toolchain, add `better-sqlite3` to `trustedDependencies` in `package.json`, then run `rm -rf node_modules && bun install`. |
 | A warning that the Skills could not be synchronized  | Run `bun run nocobase skills sync` in the application.                                                          |
 | `bun run dev` or `bun run start` says it is not configured | For SQLite run `bun run nocobase config init --dialect sqlite --json`, then `bun run nocobase config check --json`, and follow the result.     |
 

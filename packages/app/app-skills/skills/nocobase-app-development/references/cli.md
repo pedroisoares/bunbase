@@ -8,9 +8,9 @@ Preinstalled plugins belong in devDependencies and provide Skills. Run `bun run 
 
 `bun run nocobase <topic> <command>` runs the `nocobase` bin of `@nocobase/app-cli`, which this application depends on. It finds the application from the nearest `package.json` and loads `cli/plugins.ts` and `cli/commands/` itself.
 
-Only `bun run dev`, `bun run build`, `bun run start` and the quality scripts (`bun run test`, `bun run lint`, `bun run typecheck`, `bun run check`, …) are scripts. Every other command is reached through `bun run nocobase`; there is no `pnpm db:apply` or `pnpm config:init`. Older documentation that names a script alias, or an id under the `app` topic such as `nocobase app db apply`, is describing a removed layout.
+Only `bun run dev`, `bun run build`, `bun run start` and the quality scripts (`bun run test`, `bun run lint`, `bun run typecheck`, `bun run check`, …) are scripts. Every other command is reached through `bun run nocobase`; there is no `bun run db:apply` or `bun run config:init`. Older documentation that names a script alias, or an id under the `app` topic such as `nocobase app db apply`, is describing a removed layout.
 
-Write `bun run nocobase`, not a bare `nocobase`: a machine may have an unrelated global `nocobase` on its `PATH`, while `pnpm` resolves this application's own bin first.
+Write `bun run nocobase`, not a bare `nocobase`: a machine may have an unrelated global `nocobase` on its `PATH`, while `bun run` resolves this application's own bin first.
 
 ## Find the command by task
 

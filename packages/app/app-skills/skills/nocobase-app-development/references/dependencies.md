@@ -53,7 +53,7 @@ Node ABI to major version: 115 is Node 20, 127 is 22, 137 is 24, 147 is 26.
 
 ## Internal workspace packages
 
-An application may own a pnpm workspace without moving its `client/`, `server/`, `cli/` or `database/`. Declare `packages: ['packages/*']` in its root `pnpm-workspace.yaml`, preserving existing settings, and put ordinary shared packages below `packages/`. Use unique package names and explicit `workspace:*` references: server imports belong in the application's `dependencies`, client-only imports in `devDependencies`. Internal packages can be private; sharing code does not require a plugin or an npm release. Never import a sibling package through a relative filesystem path.
+An application may own a Bun workspace without moving its `client/`, `server/`, `cli/` or `database/`. Declare `"workspaces": ["packages/*"]` in its root `package.json`, preserving existing patterns, and put ordinary shared packages below `packages/`. Use unique package names and explicit `workspace:*` references: server imports belong in the application's `dependencies`, client-only imports in `devDependencies`. Internal packages can be private; sharing code does not require a plugin or an npm release. Never import a sibling package through a relative filesystem path.
 
 The supported layout is one application at the root with internal packages below `packages/`; this is not a general multi-application monorepo workflow. Use the [runnable internal-package example](internal-package-example.md) for complete source, configuration, scripts, application imports and declaration watching.
 

@@ -1,6 +1,6 @@
 # @nocobase/app-installer
 
-Installs, upgrades and rolls back a NocoBase 3 application on a server, and runs it under pm2. Use `--app <package>` to download and build a published application from npm on the server, or `--archive` to unpack a deployment archive built elsewhere with `bun run build --tar`. Only npm application installs need pnpm (11 or later); neither route needs a repository checkout.
+Installs, upgrades and rolls back a NocoBase 3 application on a server, and runs it under pm2. Use `--app <package>` to download and build a published application from npm on the server, or `--archive` to unpack a deployment archive built elsewhere with `bun run build --tar`. Only npm application installs need Bun (1.4.4 or later); neither route needs a repository checkout.
 
 Each installation lives in a directory of its own, with its own port and pm2 process, so one server can run several. Docker remains the other way to run an application.
 
@@ -16,7 +16,7 @@ npx --yes --registry=https://registry.npmjs.org @nocobase/app-installer upgrade 
 
 Bare application names expand to `@nocobase/<name>`; other publishers use the full scoped name, as above. Choose exactly one of `--app` and `--archive`; `--template` is not supported. A published application includes its buildable sources, development dependencies, `build` script and `nocobase.templateKind: app`. The installer preserves its package name and version, installs dependencies and builds its deployment archive in a temporary directory, then removes the sources and build dependencies. The application package and dependencies execute their normal install/build scripts, so choose a publisher you trust. A requested database driver must be declared by the application package.
 
-`--registry` (or `NOCOBASE_REGISTRY`) selects the registry used for the application and its dependencies and is saved in `installer.json`. npm and pnpm use the service user's registry credentials. Installing an npm application requires npm and pnpm 11+ on PATH, in addition to Node and pm2. The build needs more memory, disk space and time than unpacking an archive.
+`--registry` (or `NOCOBASE_REGISTRY`) selects the registry used for the application and its dependencies and is saved in `installer.json`. npm and Bun use the service user's registry credentials from `~/.npmrc`. Installing an npm application requires npm and Bun 1.4.4+ on PATH, in addition to Node and pm2. The build needs more memory, disk space and time than unpacking an archive.
 
 An npm installation records `source.kind: app` and the full package name. `upgrade` resolves that package's `latest` tag; `--to <version or tag>` selects another release for that operation, and `--rebuild` rebuilds the installed version for the current server. An install with `@beta` or an exact version does not pin future upgrades: use `--to beta` or `--to <version>` when needed. The installed version is a no-op unless rebuilding or adapting to a changed Node major. Downgrades require rollback. The new build completes while the previous release keeps serving; configuration, SQLite backup, migration, health checks and rollback use the same path as archive upgrades. Archive installations still require `upgrade --archive` and cannot switch source kinds in place.
 
@@ -226,7 +226,7 @@ Under `--json`, a failure prints `ok: false` and `status: "failure"` with `error
 
 ## SSH deployment without server internet access
 
-Build the application locally for the server's platform, then deploy its archive. The local installer packages its own installed runtime dependencies and uploads them with the application; it does not invoke npm, npx or pnpm on the server. The remote Linux machine needs Node.js 24+, tar and pm2 on the non-interactive SSH session's PATH. It needs neither an Agent nor a Skill. External services that the application uses must remain reachable.
+Build the application locally for the server's platform, then deploy its archive. The local installer packages its own installed runtime dependencies and uploads them with the application; it does not invoke npm, npx or Bun on the server. The remote Linux machine needs Node.js 24+, tar and pm2 on the non-interactive SSH session's PATH. It needs neither an Agent nor a Skill. External services that the application uses must remain reachable.
 
 ```bash
 app-installer deploy --ssh deploy@server --dir /srv/apps/crm \

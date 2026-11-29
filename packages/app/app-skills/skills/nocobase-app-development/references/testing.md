@@ -71,7 +71,7 @@ tests/playwright/  Browser tests against a running application (Playwright)
 
 `vitest.config.ts` uses Vitest projects: the React preset discovers `tests/client/**/*.test.{ts,tsx}`, while the Node preset discovers `tests/{server,database,cli,project}/**/*.test.{ts,tsx}`. Keep client setup files in the client project and run Node files sequentially. Do not add per-file `@vitest-environment` overrides; put the test in the directory of the source it covers. Create an optional directory when it has its first file. Playwright has its own runner and is outside both Vitest include patterns. Theme token tests compile the real CSS; browser checks still need to verify computed styles, typography, spacing and focus.
 
-Templates ship their tests into generated applications. Keep them runnable from the application root after scaffolding: read application identity from `package.json`, resolve application paths relative to the test file, and import dependencies through their published package exports. Do not depend on a monorepo checkout, a fixed template directory name, or a particular pnpm store layout. Run the affected test files in the generated application as well as in the template when changing these contracts.
+Templates ship their tests into generated applications. Keep them runnable from the application root after scaffolding: read application identity from `package.json`, resolve application paths relative to the test file, and import dependencies through their published package exports. Do not depend on a monorepo checkout, a fixed template directory name, or a particular package-manager store layout. Run the affected test files in the generated application as well as in the template when changing these contracts.
 
 ## What to test, by change
 

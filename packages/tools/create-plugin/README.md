@@ -11,7 +11,7 @@ bun run nocobase plugin register @nocobase/app-plugin-demo-tools --no-install
 bun run nocobase demo-tools info --json
 ```
 
-The generator creates `packages/app-plugin-demo-tools/`, ensures the pnpm workspace includes it, adds `workspace:*` to the application's dependencies, and installs the workspace. Runtime registration is a separate explicit step. No NocoBase source checkout is required. Read the dry-run plan before applying it; the target must not already exist.
+The generator creates `packages/app-plugin-demo-tools/`, ensures the workspaces in the application's `package.json` include it, adds `workspace:*` to the application's dependencies, and installs the workspace. Runtime registration is a separate explicit step. No NocoBase source checkout is required. Read the dry-run plan before applying it; the target must not already exist.
 
 App-local plugins start with `private: true`. Published plugins can later opt into publishing after reviewing their name, exports, compatibility and package contents. A full scoped name such as `@my-company/app-plugin-demo-tools` keeps that scope; pass the full name when registering it. Custom scopes require an App CLI version supporting them.
 
@@ -50,7 +50,7 @@ OPTIONS
   --empty                      Create only the package foundation
   --display-name <name>        Human-readable package display name
   --description <description>  Package description
-  --no-install                 Do not synchronize pnpm-lock.yaml
+  --no-install                 Do not synchronize bun.lock
   --dry-run                    Print the exact generation plan without writing
   --json                       Print a stable JSON result for tools and Agents
   --version                    Show the version

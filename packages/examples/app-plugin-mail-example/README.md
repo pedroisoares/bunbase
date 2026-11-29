@@ -23,7 +23,7 @@ mail:
       type: mail-example-imap-smtp
 ```
 
-Initialize and check the app config with `pnpm config:init`, `pnpm config:set`, and `pnpm config:check` as appropriate before starting the app. See the Mail plugin's configuration guide for the application-owned config wiring.
+Initialize and check the app config with `bun run nocobase config init`, `bun run nocobase config set`, and `bun run nocobase config check` as appropriate before starting the app. See the Mail plugin's configuration guide for the application-owned config wiring.
 
 ## Verify
 

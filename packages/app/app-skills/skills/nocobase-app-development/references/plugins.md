@@ -63,16 +63,16 @@ Install plugins with `bun run nocobase plugin register <name>`. Name several to 
 
 For a commercial plugin, follow [commercial package access](#commercial-package-access) before installation or update; registry access is checked automatically, without a separate licensing prompt.
 
-To update a registered plugin, use `bun run nocobase plugin update @nocobase/app-plugin-authentication`, or omit the name to update all registered plugins. Prefer the full package name; `authentication` is also accepted as a short name. The name is a positional argument, not `--plugin`. Use `--dry-run` to preview. With pnpm, updates stay within declared version ranges; after a successful update, all registered plugin Skills are re-synchronized. See the Plugins section of the application's `README.MD` for version-range behavior and examples.
+To update a registered plugin, use `bun run nocobase plugin update @nocobase/app-plugin-authentication`, or omit the name to update all registered plugins. Prefer the full package name; `authentication` is also accepted as a short name. The name is a positional argument, not `--plugin`. Use `--dry-run` to preview. Updates stay within declared version ranges; after a successful update, all registered plugin Skills are re-synchronized. See the Plugins section of the application's `README.MD` for version-range behavior and examples.
 
 ## Commercial package access
 
 Apply this workflow to every required NocoBase Pro package, including approval and Redis backend plugins, commercial database drivers and commercial packages introduced later. It applies to installation and updates; do not probe or install unrelated commercial packages. First inspect the application's installed packages, registrations and synchronized Skills. A missing runtime registration does not require downloading an already compatible installed package again.
 
-Automatically request the required package's metadata from `https://pkg-v3.nocobase.com/` in the application directory using existing npm/pnpm credentials. Registry health, access to a public package or access to another commercial package does not establish authorization for this package. For example, replace `<package>` with the actual package name:
+Automatically request the required package's metadata from `https://pkg-v3.nocobase.com/` in the application directory using existing npm credentials. Registry health, access to a public package or access to another commercial package does not establish authorization for this package. For example, replace `<package>` with the actual package name:
 
 ```bash
-env 'npm_config_@nocobase:registry=https://pkg-v3.nocobase.com/' npm_config_registry=https://pkg-v3.nocobase.com/ pnpm view <package> versions --json
+env 'npm_config_@nocobase:registry=https://pkg-v3.nocobase.com/' npm_config_registry=https://pkg-v3.nocobase.com/ npm view <package> versions --json
 ```
 
 Keep both registry overrides local to the command so an existing scoped registry cannot redirect the request to public npm or another registry, and let the install subprocess inherit them. Reuse credentials already configured for pkg-v3 without printing tokens or copying credentials between hosts. Use a bounded request timeout/retry policy; do not repeatedly probe a denied package. Successful metadata access is the package-access signal for automatic installation, not proof that every version is compatible or that installation has succeeded. Inspect the selected version's metadata and peer requirements with `view <package>@<compatible-version> --json` under the same overrides; preserve the application's declared range and installed runtime compatibility instead of blindly choosing `latest`.

@@ -215,11 +215,11 @@ When the right answer is unclear, stop and ask about the concrete conflict and o
 Keep `defaultTemplateVersion` at BASE while validating the merged source. It is a completion record, not a feature switch. Unresolved conflicts, missing target requirements, failed installation or failed acceptance must not advance it or produce a completion report.
 
 ```bash
-bun install && pnpm dedupe && bun run nocobase skills sync
+bun install && bun run nocobase skills sync
 bun run typecheck && bun run test && bun run lint && bun run build
 ```
 
-`bun install` can retain older transitive dependencies in `pnpm-lock.yaml` even after the template raises a direct dependency. Run `pnpm dedupe` to refresh compatible resolutions before synchronizing Skills from the final `node_modules`. Review and include the resulting lockfile changes in the upgrade. If type checking still reports incompatible types from two versions of the same package, follow [dependency resolution conflicts](references/edge-cases.md#dependency-resolution-conflicts) before changing application code.
+`bun install` can retain older transitive dependencies in `bun.lock` even after the template raises a direct dependency. When `bun why <package>` shows two versions of a package the template raised, run `bun update <package>` to refresh compatible resolutions before synchronizing Skills from the final `node_modules`. Review and include the resulting lockfile changes in the upgrade. If type checking still reports incompatible types from two versions of the same package, follow [dependency resolution conflicts](references/edge-cases.md#dependency-resolution-conflicts) before changing application code.
 
 For changes to preinstalled packages, verify the [plugin and driver dependency placements](references/edge-cases.md#preinstalled-plugins-and-database-drivers) against the installed CLI and the built application.
 

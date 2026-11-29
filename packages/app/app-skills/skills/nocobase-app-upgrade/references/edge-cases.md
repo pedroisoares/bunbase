@@ -23,7 +23,7 @@ diff <(node -p "JSON.stringify(require('$WORK/base/package.json'), null, 2)") \
 | `dependencies`, `devDependencies`                                       | Add, update, and remove what the template did. Never replace the object: the database driver and the user's own additions live here. |
 | `scripts`                                                               | Take the template's changes; keep the user's additions. Ask before overwriting a template script they redefined.                     |
 | `files`, `engines`, `packageManager`, `browserslist`, `prettier`        | The template's.                                                                                                                      |
-| `pnpm`, `overrides`, `resolutions`                                      | The user's, unless the template changed the same entry.                                                                              |
+| `trustedDependencies`, `overrides`, `resolutions`                       | The user's, unless the template changed the same entry.                                                                              |
 
 Dependency keys get reordered between releases, so most of the raw diff is noise — compare key by key. A dependency the template dropped may be one the user now imports directly; search application code, configuration, tests, and build scripts before deleting it, same as a removed export. For plugins, complete the [code and configuration review](#review-a-removed-plugins-usage). Obtain confirmation before removing any apparently unused `@nocobase/*` capability, and keep each retained package in the appropriate dependency section together with any required registrations.
 
@@ -31,7 +31,7 @@ After its references have been migrated and the user has confirmed the removal, 
 
 After an interrupted or manual removal, confirm that the final manifest no longer declares the package and run a full `bun run nocobase skills sync` to reconcile stale package-owned output. `package remove` can also clean recorded historical Skill ownership for a named package already absent from the manifest, and it does not uninstall or clean Skills belonging to another package.
 
-Ranges in a published template are already resolved (`pnpm pack` expands `workspace:` and `catalog:`). Take them as published.
+Ranges in a published template are already resolved (packing expands `workspace:` and `catalog:`). Take them as published.
 
 Preserve the application identity and migration owners throughout. For an explicit Community → Professional/Enterprise or Professional → Enterprise transition, follow [switching editions](edition-transition.md). Other template-family changes require a separate migration plan.
 
@@ -49,23 +49,23 @@ For a configured project, run `bun run nocobase config check --no-connect` with 
 
 ### Dependency resolution conflicts
 
-An existing lockfile may keep an older dependency resolution that still satisfies its declared range. After a template upgrade, the application's direct `@nocobase/db` and the copy used by an authorization dependency can therefore differ, making `DatabaseConnection` types incompatible. The Finish step runs `pnpm dedupe` to consolidate compatible versions; it cannot reconcile incompatible declared ranges.
+An existing lockfile may keep an older dependency resolution that still satisfies its declared range. After a template upgrade, the application's direct `@nocobase/db` and the copy used by an authorization dependency can therefore differ, making `DatabaseConnection` types incompatible. Updating the package that retains the older copy consolidates compatible versions; it cannot reconcile incompatible declared ranges.
 
-If the same-package type conflict remains, inspect the paths reported by TypeScript and use `pnpm why <package>` to find which dependency retains the older copy. For the authorization example:
+If the same-package type conflict remains, inspect the paths reported by TypeScript and use `bun why <package>` to find which dependency retains the older copy. For the authorization example:
 
 ```bash
-pnpm why @nocobase/db
-pnpm why @nocobase/authorization
-pnpm why @nocobase/app-plugin-authorization
+bun why @nocobase/db
+bun why @nocobase/authorization
+bun why @nocobase/app-plugin-authorization
 ```
 
-When a compatible newer version of the retaining dependency is available within its declared range, run `pnpm update <identified-package>`, then `pnpm dedupe`, and inspect the dependency paths again. Update only the package identified by the conflict; do not run an unscoped update or use `--latest`. If the declared ranges or application overrides prevent a shared version, report the conflicting constraints and reconcile them with the target template and the user's custom dependencies instead of forcing a version or deleting the lockfile.
+When a compatible newer version of the retaining dependency is available within its declared range, run `bun update <identified-package>` and inspect the dependency paths again. Update only the package identified by the conflict; do not run an unscoped update or use `--latest`. If the declared ranges or application overrides prevent a shared version, report the conflicting constraints and reconcile them with the target template and the user's custom dependencies instead of forcing a version or deleting the lockfile.
 
 After resolving the conflict, rerun `bun run nocobase skills sync` and all Finish checks. Confirm the affected paths use a compatible shared package resolution; unrelated packages may legitimately retain multiple versions. A remaining type error without duplicate package resolutions needs investigation as a source or API compatibility issue.
 
 ## Internal workspace packages
 
-When the application owns `packages/`, preserve those directories and their `workspace:` dependency ranges while reconciling the root template. Preserve custom `packages` patterns and installation settings in `pnpm-workspace.yaml`; add `packages/*` only when internal packages need it and no existing pattern includes them. Keep a single root lockfile. New template check scripts may delegate to internal packages, so ensure those packages provide their own checks and run them as well as the application checks. See the development Skill's [internal workspace package contract](../../nocobase-app-development/references/dependencies.md#internal-workspace-packages).
+When the application owns `packages/`, preserve those directories and their `workspace:` dependency ranges while reconciling the root template. Preserve custom `workspaces` patterns in `package.json` and installation settings in `bunfig.toml`; add `packages/*` only when internal packages need it and no existing pattern includes them. Keep a single root lockfile. New template check scripts may delegate to internal packages, so ensure those packages provide their own checks and run them as well as the application checks. See the development Skill's [internal workspace package contract](../../nocobase-app-development/references/dependencies.md#internal-workspace-packages).
 
 ## Optional client route overrides and source extensions
 
@@ -147,7 +147,7 @@ Older releases may include `MIGRATION.md`. Treat it as historical context and ve
 
 `.agents/skills/` is generated and gitignored. `bun run nocobase skills sync` replaces each synchronized package-owned Skill directory wholesale, so never merge into or edit it. Local custom guidance belongs in committed application-owned files outside this generated directory, normally `.agents/rules/`.
 
-`config.yml`, optional generated `.env`, `.gitignore`, `.npmrc`, and `pnpm-workspace.yaml` were written by the generator or by `bun run nocobase config init` and appear in no diff at all.
+`config.yml`, optional generated `.env`, `.gitignore`, `.npmrc`, and `bunfig.toml` were written by the generator or by `bun run nocobase config init` and appear in no diff at all.
 
 ### Hand-written Collection metadata moved out of `collections/`
 
@@ -203,7 +203,7 @@ An application from before `@nocobase/app-cli` took over the whole command line 
 6. In `cli/plugins.ts` and `vite.config.ts`, import from `@nocobase/app-cli` and `@nocobase/app-cli/dev/proxy`.
 7. Remove `scripts/*.ts` from `tsconfig.node.json`'s `include` and `scripts` from `files`, as the target template does.
 8. Replace every `app` command id in the application's own documentation, CI and scripts: `nocobase app db apply` is `nocobase db apply`, `app db doctor` is `collections doctor`, `app i18n:check` is `locales check`, `app upload` and `app deploy` are gone with [Hub publishing](#hub-publishing), `plugin skills sync` is `skills sync`, `server:deps:retarget` and `server:deps:verify` are `dist retarget` and `dist check`, and `plugin cli-hooks` is gone because plugins declare `buildHooks` and `devHooks` in `defineCliPlugin`, which `nocobase build` and `nocobase dev` read themselves. A plugin topic follows its package name, so the scheduler's `schedule sync` is `scheduler sync` and the CLI example's `demo` topic is `cli-example`.
-9. Update deployment runbooks. A `dist/` built by the earlier release had `migrate`, `seed`, `config:init`, `config:check`, `config:set` and `config:env` scripts in its `dist/package.json`; a new build writes only `start` and `nocobase`. Inside `dist/`, run `bun run nocobase db apply` where a runbook ran `pnpm migrate` or `pnpm seed`, and `bun run nocobase config init` (or `check`, `set`, `env`) where it ran `pnpm config:*`; from anywhere else, `node dist/cli/index.js db apply` and `node dist/cli/index.js config …` do the same.
+9. Update deployment runbooks. A `dist/` built by the earlier release had `migrate`, `seed`, `config:init`, `config:check`, `config:set` and `config:env` scripts in its `dist/package.json`; a new build writes only `start` and `nocobase`. Inside `dist/`, run `bun run nocobase db apply` where a runbook ran `pnpm migrate` or `pnpm seed` (the commands of that earlier release), and `bun run nocobase config init` (or `check`, `set`, `env`) where it ran `pnpm config:*`; from anywhere else, `node dist/cli/index.js db apply` and `node dist/cli/index.js config …` do the same.
 10. Update whatever reads `--json`. Every command now prints one envelope, `{ schemaVersion, ok, command, status, result | error, warnings }`: fields a command used to print at the top level are under `result`, a failure's code, suggestions and data are under `error`, `operation` is replaced by `command` (`db apply`, not `db:apply`), and `status` is one of `success`, `success-noop`, `partial-success` and `failure` — `config init`'s `unchanged` is `success-noop`, `config check`'s `passed` is `success`, and a failed `config check` carries its findings in `error.details.findings`. Every `--dry-run`, and a `db` command that found nothing to do, answers `success-noop`. A bad argument is reported as `INVALID_USAGE`, where the earlier commands reported `INVALID_ARGUMENTS`, and a usage error's message names flags but no longer repeats what was typed. Change CI steps and scripts in the same upgrade; keep the exit-code checks, which are unchanged.
 11. The application's own commands keep working as oclif `Command` subclasses, but only an `AppCommand` gets the envelope, `withApp()` and `appPath()`. Convert each one: extend `AppCommand` from `@nocobase/app-cli`, delete its hand-written `json` flag and `if (flags.json)` branches, return the result from `run()`, and throw `CommandError` instead of printing an error and calling `exit()`. The application's `nocobase-app-development` Skill describes the contract; ask before converting a command whose output something else parses.
 

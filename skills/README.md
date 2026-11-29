@@ -41,7 +41,7 @@ Published installation commands select `beta` explicitly for the creation tool, 
 
 ### Requirements
 
-- Node.js 24 or later and pnpm 11.
+- Node.js 24 or later and Bun 1.4.4 or later.
 - An agent that loads Skills, such as Claude Code or Codex.
 
 ### Install the Skill
@@ -167,16 +167,16 @@ The link follows the working tree, so it breaks while a branch without the Skill
 Open a new shell, and from the repository root:
 
 ```bash
-eval "$(pnpm -s unreleased:env)"
-pnpm config get @nocobase:registry
+eval "$(bun run --silent unreleased:env)"
+npm config get @nocobase:registry
 ```
 
-The second command must print `http://127.0.0.1:4873/`. `-s` keeps pnpm's own `$ node …` line out of what the shell evaluates.
+The second command must print `http://127.0.0.1:4873/`. `--silent` keeps Bun's own `$ node …` line out of what the shell evaluates. Bun reads the same registry variables npm does.
 
 `unreleased:env` prints the same variables `unreleased:create` and `unreleased:smoke` run with, including `NOCOBASE_REGISTRY` and a session-only store and cache. Setting a few of them by hand is not enough, and fails silently:
 
-- A snapshot carries the same version numbers as the last release until one is cut. A package resolved from public npm looks identical to pnpm, so a partly configured shell produces an application that mixes a new template with published packages, and nothing reports it. The symptoms are a `config.yml` created before `config init` ran, no private-registry entry in `.npmrc`, and a `bun run nocobase` command reported as not found.
-- `pnpm config set @nocobase:registry …` saves the scoped registry to `auth.ini` in pnpm's global configuration directory, `~/Library/Preferences/pnpm` on macOS. `PNPM_CONFIG_USERCONFIG` does not replace that file, and only `XDG_CONFIG_HOME` moves the directory, so the command sets it for the whole shell. Tools that keep their own settings there, such as `gh`, will not find them until you open a new shell.
+- A snapshot carries the same version numbers as the last release until one is cut. A package resolved from public npm looks identical to the package manager, so a partly configured shell produces an application that mixes a new template with published packages, and nothing reports it. The symptoms are a `config.yml` created before `config init` ran, no private-registry entry in `.npmrc`, and a `bun run nocobase` command reported as not found.
+- A pnpm user's `pnpm config set @nocobase:registry …` saves the scoped registry to `auth.ini` in pnpm's global configuration directory, `~/Library/Preferences/pnpm` on macOS. `PNPM_CONFIG_USERCONFIG` does not replace that file, and only `XDG_CONFIG_HOME` moves the directory, so the command sets it for the whole shell. Tools that keep their own settings there, such as `gh`, will not find them until you open a new shell.
 
 If the shell uses an HTTP proxy, keep `127.0.0.1` in `NO_PROXY` so the local npm registry is reached directly.
 

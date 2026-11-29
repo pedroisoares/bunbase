@@ -25,7 +25,7 @@ Default preinstalls SQLite, PostgreSQL, MySQL, SQL Server and Oracle in `devDepe
 
 `config check` exits non-zero with `error.code` `CONFIG_INVALID` and a finding per problem in `error.details.findings` — a missing driver, missing, weak or placeholder `secrets.keys`, a placeholder secret, a failed connection — each with `key` and, where there is one, a `fix` command to run; a passing check lists its warnings in `result.findings`. It also warns about a section nothing reads, a `${NAME}` that is used as literal text, and a session key that is regenerated at every start because neither `secrets.keys` nor `session.secret` is set. Treat a passing check as the confirmation that the application can start; do not treat successful scaffolding or `config init` as verified connectivity.
 
-Applications default to `verifyDepsBeforeRun: false` in `pnpm-workspace.yaml`; run `bun install` explicitly after changing dependencies or when creation used `--no-install`, before configuring, starting or building. If installation fails, retry `bun install` in the generated directory rather than recreating it. Keep `config.yml` gitignored and do not expose its secrets in output.
+Application scripts never install dependencies themselves; run `bun install` explicitly after changing dependencies or when creation used `--no-install`, before configuring, starting or building. If installation fails, retry `bun install` in the generated directory rather than recreating it. Keep `config.yml` gitignored and do not expose its secrets in output.
 
 `bun run dev` refuses to run until the application has a configuration source — a file, or `SECRETS_KEYS` in the environment — and `bun run start` exits at once without `secrets.keys` (or an older `auth.secret`). `bun run build` needs neither, because building reads no secret.
 
@@ -187,11 +187,11 @@ Import `resolveDatabaseConfig` from `@nocobase/app-server/database` and await it
 
 ### Installation and platform binaries
 
-Generated applications already include `allowBuilds` decisions for `better-sqlite3` and `oracledb` in `pnpm-workspace.yaml`. Switching among the documented dialects does not normally require changing that file. For older applications, check the existing entries; pnpm 11 reads build permissions from this workspace file.
+Generated applications already list `oracledb` (and `esbuild`) in `trustedDependencies` in `package.json`, the packages Bun runs install scripts for. Switching among the documented dialects does not normally require changing that list. For older applications, check the existing entries.
 
-`better-sqlite3` is recorded as `false`: it loads the prebuilt binary it ships for Linux (glibc and musl), macOS and Windows on x64 and arm64, so it needs no build and installs without a C++ toolchain. On any other platform it fails with `Could not locate the bindings file`; install a C++ toolchain, set `better-sqlite3: true` under `allowBuilds`, and reinstall with `rm -rf node_modules && bun install`. `pnpm rebuild better-sqlite3` does not run a build that `allowBuilds` skipped.
+`better-sqlite3` is deliberately left out: it loads the prebuilt binary it ships for Linux (glibc and musl), macOS and Windows on x64 and arm64, so it needs no build and installs without a C++ toolchain. On any other platform it fails with `Could not locate the bindings file`; install a C++ toolchain, add `better-sqlite3` to `trustedDependencies`, and reinstall with `rm -rf node_modules && bun install`. Bun does not run the script of a package it has already installed, so the empty `node_modules` is required.
 
-The generated workspace uses `strictDepBuilds: false`, so an undecided install script can produce a warning instead of failing installation. If a driver whose build is allowed, such as `oracledb`, is missing its binary, inspect its build permission and any `ignore-scripts` setting. After correcting the cause, rebuild the affected package, for example `pnpm rebuild oracledb`.
+Bun skips the install script of every package missing from `trustedDependencies` and only lists it (`bun pm untrusted` shows it again), so installation does not fail. If a trusted driver, such as `oracledb`, is missing its binary, inspect `trustedDependencies` and any `ignore-scripts` setting. After correcting the cause, reinstall from an empty `node_modules`.
 
 Native dependencies must match the deployment platform and supported Node ABI. They may remain installed after switching away from SQLite, or arrive through other application dependencies. Use `bun run build --target linux-x64` when appropriate; see the deployment reference in the application root's `README.MD` for supported targets.
 

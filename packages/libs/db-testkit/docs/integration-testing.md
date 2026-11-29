@@ -61,6 +61,6 @@ Arguments after the standalone `--` reach every filtered package's `test` script
 
 - `bun run --filter @nocobase/db test:integration` does nothing useful: `@nocobase/db` has no integration script. It used to forward to each dialect and read as a full run while only running SQLite. Always name the dialect package, and for full verification run the five OSS suites one after another.
 - Dropping the standalone `--` leaves `--test-file` unconsumed by the runner and silently runs the whole shared suite.
-- `pnpm -r test` excludes `**/tests/integration/**` in every `db-*` package, so it reports success having executed no integration test at all.
+- The root `bun run test` excludes `**/tests/integration/**` in every `db-*` package, so it reports success having executed no integration test at all.
 
 Commercial dialect suites (KingbaseES, Dameng and OceanBase) live in `nocobase/nocobase3-pro`. Run them there with the same package-scoped commands; they load the shared contracts from its pinned `vendor/nocobase3` checkout.

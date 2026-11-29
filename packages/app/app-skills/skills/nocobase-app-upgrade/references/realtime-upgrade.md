@@ -13,7 +13,7 @@ Apply only the differences the application still needs. A patch that fixes refre
 Search the application's source and custom plugin/worker repositories, including test helpers and transport adapters. This initial search finds service imports, declarations, publication-result assumptions, readiness listeners and polling consumers; follow aliases and wrappers from the hits rather than treating a zero-result search as proof of compatibility:
 
 ```bash
-rg -n '(@nocobase/(realtime|app-server/realtime)|realtimeServiceToken|realtimeClientToken|useRealtime|refreshRealtimeQueries|createRealtimeRefresh|defineTopic|registerTopic|subscriberCount|subscriptionCount|onTopicSubscriptionChange|onOpen|onReady|refetchInterval|setInterval)' . --glob '*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}' --glob '!node_modules/**' --glob '!dist/**' --glob '!pnpm-lock.yaml'
+rg -n '(@nocobase/(realtime|app-server/realtime)|realtimeServiceToken|realtimeClientToken|useRealtime|refreshRealtimeQueries|createRealtimeRefresh|defineTopic|registerTopic|subscriberCount|subscriptionCount|onTopicSubscriptionChange|onOpen|onReady|refetchInterval|setInterval)' . --glob '*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}' --glob '!node_modules/**' --glob '!dist/**' --glob '!bun.lock'
 ```
 
 For each consumer, identify the topic and its declaration owner, publisher, audience/resource policy, authoritative snapshot or persisted cursor, and recovery path. Follow publication wrappers through transactions, jobs and failure handlers. Include owned packages outside this directory; report inaccessible external plugin code as an unverified compatibility dependency. Put required adaptations and any unresolved access policy in the upgrade plan before editing.

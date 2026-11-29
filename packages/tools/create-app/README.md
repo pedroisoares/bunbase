@@ -8,11 +8,11 @@ bunx @nocobase/create-app crm
 
 `bunx @nocobase/create-app` resolves to the `@nocobase/create-app` package and runs it, forwarding every argument after the package name verbatim.
 
-Registry selection follows your npm/pnpm configuration. Set `NOCOBASE_REGISTRY` or `--nocobase-registry` to override the registry for **`@nocobase/*` only**. Precedence is `--nocobase-registry` > deprecated `--registry` > `NOCOBASE_REGISTRY` > existing package-manager configuration. Third-party templates and dependencies keep their configured registries. The deprecated `--registry` remains accepted with a migration warning (also included in JSON `warnings`). It retains the legacy template-download override, including third-party templates, and the generated `@nocobase` scope setting. Use `--nocobase-registry` or `NOCOBASE_REGISTRY` for NocoBase packages; configure npm/pnpm for third-party templates. If both flags are supplied, `--registry` is ignored.
+Registry selection follows your npm configuration (`~/.npmrc` and the project's `.npmrc`, which Bun and npm both read). Set `NOCOBASE_REGISTRY` or `--nocobase-registry` to override the registry for **`@nocobase/*` only**. Precedence is `--nocobase-registry` > deprecated `--registry` > `NOCOBASE_REGISTRY` > existing package-manager configuration. Third-party templates and dependencies keep their configured registries. The deprecated `--registry` remains accepted with a migration warning (also included in JSON `warnings`). It retains the legacy template-download override, including third-party templates, and the generated `@nocobase` scope setting. Use `--nocobase-registry` or `NOCOBASE_REGISTRY` for NocoBase packages; configure npm for third-party templates. If both flags are supplied, `--registry` is ignored.
 
 An explicit override is recorded as `@nocobase:registry` in the generated `.npmrc`, including when it points to public npm or the template is local. Without an override, no registry entry is written. Credentials are never copied. A project-level `.npmrc` used to fetch the template is not copied to the new application; use a user-level configuration or an explicit override when that registry must also be available there.
 
-`NOCOBASE_REGISTRY` is read by create-app after it starts. It does not control the outer `pnpm create` download of `@nocobase/create-app`; configure pnpm's `@nocobase` scope for that step. npm/pnpm's own `--registry` option remains a general registry setting, such as in `pnpm login --registry=...`.
+`NOCOBASE_REGISTRY` is read by create-app after it starts. It does not control the outer `bunx` download of `@nocobase/create-app`; configure the `@nocobase` scope in `~/.npmrc` for that step. npm's own `--registry` option remains a general registry setting, such as in `npm login --registry=...`.
 
 ## About dist-tags
 
@@ -81,7 +81,7 @@ bunx @nocobase/create-app crm --template=./packages/templates/app-template-defau
 For the commercial multi-portal template, first log in to the private registry with an account that can download it. Reuse an existing valid login; enter the registry token only at the login prompt, never in command arguments:
 
 ```bash
-pnpm login --registry=https://pkg-v3.nocobase.com/ --scope=@nocobase
+npm login --registry=https://pkg-v3.nocobase.com/ --scope=@nocobase
 npm whoami --registry=https://pkg-v3.nocobase.com/
 npm view @nocobase/app-template-enterprise@beta version --registry=https://pkg-v3.nocobase.com/
 NOCOBASE_REGISTRY=https://pkg-v3.nocobase.com/ bunx @nocobase/create-app@beta crm --template=multi-portal --template-tag=beta
@@ -116,16 +116,16 @@ bun run nocobase deploy init
 
 Give each child its own database, separate from Main's. Do not substitute Default when the commercial package is unavailable.
 
-Dependencies are installed automatically; `--no-install` skips that. Generated `pnpm-workspace.yaml` defaults to `verifyDepsBeforeRun: false`, so `bun run dev`, `bun run build`, and `bun run start` do not implicitly install dependencies. Run `bun install` explicitly after changing dependencies, or before starting an app created with `--no-install`. An explicit template setting is preserved. Existing applications can add `verifyDepsBeforeRun: false` to their own `pnpm-workspace.yaml`.
+Dependencies are installed automatically; `--no-install` skips that. `bun run dev`, `bun run build`, and `bun run start` never install dependencies themselves: run `bun install` explicitly after changing dependencies, or before starting an app created with `--no-install`.
 
 ## What gets generated
 
 The template is downloaded (`@nocobase/app-template-default@latest` by default) and, on top of it:
 
-- `package.json` is rewritten: the application's own name and display name, publish metadata dropped so it cannot be released by accident, and `packageManager` pinned to a pnpm that reads `allowBuilds`
+- `package.json` is rewritten: the application's own name and display name, publish metadata dropped so it cannot be released by accident, `packageManager` pinned to the Bun the template is developed with, `workspaces` declaring `packages/*` for internal packages, and `trustedDependencies` listing the install scripts that run (see below)
 - `.npmrc` records an explicitly selected `@nocobase` registry for later installs, without changing the default registry or copying credentials; no registry entry is written when no override was supplied
 - `.gitignore` is written when the template ships none, so the `config.yml` that `config init` later writes cannot be committed
-- `pnpm-workspace.yaml` gets its `allowBuilds` decisions (see below)
+- `bunfig.toml` selects the isolated linker, so each package resolves only what it declares; an existing one is kept
 - Dependencies are installed (skip with `--no-install`)
 - The application's own `bun run nocobase skills sync` runs, copying skills from its direct `@nocobase/*` dependencies and registered plugins into `.agents/skills/`. This has to come after the install, because the sync resolves packages out of `node_modules`. A failure is only a warning; the generated application still runs, and the command can be re-run in the application directory at any time.
 
@@ -175,17 +175,17 @@ JSON mode never prompts. It writes one final JSON document to stdout and progres
 
 `result.nextCommands` is the whole remaining procedure in order, so an agent can run it as written rather than reconstructing it from prose. For templates declaring SQLite in either dependency section it lists `bun run nocobase config init --dialect sqlite`, `bun run nocobase config check` and `bun run dev`, preceded by `bun install` after `--no-install`. `config init --json` returns the rest the same way: `result.nextCommands`, and `result.requiredSettings` for a database whose connection still has to be filled in.
 
-Success exits with 0, invalid input with 2, and operational failures with 1. An install failure preserves generated files, and its suggestion is the `pnpm --dir=<directory> install` that retries it in the existing directory from wherever it is run. `configured` is always `false`: creation writes no configuration, and nothing here verifies a database connection. The CLI never starts the application itself.
+Success exits with 0, invalid input with 2, and operational failures with 1. An install failure preserves generated files, and its suggestion is the `bun install --cwd <directory>` that retries it in the existing directory from wherever it is run. `configured` is always `false`: creation writes no configuration, and nothing here verifies a database connection. The CLI never starts the application itself.
 
 ## About native install scripts
 
-pnpm 11 does not run a dependency's install script unless the package is listed under `allowBuilds` in `pnpm-workspace.yaml`. The `pnpm` field in `package.json` was removed in pnpm 11 and `.npmrc` has never carried build settings, so that file is the only entry point.
+Bun does not run a dependency's install script unless the package is listed in `trustedDependencies` in the application's `package.json`.
 
-Without it a native driver such as `oracledb` installs without compiling its addon, `bun install` still reports success, and the first query fails with a missing native module. The generated `allowBuilds` allows `oracledb`, so switching the application to Oracle later just works, and `esbuild`. `pg`, `mysql2`, and `tedious` are pure JavaScript and need no build permission.
+Without it a native driver such as `oracledb` installs without compiling its addon, `bun install` still reports success, and the first query fails with a missing native module. The generated `trustedDependencies` lists `oracledb`, so switching the application to Oracle later just works, and `esbuild`. `pg`, `mysql2`, and `tedious` are pure JavaScript and need no build permission.
 
-`better-sqlite3`, which every template pulls in through `@nocobase/db-sqlite`, is recorded as `false`. It ships prebuilt binaries for Linux (glibc and musl), macOS and Windows on x64 and arm64, and loads them before looking for a compiled one, so its implicit `node-gyp rebuild` compiles nothing on those platforms — yet it still needs `make`, and fails the whole install on a machine without a C++ toolchain, such as a slim Node.js container. Skipping it loses nothing there.
+`better-sqlite3`, which every template pulls in through `@nocobase/db-sqlite`, is left out of the list. It ships prebuilt binaries for Linux (glibc and musl), macOS and Windows on x64 and arm64, and loads them before looking for a compiled one, so its implicit `node-gyp rebuild` compiles nothing on those platforms — yet it still needs `make`, and fails the whole install on a machine without a C++ toolchain, such as a slim Node.js container. Skipping it loses nothing there.
 
-After installing, create-app loads `better-sqlite3` once to verify it. On a platform with no matching prebuilt binary that fails, and create-app stops with the remedy: install a C++ toolchain, set `better-sqlite3: true` under `allowBuilds`, and reinstall with `rm -rf node_modules && bun install`. `pnpm rebuild better-sqlite3` does not help — while `allowBuilds` skips the package, rebuild skips it too, and once pnpm has installed it with the build skipped, flipping the entry does not make a later rebuild or install run it either.
+After installing, create-app loads `better-sqlite3` once to verify it. On a platform with no matching prebuilt binary that fails, and create-app stops with the remedy: install a C++ toolchain, add `better-sqlite3` to `trustedDependencies`, and reinstall with `rm -rf node_modules && bun install`. Reinstalling from an empty `node_modules` is the step that matters: Bun does not run the script of a package it has already installed.
 
 ## Development
 
@@ -203,6 +203,6 @@ When developing a template, point `--template` at a local directory:
 node ./bin/run.js crm --template ../../templates/app-template-default
 ```
 
-A local directory is packed with `pnpm pack`, which resolves `workspace:` and `catalog:` into real version ranges, so the generated project installs outside the repository too.
+A local directory is packed with `bun pm pack`, which resolves `workspace:` and `catalog:` into real version ranges, so the generated project installs outside the repository too. A template from a registry is downloaded with `npm pack`, so creating from one needs npm on `PATH` as well.
 
 Post-install native dependency verification checks `better-sqlite3` when present. It does not verify other selected drivers or database connectivity. Non-SQLite creation reports this limitation in its output and JSON `warnings`; configure `database.connections.main` in `config.yml` and verify startup against the target database.

@@ -6,7 +6,7 @@ The JSON document every NocoBase command-line tool prints under `--json`, and th
 
 ```json
 { "schemaVersion": 1, "ok": true, "command": "create-app", "status": "success", "result": {}, "warnings": [] }
-{ "schemaVersion": 1, "ok": false, "command": "create-app", "status": "failure", "error": { "code": "INSTALL_FAILED", "message": "…", "suggestions": [{ "message": "…", "run": { "command": "pnpm", "args": ["install"] } }], "details": {} }, "warnings": [] }
+{ "schemaVersion": 1, "ok": false, "command": "create-app", "status": "failure", "error": { "code": "INSTALL_FAILED", "message": "…", "suggestions": [{ "message": "…", "run": { "command": "bun", "args": ["install"] } }], "details": {} }, "warnings": [] }
 ```
 
 ## Building a document

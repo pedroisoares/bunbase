@@ -14,7 +14,7 @@ The bin finds the application from the nearest `package.json` above the working 
 | `nocobase.buildTarget` (a built `dist/`) | deployment | runtime commands, the application's own, and plugins' `commands` and `rootCommand` but not `devCommands` or `devRootCommand` |
 | neither                                  | none       | `commands`, and the flag-targeted `plugin *`, `package remove` and `skills sync`                                             |
 
-`NOCOBASE_APP_ROOT` names the application explicitly and leaves the working directory alone, so relative paths a command takes still resolve against where it was run. The `cli/index.js` a build writes into `dist/` passes its own location instead, which is why `node dist/cli/index.js db apply` works from any directory — a built `dist/` has no `.bin`, and a slim runtime image has no pnpm.
+`NOCOBASE_APP_ROOT` names the application explicitly and leaves the working directory alone, so relative paths a command takes still resolve against where it was run. The `cli/index.js` a build writes into `dist/` passes its own location instead, which is why `node dist/cli/index.js db apply` works from any directory — a built `dist/` has no `.bin`, and a slim runtime image has no package manager.
 
 In a source application the bin registers the application's own `tsx` before it imports anything the application wrote, so `cli/plugins.ts` and `cli/commands/*.ts` load as they are.
 
@@ -54,7 +54,7 @@ Preinstalled plugins belong in devDependencies and provide Skills. Run `bun run 
 
 Invalid usage — a flag or argument oclif rejects, or a command that does not exist — fails with `INVALID_USAGE` and exit code `2`, and its suggestions name what was probably meant: the closest flag (`Did you mean --connection?`), command ids or topic, the command's `--help`, and `commands --json`. `src/command/distance.ts` decides what counts as close. The message names the command's own flags, arguments and allowed values but never a value that was typed, because a mistyped line can leave a secret anywhere in oclif's wording; `src/command/usage.ts` rewrites it. An oclif error a command raises itself, such as `this.error()`, is not usage: it reports `COMMAND_FAILED`.
 
-A suggestion's `run`, and every next step a command prints, names the command line the way it runs where the command ran: `bun run nocobase` in a source checkout, and `node <dist>/cli/index.js` by absolute path in a built `dist/`, which has no `.bin` and whose runtime image has no pnpm. `src/command/invocation.ts` decides it.
+A suggestion's `run`, and every next step a command prints, names the command line the way it runs where the command ran: `bun run nocobase` in a source checkout, and `node <dist>/cli/index.js` by absolute path in a built `dist/`, which has no `.bin` and whose runtime image has no package manager. `src/command/invocation.ts` decides it.
 
 ### Topics are a flat namespace
 
@@ -163,7 +163,7 @@ Builds read `.env` and `.env.local` for build inputs but do not generate `dist/.
 
 The scripts live under `src/tools/scripts/` and run in a child process with the application root in `NOCOBASE_TOOL_ROOT`. The scripts in `dist/package.json` are `start` and `nocobase`, the second because a deployment has no `.bin` to resolve the bin from.
 
-Application builds first build their direct workspace dependencies (including client and tooling dependencies), then their transitive runtime, peer and optional dependencies. They do not follow a dependency's development-only test applications. pnpm orders the selected packages with at most two concurrent builds. A workspace-wide build sets `NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD=1` because it already builds those packages in order. Build subprocesses default to `--max-old-space-size=6144` in `NODE_OPTIONS`; an explicit caller heap setting takes precedence and other Node options are preserved.
+Application builds first build their direct workspace dependencies (including client and tooling dependencies), then their transitive runtime, peer and optional dependencies. They do not follow a dependency's development-only test applications. The build orders the selected packages by their dependencies and runs at most two `bun run build` at a time. A workspace-wide build sets `NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD=1` because it already builds those packages in order. Build subprocesses default to `--max-old-space-size=6144` in `NODE_OPTIONS`; an explicit caller heap setting takes precedence and other Node options are preserved.
 
 ### What the host application must provide
 
@@ -179,7 +179,7 @@ These are optional peers: a deployment does not need them, and every template de
 | `tsc-alias`            | `build`, which rewrites server path aliases                                       |
 | `@nocobase/dev-config` | `build`, for the database manifests                                               |
 
-`typescript` is shared on purpose: a split lets the application compile syntax the plugin-watch parser then fails on, and the failure is silent — plugin sources simply stop triggering a restart. `pnpm` and `npm` come from the environment.
+`typescript` is shared on purpose: a split lets the application compile syntax the plugin-watch parser then fails on, and the failure is silent — plugin sources simply stop triggering a restart. `bun` and `npm` come from the environment.
 
 When a script starts spawning something new, add it here and declare it. Nothing else catches the omission: it resolves in this repository and in any application generated from a template, because both already install it, and is missing only in an application that does not.
 

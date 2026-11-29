@@ -4,7 +4,7 @@ Read this reference when creating a plugin, choosing capability ownership, or ch
 
 ## Scope and ownership
 
-Create the App first, install its dependencies, then create a local plugin from the App root with `bunx @nocobase/create-plugin@beta`. The command invokes `@nocobase/create-plugin`; it creates `packages/app-plugin-<name>/`, includes it in the pnpm workspace, adds an App dependency with `workspace:*`, and installs. Runtime registration is separate. No NocoBase source checkout is needed. For an existing plugin, inspect its manifest, declarations, public exports, tests, and target App composition before adding a capability.
+Create the App first, install its dependencies, then create a local plugin from the App root with `bunx @nocobase/create-plugin@beta`. The command invokes `@nocobase/create-plugin`; it creates `packages/app-plugin-<name>/`, includes it in the workspaces of the App's `package.json`, adds an App dependency with `workspace:*`, and installs. Runtime registration is separate. No NocoBase source checkout is needed. For an existing plugin, inspect its manifest, declarations, public exports, tests, and target App composition before adding a capability.
 
 App-local plugins start with `private: true` and can remain local: the App builds and deploys them with the application. Publish only when sharing and independent versioning require it.
 

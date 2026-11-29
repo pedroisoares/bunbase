@@ -76,7 +76,7 @@ The archive is `storage/exports/dist.tar.gz`; the user copies it to the machine 
 
 ### Run it
 
-`install <dir> --archive <file> --origin <origin> --json`. It needs no pnpm, and finishes in a minute or two. The archive must carry the driver for `--dialect`, or the install stops with `DRIVER_MISSING` and the build command that fixes it.
+`install <dir> --archive <file> --origin <origin> --json`. It needs no package manager, and finishes in a minute or two. The archive must carry the driver for `--dialect`, or the install stops with `DRIVER_MISSING` and the build command that fixes it.
 
 ### When it succeeds
 

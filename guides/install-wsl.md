@@ -83,11 +83,11 @@ source ~/.bashrc
 bun --version
 ```
 
-The last command should print `1.4.0` or a higher number. If you already had an older Bun, update it with `bun upgrade`.
+The last command should print `1.4.4` or a higher number. If you already had an older Bun, update it with `bun upgrade`.
 
-## Step 5: install Node.js 24 and enable pnpm
+## Step 5: install Node.js 24
 
-Even when running on Bun, some of the project's install scripts call `node` and `pnpm` by name, and BunBase requires Node.js 24 or later. The easiest way to get the right version is [nvm](https://github.com/nvm-sh/nvm):
+Bun installs the project and runs it, but some of the project's install scripts and tools call `node` by name, and BunBase requires Node.js 24 or later. The easiest way to get the right version is [nvm](https://github.com/nvm-sh/nvm):
 
 ```bash
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
@@ -97,18 +97,7 @@ nvm alias default 24
 node --version
 ```
 
-The last command should print `v24.` followed by more digits. Use Node.js 24: it is the version the project is tested on. Newer versions such as 26 probably work, but they are not tested and no longer ship Corepack, which is used next.
-
-Now enable Corepack. It makes the `pnpm` command automatically use the version the project asks for (`pnpm@11.11.0`, set in `package.json`), so you do not have to install pnpm by hand:
-
-```bash
-corepack enable
-```
-
-The first time `pnpm` runs, Corepack may ask whether it can download it (`Do you want to continue? [Y/n]`). Answer `Y`.
-
-> [!NOTE]
-> If you previously installed pnpm with `npm install -g pnpm`, remove that copy with `npm uninstall -g pnpm` before `corepack enable`, so two versions do not compete.
+The last command should print `v24.` followed by more digits. Use Node.js 24: it is the version the project is tested on. Newer versions such as 26 probably work, but they are not tested.
 
 ## Step 6: download BunBase and install its dependencies
 
@@ -190,13 +179,12 @@ bun --bun nocobase dev
 
 Your data is still there: it lives in the `database.sqlite` file in that folder.
 
-**Update to the latest BunBase:** step 8 edits two project files (`package.json` and `pnpm-lock.yaml`), which blocks `git pull`. Undo those edits, update, reinstall and redo only the SQLite driver part, keeping your `config.yml`:
+**Update to the latest BunBase:** step 8 edits two project files (`package.json` and `bun.lock`), which blocks `git pull`. Undo those edits, update, reinstall and redo only the SQLite driver part, keeping your `config.yml`:
 
 ```bash
 cd ~/bunbase
-git checkout -- packages/templates/app-template-default/package.json pnpm-lock.yaml
+git checkout -- packages/templates/app-template-default/package.json bun.lock
 git pull
-rm -f bun.lock
 bun install
 cd packages/templates/app-template-default
 mv config.yml config.yml.bak
@@ -226,9 +214,7 @@ echo 'export PATH="$HOME/.bun-node:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-In that mode `node --version` does not work; use `node -p process.version` to check. `pnpm` must still exist, so install it with `bun add -g pnpm@11.11.0`.
-
-**`pnpm: command not found` or `corepack: command not found`**: redo step 5. Node.js 25 and later no longer ship Corepack: install Node.js 24 with `nvm install 24 && nvm alias default 24`, or install Corepack with `npm install -g corepack`.
+In that mode `node --version` does not work; use `node -p process.version` to check.
 
 **`bun: command not found` or `nvm: command not found` right after installing**: the terminal has not read the installer's changes yet. Run `source ~/.bashrc` or close and reopen Ubuntu.
 
@@ -238,7 +224,7 @@ In that mode `node --version` does not work; use `node -p process.version` to ch
 
 **`@nocobase/db-sqlite is declared only in devDependencies` from `config check`**: `package.json` was restored (for example by a `git pull`). Run the commands with `mv config.yml` from the "Update" section.
 
-**`git pull` complains about local changes to `package.json` or `pnpm-lock.yaml`**: follow the "Update" section, which undoes those changes before pulling the new version.
+**`git pull` complains about local changes to `package.json` or `bun.lock`**: follow the "Update" section, which undoes those changes before pulling the new version.
 
 **The Windows browser cannot open the address**: check that the terminal printed the `Local:` line and is still open. Try replacing `127.0.0.1` with `localhost` in the address. If it still does not open, check in PowerShell with `wsl --list --verbose` that Ubuntu runs on WSL 2, and look for a `localhostForwarding=false` line in `C:\Users\<your user>\.wslconfig`; if there is one, remove it and run `wsl --shutdown`.
 
