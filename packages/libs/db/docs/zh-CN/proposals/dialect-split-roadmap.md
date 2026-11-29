@@ -186,13 +186,13 @@ const database = createDatabaseManager(config);
 推荐的回归命令：
 
 ```bash
-pnpm --filter @nocobase/db check
-pnpm --filter @nocobase/app-server check
-pnpm --filter @nocobase/db-sqlite build
-pnpm --filter @nocobase/db-postgres build
-pnpm --filter @nocobase/db-mysql build
-pnpm --filter @nocobase/db-oracle build
-pnpm --filter @nocobase/db-mssql build
+bun run --filter @nocobase/db check
+bun run --filter @nocobase/app-server check
+bun run --filter @nocobase/db-sqlite build
+bun run --filter @nocobase/db-postgres build
+bun run --filter @nocobase/db-mysql build
+bun run --filter @nocobase/db-oracle build
+bun run --filter @nocobase/db-mssql build
 ```
 
 ## 当前边界

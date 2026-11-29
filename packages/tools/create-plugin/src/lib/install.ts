@@ -10,10 +10,9 @@ export const synchronizeWorkspace: WorkspaceSynchronizer = (
   repoRoot,
   targetDirectory,
 ) => {
-  const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
-  const result = spawnSync(pnpm, ['install', '--no-frozen-lockfile'], {
+  const bun = process.platform === 'win32' ? 'bun.exe' : 'bun';
+  const result = spawnSync(bun, ['install'], {
     cwd: repoRoot,
-    env: { ...process.env, CI: 'true' },
     // Keep package-manager output off stdout, including when the caller uses --json.
     stdio: ['inherit', 2, 2],
   });
@@ -24,7 +23,7 @@ export const synchronizeWorkspace: WorkspaceSynchronizer = (
   if (result.status !== 0) {
     throw new ProjectError(
       'INSTALL_FAILED',
-      `pnpm install failed. Generated files and project changes were kept at ${targetDirectory}. Run pnpm install from ${repoRoot}, then register the plugin.`,
+      `bun install failed. Generated files and project changes were kept at ${targetDirectory}. Run bun install from ${repoRoot}, then register the plugin.`,
     );
   }
 };

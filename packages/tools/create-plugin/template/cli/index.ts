@@ -11,7 +11,7 @@ import PluginInfo from './info.ts';
  * `nocobase <topic> artifact build`. Commands that only make sense in a source checkout — ones that compile or
  * validate sources — go in `devCommands` instead, which a built `dist/` leaves out.
  *
- * A plugin may also register commands for an application to run during `pnpm build` or `pnpm dev`, through
+ * A plugin may also register commands for an application to run during `bun run build` or `bun run dev`, through
  * `buildHooks` and `devHooks`. Use them when the plugin has to produce something before the application can start,
  * rather than asking every application to add the step to its own build script.
  */

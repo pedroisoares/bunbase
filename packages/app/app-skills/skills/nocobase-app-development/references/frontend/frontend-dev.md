@@ -25,7 +25,7 @@ Where shared logic goes: write it in the component first. When the same logic wo
 
 Conventions every page follows, each explained in its home:
 
-- Primitives: the template ships only the ones its shell uses; add any other with `yes n | pnpm exec shadcn add <name>` before a file imports it, format the files it creates, translate the English they carry, and otherwise keep them as the CLI writes them. A date field's `DatePicker` is the application's own, composed from `calendar` and `popover` ([`references/form.md`](references/form.md)); a list's `DataTable` is too, built from the `table` primitive ([`references/table.md`](references/table.md)). Their rules come from the shadcn skill, read through [`references/shadcn.md`](references/shadcn.md), which also lists where this application departs from it.
+- Primitives: the template ships only the ones its shell uses; add any other with `yes n | bun run shadcn add <name>` before a file imports it, format the files it creates, translate the English they carry, and otherwise keep them as the CLI writes them. A date field's `DatePicker` is the application's own, composed from `calendar` and `popover` ([`references/form.md`](references/form.md)); a list's `DataTable` is too, built from the `table` primitive ([`references/table.md`](references/table.md)). Their rules come from the shadcn skill, read through [`references/shadcn.md`](references/shadcn.md), which also lists where this application departs from it.
 - Base UI composition: `render` instead of `asChild`, `nativeButton={false}` for a Button rendered as a link, `items` on `Select`, every item and label inside its group, `data-icon` on an icon in a button (the skill's rules, and [section 2 of `references/styling.md`](references/styling.md#2-components-are-built-on-base-ui-not-radix) for what they leave out).
 - `PageContainer` from the page that owns it ([section 2 of `references/page.md`](references/page.md#2-the-page-component)).
 - Create, edit and detail as child-route overlays; of the overlays, only a confirmation (`AlertDialog`) and a temporary panel (`Sheet`) use component state ([`references/overlay.md`](references/overlay.md)). A record, and every overlay, opens over the view the user is on: every page that opens a record declares its drawer ([section 2.1 of `references/overlay.md`](references/overlay.md#21-declare-the-child-routes)), and on a page with tabs every tab declares what the header opens (["Overlays opened from the header of a page with tabs" in `references/child-routes.md`](references/child-routes.md#overlays-opened-from-the-header-of-a-page-with-tabs)).
@@ -69,7 +69,7 @@ Verify UUID generation and copy actions on a non-secure HTTP origin where `windo
 | Lists: search and filters, states, columns and row actions, selection, server pagination                  | [`table.md`](references/table.md) [§1](references/table.md#1-choosing-a-table-component), [§5](references/table.md#5-writing-search-and-filters-to-the-url), [§7](references/table.md#7-list-feedback-states), [§8](references/table.md#8-column-definitions-and-row-actions)                  |
 | A dashboard; a record opened from a page other than its list                                              | Guideline T5 in [`ui-guidelines.md`](ui-guidelines.md), [`example/project-dashboard.md`](references/example/project-dashboard.md), ["The same drawer over another page" in `overlay.md`](references/overlay.md#the-same-drawer-over-another-page)                                              |
 | Loading, empty and error building blocks                                                                  | [`styling.md` §13](references/styling.md#13-loading-empty-and-error-states); the list states in [`table.md` §7](references/table.md#7-list-feedback-states)                                                                                                                                    |
-| Which primitives ship, adding one, a primitive's API and rules                                            | [`shadcn.md`](references/shadcn.md), which routes into the shadcn skill; one primitive's docs with `pnpm exec shadcn docs <name>`                                                                                                                                                              |
+| Which primitives ship, adding one, a primitive's API and rules                                            | [`shadcn.md`](references/shadcn.md), which routes into the shadcn skill; one primitive's docs with `bun run shadcn docs <name>`                                                                                                                                                                |
 | Components, tokens, buttons, icons, charts, dark mode                                                     | [`styling.md`](references/styling.md) [§3](references/styling.md#3-use-shadcn), [§7](references/styling.md#7-semantic-tokens), [§8](references/styling.md#8-buttons), [Charts](references/styling.md#charts), [§10](references/styling.md#10-icons), [§12](references/styling.md#12-dark-mode) |
 | Changing a template or registry component, `client/extensions/`                                           | [`styling.md` §4](references/styling.md#4-customize-template-and-registry-components)                                                                                                                                                                                                          |
 | Theme tokens and presets                                                                                  | [`theme.md`](references/theme.md) [§2](references/theme.md#2-token-reference)–[§4](references/theme.md#4-change-or-remove-a-preset)                                                                                                                                                            |
@@ -116,10 +116,10 @@ Each is explained where the pointer leads:
 This is the one list of checks every workflow runs, scoped to the changed files and the tests that cover them; do not run full checks every time. [`ui-workflow.md`](ui-workflow.md) then adds what each workflow checks in the browser: a quick change verifies the changed element and affected interactions, a theme change follows [`references/theme.md` section 7](references/theme.md#7-verify), and the full workflow does the acceptance review.
 
 ```bash
-pnpm exec tsc -p tsconfig.json --noEmit
-pnpm exec eslint --max-warnings 0 <changed-files>
-pnpm exec prettier --check <changed-files>
-pnpm exec vitest run <related-test-files>
+bun run tsc -p tsconfig.json --noEmit
+bun run eslint --max-warnings 0 <changed-files>
+bun run prettier --check <changed-files>
+bun run vitest run <related-test-files>
 ```
 
 - Give ESLint only the changed `.ts`, `.tsx`, `.js` and `.mjs` files, test files included; it has no configuration for `.css` or `.md` and exits nonzero on them. Prettier takes every changed file, CSS and Markdown too.
@@ -132,7 +132,7 @@ pnpm exec vitest run <related-test-files>
 - A changed route always includes `tests/client/client-routes.test.ts`.
 - A changed `t()` key or route title always includes `tests/client/app-locale-coverage.test.ts`; what it does not catch is in ["Checks" in `i18n.md`](references/i18n.md#checks).
 - Confirm that every test file you named ran: see ["Running tests" in `testing.md`](references/testing.md#running-tests).
-- When you changed server or database code as well, also run `pnpm exec tsc -p tsconfig.server.json --noEmit`.
-- When you changed a browser test under `tests/playwright/`, also run `pnpm exec tsc -p tsconfig.node.json --noEmit`, which covers `tests/playwright/` once Playwright is set up (an application without it sets it up first, as [`references/testing.md`](references/testing.md) describes).
+- When you changed server or database code as well, also run `bun run tsc -p tsconfig.server.json --noEmit`.
+- When you changed a browser test under `tests/playwright/`, also run `bun run tsc -p tsconfig.node.json --noEmit`, which covers `tests/playwright/` once Playwright is set up (an application without it sets it up first, as [`references/testing.md`](references/testing.md) describes).
 
 Passing all of these commands shows only that the code compiles and that the assertions you wrote hold; it does not mean the feature works. In your report, state what you ran, the results, and what you did not verify and why.

@@ -199,16 +199,16 @@ describe('suggested commands', () => {
         "See the flags: (the application CLI's command: node /srv/shop/releases/1.1.0/shop/dist/cli/index.js config set --help)",
     });
     expect(
-      toSuggestion({ message: 'Install the driver:', run: 'pnpm add pg' }),
+      toSuggestion({ message: 'Install the driver:', run: 'bun add pg' }),
     ).toEqual({
       message:
-        "Install the driver: (the application CLI's command: pnpm add pg)",
+        "Install the driver: (the application CLI's command: bun add pg)",
     });
     expect(toSuggestion({ message: 'Check the host.' })).toEqual({
       message: 'Check the host.',
     });
-    expect(toSuggestion({ run: 'pnpm add pg' })).toEqual({
-      message: "(the application CLI's command: pnpm add pg)",
+    expect(toSuggestion({ run: 'bun add pg' })).toEqual({
+      message: "(the application CLI's command: bun add pg)",
     });
   });
 });

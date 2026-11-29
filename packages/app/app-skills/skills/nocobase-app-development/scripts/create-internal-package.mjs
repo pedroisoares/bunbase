@@ -51,8 +51,8 @@ const files = {
       'format:check': 'prettier . --check',
       test: 'vitest run',
       check:
-        'pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build',
-      fix: 'pnpm lint:fix && pnpm format',
+        'bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build',
+      fix: 'bun run lint:fix && bun run format',
     },
     devDependencies,
   },
@@ -83,5 +83,5 @@ for (const [relative, contents] of Object.entries(files)) {
   );
 }
 console.log(
-  'Created packages/shared. Add @my-app/shared: workspace:* to the application dependencies, then run pnpm install and pnpm --filter @my-app/shared fix.',
+  'Created packages/shared. Add @my-app/shared: workspace:* to the application dependencies, then run bun install and bun run --filter @my-app/shared fix.',
 );

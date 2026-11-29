@@ -71,7 +71,7 @@ const frFR: LocaleResource<typeof enUS> = {
     requiresFirst:
       'À activer d’abord : {{names}} (la commande d’activation l’inclut)',
     unknown:
-      'Cette application a été construite avant que la construction n’enregistre les plugins de ligne de commande qu’elle utilise : impossible de savoir ici si celui-ci est activé. Relancez pnpm build puis redéployez.',
+      'Cette application a été construite avant que la construction n’enregistre les plugins de ligne de commande qu’elle utilise : impossible de savoir ici si celui-ci est activé. Relancez bun run build puis redéployez.',
   },
   actions: {
     commands: 'Commandes',
@@ -99,8 +99,8 @@ const frFR: LocaleResource<typeof enUS> = {
     requires:
       '{{title}} dépend de {{names}}, qui n’est pas encore activé non plus ; la commande l’inclut.',
     development:
-      'Développement local : redémarrez pnpm dev après l’avoir exécutée, puis rechargez cette page pour le voir activé.',
-    live: 'Application en production : validez la modification, exécutez pnpm build --tar, puis mettez à niveau avec l’installateur.',
+      'Développement local : redémarrez bun run dev après l’avoir exécutée, puis rechargez cette page pour le voir activé.',
+    live: 'Application en production : validez la modification, exécutez bun run build --tar, puis mettez à niveau avec l’installateur.',
     data: 'Son premier démarrage crée ses tables. Le désactiver ensuite avec plugin unregister conserve ses données.',
   },
   dialog: {

@@ -126,7 +126,7 @@ export async function unpackRelease(
   try {
     await mkdir(stagedApp, { recursive: true });
     try {
-      // The library `pnpm build --tar` packs with, so a deployment needs no `tar` of its own. Synchronous for the same
+      // The library `bun run build --tar` packs with, so a deployment needs no `tar` of its own. Synchronous for the same
       // reason the packing is: on a tree this size the promise form can leave the event loop with nothing pending.
       extract({
         file: options.archive,
@@ -147,7 +147,7 @@ export async function unpackRelease(
     } catch (error) {
       throw new InstallerError(
         'ARCHIVE_INVALID',
-        `${options.archive} holds no dist/package.json; it is not a deployment archive from \`pnpm build --tar\`.`,
+        `${options.archive} holds no dist/package.json; it is not a deployment archive from \`bun run build --tar\`.`,
         { exitCode: EXIT_INVALID, cause: error },
       );
     }
@@ -174,7 +174,7 @@ export async function unpackRelease(
     if (!builtAt || (!relocatable && !basePath) || !manifest.name) {
       throw new InstallerError(
         'ARCHIVE_TOO_OLD',
-        `${options.archive} does not record where its client can be mounted and when it was built; it comes from a \`pnpm build\` older than app-installer needs.`,
+        `${options.archive} does not record where its client can be mounted and when it was built; it comes from a \`bun run build\` older than app-installer needs.`,
         {
           exitCode: EXIT_INVALID,
           suggestions: [
@@ -228,7 +228,7 @@ export function checkArchiveDriver(dir: string, dialect: string): void {
       suggestions: [
         {
           message: 'Add the driver in the application project:',
-          run: { command: 'pnpm', args: ['add', driver] },
+          run: { command: 'bun', args: ['add', driver] },
         },
         {
           message: 'Then build the archive again:',

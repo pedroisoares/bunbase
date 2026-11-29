@@ -24,16 +24,16 @@ Creating an application synchronizes its development Skills into `.agents/skills
 In the directory where you keep projects, run this command to obtain the creation tool and default application template from the npm beta channel and install dependencies:
 
 ```bash
-PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 pnpm create @nocobase/app@beta northstar-logistics --template-tag=beta
+PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 bunx @nocobase/create-app@beta northstar-logistics --template-tag=beta
 ```
 
 Enter the application directory, initialize its configuration, and start it. This example uses SQLite, which requires no separate database service:
 
 ```bash
 cd northstar-logistics
-pnpm nocobase config init --dialect sqlite
-pnpm nocobase config check
-pnpm dev
+bun run nocobase config init --dialect sqlite
+bun run nocobase config check
+bun run dev
 ```
 
 Open the application URL printed in the terminal and sign in with the administrator account configured during initialization. An Agent can also complete these steps for you using the installed `nocobase-create-app` Skill.

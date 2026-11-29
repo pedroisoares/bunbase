@@ -86,7 +86,7 @@ describe('AGENTS.md', () => {
   });
 
   it('has no broken links in AGENTS.md or .agents/rules/', () => {
-    // `.agents/skills/` is written by `pnpm nocobase skills sync` during install, so its links can only be checked once
+    // `.agents/skills/` is written by `bun run nocobase skills sync` during install, so its links can only be checked once
     // it exists; every other target is a committed file of this application.
     const checkSkills = existsSync(skillsDirectory);
     const broken = documents.flatMap((file) =>

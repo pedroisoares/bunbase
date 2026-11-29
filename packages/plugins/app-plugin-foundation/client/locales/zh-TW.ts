@@ -64,7 +64,7 @@ const zhTW: LocaleResource<typeof enUS> = {
     other: '在這個應用裡沒有裝配完整。再執行一次啟用命令即可修復',
     requiresFirst: '需要先啟用：{{names}}（啟用命令已帶上）',
     unknown:
-      '這個應用建置時還沒有記錄命令列註冊了哪些外掛，這裡無法確認它是否已啟用。重新執行 pnpm build 並部署後即可看到。',
+      '這個應用建置時還沒有記錄命令列註冊了哪些外掛，這裡無法確認它是否已啟用。重新執行 bun run build 並部署後即可看到。',
   },
   actions: {
     commands: '命令',
@@ -88,8 +88,8 @@ const zhTW: LocaleResource<typeof enUS> = {
     description: '在應用的程式碼目錄執行：',
     requires: '{{title}}依賴{{names}}，它也還沒啟用，命令裡已經帶上。',
     development:
-      '本機開發：執行後重新啟動 pnpm dev，重新整理這個頁面就能看到它已啟用。',
-    live: '線上：提交程式碼，pnpm build --tar 後用安裝器升級。',
+      '本機開發：執行後重新啟動 bun run dev，重新整理這個頁面就能看到它已啟用。',
+    live: '線上：提交程式碼，bun run build --tar 後用安裝器升級。',
     data: '首次啟動會建立它的資料表。之後用 plugin unregister 停用，資料保留。',
   },
   dialog: {

@@ -1,8 +1,8 @@
 # Mail regression tests
 
-Run `pnpm --filter @nocobase/app-plugin-mail test` from the repository root. This runs all plugin tests and V8 coverage, including files that no test imports. The same command runs through the root test script in CI. Coverage reports are written to the package's ignored `coverage/` directory. Minimum coverage is enforced by `vitest.config.ts`; do not lower a threshold to accommodate an untested feature.
+Run `bun run --filter @nocobase/app-plugin-mail test` from the repository root. This runs all plugin tests and V8 coverage, including files that no test imports. The same command runs through the root test script in CI. Coverage reports are written to the package's ignored `coverage/` directory. Minimum coverage is enforced by `vitest.config.ts`; do not lower a threshold to accommodate an untested feature.
 
-For a focused diagnostic run without enforcing the whole-package coverage floor, use `pnpm --filter @nocobase/app-plugin-mail exec vitest run tests/server/api-integration.test.ts` and replace the filename as needed.
+For a focused diagnostic run without enforcing the whole-package coverage floor, use `bun --cwd=packages/plugins/app-plugin-mail run vitest run tests/server/api-integration.test.ts` and replace the filename as needed.
 
 ## Regression boundaries
 

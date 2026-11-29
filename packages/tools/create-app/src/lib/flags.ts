@@ -8,7 +8,7 @@ import {
 } from './template.ts';
 
 /**
- * `pnpm create @nocobase/app crm --template=examples` passes every argument after the package name through verbatim, so
+ * `bunx @nocobase/create-app crm --template=examples` passes every argument after the package name through verbatim, so
  * this parses the same argv shape a direct `npx @nocobase/create-app` invocation would produce.
  */
 export const CREATE_ARGS = {
@@ -41,7 +41,7 @@ export const CREATE_FLAGS = {
   }),
   registry: Flags.string({
     description:
-      'Deprecated. Use --nocobase-registry or NOCOBASE_REGISTRY for @nocobase packages; configure npm/pnpm for third-party templates.',
+      'Deprecated. Use --nocobase-registry or NOCOBASE_REGISTRY for @nocobase packages; configure npm or Bun for third-party templates.',
   }),
   'nocobase-registry': Flags.string({
     description:
@@ -110,7 +110,7 @@ export function formatHelp(binary: string): string {
     `  $ ${binary} crm --template-tag=beta`,
     '',
     'NOTES',
-    '  Registry selection follows your npm/pnpm configuration.',
+    '  Registry selection follows your npm and Bun configuration.',
     '  Set NOCOBASE_REGISTRY or --nocobase-registry to override @nocobase packages only.',
     '  pro and enterprise create Default-based apps with preinstalled commercial plugins; select a licensed registry.',
     '  multi-portal is commercial: log in to https://pkg-v3.nocobase.com/ first and select that registry.',
@@ -119,10 +119,10 @@ export function formatHelp(binary: string): string {
     '  sub-app enables deployment tooling and platform SSO in Enterprise; licensed registry access is required.',
     '',
     '  The generated app is not configured yet. Configure it inside the app directory with:',
-    '    pnpm nocobase config init --dialect sqlite',
+    '    bun run nocobase config init --dialect sqlite',
     '',
     '  That writes config.yml with generated secrets for SQLite, whose driver the app already has.',
     '  To select another preinstalled driver for the application and its deployment:',
-    '    pnpm nocobase config init --dialect postgres',
+    '    bun run nocobase config init --dialect postgres',
   ].join('\n');
 }

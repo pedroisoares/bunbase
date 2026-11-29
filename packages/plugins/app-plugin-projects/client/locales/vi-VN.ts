@@ -694,7 +694,7 @@ const viVN: LocaleResource<typeof enUS> = {
     initPromptHint:
       'Tùy chọn. Những hướng dẫn đơn giản mà tổng đài viên tuân theo trong lần đầu tiên làm việc ở đây cho một nhiệm vụ, trước khi nó bắt đầu. Không phải là một tập lệnh: nó không tự chạy.',
     initPromptPlaceholder:
-      'Chạy pnpm install, sau đó sao chép .env.example sang .env.',
+      'Chạy bun install, sau đó sao chép .env.example sang .env.',
     initPromptTooLong: 'Lời nhắc khởi tạo quá dài.',
     label: 'Nhãn',
     newDescription:

@@ -849,7 +849,7 @@ function initialStore(): Store {
           at: ago(1),
           type: 'toolUse',
           tool: 'Bash',
-          input: { command: 'pnpm test:e2e sign-in --repeat-each 20' },
+          input: { command: 'bun run test:e2e sign-in --repeat-each 20' },
         },
       ],
     },

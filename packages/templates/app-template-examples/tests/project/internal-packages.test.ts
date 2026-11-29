@@ -22,21 +22,20 @@ it('checks every internal package without selecting the root application and pro
       path.join(root, 'scripts'),
       { recursive: true },
     );
-    writeFileSync(
-      path.join(root, 'pnpm-workspace.yaml'),
-      "packages: ['packages/*']\nverifyDepsBeforeRun: false\n",
-    );
-    writeFileSync(
-      path.join(root, 'package.json'),
-      JSON.stringify({
-        name: 'fixture-app',
-        private: true,
-        scripts: {
-          'check:packages': packageMetadata.scripts['check:packages'],
-          check: 'node -e "process.exit(99)"',
-        },
-      }),
-    );
+    const writeManifest = (workspaces: string[]) =>
+      writeFileSync(
+        path.join(root, 'package.json'),
+        JSON.stringify({
+          name: 'fixture-app',
+          private: true,
+          workspaces,
+          scripts: {
+            'check:packages': packageMetadata.scripts['check:packages'],
+            check: 'node -e "process.exit(99)"',
+          },
+        }),
+      );
+    writeManifest(['packages/*']);
     for (const name of ['first', 'second']) {
       const directory = path.join(root, 'packages', name);
       mkdirSync(directory, { recursive: true });
@@ -54,7 +53,7 @@ it('checks every internal package without selecting the root application and pro
       );
     }
     const run = () =>
-      spawnSync('pnpm', ['check:packages'], {
+      spawnSync('bun', ['run', 'check:packages'], {
         cwd: root,
         encoding: 'utf8',
         timeout: 30_000,
@@ -84,11 +83,8 @@ it('checks every internal package without selecting the root application and pro
       JSON.stringify({ name: 'fixture-second' }),
     );
     expect(run().status).not.toBe(0);
-    // pnpm workspace exclusions apply to both the preflight and the script run.
-    writeFileSync(
-      path.join(root, 'pnpm-workspace.yaml'),
-      "packages: ['packages/*', '!packages/second']\nverifyDepsBeforeRun: false\n",
-    );
+    // Workspace exclusions apply to both the preflight and the script run.
+    writeManifest(['packages/*', '!packages/second']);
     expect(run().status).toBe(0);
     rmSync(path.join(root, 'packages'), { recursive: true });
     expect(run().status).toBe(0);

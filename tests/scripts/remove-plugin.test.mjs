@@ -78,7 +78,7 @@ test('prints one JSON success document to stdout for a dry run', async (t) => {
         repoRoot,
         'packages/plugins/app-plugin-audit-log',
       ),
-      commands: ['CI=true pnpm install --no-frozen-lockfile'],
+      commands: ['bun install'],
     },
   });
 });
@@ -103,8 +103,8 @@ test('prints one structured reference error to stderr and exits non-zero', async
       assert.equal(response.error.details.references.length, 1);
       assert.deepEqual(response.error.suggestions, [
         {
-          command: 'pnpm',
-          args: ['plugin:remove', 'audit-log', '--app', 'app'],
+          command: 'bun',
+          args: ['run', 'plugin:remove', 'audit-log', '--app', 'app'],
         },
       ]);
       return true;
@@ -115,7 +115,7 @@ test('prints one structured reference error to stderr and exits non-zero', async
 test('removes an unreferenced plugin without changing the lockfile', async (t) => {
   const repoRoot = await createTestRepo(t);
   const targetDirectory = await createPluginPackage(repoRoot, 'audit-log');
-  const lockfilePath = path.join(repoRoot, 'pnpm-lock.yaml');
+  const lockfilePath = path.join(repoRoot, 'bun.lock');
   await writeFile(lockfilePath, 'lockfileVersion: 9.0\n');
 
   const result = await removePlugin({
@@ -168,7 +168,7 @@ test('refuses removal while a workspace package references the plugin', async (t
       assert.match(error.message, /nocobase\.plugins/u);
       assert.match(
         error.message,
-        /pnpm nocobase plugin remove audit-log --workspace-root . --app app/u,
+        /bun run nocobase plugin remove audit-log --workspace-root . --app app/u,
       );
       return true;
     },
@@ -217,7 +217,7 @@ export default defineServerPlugins([auditLog]);
       assert.match(error.message, /server\/plugins\.ts/u);
       assert.match(
         error.message,
-        /pnpm nocobase plugin remove audit-log --workspace-root . --app app/u,
+        /bun run nocobase plugin remove audit-log --workspace-root . --app app/u,
       );
       return true;
     },
@@ -248,7 +248,7 @@ export default defineClientPlugins([auditLog()]);
       assert.match(error.message, /client\/plugins\.ts/u);
       assert.match(
         error.message,
-        /pnpm nocobase plugin remove audit-log --workspace-root . --app app/u,
+        /bun run nocobase plugin remove audit-log --workspace-root . --app app/u,
       );
       return true;
     },
@@ -290,7 +290,7 @@ export default defineServerPlugins([]);
 test('restores the plugin and lockfile when synchronization fails', async (t) => {
   const repoRoot = await createTestRepo(t);
   const targetDirectory = await createPluginPackage(repoRoot, 'audit-log');
-  const lockfilePath = path.join(repoRoot, 'pnpm-lock.yaml');
+  const lockfilePath = path.join(repoRoot, 'bun.lock');
   await writeFile(lockfilePath, 'lockfileVersion: 9.0\noriginal: true\n');
 
   await assert.rejects(

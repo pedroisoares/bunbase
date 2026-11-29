@@ -189,7 +189,7 @@ describe('runConfigCheck', () => {
         state: 'development',
         connections: ['reporting', 'archive'],
         fix: expect.stringContaining('@nocobase/db-mysql@~1.2.3'),
-        retry: 'pnpm nocobase config check',
+        retry: 'bun run nocobase config check',
       }),
     ]);
   });
@@ -256,7 +256,7 @@ describe('runConfigCheck', () => {
       expect.objectContaining({
         code: 'secrets-missing',
         key: 'secrets.keys',
-        fix: 'pnpm nocobase config init',
+        fix: 'bun run nocobase config init',
       }),
     );
   });
@@ -389,12 +389,12 @@ describe('runConfigCheck', () => {
         expect.objectContaining({
           code: 'driver-missing',
           key: 'database.connections.main',
-          fix: 'pnpm add @nocobase/db-postgres',
+          fix: 'bun add @nocobase/db-postgres',
         }),
         expect.objectContaining({
           code: 'driver-missing',
           key: 'database.connections.analytics',
-          fix: 'pnpm add @nocobase/db-mysql',
+          fix: 'bun add @nocobase/db-mysql',
         }),
       ]);
     });
@@ -612,7 +612,7 @@ describe('config check --json', () => {
           findings: [
             expect.objectContaining({
               code: 'driver-missing',
-              fix: 'pnpm add @nocobase/db-postgres',
+              fix: 'bun add @nocobase/db-postgres',
             }),
           ],
         },

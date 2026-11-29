@@ -105,7 +105,7 @@ describe('JSON creation flow', () => {
       await template('@nocobase/app-template-' + edition);
       expect(await run(['crm', '--json', '--template', edition])).toBe(0);
       expect(JSON.parse(stdout).result.nextCommands[0]).toBe(
-        'pnpm nocobase config init --dialect sqlite',
+        'bun run nocobase config init --dialect sqlite',
       );
     },
   );
@@ -116,7 +116,7 @@ describe('JSON creation flow', () => {
       0,
     );
     expect(JSON.parse(stdout).result.nextCommands[0]).toBe(
-      'pnpm nocobase config init',
+      'bun run nocobase config init',
     );
   });
 
@@ -133,9 +133,9 @@ describe('JSON creation flow', () => {
         dependenciesInstalled: true,
         configured: false,
         nextCommands: [
-          'pnpm nocobase config init --dialect sqlite',
-          'pnpm nocobase config check',
-          'pnpm dev',
+          'bun run nocobase config init --dialect sqlite',
+          'bun run nocobase config check',
+          'bun run dev',
         ],
       },
       warnings: [],
@@ -151,9 +151,15 @@ describe('JSON creation flow', () => {
       nocobaseRegistry: undefined,
     });
     // No explicit registry means no scoped override in the generated project.
-    expect(await readFile(path.join(root, 'crm/.npmrc'), 'utf8')).not.toContain(
-      '@nocobase:registry=',
+    await expect(readFile(path.join(root, 'crm/.npmrc'))).rejects.toThrow();
+    const manifest = JSON.parse(
+      await readFile(path.join(root, 'crm/package.json'), 'utf8'),
     );
+    expect(manifest.trustedDependencies).toEqual(['esbuild', 'oracledb']);
+    expect(manifest.workspaces).toEqual(['packages/*']);
+    expect(
+      await readFile(path.join(root, 'crm/bunfig.toml'), 'utf8'),
+    ).toContain('linker = "isolated"');
   });
   it.each(['flag', 'environment'])(
     'uses the selected commercial registry through %s for multi-portal',
@@ -227,8 +233,8 @@ describe('JSON creation flow', () => {
         suggestions: [
           {
             run: {
-              command: 'pnpm',
-              args: ['--dir', path.join(root, 'crm'), 'install'],
+              command: 'bun',
+              args: ['install', '--cwd', path.join(root, 'crm')],
             },
           },
         ],
@@ -247,7 +253,7 @@ describe('JSON creation flow', () => {
   it('prints the document on one line, which app-installer reads by line', async () => {
     await template();
     expect(await run(['crm', '--json'])).toBe(0);
-    // `pnpm create` prints pnpm's own notices around the document, so app-installer's `parseCreateResult` takes the
+    // The package manager that runs create-app can print its own notices around the document, so app-installer's `parseCreateResult` takes the
     // last line of stdout that parses; an indented document would leave it nothing to read.
     expect(stdout.trim()).not.toContain('\n');
     expect(JSON.parse(stdout)).toMatchObject({ ok: true });
@@ -261,10 +267,10 @@ describe('JSON creation flow', () => {
       result: {
         dependenciesInstalled: false,
         nextCommands: [
-          'pnpm install',
-          'pnpm nocobase config init --dialect sqlite',
-          'pnpm nocobase config check',
-          'pnpm dev',
+          'bun install',
+          'bun run nocobase config init --dialect sqlite',
+          'bun run nocobase config check',
+          'bun run dev',
         ],
       },
     });

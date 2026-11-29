@@ -13,7 +13,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
-import { parse, stringify } from 'yaml';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -186,49 +185,66 @@ export async function stageTemplate(source, staged) {
   );
 }
 
-// Only the app is a member of this workspace. Reuse the template's installed dependencies, including
-// singleton peers such as React, while letting pnpm resolve additions to the local manifest independently.
+// The app is a project of its own rather than a member of the repository's workspace. Its direct dependencies link
+// to the template's installed copies, including singleton peers such as React, while Bun resolves additions to the
+// local manifest independently. The repository's overrides and trusted install scripts carry over, with catalog
+// references resolved because the app has no catalog of its own, and so does its install configuration.
 export async function stageWorkspace(staged, app, source) {
-  const settings = parse(
-    await readFile(path.join(root, 'pnpm-workspace.yaml'), 'utf8'),
+  const rootManifest = JSON.parse(
+    await readFile(path.join(root, 'package.json'), 'utf8'),
   );
-  settings.packages = ['.'];
-  const manifest = JSON.parse(
-    await readFile(path.join(staged, 'package.json'), 'utf8'),
-  );
-  for (const [name, spec] of Object.entries({
-    ...manifest.devDependencies,
-    ...manifest.dependencies,
-  })) {
-    const target = path
-      .relative(app, path.join(source, 'node_modules', name))
-      .split(path.sep)
-      .join('/');
-    settings.overrides[`${manifest.name}>${name}@${spec}`] = 'link:' + target;
+  const catalog = rootManifest.workspaces?.catalog ?? {};
+  const resolveCatalog = (name, spec) => {
+    if (spec !== 'catalog:') return spec;
+    if (!Object.hasOwn(catalog, name))
+      throw new Error(`The catalog has no entry for ${name}.`);
+    return catalog[name];
+  };
+  const manifestPath = path.join(staged, 'package.json');
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  for (const field of ['dependencies', 'devDependencies']) {
+    for (const name of Object.keys(manifest[field] ?? {})) {
+      const target = path
+        .relative(app, path.join(source, 'node_modules', name))
+        .split(path.sep)
+        .join('/');
+      manifest[field][name] = 'link:' + target;
+    }
   }
-  await writeFile(
-    path.join(staged, 'pnpm-workspace.yaml'),
-    stringify(settings),
+  manifest.overrides = Object.fromEntries(
+    Object.entries(rootManifest.overrides ?? {}).map(([key, spec]) => [
+      key,
+      resolveCatalog(
+        key
+          .split('>')
+          .at(-1)
+          .replace(/(?<=.)@.*$/u, ''),
+        spec,
+      ),
+    ]),
   );
+  manifest.trustedDependencies = rootManifest.trustedDependencies ?? [];
+  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  await cp(path.join(root, 'bunfig.toml'), path.join(staged, 'bunfig.toml'));
 }
 
 async function installLocal(app) {
-  const workspace = path.join(app, 'pnpm-workspace.yaml');
-  if (!(await stat(workspace)))
+  if (await stat(path.join(app, 'pnpm-workspace.yaml')))
     throw new Error(
-      `Run pnpm local:refresh ${path.basename(app)} to migrate this app to its own workspace.`,
+      `Run bun run local:refresh ${path.basename(app)} to move this app from pnpm to Bun.`,
     );
   const marker = path.join(app, 'node_modules/.local-install-hash');
-  const lock = path.join(app, 'pnpm-lock.yaml');
+  const lock = path.join(app, 'bun.lock');
   const fingerprint =
-    (await hash(path.join(app, 'package.json'))) + (await hash(workspace));
+    (await hash(path.join(app, 'package.json'))) +
+    (await hash(path.join(app, 'bunfig.toml')));
   if (
     (await stat(lock)) &&
     (await stat(marker)) &&
     (await readFile(marker, 'utf8')) === fingerprint
   )
     return;
-  execFileSync('pnpm', ['install', '--no-frozen-lockfile'], {
+  execFileSync('bun', ['install'], {
     cwd: app,
     stdio: 'inherit',
   });
@@ -243,7 +259,7 @@ async function prepare(action) {
     const result = await syncTemplate(staged, localApp, action === 'refresh');
     if (result.stale)
       console.warn(
-        'Template changed. Run pnpm local:refresh default to apply it.',
+        'Template changed. Run bun run local:refresh default to apply it.',
       );
   } finally {
     await rm(staged, { recursive: true, force: true });
@@ -251,8 +267,8 @@ async function prepare(action) {
   await installLocal(localApp);
   if (action === 'start' && !(await stat(path.join(localApp, 'config.yml'))))
     execFileSync(
-      'pnpm',
-      ['exec', 'nocobase', 'config', 'init', '--dialect', 'sqlite'],
+      'bun',
+      ['run', 'nocobase', 'config', 'init', '--dialect', 'sqlite'],
       { cwd: localApp, stdio: 'inherit' },
     );
 }
@@ -263,7 +279,9 @@ async function main(action, edition, ...extra) {
     edition !== 'default' ||
     extra.length
   )
-    throw new Error('Use pnpm dev:default or pnpm local:refresh default.');
+    throw new Error(
+      'Use bun run dev:default or bun run local:refresh default.',
+    );
   const cache = path.join(root, 'node_modules/.cache/local-default');
   await mkdir(cache, { recursive: true });
   // Serialize generation and installation. SQLite releases the lock even if a command is interrupted.
@@ -277,7 +295,10 @@ async function main(action, edition, ...extra) {
     lock.close();
   }
   if (action === 'refresh') return;
-  const child = spawn('pnpm', ['dev'], { cwd: localApp, stdio: 'inherit' });
+  const child = spawn('bun', ['run', 'dev'], {
+    cwd: localApp,
+    stdio: 'inherit',
+  });
   for (const signal of ['SIGINT', 'SIGTERM'])
     process.once(signal, () => child.kill(signal));
   child.once('exit', (code, signal) => {

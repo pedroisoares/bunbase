@@ -4,17 +4,17 @@ This application-owned example demonstrates scoped relation selection and curren
 
 ## Install, start and test
 
-From the NocoBase source repository root, run `pnpm install`. Then, from `packages/templates/app-template-examples`:
+From the NocoBase source repository root, run `bun install`. Then, from `packages/templates/app-template-examples`:
 
 ```bash
-pnpm nocobase config init --dialect sqlite
-pnpm nocobase config check
-pnpm nocobase db apply --dry-run --json
-pnpm nocobase db apply --json
-pnpm dev
+bun run nocobase config init --dialect sqlite
+bun run nocobase config check
+bun run nocobase db apply --dry-run --json
+bun run nocobase db apply --json
+bun run dev
 ```
 
-For a generated Examples application, run `pnpm install` from that application's root and use the same configuration/start commands. `config init` is needed only when configuration does not exist. Use the **Local:** URL printed by `pnpm dev`, including its base path and server port. SQLite needs no separate database server. Initialization adds three example collections and demonstration users; it does not alter the inherited member role or authenticated default access.
+For a generated Examples application, run `bun install` from that application's root and use the same configuration/start commands. `config init` is needed only when configuration does not exist. Use the **Local:** URL printed by `bun run dev`, including its base path and server port. SQLite needs no separate database server. Initialization adds three example collections and demonstration users; it does not alter the inherited member role or authenticated default access.
 
 | Fictional account          | Password            | Responsibility                                                              |
 | -------------------------- | ------------------- | --------------------------------------------------------------------------- |
@@ -25,9 +25,9 @@ For a generated Examples application, run `pnpm install` from that application's
 These publicly documented learning accounts belong only in an isolated Examples application. Remove demonstration accounts and replace installation data before adapting this code into a production business application. Administrators manage direct assignments in **Users** and grants in **Roles and permissions**; role definitions remain editable. The unrestricted root administrator can open every example and reset its business data.
 
 ```bash
-pnpm exec vitest run tests/client/customer-contacts.test.tsx tests/server/customer-contacts.test.ts tests/database/customer-contacts-migration.test.ts tests/server/authorization-assignment-safety.test.ts tests/client/page-permission-titles.test.ts
-pnpm typecheck
-pnpm build
+bun run vitest run tests/client/customer-contacts.test.tsx tests/server/customer-contacts.test.ts tests/database/customer-contacts-migration.test.ts tests/server/authorization-assignment-safety.test.ts tests/client/page-permission-titles.test.ts
+bun run typecheck
+bun run build
 ```
 
 The tests use disposable databases and native sign-in; they do not use this development database. In a source checkout, also run `node scripts/sync-app-skill-examples.mjs --check` and `node --test tests/scripts/app-skill-examples.test.mjs` from the repository root.

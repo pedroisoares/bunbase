@@ -1,27 +1,27 @@
 # @nocobase/create-plugin
 
-Create a NocoBase 3 plugin inside an existing application. First create and install your application with `pnpm create @nocobase/app my-app`, then run the generator from that application's root:
+Create a NocoBase 3 plugin inside an existing application. First create and install your application with `bunx @nocobase/create-app my-app`, then run the generator from that application's root:
 
 ```bash
 cd my-app
-pnpm dlx @nocobase/create-plugin demo-tools --with cli --dry-run --json
-pnpm dlx @nocobase/create-plugin demo-tools --with cli
-pnpm --filter @nocobase/app-plugin-demo-tools check
-pnpm nocobase plugin register @nocobase/app-plugin-demo-tools --no-install
-pnpm nocobase demo-tools info --json
+bunx @nocobase/create-plugin demo-tools --with cli --dry-run --json
+bunx @nocobase/create-plugin demo-tools --with cli
+bun run --filter @nocobase/app-plugin-demo-tools check
+bun run nocobase plugin register @nocobase/app-plugin-demo-tools --no-install
+bun run nocobase demo-tools info --json
 ```
 
-The generator creates `packages/app-plugin-demo-tools/`, ensures the pnpm workspace includes it, adds `workspace:*` to the application's dependencies, and installs the workspace. Runtime registration is a separate explicit step. No NocoBase source checkout is required. Read the dry-run plan before applying it; the target must not already exist.
+The generator creates `packages/app-plugin-demo-tools/`, ensures the workspaces in the application's `package.json` include it, adds `workspace:*` to the application's dependencies, and installs the workspace. Runtime registration is a separate explicit step. No NocoBase source checkout is required. Read the dry-run plan before applying it; the target must not already exist.
 
 App-local plugins start with `private: true`. Published plugins can later opt into publishing after reviewing their name, exports, compatibility and package contents. A full scoped name such as `@my-company/app-plugin-demo-tools` keeps that scope; pass the full name when registering it. Custom scopes require an App CLI version supporting them.
 
-The current directory may be below the application root; `--dir` selects another application explicitly. The root is identified by the create-app manifest's `nocobase.templateKind: app`. In the NocoBase source repository, the same generator preserves the `packages/plugins/` layout and source-workspace dependencies, and remains available as `pnpm plugin:create`.
+The current directory may be below the application root; `--dir` selects another application explicitly. The root is identified by the create-app manifest's `nocobase.templateKind: app`. In the NocoBase source repository, the same generator preserves the `packages/plugins/` layout and source-workspace dependencies, and remains available as `bun run plugin:create`.
 
 ## Application dependencies and workspace settings
 
 Install the application before creating plugins. The generator resolves dependency versions from the application's installed packages, including its runtime packages, and uses exact versions for external dependencies. Real local packages retain workspace references. Missing, ambiguous or incompatible dependencies fail before writing files: install a compatible dependency in the application, then retry. It does not choose unrelated latest versions from the registry.
 
-Existing workspace settings and comments are preserved. The generator adds `packages/*` only when necessary, honors explicit exclusions, and rejects duplicate package names and existing application dependency declarations. `--no-install` writes the plugin and project changes without installing; run `pnpm install` before registration. An installation failure keeps generated files and project edits so installation can be retried without regenerating the plugin.
+Existing workspace settings and comments are preserved. The generator adds `packages/*` only when necessary, honors explicit exclusions, and rejects duplicate package names and existing application dependency declarations. `--no-install` writes the plugin and project changes without installing; run `bun install` before registration. An installation failure keeps generated files and project edits so installation can be retried without regenerating the plugin.
 
 ## Capabilities and options
 
@@ -50,7 +50,7 @@ OPTIONS
   --empty                      Create only the package foundation
   --display-name <name>        Human-readable package display name
   --description <description>  Package description
-  --no-install                 Do not synchronize pnpm-lock.yaml
+  --no-install                 Do not synchronize bun.lock
   --dry-run                    Print the exact generation plan without writing
   --json                       Print a stable JSON result for tools and Agents
   --version                    Show the version
@@ -77,7 +77,7 @@ Use `--dry-run --json` to inspect the exact read-only generation plan before
 creating a plugin. Registering or enabling the generated plugin remains an
 explicit step.
 
-JSON mode emits one document on stdout for both success and failure, in the same envelope as `pnpm nocobase … --json`: `{ schemaVersion: 1, ok, command: "create-plugin", status, result | error, warnings }`. A success has `ok: true` and the plan under `result` — `mode`, `plugin`, `project`, `projectEdits`, `dependencies`, `requestedCapabilities`, `capabilities`, `derivedStructure`, `files`, `writes`, `commands` and `nextSteps` — with `status: "success"`, or `"success-noop"` for a `--dry-run`, which writes nothing. A failure keeps a non-zero exit code and returns `ok: false` and `status: "failure"` with a stable `error.code`, the human-readable `error.message`, and `error.suggestions`, each a `{ message }`. `projectEdits` lists planned root-file contents even during a dry run; `writes` continues to list generated plugin files, while `dependencies` reports resolved dependency fields. Package-manager output goes to stderr so stdout remains one JSON document. `--help --json` and `--version --json` return `result.help` and `result.version`.
+JSON mode emits one document on stdout for both success and failure, in the same envelope as `bun run nocobase … --json`: `{ schemaVersion: 1, ok, command: "create-plugin", status, result | error, warnings }`. A success has `ok: true` and the plan under `result` — `mode`, `plugin`, `project`, `projectEdits`, `dependencies`, `requestedCapabilities`, `capabilities`, `derivedStructure`, `files`, `writes`, `commands` and `nextSteps` — with `status: "success"`, or `"success-noop"` for a `--dry-run`, which writes nothing. A failure keeps a non-zero exit code and returns `ok: false` and `status: "failure"` with a stable `error.code`, the human-readable `error.message`, and `error.suggestions`, each a `{ message }`. `projectEdits` lists planned root-file contents even during a dry run; `writes` continues to list generated plugin files, while `dependencies` reports resolved dependency fields. Package-manager output goes to stderr so stdout remains one JSON document. `--help --json` and `--version --json` return `result.help` and `result.version`.
 
 ## Server resources and compiled database tasks
 
@@ -90,12 +90,12 @@ Plugins with the `database` capability run `nocobase-db-manifests` after TypeScr
 Every plugin with client code includes `components.json`, `client/styles.css`, shadcn tooling, and the `@nocobase` registry. Editable source is published by the UI Library. A component-only plugin can install UI directly:
 
 ```bash
-pnpm dlx @nocobase/create-plugin feature-card --with client.components
+bunx @nocobase/create-plugin feature-card --with client.components
 cd packages/app-plugin-feature-card
-pnpm exec shadcn add @nocobase/permission-editor --dry-run
-pnpm exec shadcn add @nocobase/permission-editor
-pnpm typecheck
-pnpm build
+bun run shadcn add @nocobase/permission-editor --dry-run
+bun run shadcn add @nocobase/permission-editor
+bun run typecheck
+bun run build
 ```
 
 Within this source repository, copy NocoBase registry items from their canonical sources to retain workspace dependency ranges; the commands above show the remote workflow for a consuming plugin. See `ui-library/USAGE.md` for application and plugin installation, dependencies, translations, and local registry verification.

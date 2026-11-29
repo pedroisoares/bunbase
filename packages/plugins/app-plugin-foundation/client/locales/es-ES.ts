@@ -68,7 +68,7 @@ const esES: LocaleResource<typeof enUS> = {
     requiresFirst:
       'Habilite antes: {{names}} (el comando de habilitación lo incluye)',
     unknown:
-      'Esta aplicación se compiló antes de que la compilación registrara qué plugins de línea de comandos usa, así que aquí no se puede saber si este está habilitado. Ejecuta pnpm build de nuevo y vuelve a desplegar.',
+      'Esta aplicación se compiló antes de que la compilación registrara qué plugins de línea de comandos usa, así que aquí no se puede saber si este está habilitado. Ejecuta bun run build de nuevo y vuelve a desplegar.',
   },
   actions: {
     commands: 'Comandos',
@@ -96,8 +96,8 @@ const esES: LocaleResource<typeof enUS> = {
     requires:
       '{{title}} depende de {{names}}, que tampoco está habilitado todavía; el comando lo incluye.',
     development:
-      'Desarrollo local: reinicie pnpm dev después de ejecutarlo y recargue esta página para verlo habilitado.',
-    live: 'Aplicación en producción: confirme el cambio, ejecute pnpm build --tar y actualice con el instalador.',
+      'Desarrollo local: reinicie bun run dev después de ejecutarlo y recargue esta página para verlo habilitado.',
+    live: 'Aplicación en producción: confirme el cambio, ejecute bun run build --tar y actualice con el instalador.',
     data: 'Su primer arranque crea sus tablas. Si después lo deshabilita con plugin unregister, sus datos se conservan.',
   },
   dialog: {

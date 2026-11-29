@@ -29,4 +29,4 @@ This example depends on Carbone Community Edition. If you redistribute an applic
 
 The Examples application registers this plugin in both `client/plugins.ts` and `server/plugins.ts`, and the Examples home page includes a **Template printing** card. After database tasks run, open the page as a user with access to Sales Quotes; `sales_manager` can print both seeded invoices in a fresh Examples database.
 
-Run `pnpm --filter @nocobase/app-plugin-template-print-example check` to validate the package. The built package copies `templates/invoice.docx` into `dist/templates/` so the Server can resolve it from the compiled plugin directory.
+Run `bun run --filter @nocobase/app-plugin-template-print-example check` to validate the package. The built package copies `templates/invoice.docx` into `dist/templates/` so the Server can resolve it from the compiled plugin directory.

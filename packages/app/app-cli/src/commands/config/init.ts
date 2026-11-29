@@ -101,7 +101,7 @@ export default class AppConfigInit extends AppCommand {
     if (status === 'unchanged') {
       this.setStatus('success-noop');
       this.log(
-        `Already configured: ${result.configFile}. Edit it with pnpm nocobase config set, or run with --force to replace it.`,
+        `Already configured: ${result.configFile}. Edit it with bun run nocobase config set, or run with --force to replace it.`,
       );
       return result;
     }
@@ -111,7 +111,7 @@ export default class AppConfigInit extends AppCommand {
         `Set these for your database before starting: ${result.requiredSettings.join(', ')}.`,
       );
       this.log(
-        '  For example: pnpm nocobase config set database.connections.main.host=<host>, and pnpm nocobase config set --from-env database.connections.main.password=<VARIABLE>',
+        '  For example: bun run nocobase config set database.connections.main.host=<host>, and bun run nocobase config set --from-env database.connections.main.password=<VARIABLE>',
       );
     }
     if (result.overriddenByEnvironment.length > 0) {

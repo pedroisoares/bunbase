@@ -25,13 +25,13 @@ Open `/settings/plugins` relative to this application's mount path to see which 
 After this template and the updated scaffolder have been published:
 
 ```bash
-pnpm create @nocobase/app my-examples --template examples
+bunx @nocobase/create-app my-examples --template examples
 ```
 
 Before publication, from the source repository root:
 
 ```bash
-pnpm --filter @nocobase/create-app build
+bun run --filter @nocobase/create-app build
 node packages/tools/create-app/bin/run.js my-examples --template ./packages/templates/app-template-examples
 ```
 
@@ -70,18 +70,18 @@ Keep framework files aligned with Default: the `package.json` scripts that call 
 Configure the application, then start the development server:
 
 ```bash
-pnpm nocobase config init --dialect sqlite
-pnpm nocobase config check
-pnpm dev
+bun run nocobase config init --dialect sqlite
+bun run nocobase config check
+bun run dev
 ```
 
-`pnpm nocobase config init` writes `config.yml` from `config.example.yml`, keeping its comments and generating the first key of `secrets.keys`, which encrypts what the application stores as a secret and from which the sign-in and session keys are derived. It is only needed once; `pnpm dev` and `pnpm start` refuse to run until it has been. `pnpm nocobase config check` loads the configuration the way a start would, connects to any database other than SQLite, and reports what would stop the application from starting or quietly misbehave.
+`bun run nocobase config init` writes `config.yml` from `config.example.yml`, keeping its comments and generating the first key of `secrets.keys`, which encrypts what the application stores as a secret and from which the sign-in and session keys are derived. It is only needed once; `bun run dev` and `bun run start` refuse to run until it has been. `bun run nocobase config check` loads the configuration the way a start would, connects to any database other than SQLite, and reports what would stop the application from starting or quietly misbehave.
 
-`pnpm dev` starts the API server and the Vite client together, picks free ports if the defaults are taken, and prints the URL to open. Use the printed URL rather than assuming a port.
+`bun run dev` starts the API server and the Vite client together, picks free ports if the defaults are taken, and prints the URL to open. Use the printed URL rather than assuming a port.
 
 ### Running on Bun
 
-The application also runs on [Bun](https://bun.sh/) 1.4 or later. Install dependencies with `pnpm install` as usual; pnpm stays the package manager, and Node.js 24+ stays the reference runtime for the test suites and deployments. Bun then runs the command line, the development server and the built server. Pass `--bun` every time: the CLI's entry points start with `#!/usr/bin/env node`, so without it the `node` on your `PATH` runs them, and with it Bun runs them and every process they start, Vite and the API server included:
+The application also runs on [Bun](https://bun.sh/) 1.4 or later. Bun is also the package manager, so dependencies are installed with `bun install` either way, and Node.js 24+ stays the reference runtime for the test suites and deployments. Bun then runs the command line, the development server and the built server. Pass `--bun` every time: the CLI's entry points start with `#!/usr/bin/env node`, so without it the `node` on your `PATH` runs them, and with it Bun runs them and every process they start, Vite and the API server included:
 
 ```bash
 bun --bun nocobase config init --dialect sqlite
@@ -89,7 +89,7 @@ bun --bun nocobase config check
 bun --bun run dev
 ```
 
-Every `pnpm nocobase <topic> <command>` in this document has the Bun form `bun --bun nocobase <topic> <command>`, and `pnpm dev`, `pnpm build` and `pnpm start` become `bun --bun run dev`, `bun --bun run build` and `bun --bun run start`. Keep `pnpm test`, `pnpm typecheck`, `pnpm lint` and `pnpm check` on Node.js: running the Vitest suites on Bun is not supported yet.
+Every `bun run nocobase <topic> <command>` in this document has the Bun form `bun --bun nocobase <topic> <command>`, and `bun run dev`, `bun run build` and `bun run start` become `bun --bun run dev`, `bun --bun run build` and `bun --bun run start`. Keep `bun run test`, `bun run typecheck`, `bun run lint` and `bun run check` on Node.js: running the Vitest suites on Bun is not supported yet.
 
 ### Develop against another backend
 
@@ -97,7 +97,7 @@ Set `PROXY_TARGET_URL` to the backend application's public URL, including its mo
 
 ```bash
 # Example only: replace /main with the backend's actual public mount path.
-PROXY_TARGET_URL=http://127.0.0.1:13000/main pnpm dev
+PROXY_TARGET_URL=http://127.0.0.1:13000/main bun run dev
 ```
 
 **`/main` is the fallback, not a required or fixed path.** Local development reads `APP_BASE_PATH` from the command-line environment, then `.env.local`, then `.env`, falling back to `/main` when unset. The remote path comes from `PROXY_TARGET_URL`; it is not inferred from the local `APP_BASE_PATH`. Read the target application's actual public URL before constructing this value. If it is mounted at the origin root, use the origin URL without a mount path.
@@ -105,45 +105,45 @@ PROXY_TARGET_URL=http://127.0.0.1:13000/main pnpm dev
 For example, these applications can use different paths:
 
 ```bash
-APP_BASE_PATH=/local PROXY_TARGET_URL=http://127.0.0.1:13000/crm pnpm dev
+APP_BASE_PATH=/local PROXY_TARGET_URL=http://127.0.0.1:13000/crm bun run dev
 # /local/api/users -> http://127.0.0.1:13000/crm/api/users
 # /local/ws        -> ws://127.0.0.1:13000/crm/ws
 ```
 
 This runs Vite with your local client source and proxies API and WebSocket requests to that application. It does not start a local backend, allocate its port, wait for its health endpoint, or watch server configuration/plugins. Existing `beforeDev` hooks still run to prepare client artifacts. Open the printed **Local** URL (the Vite port); **Backend** identifies the target.
 
-The target can be another local project running `pnpm dev`, or an HTTP(S) deployment. Use its printed application URL, not its Vite URL. Local `APP_BASE_PATH` and the remote mount path may differ: local `/main/api/users` can map to remote `/crm/api/users`. Trailing slashes are accepted. Credentials, query strings, and fragments are not accepted in the target URL.
+The target can be another local project running `bun run dev`, or an HTTP(S) deployment. Use its printed application URL, not its Vite URL. Local `APP_BASE_PATH` and the remote mount path may differ: local `/main/api/users` can map to remote `/crm/api/users`. Trailing slashes are accepted. Credentials, query strings, and fragments are not accepted in the target URL.
 
 Requests use the remote backend's data and permissions, including writes. Only `<APP_BASE_PATH>/api` and `<APP_BASE_PATH>/ws` are proxied; application root callbacks and absolute URLs returned by the backend keep their original routing. Cookie domain/path scopes are adapted to the local application. HTTP and WebSocket requests whose Origin matches the local request's protocol and Host are forwarded with the target Origin, so browser authentication and realtime connections pass the backend's same-origin checks. Same-origin Referer URLs within the local app base are mapped to the target app base as well; requests without Origin keep it absent. Other origins and referers remain unchanged and subject to backend validation. HTTPS-only cookie requirements remain enforced, and authentication flows using explicit callback URLs still require appropriate callback configuration.
 
-The variable can also be set in `.env` or `.env.local`; the command-line environment takes precedence. Restart `pnpm dev` after changing the target. Without this variable, development still starts both the local backend and Vite. Production builds ignore it.
+The variable can also be set in `.env` or `.env.local`; the command-line environment takes precedence. Restart `bun run dev` after changing the target. Without this variable, development still starts both the local backend and Vite. Production builds ignore it.
 
 Use `APP_SERVER_PORT` to choose the local application port in either development mode. With `PROXY_TARGET_URL` set, it selects Vite's preferred port (5173 when unset); without a proxy target, it selects the local backend's preferred port (13000 when unset), while Vite still starts from 5173. If the preferred port is occupied, development selects the next available port and prints the actual URL. The remote backend address is always taken from `PROXY_TARGET_URL`.
 
 ```bash
-APP_SERVER_PORT=13399 PROXY_TARGET_URL=http://127.0.0.1:13000/main pnpm dev
+APP_SERVER_PORT=13399 PROXY_TARGET_URL=http://127.0.0.1:13000/main bun run dev
 # Local: http://127.0.0.1:13399/main/ when 13399 is available.
 # Replace /main with the remote application's actual mount path.
 ```
 
 ### Review your configuration
 
-`pnpm nocobase config init` wrote `config.yml` from `config.example.yml`, with a generated `secrets.keys` key filled in. It gets you running on SQLite; adjust it for your situation:
+`bun run nocobase config init` wrote `config.yml` from `config.example.yml`, with a generated `secrets.keys` key filled in. It gets you running on SQLite; adjust it for your situation:
 
-- **Database.** SQLite needs no server and works as it is. Another one means installing its driver first — `pnpm add @nocobase/db-postgres`, and `pnpm remove @nocobase/db-sqlite` if nothing else uses SQLite — then `pnpm nocobase config init --dialect postgres --force` to rewrite the connection, and `pnpm nocobase config set` for its settings, with `--from-env` for the password so it stays out of the shell history. Which dialects the application can run on is decided by what it depends on, not by this file: a driver it does not have cannot be introduced from here.
-- **Change a value** with `pnpm nocobase config set key=value`, which keeps the comments and refuses a section the application does not know. Values that differ per machine — `APP_SERVER_PORT`, `APP_SERVER_HOST`, `APP_PUBLIC_ORIGIN` — are better set in the environment, which is applied over this file; `config set` says when an environment variable overrides what it wrote.
+- **Database.** SQLite needs no server and works as it is. Another one means installing its driver first — `bun add @nocobase/db-postgres`, and `bun remove @nocobase/db-sqlite` if nothing else uses SQLite — then `bun run nocobase config init --dialect postgres --force` to rewrite the connection, and `bun run nocobase config set` for its settings, with `--from-env` for the password so it stays out of the shell history. Which dialects the application can run on is decided by what it depends on, not by this file: a driver it does not have cannot be introduced from here.
+- **Change a value** with `bun run nocobase config set key=value`, which keeps the comments and refuses a section the application does not know. Values that differ per machine — `APP_SERVER_PORT`, `APP_SERVER_HOST`, `APP_PUBLIC_ORIGIN` — are better set in the environment, which is applied over this file; `config set` says when an environment variable overrides what it wrote.
 - **Where the application is served.** `APP_BASE_PATH` is the public mount path, `/main` by default, so the development URL looks like `http://127.0.0.1:13000/main/`. `APP_SERVER_PORT` and `APP_SERVER_HOST` change what the server binds to.
 - **Anything a feature you enable requires** — mail delivery, IM webhooks, storage. Every section is already here, commented out where it is optional.
 
 `config.yml` is gitignored because it holds your `secrets.keys`. Deploy it through your secret management rather than committing it.
 
-Keep the key: what was encrypted under it cannot be read without it. To rotate it, put a new key first in `secrets.keys` with a higher version and keep the old one after it, run `pnpm nocobase secrets rotate` (`pnpm nocobase secrets status` shows what is left to reseal), then remove the old key. Changing the current key signs everyone out.
+Keep the key: what was encrypted under it cannot be read without it. To rotate it, put a new key first in `secrets.keys` with a higher version and keep the old one after it, run `bun run nocobase secrets rotate` (`bun run nocobase secrets status` shows what is left to reseal), then remove the old key. Changing the current key signs everyone out.
 
 To run against a production build instead:
 
 ```bash
-pnpm build
-pnpm start
+bun run build
+bun run start
 ```
 
 ## Project structure
@@ -191,7 +191,7 @@ database/
 
 tests/                   Unit and integration tests, run by Vitest
 └── playwright/          Browser tests against a running application, run by Playwright
-config.yml              Your configuration, written by pnpm nocobase config init; gitignored
+config.yml              Your configuration, written by bun run nocobase config init; gitignored
 config.example.yml       Documented configuration template
 ```
 
@@ -199,27 +199,27 @@ The three files named `runtime.ts`, `plugins.ts`, and `routes.ts` are compositio
 
 ## Scripts
 
-`pnpm dev`, `pnpm build` and `pnpm start` are the application's scripts. Everything else is `pnpm nocobase <topic> <command>`, which pnpm resolves to the application's CLI without a script; `pnpm nocobase --help` lists them all. On Bun, run them as described in [Running on Bun](#running-on-bun).
+`bun run dev`, `bun run build` and `bun run start` are the application's scripts. Everything else is `bun run nocobase <topic> <command>`, which Bun resolves to the application's CLI without a script; `bun run nocobase --help` lists them all. On Bun, run them as described in [Running on Bun](#running-on-bun).
 
 ### Everyday development
 
 | Script             | What it does                                                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`         | Start the API server and client with hot reload                                                                                 |
-| `pnpm build`       | Build the client and server into `dist/`                                                                                        |
-| `pnpm start`       | Run the built server; requires `pnpm build` first                                                                               |
-| `pnpm build --tar` | Build, then pack `dist/`, `config.example.yml` and the `Dockerfile` with its `.dockerignore` into `storage/exports/dist.tar.gz` |
+| `bun run dev`         | Start the API server and client with hot reload                                                                                 |
+| `bun run build`       | Build the client and server into `dist/`                                                                                        |
+| `bun run start`       | Run the built server; requires `bun run build` first                                                                               |
+| `bun run build --tar` | Build, then pack `dist/`, `config.example.yml` and the `Dockerfile` with its `.dockerignore` into `storage/exports/dist.tar.gz` |
 
 ### Database
 
 | Command                              | What it does                                                                                                                                                                                        |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm nocobase db apply`             | Apply pending migrations from your `database/main/migrations/` and from every registered plugin, then pending seeds from `database/main/seeds/` and from those plugins                              |
-| `pnpm nocobase db reset`             | Destructive: drop every managed schema object, then rerun all migrations and seeds from empty; asks first, and needs `--force` in CI                                                                |
-| `pnpm nocobase db repair`            | Realign recorded migration and seed checksums with the current sources; `--dry-run` reports without writing                                                                                         |
-| `pnpm nocobase collections generate` | Write `collection.json`, `metadata.json` and `schema.json` for every Collection under `database/<connection>/collections/`, plus a `_manifest.json`; `--check` fails when the files are out of date |
+| `bun run nocobase db apply`             | Apply pending migrations from your `database/main/migrations/` and from every registered plugin, then pending seeds from `database/main/seeds/` and from those plugins                              |
+| `bun run nocobase db reset`             | Destructive: drop every managed schema object, then rerun all migrations and seeds from empty; asks first, and needs `--force` in CI                                                                |
+| `bun run nocobase db repair`            | Realign recorded migration and seed checksums with the current sources; `--dry-run` reports without writing                                                                                         |
+| `bun run nocobase collections generate` | Write `collection.json`, `metadata.json` and `schema.json` for every Collection under `database/<connection>/collections/`, plus a `_manifest.json`; `--check` fails when the files are out of date |
 
-Migrations and seeds also run automatically on startup while `database.connections.main.migrations.autoRun` is `true` in `config.yml`. Run `pnpm nocobase db apply` explicitly when you want to apply a change without restarting. Both halves run only what is pending, so running it on an already-migrated database applies seeds alone.
+Migrations and seeds also run automatically on startup while `database.connections.main.migrations.autoRun` is `true` in `config.yml`. Run `bun run nocobase db apply` explicitly when you want to apply a change without restarting. Both halves run only what is pending, so running it on an already-migrated database applies seeds alone.
 
 Database tasks support `--connection <name>` and `--all`; no argument targets `database.default`. Per-connection source and upgrade rules are documented in [migrations and seeds](.agents/skills/nocobase-app-development/references/migrations.md).
 
@@ -235,7 +235,7 @@ Migrations and seeds run automatically on startup. To initialize only analytics
 from this application directory:
 
 ```bash
-pnpm nocobase db apply --connection analytics
+bun run nocobase db apply --connection analytics
 ```
 
 | Collection     | Initial records | Purpose                                                        |
@@ -296,7 +296,7 @@ change it, and `naming` strips the CRM's `crm_` table prefix when mapping
 tables to logical Collection names. No migrations or seeds run against it, and
 the Builder refuses DDL on it.
 
-What the schema cannot say — titles, descriptions, and which column is a relation — comes from `database/externalCrm/metadata/<name>.json`, one metadata document per Collection, written by hand and committed. That is the default metadata source for an external connection, so nothing has to be configured; `metadataStore` can point at another directory in the same layout when metadata is kept elsewhere. Nothing generates or rewrites these files. Run `pnpm nocobase collections generate --connection externalCrm` afterwards to refresh the gitignored cache under `database/externalCrm/collections/`; a document whose table has gone is reported as unused metadata rather than deleted.
+What the schema cannot say — titles, descriptions, and which column is a relation — comes from `database/externalCrm/metadata/<name>.json`, one metadata document per Collection, written by hand and committed. That is the default metadata source for an external connection, so nothing has to be configured; `metadataStore` can point at another directory in the same layout when metadata is kept elsewhere. Nothing generates or rewrites these files. Run `bun run nocobase collections generate --connection externalCrm` afterwards to refresh the gitignored cache under `database/externalCrm/collections/`; a document whose table has gone is reported as unused metadata rather than deleted.
 
 The connection points at `storage/external-crm.sqlite` so the example runs
 without a real CRM. `server/providers/external-crm.ts` plays the part of the
@@ -351,49 +351,49 @@ example, `POST /main/api/crmOrders/findMany` with:
 }
 ```
 
-`pnpm nocobase collections generate --connection externalCrm` writes `collection.json`, `metadata.json` and `schema.json` per Collection under `database/externalCrm/collections/`, as it does for a managed connection; the manifest records `schemaManagement: external` and no migration head, since the CRM has no migration history this application knows about. That directory is a gitignored cache; only `database/externalCrm/metadata/` is committed.
+`bun run nocobase collections generate --connection externalCrm` writes `collection.json`, `metadata.json` and `schema.json` per Collection under `database/externalCrm/collections/`, as it does for a managed connection; the manifest records `schemaManagement: external` and no migration head, since the CRM has no migration history this application knows about. That directory is a gitignored cache; only `database/externalCrm/metadata/` is committed.
 
 ### Checks
 
 | Script               | What it does                                                 |
 | -------------------- | ------------------------------------------------------------ |
-| `pnpm test`          | Run the test suite once                                      |
-| `pnpm test:watch`    | Re-run tests as files change                                 |
-| `pnpm test:coverage` | Run tests and write a coverage report                        |
-| `pnpm typecheck`     | Typecheck the client, tooling, and server                    |
-| `pnpm lint`          | Report lint problems                                         |
-| `pnpm fix`           | Fix lint problems, then format                               |
-| `pnpm check`         | Everything above plus a build; what to run before committing |
+| `bun run test`          | Run the test suite once                                      |
+| `bun run test:watch`    | Re-run tests as files change                                 |
+| `bun run test:coverage` | Run tests and write a coverage report                        |
+| `bun run typecheck`     | Typecheck the client, tooling, and server                    |
+| `bun run lint`          | Report lint problems                                         |
+| `bun run fix`           | Fix lint problems, then format                               |
+| `bun run check`         | Everything above plus a build; what to run before committing |
 
-`pnpm nocobase locales check` reports a language declared in `client/locales/` but not `server/locales/`, or the reverse, and exits nonzero until the lists align. The browser builds its language picker from the client list, so a client-only language still works in the interface; server messages fall back to English and the language control explains that fallback. Add the matching server locale when server-produced text should use the same language.
+`bun run nocobase locales check` reports a language declared in `client/locales/` but not `server/locales/`, or the reverse, and exits nonzero until the lists align. The browser builds its language picker from the client list, so a client-only language still works in the interface; server messages fall back to English and the language control explains that fallback. Add the matching server locale when server-produced text should use the same language.
 
 ### Plugins
 
 Plugins add features to your application. Let these commands edit `package.json`, `client/plugins.ts`, and `server/plugins.ts` for you rather than editing those files by hand.
 
-Preinstalled plugins belong in devDependencies and provide Skills. Run `pnpm nocobase plugin register <name>` to enable one. Run `plugin unregister <name>` to retain it for development or `plugin remove <name>` to uninstall it together with its synchronized Skills.
+Preinstalled plugins belong in devDependencies and provide Skills. Run `bun run nocobase plugin register <name>` to enable one. Run `plugin unregister <name>` to retain it for development or `plugin remove <name>` to uninstall it together with its synchronized Skills.
 
 | Command                                | What it does                                                |
 | -------------------------------------- | ----------------------------------------------------------- |
-| `pnpm nocobase plugin register <name>` | Install a plugin and wire it into the client and server     |
-| `pnpm nocobase plugin remove <name>`   | Remove a plugin and its wiring                              |
-| `pnpm nocobase plugin update [name]`   | Upgrade one or all registered plugins and re-sync skills    |
-| `pnpm nocobase plugin inspect <name>`  | Report a plugin's registration state; read-only             |
-| `pnpm nocobase package remove <name>`  | Remove a direct NocoBase package and its synchronized Skill |
-| `pnpm nocobase skills sync`            | Sync direct NocoBase package Skills into `.agents/skills/`  |
+| `bun run nocobase plugin register <name>` | Install a plugin and wire it into the client and server     |
+| `bun run nocobase plugin remove <name>`   | Remove a plugin and its wiring                              |
+| `bun run nocobase plugin update [name]`   | Upgrade one or all registered plugins and re-sync skills    |
+| `bun run nocobase plugin inspect <name>`  | Report a plugin's registration state; read-only             |
+| `bun run nocobase package remove <name>`  | Remove a direct NocoBase package and its synchronized Skill |
+| `bun run nocobase skills sync`            | Sync direct NocoBase package Skills into `.agents/skills/`  |
 
-`pnpm install` automatically runs `pnpm nocobase skills sync` through the application's `postinstall` hook. Run `pnpm nocobase skills sync` manually when install scripts were disabled or Skills need refreshing.
+`bun install` automatically runs `bun run nocobase skills sync` through the application's `postinstall` hook. Run `bun run nocobase skills sync` manually when install scripts were disabled or Skills need refreshing.
 
 Use a full package name, as with `plugin register` and `plugin remove`; short names such as `authentication` also work. The optional name is a positional argument, not `--plugin`.
 
 ```bash
-pnpm nocobase plugin update @nocobase/app-plugin-authentication  # Update one registered plugin
-pnpm nocobase plugin update authentication                      # Equivalent short name
-pnpm nocobase plugin update                                     # Update all registered plugins
-pnpm nocobase plugin update @nocobase/app-plugin-authentication --dry-run  # Preview only
+bun run nocobase plugin update @nocobase/app-plugin-authentication  # Update one registered plugin
+bun run nocobase plugin update authentication                      # Equivalent short name
+bun run nocobase plugin update                                     # Update all registered plugins
+bun run nocobase plugin update @nocobase/app-plugin-authentication --dry-run  # Preview only
 ```
 
-With no arguments, the command updates every plugin registered in `client/plugins.ts`, `server/plugins.ts` or `cli/plugins.ts`. To update a preinstalled plugin in `devDependencies`, pass its name explicitly. The command uses the application's package manager. With pnpm, it follows the declared version ranges. After a successful update, the application synchronizes its agent Skills.
+With no arguments, the command updates every plugin registered in `client/plugins.ts`, `server/plugins.ts` or `cli/plugins.ts`. To update a preinstalled plugin in `devDependencies`, pass its name explicitly. The command uses the application's package manager and follows the declared version ranges. After a successful update, the application synchronizes its agent Skills.
 
 Ordering in `client/plugins.ts` and `server/plugins.ts` is contribution order, and a plugin is enabled by appearing in the array. Reorder entries or pass a plugin its options by hand; leave adding and removing entries to the commands.
 
@@ -402,46 +402,46 @@ Ordering in `client/plugins.ts` and `server/plugins.ts` is contribution order, a
 Before removing a direct `@nocobase/*` dependency, search the application's imports, plugin registrations, routes, services, configuration keys, tests, and build scripts for references to it. Migrate or remove those references first. The removal command updates package metadata and synchronized Skills; it does not rewrite application source or configuration and cannot decide whether the capability is still required.
 
 ```bash
-pnpm nocobase package remove @nocobase/example
-pnpm nocobase package remove @nocobase/example --dry-run
-pnpm nocobase package remove @nocobase/example --json
+bun run nocobase package remove @nocobase/example
+bun run nocobase package remove @nocobase/example --dry-run
+bun run nocobase package remove @nocobase/example --json
 ```
 
-For an ordinary package, the command uses the application's package manager to remove the dependency and update both `package.json` and the lockfile, then removes only the Skill directories recorded as owned by that package. For an `@nocobase/app-plugin-*` package, it reuses the `plugin remove` steps so Client, Server, and CLI registrations are removed together with the dependency and its Skills. Use `pnpm nocobase plugin unregister <name>` to keep the package and its Skills available for development.
+For an ordinary package, the command uses the application's package manager to remove the dependency and update both `package.json` and the lockfile, then removes only the Skill directories recorded as owned by that package. For an `@nocobase/app-plugin-*` package, it reuses the `plugin remove` steps so Client, Server, and CLI registrations are removed together with the dependency and its Skills. Use `bun run nocobase plugin unregister <name>` to keep the package and its Skills available for development.
 
-After an interrupted or manual removal, make sure the manifest no longer declares the package and run a full `pnpm nocobase skills sync` to reconcile stale package-owned output. Passing a package already absent from the manifest to `package remove` can clean its recorded historical Skill ownership without uninstalling any other package.
+After an interrupted or manual removal, make sure the manifest no longer declares the package and run a full `bun run nocobase skills sync` to reconcile stale package-owned output. Passing a package already absent from the manifest to `package remove` can clean its recorded historical Skill ownership without uninstalling any other package.
 
 ### Diagnostics
 
 | Command                       | What it does                                                                                |
 | ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `pnpm nocobase dist retarget` | Replace native binaries with the target platform's; part of `pnpm build`                    |
-| `pnpm nocobase dist check`    | Check that everything your server and CLI import reaches a deployment; part of `pnpm build` |
+| `bun run nocobase dist retarget` | Replace native binaries with the target platform's; part of `bun run build`                    |
+| `bun run nocobase dist check`    | Check that everything your server and CLI import reaches a deployment; part of `bun run build` |
 
 #### Deploying to a different machine
 
-`pnpm build` produces `dist/`, which is the whole deployment: copy it to a server and run it. The build already ran `pnpm install --prod` inside `dist/`, so the tree ships with its `node_modules` and needs no install step on the server. It also keeps its own `package.json`, so `pnpm install --prod` run inside `dist/` on the server reinstalls exactly the same set: useful when `node_modules` was left out of a copy, never required after a normal build.
+`bun run build` produces `dist/`, which is the whole deployment: copy it to a server and run it. The build already ran `bun install --production` inside `dist/`, so the tree ships with its `node_modules` and needs no install step on the server. It also keeps its own `package.json`, so `bun install --production` run inside `dist/` on the server reinstalls exactly the same set: useful when `node_modules` was left out of a copy, never required after a normal build.
 
 Client packages are not among them. Plugins declare what their browser code needs as peer dependencies, so your application installs one shared copy for its Vite build, while `dist/` opts out of peer installation entirely — `lucide-react`, `@base-ui/react` and the rest never reach a server that has no browser in it.
 
-**The build targets the machine you run it on**, so `pnpm build && pnpm start` works. Deploying elsewhere means saying where:
+**The build targets the machine you run it on**, so `bun run build && bun run start` works. Deploying elsewhere means saying where:
 
 ```bash
-pnpm build --help                                 # all build options
-pnpm build                                        # this machine
-pnpm build --target linux-x64                     # most Linux servers
-pnpm build --target linux-arm64                   # ARM servers, Graviton
-pnpm build --target linux-x64-musl                # Alpine, and most slim container images
-pnpm build --target linux-x64 --node-version 24   # explicitly target Node 24
+bun run build --help                                 # all build options
+bun run build                                        # this machine
+bun run build --target linux-x64                     # most Linux servers
+bun run build --target linux-arm64                   # ARM servers, Graviton
+bun run build --target linux-x64-musl                # Alpine, and most slim container images
+bun run build --target linux-x64 --node-version 24   # explicitly target Node 24
 ```
 
 A `.node` binary is compiled for one platform, architecture, C library, and Node version at once, so a build made on a Mac installs binaries a Linux server cannot load. `--target` sets platform, architecture, and C library together, because they are chosen together: `linux-x64` and `linux-x64-musl` are different binaries, and Alpine needs the musl one. If you are unsure, `ldd --version` on the server prints `musl` for musl and `GNU libc` otherwise.
 
 `--node-version` takes the major version your server runs, separately, because the same Linux host may run any of several. The binary retargeter knows ABI mappings for 20, 22, 24, and 26; the application itself requires Node >=24.
 
-`pnpm build --help` (or `-h`) lists build options and exits without loading build dependencies, running hooks, or modifying `dist/`. Every successful build records `nocobase.buildTarget` in `dist/package.json`, including builds with no native modules: `platform`, `arch`, `libc`, `nodeMajor`, and `nodeAbi`. Use `libc` only for Linux; its value on other platforms is a compatibility placeholder. Deployment checks should compare these fields with the host runtime and also respect `engines.node`. With `--target current` (the default), the Node version and ABI come from the running process; an explicit platform target defaults to Node 24 unless `--node-version` is supplied.
+`bun run build --help` (or `-h`) lists build options and exits without loading build dependencies, running hooks, or modifying `dist/`. Every successful build records `nocobase.buildTarget` in `dist/package.json`, including builds with no native modules: `platform`, `arch`, `libc`, `nodeMajor`, and `nodeAbi`. Use `libc` only for Linux; its value on other platforms is a compatibility placeholder. Deployment checks should compare these fields with the host runtime and also respect `engines.node`. With `--target current` (the default), the Node version and ABI come from the running process; an explicit platform target defaults to Node 24 unless `--node-version` is supplied.
 
-For example, `pnpm build --target linux-x64 --node-version 24` produces:
+For example, `bun run build --target linux-x64 --node-version 24` produces:
 
 ```json
 {
@@ -466,10 +466,10 @@ If your application has no native modules — `pg`, `mysql2`, and `tedious` are 
 Set `CDN_BASE_URL` when building to use a CDN for Vite-generated asset URLs:
 
 ```bash
-CDN_BASE_URL=https://cdn.example.com/my-app/v1/ pnpm build
+CDN_BASE_URL=https://cdn.example.com/my-app/v1/ bun run build
 ```
 
-Use a full HTTPS URL ending in `/`. The build reads the process environment first, then `.env.local`, then `.env`. Unset, empty or whitespace-only values keep the default relative base (`./`). Development ignores this variable. This is a build parameter, not a `config.yml` option or a runtime variable listed by `pnpm nocobase config variables` or `dist/variables.json`; changing it requires rebuilding.
+Use a full HTTPS URL ending in `/`. The build reads the process environment first, then `.env.local`, then `.env`. Unset, empty or whitespace-only values keep the default relative base (`./`). Development ignores this variable. This is a build parameter, not a `config.yml` option or a runtime variable listed by `bun run nocobase config variables` or `dist/variables.json`; changing it requires rebuilding.
 
 Upload the static files in `dist/client/` to the configured CDN prefix, preserving their paths. For example, `dist/client/assets/index-abc.js` must be available at `https://cdn.example.com/my-app/v1/assets/index-abc.js`. Configure the CDN to allow cross-origin module and font requests from the application origin. A release-specific prefix keeps different builds separate; retain assets needed by clients still running an older release.
 
@@ -485,7 +485,7 @@ Pass the file's path relative to `dist/client/`, with or without a leading slash
 
 #### Packing the build
 
-`pnpm build --tar` writes `storage/exports/dist.tar.gz`, the artifact `@nocobase/app-installer` installs on a server.
+`bun run build --tar` writes `storage/exports/dist.tar.gz`, the artifact `@nocobase/app-installer` installs on a server.
 
 The archive has two levels: `config.example.yml`, `dist/` and, when the application has them, the `Dockerfile` and `Dockerfile.dockerignore` sit at the root, and the build is inside `dist/`. A server builds the image from the extracted archive alone with `docker build --build-arg DIST=prebuilt .`. What `dist/` holds varies with the application; this is the shape:
 
@@ -499,14 +499,14 @@ dist.tar.gz
     ├── client/
     ├── node_modules/
     ├── server/
-    ├── package.json
-    └── pnpm-workspace.yaml
+    ├── bunfig.toml
+    └── package.json
 ```
 
 Combine it with `--target` when the archive is for another machine:
 
 ```bash
-pnpm build --target linux-x64 --tar
+bun run build --target linux-x64 --tar
 ```
 
 #### Building a Docker image
@@ -517,7 +517,7 @@ For a source build using a CDN, pass its URL as a build argument:
 docker build --build-arg CDN_BASE_URL=https://cdn.example.com/my-app/v1/ -t my-app .
 ```
 
-With `DIST=prebuilt`, set `CDN_BASE_URL` on the earlier `pnpm build` command instead: the image packages the existing client files unchanged. Setting `CDN_BASE_URL` on a prebuilt image build or with `docker run -e` cannot change their compiled URLs. The source build does not read the host's `.env`; use the build argument.
+With `DIST=prebuilt`, set `CDN_BASE_URL` on the earlier `bun run build` command instead: the image packages the existing client files unchanged. Setting `CDN_BASE_URL` on a prebuilt image build or with `docker run -e` cannot change their compiled URLs. The source build does not read the host's `.env`; use the build argument.
 
 `Dockerfile` builds this application from its sources into a production image. From the project root:
 
@@ -525,18 +525,18 @@ With `DIST=prebuilt`, set `CDN_BASE_URL` on the earlier `pnpm build` command ins
 docker build -t my-app .
 ```
 
-The build runs `pnpm build` inside the container, and the image holds only `dist/` and `config.example.yml`. `Dockerfile.dockerignore` keeps `config.yml`, `.env`, `storage/`, and `node_modules` out of the build context; keep the two files together. Settings in `.env` do not reach the image, so pass them to the container as environment variables.
+The build runs `bun run build` inside the container, and the image holds only `dist/` and `config.example.yml`. `Dockerfile.dockerignore` keeps `config.yml`, `.env`, `storage/`, and `node_modules` out of the build context; keep the two files together. Settings in `.env` do not reach the image, so pass them to the container as environment variables.
 
 The client is not tied to a mount path, so choose it when starting the container, `-e APP_BASE_PATH=/crm`; the image defaults to `/main`. The build runs on the builder's own architecture and cross-targets native modules, so `docker buildx build --platform linux/amd64,linux/arm64` compiles nothing under emulation.
 
 To package a `dist/` you have already built instead, build it for the image's platform and pass `DIST=prebuilt`. Nothing is installed or compiled in the image, and it works in any directory that holds the build:
 
 ```bash
-pnpm build --target linux-x64
+bun run build --target linux-x64
 docker build --platform linux/amd64 --build-arg DIST=prebuilt -t my-app .
 ```
 
-`--target` and `--platform` must name the same architecture: Docker otherwise builds for the machine it runs on, which on Apple silicon is `linux/arm64`. The image build fails unless `dist/` was built for `linux` with glibc, the image's architecture, and Node 24, and unless it records `nocobase.relocatable`, which an `@nocobase/app-cli` from before relocatable builds does not. `dist/.env`, which `pnpm build` fills from your local `.env` files, is never copied in. One `dist/` covers one architecture, so a multi-platform image has to be built from source.
+`--target` and `--platform` must name the same architecture: Docker otherwise builds for the machine it runs on, which on Apple silicon is `linux/arm64`. The image build fails unless `dist/` was built for `linux` with glibc, the image's architecture, and Node 24, and unless it records `nocobase.relocatable`, which an `@nocobase/app-cli` from before relocatable builds does not. `dist/.env`, which `bun run build` fills from your local `.env` files, is never copied in. One `dist/` covers one architecture, so a multi-platform image has to be built from source.
 
 Run it with the configuration and data mounted, never copied in:
 
@@ -547,7 +547,7 @@ docker run -d --init -p 13000:13000 \
   my-app
 ```
 
-The image runs as the `node` user without pnpm, so `storage/` must be writable by UID 1000, and application commands run through `node dist/cli/index.js`, as in `docker run --rm -v ./config.yml:/app/config.yml:ro my-app node dist/cli/index.js config check`.
+The image runs as the `node` user without a package manager, so `storage/` must be writable by UID 1000, and application commands run through `node dist/cli/index.js`, as in `docker run --rm -v ./config.yml:/app/config.yml:ro my-app node dist/cli/index.js config check`.
 
 #### Adding a dependency
 
@@ -562,7 +562,7 @@ Where a package goes depends on which half of your application imports it.
 
 Plugins' browser packages need nothing from you: a plugin declares those as peer dependencies, so installing the plugin brings one shared copy into your application, and `dist/` never installs them.
 
-`pnpm build` verifies the server half and fails the build if something is missing, naming the package. One case it cannot check is an import whose name is assembled while the program runs:
+`bun run build` verifies the server half and fails the build if something is missing, naming the package. One case it cannot check is an import whose name is assembled while the program runs:
 
 ```ts
 await import(`${name}/index.js`);
@@ -590,18 +590,18 @@ Rebuild with a matching `--target` and `--node-version`. ABI 115 is Node 20, 127
 
 ## Configuration
 
-`server/config/` and `client/config/` contain editable TypeScript defaults. `config.yml` holds environment-specific overrides, written by `pnpm nocobase config init` and yours to edit from there. It is gitignored because it carries your `secrets.keys`; deploy it through your secret management rather than committing it. It is generated from `config.example.yml`, which is kept beside it as the reference for every option.
+`server/config/` and `client/config/` contain editable TypeScript defaults. `config.yml` holds environment-specific overrides, written by `bun run nocobase config init` and yours to edit from there. It is gitignored because it carries your `secrets.keys`; deploy it through your secret management rather than committing it. It is generated from `config.example.yml`, which is kept beside it as the reference for every option.
 
 Two settings decide where the application is reachable:
 
 - `APP_BASE_PATH` is the public path the application is mounted at, `/main` by default. The browser API base URL is derived from it as `<APP_BASE_PATH>/api`.
 - `APP_PUBLIC_ORIGIN` is the external origin used to build callback and redirect URLs. Set it in production. It must not repeat the base path — the runtime joins the two.
 
-An environment variable a section declares takes precedence over the file, and the file over the code defaults. `pnpm nocobase config env` lists the variables and whether each is set; `pnpm nocobase config variables` describes each one — what it sets, whether it is a secret, whether a deployment must supply it — and `pnpm build` writes that description to `dist/variables.json`. `DB_*` set the main database connection, `INITIAL_ADMIN_USERNAME`, `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` the first administrator, and `APP_SAMPLE_DATA=true` loads sample data that has yet to run, including samples previously skipped. `${NAME}` in `config.yml` is not expanded.
+An environment variable a section declares takes precedence over the file, and the file over the code defaults. `bun run nocobase config env` lists the variables and whether each is set; `bun run nocobase config variables` describes each one — what it sets, whether it is a secret, whether a deployment must supply it — and `bun run build` writes that description to `dist/variables.json`. `DB_*` set the main database connection, `INITIAL_ADMIN_USERNAME`, `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` the first administrator, and `APP_SAMPLE_DATA=true` loads sample data that has yet to run, including samples previously skipped. `${NAME}` in `config.yml` is not expanded.
 
 ## Testing
 
-Tests live in `tests/`, never beside the source they cover. Group tests by the source they cover: `tests/client/` for pages, components and client logic; `tests/server/` for services and routes; `tests/database/` for migrations and seeds; `tests/cli/` for application commands; and `tests/project/` for package configuration and build artifacts. Create optional directories with their first test. Vitest projects select jsdom for client tests and Node for the other groups, so no per-file environment override is needed. Both projects run files sequentially because client integration tests also provision databases; client setup files apply only to the client project. Keep shared helpers and data in `tests/helpers/` and `tests/fixtures/`, without test files. Browser tests belong in `tests/playwright/`, which Vitest skips. Playwright does not start the application: start it first (`pnpm dev`, or `pnpm build` and then the built application), then run `pnpm test:e2e`; each test reads the application URL, including its base path, from `APP_URL`. Tests that only need a real server, real authentication, or a real database run under Vitest with `createAppTest()` from `@nocobase/app-testing/server`.
+Tests live in `tests/`, never beside the source they cover. Group tests by the source they cover: `tests/client/` for pages, components and client logic; `tests/server/` for services and routes; `tests/database/` for migrations and seeds; `tests/cli/` for application commands; and `tests/project/` for package configuration and build artifacts. Create optional directories with their first test. Vitest projects select jsdom for client tests and Node for the other groups, so no per-file environment override is needed. Both projects run files sequentially because client integration tests also provision databases; client setup files apply only to the client project. Keep shared helpers and data in `tests/helpers/` and `tests/fixtures/`, without test files. Browser tests belong in `tests/playwright/`, which Vitest skips. Playwright does not start the application: start it first (`bun run dev`, or `bun run build` and then the built application), then run `bun run test:e2e`; each test reads the application URL, including its base path, from `APP_URL`. Tests that only need a real server, real authentication, or a real database run under Vitest with `createAppTest()` from `@nocobase/app-testing/server`.
 
 Application tests use the `/server`, `/client` and `/cli` entries of `@nocobase/app-testing`. Start page tests from `tests/client/page-harness.test.tsx`: it uses `renderWithApp()` with real application hooks, strict translations, permission checks and a test toaster. Prefer an actual test server for application requests. Use `answerApi()` for cases that require controlled protocol responses, and replace an external service through `services` only when the real boundary cannot be exercised, without also registering its owning plugin. The template's Vitest configuration includes client plugins in custom package scopes so their contexts and service tokens remain shared. See `.agents/skills/nocobase-app-development/references/testing.md` for fixture ownership and complete server, migration and CLI examples.
 
@@ -630,7 +630,7 @@ Replace `/main` with the application's `APP_BASE_PATH`. An application without t
 
 ## Working with an AI agent
 
-`AGENTS.md` describes how to build features here, and `.agents/skills/` contains package-owned guidance generated by `pnpm nocobase skills sync`. Give an agent an API key when it needs to call the application: it learns the available endpoints from the API document above rather than from route sources. If you use Claude Code, `CLAUDE.md` points at the same guidance. Keep application-specific rules in committed `AGENTS.md` files because synchronization replaces package-owned Skill directories.
+`AGENTS.md` describes how to build features here, and `.agents/skills/` contains package-owned guidance generated by `bun run nocobase skills sync`. Give an agent an API key when it needs to call the application: it learns the available endpoints from the API document above rather than from route sources. If you use Claude Code, `CLAUDE.md` points at the same guidance. Keep application-specific rules in committed `AGENTS.md` files because synchronization replaces package-owned Skill directories.
 
 ## License
 
@@ -653,7 +653,7 @@ BIGINT 使用字符串 `9007199254740992` / `9007199254740993`，不会先转成
 应用启动时按现有配置执行迁移与种子。关闭自动执行时，在模板目录运行：
 
 ```sh
-pnpm nocobase db apply
+bun run nocobase db apply
 ```
 
 页面使用带引号的 JSON 值和实际 JavaScript 类型标签展示普通读取，并支持按 increments、INTEGER、BIGINT、DECIMAL、FLOAT 或 DOUBLE 升序 / 降序排序，以及查看各字段的 COUNT、SUM、AVG、MIN、MAX。DECIMAL 保留数据库格式；SQLite 的底层存储精度限制、
@@ -676,7 +676,7 @@ The application owns `numericExamples`: an `increments` ID, a unique sample key,
 and INTEGER, BIGINT, DECIMAL(30,6), FLOAT and DOUBLE fields. The migration is
 `database/main/migrations/202609100002_create_numeric_examples.ts`; initial data
 lives in `database/main/seeds/202609100002_seed_numeric_examples.ts`. Run
-`pnpm nocobase db apply` when automatic startup tasks are disabled. Seeds insert missing
+`bun run nocobase db apply` when automatic startup tasks are disabled. Seeds insert missing
 sample keys and preserve existing records on repeat runs.
 
 Seven fixed samples include 42, negatives, zero, the adjacent BIGINT values
@@ -698,7 +698,7 @@ This is Examples-only teaching content, so it does not change Default.
 
 ## Strict startup verification
 
-Set `NOCOBASE_STRICT_STARTUP=true` when running `pnpm dev` or `pnpm start` in automated verification. Startup failures, including job import failures, exit nonzero after resource cleanup. Strict dev runs the server without watch mode so a failed server cannot remain hidden behind a watcher; restart the command after server or configuration changes. Client HMR remains available. Omit the variable or set it to `false` for normal development with server hot reload. Request errors and individual job execution failures do not terminate the application.
+Set `NOCOBASE_STRICT_STARTUP=true` when running `bun run dev` or `bun run start` in automated verification. Startup failures, including job import failures, exit nonzero after resource cleanup. Strict dev runs the server without watch mode so a failed server cannot remain hidden behind a watcher; restart the command after server or configuration changes. Client HMR remains available. Omit the variable or set it to `false` for normal development with server hot reload. Request errors and individual job execution failures do not terminate the application.
 
 ## Offline Mail example
 
@@ -720,7 +720,7 @@ Workflow management requires `read` on the `workflow-management` settings item; 
 
 ## Internal workspace packages
 
-The application can also be the root of a pnpm workspace, with internal packages under `packages/*` and the existing `client/`, `server/` and `database/` directories unchanged. New projects receive this workspace pattern automatically. Internal packages use `workspace:*` dependencies and may remain private. Run installation, development and deployment builds from the application root; `pnpm check` includes the internal packages' own checks. See [internal packages](.agents/rules/workspace.md) for configuration and development conventions.
+The application can also be the root of a Bun workspace, with internal packages under `packages/*` and the existing `client/`, `server/` and `database/` directories unchanged. New projects receive this workspace pattern automatically. Internal packages use `workspace:*` dependencies and may remain private. Run installation, development and deployment builds from the application root; `bun run check` includes the internal packages' own checks. See [internal packages](.agents/rules/workspace.md) for configuration and development conventions.
 
 ## Procurement business example
 
@@ -734,4 +734,4 @@ The registration page treats `usePasswordRegistration().isSuccess` as request ac
 
 ## Existing installations of the distributed plugin
 
-If the application still declares `@nocobase/app-plugin-distributed`, remove it with `pnpm nocobase plugin remove @nocobase/app-plugin-distributed` to clean up its registration, dependency and synchronized Skill. The plugin owns no tables; shared backend configuration belongs to the application. To keep the readiness page, first confirm access to the Pro replacement, then register `@nocobase/app-plugin-cluster-readiness` in the same update and change any custom imports or route overrides to use the new package name. The settings URL, status API and existing page grant carry over.
+If the application still declares `@nocobase/app-plugin-distributed`, remove it with `bun run nocobase plugin remove @nocobase/app-plugin-distributed` to clean up its registration, dependency and synchronized Skill. The plugin owns no tables; shared backend configuration belongs to the application. To keep the readiness page, first confirm access to the Pro replacement, then register `@nocobase/app-plugin-cluster-readiness` in the same update and change any custom imports or route overrides to use the new package name. The settings URL, status API and existing page grant carry over.

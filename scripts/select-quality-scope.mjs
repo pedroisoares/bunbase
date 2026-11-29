@@ -10,11 +10,9 @@ import path from 'node:path';
 // tests, the CI inputs, and `dev/db`, which the root `db:typecheck` and `db:test` cover.
 export const fullFiles = new Set([
   'package.json',
-  'pnpm-lock.yaml',
-  'pnpm-workspace.yaml',
+  'bun.lock',
+  'bunfig.toml',
   '.npmrc',
-  '.pnpmfile.cjs',
-  'pnpmfile.cjs',
   '.gitignore',
   'eslint.config.js',
   'lint-staged.config.mjs',
@@ -32,7 +30,7 @@ export const fullDirectories = [
 // The reads of another package's directory that cannot be declared as a dependency, which the workspace graph
 // therefore does not see. A change under `path` (a directory when it ends with `/`) selects `consumers`, but not their
 // dependents: every such read is in a consumer's test configuration, so what the consumer publishes does not change.
-// Every other cross-package read is a declared dependency, which `pnpm deps:check` enforces
+// Every other cross-package read is a declared dependency, which `bun run deps:check` enforces
 // (`scripts/check-cross-package-paths.mjs`); each consumer here has an entry in that script's `EXEMPTIONS` saying why
 // it cannot declare the package, and `tests/scripts/select-quality-scope.test.mjs` fails when a path, a consumer or
 // that exemption no longer exists.
@@ -93,33 +91,21 @@ export function isFullPath(file) {
   );
 }
 
-// Expands the `packages` globs of pnpm-workspace.yaml. Only whole-segment `*` is supported; anything else fails
+// The `workspaces.packages` globs of the root package.json. Only whole-segment `*` is supported; anything else fails
 // loudly rather than leaving packages out of the graph.
 export function readWorkspacePatterns(cwd) {
-  const text = readFileSync(path.join(cwd, 'pnpm-workspace.yaml'), 'utf8');
-  const patterns = [];
-  let inPackages = false;
-  for (const line of text.split('\n')) {
-    if (/^packages:\s*$/u.test(line)) {
-      inPackages = true;
-      continue;
-    }
-    if (!inPackages) continue;
-    const item = /^\s+-\s+['"]?([^'"#\s]+)['"]?\s*(?:#.*)?$/u.exec(line);
-    if (item) {
-      patterns.push(item[1]);
-    } else if (line.trim() !== '' && !line.trim().startsWith('#')) {
-      break;
-    }
-  }
+  const manifest = JSON.parse(
+    readFileSync(path.join(cwd, 'package.json'), 'utf8'),
+  );
+  const patterns = Array.isArray(manifest.workspaces)
+    ? manifest.workspaces
+    : (manifest.workspaces?.packages ?? []);
   for (const pattern of patterns) {
     if (
       pattern.startsWith('!') ||
       pattern.split('/').some((part) => part.includes('*') && part !== '*')
     ) {
-      throw new Error(
-        `Unsupported pnpm-workspace.yaml package pattern: ${pattern}`,
-      );
+      throw new Error(`Unsupported workspace package pattern: ${pattern}`);
     }
   }
   return patterns;
@@ -306,7 +292,7 @@ export function planFromChanges(changedPaths, { packages, devDbPackages }) {
     buildFull,
     runCreateApp,
     runAppInstaller,
-    // Only what `pnpm pack:check` packs: the publishable packages under packages/.
+    // Only what `bun run pack:check` packs: the publishable packages under packages/.
     packPackages: buildFull
       ? []
       : affected.filter((name) =>
@@ -380,7 +366,7 @@ export function planQualityScope({
   });
 }
 
-// `--filter=<name>` arguments for pnpm. Package names cannot contain whitespace or shell metacharacters, so the
+// `--filter=<name>` arguments for `bun run` and scripts/run-workspaces.mjs. Package names cannot contain whitespace or shell metacharacters, so the
 // workflow expands the string unquoted.
 export function filterArguments(names) {
   for (const name of names) {

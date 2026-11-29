@@ -188,7 +188,7 @@ describe('commands from a CLI package the application depends on', () => {
         message: expect.stringContaining('@nocobase/absent-cli'),
         suggestions: [
           expect.objectContaining({
-            run: { command: 'pnpm', args: ['install'] },
+            run: { command: 'bun', args: ['install'] },
           }),
         ],
       },

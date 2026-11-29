@@ -81,7 +81,7 @@ const EVENTS: readonly RunTranscriptEvent[] = [
     at: ago(2),
     type: 'toolUse',
     tool: 'Bash',
-    input: { command: 'pnpm test' },
+    input: { command: 'bun run test' },
   },
   {
     seq: 4,

@@ -29,11 +29,11 @@ if (mode !== '--check' && mode !== '--write') {
     console.log('No changed files require formatting.');
   } else {
     const prettierMode = mode === '--check' ? '--check' : '--write';
-    const pnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+    const bunCommand = process.versions.bun ? process.execPath : 'bun';
     const result = spawnSync(
-      pnpmCommand,
+      bunCommand,
       [
-        'exec',
+        'run',
         'prettier',
         prettierMode,
         '--ignore-path',

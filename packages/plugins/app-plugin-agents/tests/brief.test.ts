@@ -67,7 +67,7 @@ const DIRS: SubjectDir[] = [
     path: 'web',
     scopeId: 'res-1',
     name: 'web',
-    initPrompt: 'Run pnpm install, then copy .env.example to .env.',
+    initPrompt: 'Run bun install, then copy .env.example to .env.',
   },
   {
     kind: 'directory',

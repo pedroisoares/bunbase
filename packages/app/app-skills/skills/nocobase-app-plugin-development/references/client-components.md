@@ -99,17 +99,17 @@ Declare the package's source and compiled targets in `package.json`:
 }
 ```
 
-Keep existing `publishConfig` fields when adding these mappings. Set `compilerOptions.customConditions` to `["development"]` in the plugin's NodeNext tsconfig so shadcn and TypeScript find the source files. TypeScript resolves the `.js` targets to `.ts` or `.tsx` sources and leaves the `#` import in emitted JavaScript; pnpm replaces the published mappings with unconditional `dist/client` targets, including when the consuming application selects `development`. No TS `paths` or Vite alias is needed, and installed imports need no rewrite. An import of a directory needs an exact mapping to its `index.js`.
+Keep existing `publishConfig` fields when adding these mappings. Set `compilerOptions.customConditions` to `["development"]` in the plugin's NodeNext tsconfig so shadcn and TypeScript find the source files. TypeScript resolves the `.js` targets to `.ts` or `.tsx` sources and leaves the `#` import in emitted JavaScript; packing replaces the published mappings with unconditional `dist/client` targets, including when the consuming application selects `development`. No TS `paths` or Vite alias is needed, and installed imports need no rewrite. An import of a directory needs an exact mapping to its `index.js`.
 
 Keep `shadcn`, `tailwindcss`, and `tw-animate-css` in `devDependencies`. Put packages imported as values by the generated Client source in `peerDependencies`, commonly `@base-ui/react`, `class-variance-authority`, `cn`, and `lucide-react` when used. Generated primitives import `cn` from the `cn` package, which stays a package import; do not add `clsx` or `tailwind-merge`. Preserve compatible versions from the App’s installed dependencies; source contributors follow their repository-local dependency rules. Remove generated dependencies that the retained source does not import, then run the package-manager install from the owning workspace root.
 
 Run the CLI in the plugin’s scope and add only primitives required by the current feature. From the App root:
 
 ```bash
-pnpm --filter @nocobase/app-plugin-audit-log exec shadcn add button card dialog
+bun --cwd=packages/app-plugin-audit-log run shadcn add button card dialog
 ```
 
-Use the plugin’s actual package name. The same filter works from the source-repository root; do not install into the host App when the plugin owns the components.
+Use the plugin’s actual directory; from the source-repository root that is its path under `packages/plugins/`. Do not install into the host App when the plugin owns the components.
 
 Do not use `--overwrite` over customized primitives without reviewing and accepting the diff. Use the generated plugin's `components.json`, stylesheet, and package import mappings; see `ui-library/USAGE.md` for maintained installation examples.
 
@@ -130,7 +130,7 @@ Use the shared theme contract for all plugin UI: [theme tokens](theme-tokens.md)
 When a plugin needs page structure or route overlays, install the UI Library components into `<plugin>/client/components/` and maintain them as plugin-owned code. In an independent App, use the generated plugin’s `components.json` and its `@nocobase` registry. For page layout, run from the App root:
 
 ```bash
-pnpm --filter @nocobase/app-plugin-audit-log exec shadcn add @nocobase/page-container @nocobase/page-header
+bun --cwd=packages/app-plugin-audit-log run shadcn add @nocobase/page-container @nocobase/page-header
 ```
 
 Select other items from the table below as needed. Check the resulting diff and runtime imports: move Client value dependencies added by the installer (for example, `cn`) to `peerDependencies`, and ensure `react` and `react-router` are peers when the retained code imports them at runtime. Preserve compatible versions, install from the App root, then run the plugin checks. Reuse existing customized copies instead of overwriting them.

@@ -1,17 +1,33 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { parse } from 'yaml';
-
 const readJson = (filePath) => JSON.parse(fs.readFileSync(filePath, 'utf8'));
 
-const WORKSPACE_FILE = 'pnpm-workspace.yaml';
+const readManifest = (directory) => {
+  try {
+    return readJson(path.join(directory, 'package.json'));
+  } catch {
+    return undefined;
+  }
+};
 
-/** The nearest directory at or above `startDir` holding a `pnpm-workspace.yaml`, as pnpm finds it; `undefined` when none does. */
+/** The `workspaces` globs of a manifest, from either the array or the object form Bun reads; `undefined` without. */
+export const workspacePatterns = (manifest) => {
+  const workspaces = manifest?.workspaces;
+  if (Array.isArray(workspaces)) return workspaces;
+  if (Array.isArray(workspaces?.packages)) return workspaces.packages;
+  return undefined;
+};
+
+/**
+ * The nearest directory at or above `startDir` whose package.json declares `workspaces`, as Bun finds the root of the
+ * workspace it installs; `undefined` when none does.
+ */
 export const findWorkspaceRoot = (startDir) => {
   let directory = path.resolve(startDir);
   for (;;) {
-    if (fs.existsSync(path.join(directory, WORKSPACE_FILE))) return directory;
+    if (workspacePatterns(readManifest(directory)) !== undefined)
+      return directory;
     const parent = path.dirname(directory);
     if (parent === directory) return undefined;
     directory = parent;
@@ -19,14 +35,11 @@ export const findWorkspaceRoot = (startDir) => {
 };
 
 /**
- * The package directories the `packages` globs of a workspace's `pnpm-workspace.yaml` select, with its `!` exclusions
- * applied and `node_modules` never entered. `undefined` when the file declares no `packages`: a generated
- * application's own `pnpm-workspace.yaml` carries only build settings and makes it a workspace of one.
+ * The package directories the `workspaces` globs of a workspace root's package.json select, with its `!` exclusions
+ * applied and `node_modules` never entered. `undefined` when it declares none.
  */
 export const listWorkspacePackageDirectories = (workspaceRoot) => {
-  const patterns = parse(
-    fs.readFileSync(path.join(workspaceRoot, WORKSPACE_FILE), 'utf8'),
-  )?.packages;
+  const patterns = workspacePatterns(readManifest(workspaceRoot));
   if (!Array.isArray(patterns)) return undefined;
 
   const declared = patterns.filter(
@@ -35,7 +48,7 @@ export const listWorkspacePackageDirectories = (workspaceRoot) => {
   const excluded = declared
     .filter((pattern) => pattern.startsWith('!'))
     .map((pattern) => pattern.slice(1));
-  // pnpm always includes the workspace root, even when no glob names it. A generated application lives there.
+  // The workspace root is always a member, even when no glob names it. A generated application lives there.
   const directories = new Set(
     fs.existsSync(path.join(workspaceRoot, 'package.json'))
       ? [workspaceRoot]

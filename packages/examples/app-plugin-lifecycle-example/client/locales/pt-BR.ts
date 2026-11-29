@@ -799,7 +799,7 @@ const ptBR: LocaleResource<typeof enUS> = {
     purpose: 'O que mostra',
     howTo: 'Como experimentar',
     samples:
-      'Os registros de amostra são carregados quando o aplicativo é instalado com dados de amostra (APP_SAMPLE_DATA=true). Em um banco de dados instalado sem eles, execute “pnpm nocobase db sample”.',
+      'Os registros de amostra são carregados quando o aplicativo é instalado com dados de amostra (APP_SAMPLE_DATA=true). Em um banco de dados instalado sem eles, execute “bun run nocobase db sample”.',
     invoices: {
       purpose:
         'Use uma solicitação de provedor para demonstrar retornos de chamada, consultas de tempo limite e novas tentativas, com um PDF de amostra para download.',

@@ -2,12 +2,12 @@ import { glob, readFile, realpath, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { satisfies, valid } from 'semver';
-import { parseDocument } from 'yaml';
 
 export interface PackageManifest {
   name?: string;
   version?: string;
   packageManager?: string;
+  workspaces?: unknown;
   nocobase?: { templateKind?: string };
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
@@ -143,10 +143,10 @@ async function applicationProject(
   const manifestPath = path.join(root, 'package.json');
   const before = await readFile(manifestPath, 'utf8');
   const manifest = JSON.parse(before) as PackageManifest;
-  if (manifest.packageManager && !manifest.packageManager.startsWith('pnpm@')) {
+  if (manifest.packageManager && !manifest.packageManager.startsWith('bun@')) {
     throw new ProjectError(
       'UNSUPPORTED_PACKAGE_MANAGER',
-      'Application plugin workspaces require pnpm.',
+      'Application plugin workspaces require Bun. Set packageManager to bun@<version> in package.json and install the application with bun install first.',
     );
   }
   if (
@@ -159,16 +159,15 @@ async function applicationProject(
       `${packageName} is already declared by the application. Choose another name or inspect that dependency.`,
     );
   }
-  const workspacePath = path.join(root, 'pnpm-workspace.yaml');
-  const workspaceBefore = await readOptional(workspacePath);
-  const document = parseDocument(workspaceBefore ?? '');
-  if (document.errors.length)
-    throw new ProjectError(
-      'INVALID_WORKSPACE',
-      document.errors.map((error) => error.message).join('\n'),
-    );
-  const settings = document.toJS() as { packages?: unknown } | null;
-  const configured = settings?.packages;
+  // Bun reads the workspace from package.json, either as a list of patterns or as the `packages` of an object that
+  // also carries a catalog.
+  const workspaces = manifest.workspaces;
+  const configured =
+    workspaces !== null &&
+    typeof workspaces === 'object' &&
+    !Array.isArray(workspaces)
+      ? (workspaces as { packages?: unknown }).packages
+      : workspaces;
   if (
     configured !== undefined &&
     (!Array.isArray(configured) ||
@@ -176,7 +175,7 @@ async function applicationProject(
   ) {
     throw new ProjectError(
       'INVALID_WORKSPACE',
-      'pnpm-workspace.yaml packages must be a list of patterns.',
+      'package.json workspaces must be a list of patterns, or an object whose packages are.',
     );
   }
   const patterns: string[] = [...((configured as string[] | undefined) ?? [])];
@@ -190,14 +189,18 @@ async function applicationProject(
   ) {
     throw new ProjectError(
       'WORKSPACE_EXCLUDES_PLUGIN',
-      `${directory} is excluded by pnpm-workspace.yaml. Adjust the exclusion before creating this plugin.`,
+      `${directory} is excluded by the workspaces in package.json. Adjust the exclusion before creating this plugin.`,
     );
   }
   if (!includesDirectory(directory, patterns)) {
     patterns.push('packages/*');
-    document.set('packages', patterns);
+    manifest.workspaces =
+      workspaces !== null &&
+      typeof workspaces === 'object' &&
+      !Array.isArray(workspaces)
+        ? { ...workspaces, packages: patterns }
+        : patterns;
   }
-  const workspaceAfter = document.toString();
   const localPackages = new Map<string, PackageManifest>();
   for await (const directory of glob(
     patterns.filter((pattern) => !pattern.startsWith('!')),
@@ -235,16 +238,6 @@ async function applicationProject(
       after: `${JSON.stringify(manifest, null, 2)}\n`,
     },
   ];
-  if (
-    workspaceBefore === undefined ||
-    patterns.length !== (configured as string[] | undefined)?.length
-  ) {
-    edits.push({
-      path: workspacePath,
-      before: workspaceBefore,
-      after: workspaceAfter,
-    });
-  }
   return {
     kind: 'application',
     root,

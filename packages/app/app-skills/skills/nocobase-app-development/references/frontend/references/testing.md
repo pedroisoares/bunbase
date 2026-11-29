@@ -147,19 +147,19 @@ Investigate intermittent failures as possible product races first: if a late res
 Run the related test files with the application's matching React configuration, then lint them. Inspect its tsconfig includes before claiming the tests were typechecked; many templates exclude Vitest tests from their build configs. The complete client example uses `--config vitest.client.config.ts`:
 
 ```bash
-pnpm exec vitest run <related-test-files>
+bun run vitest run <related-test-files>
 ```
 
 ```bash
-pnpm exec eslint --max-warnings 0 <related-test-files>
+bun run eslint --max-warnings 0 <related-test-files>
 ```
 
 `vitest.config.ts` sets `passWithNoTests: true`, so a mistyped or missing path prints "No test files found" and exits 0 without running anything. Confirm that the summary line counts every file you named (`Test Files  N passed (N)`).
 
-End-to-end tests run against a running application. `playwright.config.ts` sets no `baseURL` or `webServer`, so start `pnpm dev` first and have each test read the application URL, including the deployment base path, from `APP_URL` (defaulting to the `Local:` URL `pnpm dev` prints, such as `http://127.0.0.1:13000/main/`). Sign in once, not in every test. The template's `playwright.config.ts` has neither of the two settings this needs, so add them: `globalSetup: './tests/playwright/global-setup.ts'`, whose default export opens `/login`, signs in with a development account read from `E2E_USERNAME` and `E2E_PASSWORD` (so no credentials are committed) and saves the context's `storageState` to `storage/e2e/auth.json`, which `storage/` keeps out of git; and `use: { storageState: 'storage/e2e/auth.json' }` in the config. Tests then create and remove their own data with `page.request`, which sends the same session cookie:
+End-to-end tests run against a running application. `playwright.config.ts` sets no `baseURL` or `webServer`, so start `bun run dev` first and have each test read the application URL, including the deployment base path, from `APP_URL` (defaulting to the `Local:` URL `bun run dev` prints, such as `http://127.0.0.1:13000/main/`). Sign in once, not in every test. The template's `playwright.config.ts` has neither of the two settings this needs, so add them: `globalSetup: './tests/playwright/global-setup.ts'`, whose default export opens `/login`, signs in with a development account read from `E2E_USERNAME` and `E2E_PASSWORD` (so no credentials are committed) and saves the context's `storageState` to `storage/e2e/auth.json`, which `storage/` keeps out of git; and `use: { storageState: 'storage/e2e/auth.json' }` in the config. Tests then create and remove their own data with `page.request`, which sends the same session cookie:
 
 ```bash
-pnpm test:e2e
+bun run test:e2e
 ```
 
 Each case creates and cleans up its own records and can run alone or in any order; depending on an earlier test's data makes failures order-dependent. Right: create a uniquely named project in that case's fixture; wrong: edit the project created by the previous case. Parallel workers must not write a shared state file: use a per-worker path such as `storage/e2e/auth-${workerIndex}.json` for mutable authentication state. A single global setup may produce a read-only authentication snapshot shared by independent contexts; cases must not overwrite it or mutate shared account settings.
@@ -170,10 +170,10 @@ To find unstable cases, run the whole suite N times on the same runner, then use
 mkdir -p storage/e2e/results
 for run in $(seq 1 "$N"); do
   PLAYWRIGHT_BLOB_OUTPUT_FILE="storage/e2e/results/suite-$run.zip" \
-    pnpm test:e2e --reporter=blob --retries=0
+    bun run test:e2e --reporter=blob --retries=0
 done
 PLAYWRIGHT_BLOB_OUTPUT_FILE=storage/e2e/results/suspect.zip \
-  pnpm test:e2e tests/playwright/projects.test.ts --repeat-each=20 --reporter=blob --retries=0
+  bun run test:e2e tests/playwright/projects.test.ts --repeat-each=20 --reporter=blob --retries=0
 ```
 
 Right: retain all blob reports (which carry full test ids) and their failures, plus the tested commit and command; wrong: rerun until green and keep only a title-only summary. Repetition diagnoses failures; it is not a retry policy for accepting them.

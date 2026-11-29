@@ -1,6 +1,6 @@
 # NocoBase Documentation
 
-The NocoBase 3 documentation site, built with [Astro](https://astro.build/). It is a workspace package (`@nocobase/docs`), so `pnpm install` at the repository root installs its dependencies along with everything else.
+The NocoBase 3 documentation site, built with [Astro](https://astro.build/). It is a workspace package (`@nocobase/docs`), so `bun install` at the repository root installs its dependencies along with everything else.
 
 This README is the guide for people who write and update the documentation. How the site is built internally is in [`.agents/rules/docs-site.md`](../.agents/rules/docs-site.md); you only need it when you change the framework itself.
 
@@ -21,9 +21,9 @@ All paths below are relative to this directory (`docs/` in the repository). The 
 ## Quick start
 
 ```bash
-pnpm --filter @nocobase/docs dev       # http://localhost:4321/ (English) and http://localhost:4321/zh-CN/ (Chinese)
-pnpm --filter @nocobase/docs build     # writes docs/dist/, fails on broken links
-pnpm --filter @nocobase/docs preview   # serves docs/dist/
+bun run --filter @nocobase/docs dev       # http://localhost:4321/ (English) and http://localhost:4321/zh-CN/ (Chinese)
+bun run --filter @nocobase/docs build     # writes docs/dist/, fails on broken links
+bun run --filter @nocobase/docs preview   # serves docs/dist/
 ```
 
 One build writes every language: English (`docs/en/`) to `dist/`, Simplified Chinese (`docs/cn/`) to `dist/zh-CN/`. Only these two languages exist. The source directory and translation key of Chinese is `cn`; its public URLs are under `/zh-CN/`.
@@ -125,8 +125,8 @@ Every page also has a Markdown copy at `<url>.md` (`/x.md`, `/x/index.md`), whic
 
 3. Put any screenshots in `docs/<lang>/capabilities/assets/` (both languages) and reference them relatively.
 4. Link to the page from related pages with relative `.md` links.
-5. Preview it with `pnpm --filter @nocobase/docs dev` at `http://localhost:4321/capabilities/auth/sso` and `http://localhost:4321/zh-CN/capabilities/auth/sso`.
-6. Run `pnpm --filter @nocobase/docs build` (catches broken links) and `cd docs && ./check.sh` (structure and alignment).
+5. Preview it with `bun run --filter @nocobase/docs dev` at `http://localhost:4321/capabilities/auth/sso` and `http://localhost:4321/zh-CN/capabilities/auth/sso`.
+6. Run `bun run --filter @nocobase/docs build` (catches broken links) and `cd docs && ./check.sh` (structure and alignment).
 
 Nothing else needs registering: the sidebar, previous/next links, sitemap, `llms.txt`, the `.md` copy and the search index pick the page up.
 
@@ -246,12 +246,12 @@ It has no `.md` copy and is not listed in `llms.txt` or `llms-full.txt`, because
 
 ### 5. Check it
 
-- `pnpm --filter @nocobase/docs dev`, then open `http://localhost:4321/pricing` and `http://localhost:4321/zh-CN/pricing`. Check the header, footer and the language menu.
-- `pnpm --filter @nocobase/docs build` passes (no broken links).
+- `bun run --filter @nocobase/docs dev`, then open `http://localhost:4321/pricing` and `http://localhost:4321/zh-CN/pricing`. Check the header, footer and the language menu.
+- `bun run --filter @nocobase/docs build` passes (no broken links).
 - `dist/pricing/index.html` and `dist/zh-CN/pricing/index.html` exist; their `<head>` has the expected `<title>`, `<link rel="canonical" href="https://docs.nocobase.com/pricing">` and both `hreflang` alternates.
 - `dist/sitemap.xml` lists `https://docs.nocobase.com/pricing` and `https://docs.nocobase.com/zh-CN/pricing`.
 - Other pages are unaffected: your component's class names and scripts appear only in the two pages' HTML.
-- `pnpm --filter @nocobase/docs lint` and `typecheck` pass; `pnpm format` at the repository root formats the files you changed with Prettier.
+- `bun run --filter @nocobase/docs lint` and `typecheck` pass; `bun run format` at the repository root formats the files you changed with Prettier.
 
 ## Changing the home page, the comparison, an overview, the header or the footer
 
@@ -276,12 +276,12 @@ Steps:
 ## Previewing and checking
 
 ```bash
-pnpm --filter @nocobase/docs dev         # English at http://localhost:4321/, Chinese at http://localhost:4321/zh-CN/
-pnpm --filter @nocobase/docs build       # docs/dist/; fails on a broken link or heading fragment
-pnpm --filter @nocobase/docs preview     # serves the built docs/dist/
-pnpm --filter @nocobase/docs lint
-pnpm --filter @nocobase/docs typecheck
-pnpm --filter @nocobase/docs test
+bun run --filter @nocobase/docs dev         # English at http://localhost:4321/, Chinese at http://localhost:4321/zh-CN/
+bun run --filter @nocobase/docs build       # docs/dist/; fails on a broken link or heading fragment
+bun run --filter @nocobase/docs preview     # serves the built docs/dist/
+bun run --filter @nocobase/docs lint
+bun run --filter @nocobase/docs typecheck
+bun run --filter @nocobase/docs test
 cd docs && ./check.sh                    # structure: file tree, _meta.json and _nav.json alignment, bloated files, deprecated references
 ```
 
@@ -290,7 +290,7 @@ cd docs && ./check.sh                    # structure: file tree, _meta.json and 
 `DOCS_SITE_ORIGIN` sets the origin of canonical links, `sitemap.xml`, `robots.txt` and `llms.txt` (default `https://docs.nocobase.com`):
 
 ```bash
-DOCS_SITE_ORIGIN=https://staging.example.com pnpm --filter @nocobase/docs build
+DOCS_SITE_ORIGIN=https://staging.example.com bun run --filter @nocobase/docs build
 ```
 
 For changes to layout, styles or the hand-built pages, compare the pages you touched before and after at 1440 px and 390 px wide. CI runs `check.sh`, lint, typecheck, test and build on every pull request that touches `docs/`.

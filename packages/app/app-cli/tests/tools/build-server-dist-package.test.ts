@@ -13,7 +13,6 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { parse, stringify } from 'yaml';
 
 const scriptPath = path.resolve(
   import.meta.dirname,
@@ -310,25 +309,36 @@ describe('server package generation', () => {
     });
   });
 
-  it('writes the pnpm settings the deployment installs with', () => {
+  it('writes the Bun settings the deployment installs with', () => {
     const { root } = createWorkspace();
 
     expect(generate(root).status).toBe(0);
 
-    const workspace = readFileSync(
-      path.join(root, 'dist', 'pnpm-workspace.yaml'),
-      'utf8',
+    const bunfig = readFileSync(path.join(root, 'dist', 'bunfig.toml'), 'utf8');
+    expect(bunfig).toMatch(/^\[install\]$/mu);
+    expect(bunfig).toMatch(/^linker = "hoisted"$/mu);
+    expect(bunfig).toMatch(/^peer = false$/mu);
+    const manifest = readJson(path.join(root, 'dist', 'package.json'));
+    // Only these install scripts run; better-sqlite3, ssh2, tesseract.js and the archive codecs stay skipped.
+    expect(manifest.trustedDependencies).toEqual(['esbuild', 'oracledb']);
+    // The deployment is a project of its own, never a member of an enclosing workspace.
+    expect(manifest.workspaces).toBeUndefined();
+    expect(existsSync(path.join(root, 'dist', 'pnpm-workspace.yaml'))).toBe(
+      false,
     );
-    expect(workspace).toContain('nodeLinker: hoisted');
-    expect(workspace).toContain('autoInstallPeers: false');
-    expect(workspace).toContain('verifyDepsBeforeRun: false');
-    expect(workspace).toMatch(/allowBuilds:\n(?:.*\n)*? {2}oracledb: true/);
-    expect(workspace).toMatch(/ {2}tesseract\.js: false/);
-    expect(workspace).toContain("  '@mongodb-js/zstd': false");
-    expect(workspace).toContain('  node-liblzma: false');
-    // dockerode's install scripts, skipped rather than failing the install.
-    expect(workspace).toMatch(/ {2}ssh2: false/);
-    expect(workspace).toMatch(/ {2}better-sqlite3: false/);
+  });
+
+  it('removes the pnpm settings a dist/ built before Bun carried', () => {
+    const { root } = createWorkspace();
+    writeFileSync(
+      path.join(root, 'dist', 'pnpm-workspace.yaml'),
+      'nodeLinker: hoisted\n',
+    );
+
+    expect(generate(root).status).toBe(0);
+    expect(existsSync(path.join(root, 'dist', 'pnpm-workspace.yaml'))).toBe(
+      false,
+    );
   });
 
   it("carries the application's registry settings, and nothing else, into dist/.npmrc", () => {
@@ -389,7 +399,7 @@ describe('server package generation', () => {
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain(
-      'Missing dist/server. Run pnpm build first.',
+      'Missing dist/server. Run bun run build first.',
     );
   });
 
@@ -441,23 +451,25 @@ it('keeps an official tarball source instead of its unpublished registry version
 
 it('carries security resolution rules and their catalogs into a standalone deployment', () => {
   const { root } = createWorkspace();
-  const settings = {
-    catalog: { zod: '^4.6.6' },
-    catalogs: { ai: { zod: '^3.25.76' } },
+  writeJson(path.resolve(root, '../../../package.json'), {
+    private: true,
+    workspaces: {
+      packages: ['packages/*/*'],
+      catalog: { zod: '^4.6.6' },
+      catalogs: { ai: { zod: '^3.25.76' } },
+    },
     overrides: {
       'undici@>=7.0.0 <7.30.1': '^7.30.1',
       'zod@^4.0.0': 'catalog:',
       '@modelcontextprotocol/sdk>zod': 'catalog:ai',
     },
-  };
-  writeFileSync(
-    path.resolve(root, '../../../pnpm-workspace.yaml'),
-    stringify({ packages: ['packages/*/*'], ...settings }),
-  );
+  });
   expect(generate(root).status).toBe(0);
-  expect(
-    parse(readFileSync(path.join(root, 'dist/pnpm-workspace.yaml'), 'utf8')),
-  ).toMatchObject(settings);
+  expect(readJson(path.join(root, 'dist/package.json')).overrides).toEqual({
+    'undici@>=7.0.0 <7.30.1': '^7.30.1',
+    'zod@^4.0.0': '^4.6.6',
+    '@modelcontextprotocol/sdk>zod': '^3.25.76',
+  });
 });
 
 it('carries dependency patches from the enclosing workspace into a standalone deployment', () => {
@@ -465,20 +477,22 @@ it('carries dependency patches from the enclosing workspace into a standalone de
   const workspace = path.resolve(root, '../../..');
   mkdirSync(path.join(workspace, 'patches'));
   writeFileSync(path.join(workspace, 'patches/fix.patch'), 'patch fixture');
-  writeFileSync(
-    path.join(workspace, 'pnpm-workspace.yaml'),
-    'packages:\n  - packages/*/*\npatchedDependencies:\n  pg@8.0.0: patches/fix.patch\n',
-  );
+  writeJson(path.join(workspace, 'package.json'), {
+    private: true,
+    workspaces: ['packages/*/*'],
+    patchedDependencies: { 'pg@8.0.0': 'patches/fix.patch' },
+  });
   expect(generate(root).status).toBe(0);
   expect(
     readFileSync(path.join(root, 'dist/patches/0-fix.patch'), 'utf8'),
   ).toBe('patch fixture');
   expect(
-    readFileSync(path.join(root, 'dist/pnpm-workspace.yaml'), 'utf8'),
-  ).toContain('pg@8.0.0: patches/0-fix.patch');
-  writeFileSync(
-    path.join(workspace, 'pnpm-workspace.yaml'),
-    'packages:\n  - packages/*/*\npatchedDependencies:\n  pg@8.0.0: ../outside.patch\n',
-  );
+    readJson(path.join(root, 'dist/package.json')).patchedDependencies,
+  ).toEqual({ 'pg@8.0.0': 'patches/0-fix.patch' });
+  writeJson(path.join(workspace, 'package.json'), {
+    private: true,
+    workspaces: ['packages/*/*'],
+    patchedDependencies: { 'pg@8.0.0': '../outside.patch' },
+  });
   expect(generate(root).status).not.toBe(0);
 });

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
   mkdtempSync,
@@ -11,22 +11,27 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
+import {
+  listWorkspacePackages,
+  selectWorkspacePackages,
+} from '../../scripts/lib/workspace.mjs';
+
 const root = path.resolve(import.meta.dirname, '../..');
 const script = path.join(root, 'scripts/release-test-shard.sh');
 
-// Runs a shard with a pnpm that records its arguments instead of testing anything.
+// Runs a shard with a bun that records its arguments instead of testing anything.
 function runShard(t, shard, includeTemplates = 'false') {
   const directory = mkdtempSync(path.join(tmpdir(), 'release-test-shard-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const calls = path.join(directory, 'calls.jsonl');
   writeFileSync(calls, '');
   writeFileSync(
-    path.join(directory, 'pnpm'),
-    `#!/usr/bin/env node
+    path.join(directory, 'bun'),
+    `#!${process.execPath}
 require('node:fs').appendFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2)) + '\\n');
 `,
   );
-  chmodSync(path.join(directory, 'pnpm'), 0o755);
+  chmodSync(path.join(directory, 'bun'), 0o755);
   const result = spawnSync('bash', [script, shard, includeTemplates], {
     cwd: root,
     env: { ...process.env, PATH: `${directory}:${process.env.PATH}` },
@@ -44,22 +49,10 @@ require('node:fs').appendFileSync(${JSON.stringify(calls)}, JSON.stringify(proce
 const filtersOf = (call) =>
   call.flatMap((arg, index) => (call[index - 1] === '--filter' ? [arg] : []));
 
-// The workspace directories a set of filters selects, resolved by pnpm itself.
+// The workspace directories a set of filters selects, resolved the way scripts/run-workspaces.mjs resolves them.
 function selected(filters) {
-  const output = execFileSync(
-    'pnpm',
-    [
-      'ls',
-      '-r',
-      '--depth',
-      '-1',
-      '--json',
-      ...filters.flatMap((filter) => ['--filter', filter]),
-    ],
-    { cwd: root, encoding: 'utf8' },
-  );
-  return JSON.parse(output)
-    .map((project) => path.relative(root, project.path))
+  return selectWorkspacePackages(listWorkspacePackages(root), filters)
+    .map((workspacePackage) => workspacePackage.relativeDir)
     .sort();
 }
 
@@ -71,11 +64,10 @@ test('the agents and plugins shards split the plugin suites between them without
   for (const shard of [agents, plugins]) {
     assert.equal(shard.calls.length, 1);
     assert.deepEqual(shard.calls[0].slice(0, 3), [
-      '-r',
+      'scripts/run-workspaces.mjs',
+      'test',
       '--no-sort',
-      '--if-present',
     ]);
-    assert.equal(shard.calls[0].at(-1), 'test');
   }
 
   const agentsPackages = selected(filtersOf(agents.calls[0]));
@@ -95,8 +87,8 @@ test('the others shard keeps every non-plugin suite, and the templates only when
   ]) {
     const others = runShard(t, 'others', includeTemplates);
     assert.equal(others.status, 0, others.stderr);
-    assert.deepEqual(others.calls[0], ['scripts:test']);
-    assert.deepEqual(others.calls.at(-1), ['db:test']);
+    assert.deepEqual(others.calls[0], ['run', 'scripts:test']);
+    assert.deepEqual(others.calls.at(-1), ['run', 'db:test']);
     const filters = filtersOf(others.calls[1]);
     assert.ok(filters.includes('!./packages/plugins/**'));
     assert.equal(filters.includes('!./packages/templates/**'), !templates);

@@ -2,11 +2,12 @@ export interface BuildNpmrcOptions {
   readonly nocobaseRegistry?: string;
 }
 
-/** Persist only an explicit NocoBase scope override; inherit other package-manager settings. */
+/**
+ * Persist only an explicit NocoBase scope override; inherit other package-manager settings. Bun reads scoped
+ * registries from a project's `.npmrc`. Without an override there is nothing to write, and the file is left out.
+ */
 export function buildNpmrcFile(options: BuildNpmrcOptions): string {
-  const lines = ['strict-peer-dependencies=false'];
-  if (options.nocobaseRegistry !== undefined) {
-    lines.unshift(`@nocobase:registry=${options.nocobaseRegistry}`);
-  }
-  return `${lines.join('\n')}\n`;
+  return options.nocobaseRegistry === undefined
+    ? ''
+    : `@nocobase:registry=${options.nocobaseRegistry}\n`;
 }

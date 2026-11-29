@@ -23,10 +23,10 @@ Keep the scaffold's `vitest.config.ts` projects: `createNodeVitestConfig()` runs
 Run a focused file from the App or source-workspace root, replacing the package and path with the ones under test:
 
 ```bash
-pnpm --filter <plugin-package> exec vitest run tests/database/migrations.test.ts --project node --no-file-parallelism
-pnpm --filter <plugin-package> exec vitest run tests/server/routes.test.ts --project node --no-file-parallelism
-pnpm --filter <plugin-package> exec vitest run tests/client/page.test.tsx --project client
-pnpm --filter <plugin-package> exec vitest run tests/cli/greet.test.ts --project node --no-file-parallelism
+bun --cwd=<plugin-directory> run vitest run tests/database/migrations.test.ts --project node --no-file-parallelism
+bun --cwd=<plugin-directory> run vitest run tests/server/routes.test.ts --project node --no-file-parallelism
+bun --cwd=<plugin-directory> run vitest run tests/client/page.test.tsx --project client
+bun --cwd=<plugin-directory> run vitest run tests/cli/greet.test.ts --project node --no-file-parallelism
 ```
 
 These selectors assume the scaffold's `node` and `client` project names; inspect an existing package's configuration first. Run database and Server suites one at a time. CLI output capture and environment stubs affect the process, so keep command cases sequential. Client files can use normal file parallelism, but cases sharing one DOM must not run concurrently. Confirm the named tests ran even when an existing scaffold allows an empty suite.
@@ -118,18 +118,18 @@ These are habits rather than mechanical rules. When a suite gets slow, measure w
 For modified plugin code, run:
 
 ```bash
-pnpm --filter <plugin-package> lint
-pnpm --filter <plugin-package> typecheck
-pnpm --filter <plugin-package> test
-pnpm --filter <plugin-package> build
+bun run --filter <plugin-package> lint
+bun run --filter <plugin-package> typecheck
+bun run --filter <plugin-package> test
+bun run --filter <plugin-package> build
 ```
 
 Run the relevant target App and affected consumers' checks, including lint for modified consumer code:
 
 ```bash
-pnpm --filter <target-app> typecheck
-pnpm --filter <target-app> test
-pnpm --filter <target-app> build
+bun run --filter <target-app> typecheck
+bun run --filter <target-app> test
+bun run --filter <target-app> build
 ```
 
 Keep checks scoped; workspace-wide tests are not a routine substitute for identifying consumers. Widen validation when public types, shared configuration, runtime contracts, or generated applications are affected. Use the repository's database integration Skill if changes also touch `packages/libs/db*`.

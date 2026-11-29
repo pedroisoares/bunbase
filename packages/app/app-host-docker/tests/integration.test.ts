@@ -4,7 +4,7 @@
  * start-first without a failed request, keeps it when a broken release fails its health check, rolls back to a pruned
  * image (pulled again), streams and joins an upgrade through the Host, stops it when idle and starts it on the next
  * request, makes it dormant and creates it again, survives a Host restart, reads logs and removes it with its
- * data. Opt in with `APP_HOST_DOCKER_IT=1` (`pnpm test:docker`); it pulls
+ * data. Opt in with `APP_HOST_DOCKER_IT=1` (`bun run test:docker`); it pulls
  * `node:24-bookworm-slim` and `registry:2`. Override the socket with `APP_HOST_DOCKER_SOCKET` and the ports from
  * `APP_HOST_DOCKER_PORT` (14300). Everything it creates is named `app-host-docker-it-*` and removed afterwards.
  */

@@ -10,7 +10,7 @@ export default class CliLink extends AppCommand {
   static override summary =
     "Make this application's CLI a local command, without packing it.";
   static override description =
-    'Links the command line package.json declares under nocobase.cli into node_modules/.bin (so `pnpm exec <bin>` runs it), or into --bin-dir. It runs @nocobase/app-cli-client as this application resolves it, from its sources in a source checkout, and carries a copy of the skills nocobase.cli.skills names, as the packaged CLI would. Link again after changing nocobase.cli or the skills. A runner started from the checkout uses it with `register --cli <bin>=<the link>`.';
+    'Links the command line package.json declares under nocobase.cli into node_modules/.bin (so `bun run <bin>` runs it), or into --bin-dir. It runs @nocobase/app-cli-client as this application resolves it, from its sources in a source checkout, and carries a copy of the skills nocobase.cli.skills names, as the packaged CLI would. Link again after changing nocobase.cli or the skills. A runner started from the checkout uses it with `register --cli <bin>=<the link>`.';
 
   static override examples: Command.Example[] = [
     '<%= config.bin %> <%= command.id %>',

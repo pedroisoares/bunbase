@@ -261,7 +261,7 @@ test('keeps release mode as the default and orders artifact validation before sm
   );
   assert.match(
     action,
-    /Publish packages to the throwaway registry[\s\S]*if: inputs\.package-artifacts == ''[\s\S]*pnpm changeset publish --no-git-tag/u,
+    /Publish packages to the throwaway registry[\s\S]*if: inputs\.package-artifacts == ''[\s\S]*bun run changeset publish --no-git-tag/u,
   );
 });
 

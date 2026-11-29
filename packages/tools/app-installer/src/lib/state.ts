@@ -162,7 +162,7 @@ export async function readState(layout: Layout): Promise<InstallerState> {
         suggestions: [
           {
             message:
-              'Keep managing it with the app-installer version that installed it, or install the application again from a deployment archive built by `pnpm build --tar`.',
+              'Keep managing it with the app-installer version that installed it, or install the application again from a deployment archive built by `bun run build --tar`.',
           },
         ],
       },

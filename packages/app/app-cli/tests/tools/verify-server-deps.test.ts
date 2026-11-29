@@ -182,7 +182,7 @@ describe('server dependency verification', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      'Missing dist/node_modules. Run pnpm build first.',
+      'Missing dist/node_modules. Run bun run build first.',
     );
   });
 });

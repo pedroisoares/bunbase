@@ -6,7 +6,7 @@
  * environment `local` (Host driver) and `production` (protected, requires approval by `wang`)
  * exist from the start.
  *
- *   RELEASES_DATA=/tmp/releases pnpm exec tsx tests/serve.ts
+ *   RELEASES_DATA=/tmp/releases bun run tsx tests/serve.ts
  *   curl -H 'x-test-user: admin' localhost:14200/api/releases/apps
  */
 import { mkdir, writeFile } from 'node:fs/promises';

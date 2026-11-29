@@ -74,8 +74,8 @@ npm install --global pm2
 **本地 · app 项目根目录**
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm build --target linux-x64 --node-version 24 --tar
+bun install --frozen-lockfile
+bun run build --target linux-x64 --node-version 24 --tar
 ```
 
 产物为 storage/exports/dist.tar.gz。将首次管理员密码注入本地环境变量 INITIAL_ADMIN_PASSWORD，然后安装：
@@ -173,7 +173,7 @@ docker build --platform linux/amd64 \
 docker push registry.example.com/purchase:release-001
 ```
 
-Dockerfile 会在镜像内安装依赖并构建，无需提前执行 pnpm build。保留配套的 Dockerfile.dockerignore，避免把配置、密钥和数据打入镜像。示例针对 x64；ARM64 服务器改用 linux/arm64。
+Dockerfile 会在镜像内安装依赖并构建，无需提前执行 bun run build。保留配套的 Dockerfile.dockerignore，避免把配置、密钥和数据打入镜像。示例针对 x64；ARM64 服务器改用 linux/arm64。
 
 **服务器 · 部署账号**
 
@@ -359,8 +359,8 @@ nb-studio --profile studio app list --json
 **本地 · app 项目根目录 · Bash**
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm build --target linux-x64 --node-version 24 --tar
+bun install --frozen-lockfile
+bun run build --target linux-x64 --node-version 24 --tar
 ```
 
 生成的部署包为 storage/exports/dist.tar.gz。
@@ -437,8 +437,8 @@ nb-studio --profile studio app logs purchase --level error --json
 **本地 · app 项目根目录 · Bash**
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm build --target linux-x64 --node-version 24 --tar
+bun install --frozen-lockfile
+bun run build --target linux-x64 --node-version 24 --tar
 
 nb-studio --profile studio release upload \
   --app purchase \

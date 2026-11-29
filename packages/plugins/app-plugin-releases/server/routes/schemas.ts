@@ -414,7 +414,7 @@ export const LabelReleaseBody: z.ZodType<{ labels: Record<string, string> }> =
 
 const generator = z.enum(['secret', 'secretKeys', 'password']);
 
-/** A build's variables manifest, as `pnpm build` writes it; the service checks names and bounds. */
+/** A build's variables manifest, as `bun run build` writes it; the service checks names and bounds. */
 const variablesManifest = z
   .object({
     schemaVersion: z.literal(1),

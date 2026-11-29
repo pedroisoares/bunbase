@@ -24,23 +24,15 @@ test('upgrades a mixed-db lockfile to host-provided peers, including production 
     );
   };
   const install = (...args) =>
-    execFileSync(
-      'pnpm',
-      [
-        'install',
-        '--offline',
-        '--ignore-scripts',
-        '--store-dir',
-        path.join(root, 'store'),
-        ...args,
-      ],
-      {
-        cwd: root,
-        encoding: 'utf8',
-        env: { ...process.env, CI: 'true' },
-        timeout: 60_000,
+    execFileSync('bun', ['install', '--ignore-scripts', ...args], {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        BUN_INSTALL_CACHE_DIR: path.join(root, 'cache'),
       },
-    );
+      timeout: 60_000,
+    });
   try {
     for (const [folder, version] of [
       ['old-db', '1.0.0'],
@@ -98,10 +90,7 @@ test('upgrades a mixed-db lockfile to host-provided peers, including production 
       private: true,
       dependencies: { '@nocobase/db': 'file:./host-db', ...dependency },
     });
-    write(
-      'pnpm-workspace.yaml',
-      'autoInstallPeers: false\nstrictPeerDependencies: true\nminimumReleaseAge: 0\n',
-    );
+    write('bunfig.toml', '[install]\npeer = false\n');
     write(
       'consumer.ts',
       "import { DatabaseConnection } from '@nocobase/db';\n" +
@@ -130,8 +119,15 @@ test('upgrades a mixed-db lockfile to host-provided peers, including production 
       'old dependencies must reproduce the nominal type conflict',
     );
 
+    // The upgraded releases, each at a source of its own as a new version from a registry would be: Bun keeps what
+    // its lockfile recorded for an unchanged `file:` specifier and would never read a manifest rewritten in place.
     for (const name of libraries) {
-      write(`${name}/package.json`, {
+      for (const file of ['index.js', 'index.d.ts'])
+        write(
+          `${name}-next/${file}`,
+          fs.readFileSync(path.join(root, name, file), 'utf8'),
+        );
+      write(`${name}-next/package.json`, {
         name: `@nocobase/${name}`,
         version: '1.0.1',
         main: 'index.js',
@@ -139,8 +135,21 @@ test('upgrades a mixed-db lockfile to host-provided peers, including production 
         peerDependencies: { '@nocobase/db': '^1.0.0' },
       });
     }
+    write('package.json', {
+      name: 'shared-db-install-fixture',
+      private: true,
+      dependencies: {
+        '@nocobase/db': 'file:./host-db',
+        ...Object.fromEntries(
+          Object.keys(dependency).map((name) => [
+            name,
+            `${dependency[name]}-next`,
+          ]),
+        ),
+      },
+    });
     // Keep the old lockfile: a clean install alone would miss the reported upgrade path.
-    install('--no-frozen-lockfile', '--prod');
+    install();
     assert.deepEqual(
       check().map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
       [],
@@ -150,12 +159,9 @@ test('upgrades a mixed-db lockfile to host-provided peers, including production 
     for (const name of libraries) {
       assert.equal(require(`@nocobase/${name}`).db, hostDb, name);
     }
-    const lock = fs.readFileSync(path.join(root, 'pnpm-lock.yaml'), 'utf8');
-    install('--frozen-lockfile', '--prod');
-    assert.equal(
-      fs.readFileSync(path.join(root, 'pnpm-lock.yaml'), 'utf8'),
-      lock,
-    );
+    const lock = fs.readFileSync(path.join(root, 'bun.lock'), 'utf8');
+    install('--frozen-lockfile', '--production');
+    assert.equal(fs.readFileSync(path.join(root, 'bun.lock'), 'utf8'), lock);
     assert.deepEqual(check(), []);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

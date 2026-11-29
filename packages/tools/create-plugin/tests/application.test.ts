@@ -13,7 +13,6 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { parse } from 'yaml';
 import {
   PLUGIN_CAPABILITIES,
   type PluginCapability,
@@ -56,18 +55,17 @@ async function json(file: string, value: unknown): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, `${JSON.stringify(value, null, 2)}\n`);
 }
-async function app(
-  workspace = '# Keep settings\nallowBuilds:\n  esbuild: true\n',
-): Promise<string> {
+async function app(workspaces?: unknown): Promise<string> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'create-plugin-app-'));
   directories.push(root);
   await json(path.join(root, 'package.json'), {
     name: 'my-app',
     private: true,
     nocobase: { templateKind: 'app' },
+    ...(workspaces === undefined ? {} : { workspaces }),
     dependencies: { '@nocobase/app-cli': versions['@nocobase/app-cli'] },
+    trustedDependencies: ['esbuild'],
   });
-  await writeFile(path.join(root, 'pnpm-workspace.yaml'), workspace);
   for (const [name, version] of Object.entries(versions))
     await json(path.join(root, 'node_modules', name, 'package.json'), {
       name,
@@ -83,7 +81,7 @@ async function runtimeDependency(
 ): Promise<void> {
   const modules = path.join(
     root,
-    'node_modules/.pnpm',
+    'node_modules/.bun',
     runtime.split('/').at(-1)!,
     'node_modules',
   );
@@ -101,7 +99,7 @@ async function runtimeDependency(
 }
 
 function runCliPlugin(root: string): ReturnType<typeof spawnSync> {
-  // Use the application's Node resolution without pnpm's injected workspace NODE_PATH.
+  // Use the application's Node resolution without a package manager's injected workspace NODE_PATH.
   return spawnSync(
     process.execPath,
     [
@@ -148,10 +146,6 @@ describe('creating plugins in an application', () => {
       };
       await json(manifestPath, manifest);
       const before = await readFile(manifestPath, 'utf8');
-      const workspaceBefore = await readFile(
-        path.join(root, 'pnpm-workspace.yaml'),
-        'utf8',
-      );
       const synchronize = vi.fn();
       await expect(
         createPlugin({
@@ -162,15 +156,12 @@ describe('creating plugins in an application', () => {
         }),
       ).rejects.toMatchObject({ code: 'PACKAGE_ALREADY_DECLARED' });
       expect(await readFile(manifestPath, 'utf8')).toBe(before);
-      expect(
-        await readFile(path.join(root, 'pnpm-workspace.yaml'), 'utf8'),
-      ).toBe(workspaceBefore);
       expect(await readdir(root)).not.toContain('packages');
       expect(synchronize).not.toHaveBeenCalled();
     },
   );
 
-  it('resolves CLI dependencies from a symlinked pnpm runtime', async () => {
+  it('resolves CLI dependencies from a symlinked runtime', async () => {
     const root = await app();
     await rm(path.join(root, 'node_modules/@oclif/core'), { recursive: true });
     await runtimeDependency(root, '@nocobase/app-cli', versions['@oclif/core']);
@@ -246,20 +237,14 @@ describe('creating plugins in an application', () => {
     });
     expect(JSON.stringify(plugin)).not.toMatch(/workspace:|catalog:/u);
     expect(
-      JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'))
-        .dependencies,
+      JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')),
     ).toMatchObject({
-      '@nocobase/app-cli': versions['@nocobase/app-cli'],
-      '@my-app/app-plugin-demo-tools': 'workspace:*',
-    });
-    const workspace = await readFile(
-      path.join(root, 'pnpm-workspace.yaml'),
-      'utf8',
-    );
-    expect(workspace).toContain('# Keep settings');
-    expect(parse(workspace)).toMatchObject({
-      packages: ['packages/*'],
-      allowBuilds: { esbuild: true },
+      workspaces: ['packages/*'],
+      dependencies: {
+        '@nocobase/app-cli': versions['@nocobase/app-cli'],
+        '@my-app/app-plugin-demo-tools': 'workspace:*',
+      },
+      trustedDependencies: ['esbuild'],
     });
     expect(
       await readFile(path.join(result.targetDirectory, 'cli/index.ts'), 'utf8'),
@@ -275,7 +260,7 @@ describe('creating plugins in an application', () => {
       [],
     ].map((capabilities) => ({ capabilities })),
   )('resolves dependencies for $capabilities', async ({ capabilities }) => {
-    const root = await app('packages: [packages/*]\n');
+    const root = await app(['packages/*']);
     const result = await createPlugin({
       directory: root,
       name: 'demo',
@@ -311,7 +296,7 @@ describe('creating plugins in an application', () => {
   });
 
   it('uses workspace ranges only for packages actually in the workspace', async () => {
-    const root = await app('packages: [packages/*]\n');
+    const root = await app(['packages/*']);
     await json(path.join(root, 'packages/local-cli/package.json'), {
       name: '@nocobase/app-cli',
       version: versions['@nocobase/app-cli'],
@@ -330,7 +315,7 @@ describe('creating plugins in an application', () => {
   it.each(['!packages/app-plugin-demo', '!./packages/app-plugin-demo/'])(
     'preserves custom patterns and rejects exclusion %s',
     async (pattern) => {
-      const root = await app(`packages: [shared/*, "${pattern}"]\n`);
+      const root = await app(['shared/*', pattern]);
       await expect(
         createPlugin({ directory: root, name: 'demo', empty: true }),
       ).rejects.toMatchObject({ code: 'WORKSPACE_EXCLUDES_PLUGIN' });
@@ -339,7 +324,7 @@ describe('creating plugins in an application', () => {
   );
 
   it('accepts recursive workspace patterns containing source files', async () => {
-    const root = await app('packages: [packages/**]\n');
+    const root = await app(['packages/**']);
     await json(path.join(root, 'packages/shared/package.json'), {
       name: '@my-app/shared',
       version: '1.0.0',
@@ -358,7 +343,7 @@ describe('creating plugins in an application', () => {
   });
 
   it('detects another package with the requested name before writing', async () => {
-    const root = await app('packages: [modules/*]\n');
+    const root = await app(['modules/*']);
     await json(path.join(root, 'modules/existing/package.json'), {
       name: '@nocobase/app-plugin-demo',
       version: '0.0.1',
@@ -416,12 +401,12 @@ describe('creating plugins in an application', () => {
     const root = await app();
     const bin = path.join(root, 'bin');
     await mkdir(bin);
-    const pnpm = path.join(bin, 'pnpm');
+    const bun = path.join(bin, 'bun');
     await writeFile(
-      pnpm,
-      '#!/usr/bin/env node\nconsole.log("install progress");\n',
+      bun,
+      `#!${process.execPath}\nconsole.log("install progress");\n`,
     );
-    await chmod(pnpm, 0o755);
+    await chmod(bun, 0o755);
     const run = spawnSync(
       process.execPath,
       [
@@ -477,7 +462,7 @@ describe('creating plugins in an application', () => {
       },
     });
     expect(envelope.result.nextSteps).toContain(
-      'pnpm nocobase plugin register @nocobase/app-plugin-demo --no-install',
+      'bun run nocobase plugin register @nocobase/app-plugin-demo --no-install',
     );
     expect(JSON.stringify(envelope)).not.toContain('app-template-default');
   });

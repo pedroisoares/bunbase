@@ -56,7 +56,7 @@ export default defineMailersConfig({
 });
 ```
 
-The helper explicitly declares only the chosen name and prefix. The template declaration makes `MAILERS_SYSTEM_PROVIDER`, `_HOST`, `_PORT`, `_SECURE`, `_USER`, `_PASSWORD`, `_API_KEY`, `_FROM`, `_REPLY_TO` and `_ENABLED` discoverable through `pnpm nocobase config env`. Port is an integer and secure/enabled are booleans. Password/API key are secret. Use only the selected provider's variables. For entirely environment-based configuration, set `MAILERS_DEFAULT=system` (the default-name mapping is declared by the factory). Arbitrary environment scanning and YAML `${NAME}` expansion are unsupported. Mailers cannot publish public paths; credentials stay out of `config.public`.
+The helper explicitly declares only the chosen name and prefix. The template declaration makes `MAILERS_SYSTEM_PROVIDER`, `_HOST`, `_PORT`, `_SECURE`, `_USER`, `_PASSWORD`, `_API_KEY`, `_FROM`, `_REPLY_TO` and `_ENABLED` discoverable through `bun run nocobase config env`. Port is an integer and secure/enabled are booleans. Password/API key are secret. Use only the selected provider's variables. For entirely environment-based configuration, set `MAILERS_DEFAULT=system` (the default-name mapping is declared by the factory). Arbitrary environment scanning and YAML `${NAME}` expansion are unsupported. Mailers cannot publish public paths; credentials stay out of `config.public`.
 
 Example `.env` values for SMTP:
 

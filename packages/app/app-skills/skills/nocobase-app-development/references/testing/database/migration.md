@@ -42,7 +42,7 @@ The helper owns and destroys its database, including when a callback fails. It a
 ## Run and check
 
 ```bash
-pnpm exec vitest run --config vitest.database.config.ts tests/database/notes-migration.test.ts
+bun run vitest run --config vitest.database.config.ts tests/database/notes-migration.test.ts
 ```
 
 Expect one passing test; within that test the helper applies the migration, rolls it back and applies it again, with the assertions at each stage. A no-op `down` would leave the collection behind and fail. For a deliberately irreversible migration, `reversible: false` verifies application only; it is not a way to bypass a broken rollback.

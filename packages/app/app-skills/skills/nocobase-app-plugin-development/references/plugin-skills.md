@@ -16,10 +16,10 @@ Plugin Skills do not register Client, Server, or CLI contributions and do not en
 
 ## Scaffold and replace the draft
 
-Select the capability explicitly when creating a plugin from the App root (use `pnpm plugin:create` in the NocoBase source repository):
+Select the capability explicitly when creating a plugin from the App root (use `bun run plugin:create` in the NocoBase source repository):
 
 ```bash
-pnpm create @nocobase/plugin@beta audit-log --with skills
+bunx @nocobase/create-plugin@beta audit-log --with skills
 ```
 
 The generated `SKILL.md` is a development draft. It does not prove that any claimed Route, Service, component, or workflow exists. Replace every placeholder with verified behavior before registering the plugin with an App.
@@ -96,16 +96,16 @@ Plugin registration copies shipped Skills by default unless `--no-skills` is giv
 Run from the target App root:
 
 ```bash
-pnpm nocobase skills sync
+bun run nocobase skills sync
 ```
 
 Target a complete installed package when needed:
 
 ```bash
-pnpm nocobase skills sync --package @nocobase/app-plugin-audit-log
+bun run nocobase skills sync --package @nocobase/app-plugin-audit-log
 ```
 
-From the repository root, run `pnpm nocobase skills sync` inside the target App, or pass `--workspace-root . --app <app>`.
+From the repository root, run `bun run nocobase skills sync` inside the target App, or pass `--workspace-root . --app <app>`.
 
 Full synchronization discovers direct NocoBase packages from `dependencies`, `devDependencies`, and `optionalDependencies`, then merges plugin names found in the explicit Client, Server, and CLI composition roots. A targeted sync preserves other package owners; a full sync also prunes tracked Skills from removed packages.
 

@@ -32,10 +32,11 @@ for (const [directory, manifest] of [
     artifacts,
     `${manifest.name.replace('@', '').replace('/', '-')}-${manifest.version}.tgz`,
   );
-  execFileSync('pnpm', ['pack', '--out', tarball], {
-    cwd: directory,
-    stdio: 'inherit',
-  });
+  execFileSync(
+    'bun',
+    [resolve(root, '../../../scripts/lib/pack.mjs'), '--out', tarball],
+    { cwd: directory, stdio: 'inherit' },
+  );
   cohort[manifest.name] = tarball;
 }
 const consumer = mkdtempSync(join(tmpdir(), 'concurrency-plugin-consumer-'));
@@ -53,22 +54,20 @@ writeFileSync(
       name: 'packed-concurrency-consumer',
       private: true,
       type: 'module',
-      packageManager: `pnpm@${execFileSync('pnpm', ['--version'], { cwd: root, encoding: 'utf8' }).trim()}`,
+      packageManager: `bun@${execFileSync('bun', ['--version'], { cwd: root, encoding: 'utf8' }).trim()}`,
       dependencies: {
         ...overrides,
         typescript: version('typescript'),
         '@types/node': version('@types/node'),
       },
+      overrides,
     },
     null,
     2,
   ),
 );
-writeFileSync(
-  join(consumer, 'pnpm-workspace.yaml'),
-  JSON.stringify({ packages: [], autoInstallPeers: false, overrides }),
-);
-execFileSync('pnpm', ['install', '--ignore-scripts', '--no-frozen-lockfile'], {
+writeFileSync(join(consumer, 'bunfig.toml'), '[install]\npeer = false\n');
+execFileSync('bun', ['install', '--ignore-scripts'], {
   cwd: consumer,
   stdio: 'inherit',
 });

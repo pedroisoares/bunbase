@@ -163,7 +163,7 @@ export async function exitWhenFlushed(code) {
 }
 
 // Everything this file exports, checked against `node-guard.d.ts`: a declaration that names an export this file
-// lacks, or gives one a signature the function does not have, fails `pnpm typecheck` here rather than in a consumer.
+// lacks, or gives one a signature the function does not have, fails `bun run typecheck` here rather than in a consumer.
 /** @type {typeof import('./node-guard')} */
 const declared = {
   MINIMUM_NODE_MAJOR_VERSION,

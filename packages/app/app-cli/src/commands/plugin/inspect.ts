@@ -277,7 +277,7 @@ async function inspectComposition(
         : await readCliPlugins(appRoot);
   if (!file.exists) return { registered: false };
   if (kind === 'cli') {
-    // The same reading the App Foundation plugins page and `pnpm build` apply to `cli/plugins.ts`.
+    // The same reading the App Foundation plugins page and `bun run build` apply to `cli/plugins.ts`.
     const order = (
       await listCliPluginRegistrations(file.sourceText, { appRoot })
     ).indexOf(packageName);
@@ -414,18 +414,27 @@ function suggestionFor(
   const shortName = packageName.replace('@nocobase/app-plugin-', '');
   if (code === 'PLUGIN_NOT_INSTALLED' || code === 'REGISTERED_DEV_DEPENDENCY')
     return {
-      command: 'pnpm',
-      args: ['nocobase', 'plugin', 'register', shortName, ...target],
+      command: 'bun',
+      args: ['run', 'nocobase', 'plugin', 'register', shortName, ...target],
     };
   if (code === 'SKILLS_OUT_OF_DATE')
     return {
-      command: 'pnpm',
+      command: 'bun',
       // `--package` with the full name, not the compatibility `--plugin`: agents copy suggested commands as they are.
-      args: ['nocobase', 'skills', 'sync', '--package', packageName, ...target],
+      args: [
+        'run',
+        'nocobase',
+        'skills',
+        'sync',
+        '--package',
+        packageName,
+        ...target,
+      ],
     };
   return {
-    command: 'pnpm',
+    command: 'bun',
     args: [
+      'run',
       'nocobase',
       'plugin',
       'register',

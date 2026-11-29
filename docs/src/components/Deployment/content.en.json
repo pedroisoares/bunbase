@@ -36,7 +36,7 @@
           "blocks": [
             {
               "context": "Local · application project root",
-              "code": "pnpm install --frozen-lockfile\npnpm build --target linux-x64 --node-version 24 --tar",
+              "code": "bun install --frozen-lockfile\nbun run build --target linux-x64 --node-version 24 --tar",
               "language": "bash"
             },
             {
@@ -136,7 +136,7 @@
               "language": "bash"
             },
             {
-              "text": "The Dockerfile installs dependencies and builds the application; no prior pnpm build is needed. Keep Dockerfile.dockerignore alongside it to exclude configuration, secrets, and data. This example targets x64; use linux/arm64 for an ARM64 server."
+              "text": "The Dockerfile installs dependencies and builds the application; no prior bun run build is needed. Keep Dockerfile.dockerignore alongside it to exclude configuration, secrets, and data. This example targets x64; use linux/arm64 for an ARM64 server."
             },
             {
               "context": "Server · deployment account",
@@ -336,7 +336,7 @@
             },
             {
               "context": "Local · app project root · Bash",
-              "code": "pnpm install --frozen-lockfile\npnpm build --target linux-x64 --node-version 24 --tar",
+              "code": "bun install --frozen-lockfile\nbun run build --target linux-x64 --node-version 24 --tar",
               "language": "bash"
             },
             {
@@ -426,7 +426,7 @@
             },
             {
               "context": "Local · app project root · Bash",
-              "code": "pnpm install --frozen-lockfile\npnpm build --target linux-x64 --node-version 24 --tar\n\nnb-studio --profile studio release upload \\\n  --app purchase \\\n  --sha '<commit-sha>' \\\n  --file storage/exports/dist.tar.gz \\\n  --json",
+              "code": "bun install --frozen-lockfile\nbun run build --target linux-x64 --node-version 24 --tar\n\nnb-studio --profile studio release upload \\\n  --app purchase \\\n  --sha '<commit-sha>' \\\n  --file storage/exports/dist.tar.gz \\\n  --json",
               "language": "bash"
             },
             {

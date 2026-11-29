@@ -64,11 +64,11 @@ export const INSTALL_FLAGS = {
   }),
   app: Flags.string({
     description:
-      'Published application to build and deploy, as an npm package name, optionally followed by @<version or tag>, e.g. @acme/crm or @acme/crm@beta. Requires pnpm 11+.',
+      'Published application to build and deploy, as an npm package name, optionally followed by @<version or tag>, e.g. @acme/crm or @acme/crm@beta. Requires Bun 1.4.4+.',
   }),
   archive: Flags.string({
     description:
-      'Deployment archive to install, as `pnpm build --tar` writes it to storage/exports/dist.tar.gz. Build it for this machine with --target and --node-version.',
+      'Deployment archive to install, as `bun run build --tar` writes it to storage/exports/dist.tar.gz. Build it for this machine with --target and --node-version.',
   }),
   origin: Flags.string({
     description:

@@ -125,7 +125,7 @@ export interface ConfigInitResult {
   readonly overriddenByEnvironment: readonly string[];
   /**
    * Settings still at a generated placeholder that have to be set before the application can reach its database —
-   * with `pnpm nocobase config set`, or `pnpm nocobase config set --from-env` for the password.
+   * with `bun run nocobase config set`, or `bun run nocobase config set --from-env` for the password.
    */
   readonly requiredSettings: readonly string[];
   /** The commands to run next, in order. */
@@ -196,7 +196,7 @@ export function resolveDeploymentRootDir(
  * as having it, even though its own manifest never declares it.
  *
  * In a deployment the installed tree is the build's, so the manifest is the honest source: it lists exactly the
- * drivers `pnpm build` carried over from the application's dependencies.
+ * drivers `bun run build` carried over from the application's dependencies.
  */
 export async function findAvailableDialects(
   rootDir: string,
@@ -301,7 +301,7 @@ export async function runConfigInit(
     if (!(await options.onConnectionTested(connectionTest))) {
       throw new ConfigInitError(
         'cancelled',
-        'Nothing was written. Run pnpm nocobase config init again with the right settings.',
+        'Nothing was written. Run bun run nocobase config init again with the right settings.',
         { details: { connectionTest } },
       );
     }
@@ -333,14 +333,15 @@ export async function runConfigInit(
 }
 
 /**
- * What follows configuration: check it, then start. A deployment has no pnpm — a built `dist/` has no `.bin` and its
+ * What follows configuration: check it, then start. A deployment needs no package manager — a built `dist/` has no `.bin` and its
  * runtime image leaves the package manager out — so there both run through `node`, by absolute path.
  */
 function nextCommands(
   mode: ConfigInitMode,
   rootDir: string,
 ): readonly string[] {
-  if (mode === 'source') return ['pnpm nocobase config check', 'pnpm dev'];
+  if (mode === 'source')
+    return ['bun run nocobase config check', 'bun run dev'];
   const node = (file: string, ...args: string[]): string =>
     ['node', path.join(rootDir, file), ...args].map(quoteForShell).join(' ');
   return [
@@ -424,6 +425,7 @@ async function promotePreinstalledDriver(
   const manager = await detectPackageManager(rootDir, manifest.packageManager);
   // The driver is already installed. Refresh the application's lockfile without running installation hooks.
   const args = {
+    bun: ['install', '--lockfile-only', '--ignore-scripts'],
     pnpm: [
       'install',
       '--lockfile-only',
@@ -643,10 +645,10 @@ function noDriversError(where: DriverLocation): ConfigInitError {
 }
 
 /**
- * The `pnpm add` for a driver, pinned to the range the installed runtime accepts, as a suggestion whose `run` holds the
+ * The `bun add` for a driver, pinned to the range the installed runtime accepts, as a suggestion whose `run` holds the
  * executable and its arguments.
  *
- * A bare `pnpm add @nocobase/db-postgres` installs whatever is newest, which during a prerelease can be a version the
+ * A bare `bun add @nocobase/db-postgres` installs whatever is newest, which during a prerelease can be a version the
  * application's `@nocobase/app-server` was never built against. The runtime declares every official driver as an
  * optional peer with the range it supports, so that range is read from the copy actually installed — no registry
  * request, and the answer describes this application rather than the latest release. Without a readable range, or in a
@@ -659,19 +661,19 @@ export function installSuggestion(
   return {
     message: 'Install the driver:',
     run: {
-      command: 'pnpm',
+      command: 'bun',
       args: ['add', installSpecifier(rootDir, packageName)],
     },
   };
 }
 
-/** The same `pnpm add` as one line a shell runs as written, for the `fix` of a `config check` finding. */
+/** The same `bun add` as one line a shell runs as written, for the `fix` of a `config check` finding. */
 export function installCommand(rootDir: string, packageName: string): string {
   const specifier = installSpecifier(rootDir, packageName);
-  // A range such as `>=1 <2` has to reach pnpm as one argument.
+  // A range such as `>=1 <2` has to reach Bun as one argument.
   return /^[\w@/.^~*+-]+$/u.test(specifier)
-    ? `pnpm add ${specifier}`
-    : `pnpm add ${JSON.stringify(specifier)}`;
+    ? `bun add ${specifier}`
+    : `bun add ${JSON.stringify(specifier)}`;
 }
 
 export function installSpecifier(rootDir: string, packageName: string): string {

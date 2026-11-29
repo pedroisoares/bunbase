@@ -306,6 +306,6 @@ Test what a handler does by calling the service it delegates to, rather than by 
 This package's own suites:
 
 ```bash
-pnpm --filter @nocobase/jobs test
-pnpm --filter @nocobase/app-plugin-jobs-redis test:integration  # commercial repository; starts Redis in Docker
+bun run --filter @nocobase/jobs test
+bun run --filter @nocobase/app-plugin-jobs-redis test:integration  # commercial repository; starts Redis in Docker
 ```

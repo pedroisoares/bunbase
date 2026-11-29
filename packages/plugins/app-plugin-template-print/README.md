@@ -8,7 +8,7 @@ The runnable [template-print example](../../examples/app-plugin-template-print-e
 
 ## Use in an application
 
-Install this package as a direct development dependency of the target App using its package manager, then run `pnpm nocobase skills sync --json` from that App. In this source workspace, use `workspace:*` for the dependency. Skill synchronization discovers direct `@nocobase/*` dependencies; no Client or Server registration is required for this package.
+Install this package as a direct development dependency of the target App using its package manager, then run `bun run nocobase skills sync --json` from that App. In this source workspace, use `workspace:*` for the dependency. Skill synchronization discovers direct `@nocobase/*` dependencies; no Client or Server registration is required for this package.
 
 Ask the App Agent, for example: “Implement invoice template printing from a DOCX file, including line items and PDF download.” The [Template Print Skill](skills/nocobase-app-plugin-template-print/SKILL.md) guides scope, dependencies, data permissions, rendering, and verification. Edit the canonical files here; the App's `.agents/skills/` copy is generated local output.
 
@@ -16,4 +16,4 @@ The references define v3 ownership, public renderer integration, Office image ha
 
 ## Validation
 
-Run `pnpm --filter @nocobase/app-plugin-template-print check` and inspect the package tarball to verify the Skill and its references ship together. Like `@nocobase/app-skills`, this documentation-only package has no compilation, runtime lint, or runtime test scripts.
+Run `bun run --filter @nocobase/app-plugin-template-print check` and inspect the package tarball to verify the Skill and its references ship together. Like `@nocobase/app-skills`, this documentation-only package has no compilation, runtime lint, or runtime test scripts.

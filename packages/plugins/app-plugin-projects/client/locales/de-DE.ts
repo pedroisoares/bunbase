@@ -720,7 +720,7 @@ const deDE: LocaleResource<typeof enUS> = {
     initPromptHint:
       'Optional. Einfache Anweisungen, die ein Agent befolgt, wenn er hier zum ersten Mal für eine Aufgabe arbeitet, bevor diese beginnt. Kein Skript: Es führt nichts selbst aus.',
     initPromptPlaceholder:
-      'Führen Sie pnpm install aus und kopieren Sie dann .env.example nach .env.',
+      'Führen Sie bun install aus und kopieren Sie dann .env.example nach .env.',
     initPromptTooLong: 'Die Initialisierungsaufforderung ist zu lang.',
     label: 'Etikett',
     newDescription:

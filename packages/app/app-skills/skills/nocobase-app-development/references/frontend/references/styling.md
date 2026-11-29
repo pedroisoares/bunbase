@@ -4,7 +4,7 @@ The UI is composed of shadcn/ui primitives (the Base UI version) and styled with
 
 ## 1. Look up components
 
-How to use a primitive comes from the shadcn/ui skill. Read [`shadcn.md`](shadcn.md) first: it lists the primitives the template ships and how to add the others, says which of the skill's files to open, and where this application departs from the skill. For one primitive's API and examples, run `pnpm exec shadcn docs <name>` and fetch the URLs it prints; they point at the Base UI version. Do not infer an API from memory or from Radix-based examples on the web.
+How to use a primitive comes from the shadcn/ui skill. Read [`shadcn.md`](shadcn.md) first: it lists the primitives the template ships and how to add the others, says which of the skill's files to open, and where this application departs from the skill. For one primitive's API and examples, run `bun run shadcn docs <name>` and fetch the URLs it prints; they point at the Base UI version. Do not infer an API from memory or from Radix-based examples on the web.
 
 This document adds what the skill does not cover: the Base UI details it leaves out, the compositions this template ships, and the styling rules that keep the pages of this application consistent. For how a whole feature fits together, read the worked example ([`example.md`](example.md)).
 
@@ -97,19 +97,19 @@ For flowcharts and process diagrams, reuse UI Library `@nocobase/flow-diagram` (
 The template ships only the primitives its shell and compositions use ([section 1 of `shadcn.md`](shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)). First check whether `client/components/ui/` has the component you need. If it does not, add it from the shadcn registry:
 
 ```bash
-yes n | pnpm exec shadcn add card
-yes n | pnpm exec shadcn add alert-dialog badge
+yes n | bun run shadcn add card
+yes n | bun run shadcn add alert-dialog badge
 ```
 
 - The CLI writes into `client/components/ui/`, as `components.json` configures. `yes n |` answers "no" when it offers to overwrite a primitive that is already installed; then format the files it created, translate the English some of them carry, and leave them otherwise as they arrived ([section 1 of `shadcn.md`](shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
 - Adding is the first choice. Do not hand-write a button, dialog, or select that shadcn already provides, and do not copy one from another project.
-- `pnpm exec shadcn search @shadcn -q <word>` finds an item by keyword (it takes a registry name and a query, not a component name), and `pnpm exec shadcn docs <name>` gives its documentation and examples. The other commands are in the skill's [`cli.md`](../shadcn/cli.md).
+- `bun run shadcn search @shadcn -q <word>` finds an item by keyword (it takes a registry name and a query, not a component name), and `bun run shadcn docs <name>` gives its documentation and examples. The other commands are in the skill's [`cli.md`](../shadcn/cli.md).
 
-`components.json` also configures the `@nocobase` registry, the NocoBase UI Library: business components and blocks — page layout, route overlays, authentication pages, boards, issue and project pages, permission editors, comments, attachments — many of them wired to a plugin's API. `yes n | pnpm exec shadcn add @nocobase/<item>` writes a single component to `client/components/` and a complete feature to `client/extensions/nocobase-<item>/`.
+`components.json` also configures the `@nocobase` registry, the NocoBase UI Library: business components and blocks — page layout, route overlays, authentication pages, boards, issue and project pages, permission editors, comments, attachments — many of them wired to a plugin's API. `yes n | bun run shadcn add @nocobase/<item>` writes a single component to `client/components/` and a complete feature to `client/extensions/nocobase-<item>/`.
 
-- **Look for an `@nocobase` item first.** Before building a business component or page section yourself, search the UI Library: through the shadcn MCP server when your editor runs it (its search and example tools), otherwise with `pnpm exec shadcn search @nocobase -q <word>`. Read an item's usage example before using it: `pnpm exec shadcn view @nocobase/<item>-demo`, or the MCP server's example lookup. Follow the `docs` the CLI prints after installing; an item that needs wiring, such as `device-approval`, lists every step there.
+- **Look for an `@nocobase` item first.** Before building a business component or page section yourself, search the UI Library: through the shadcn MCP server when your editor runs it (its search and example tools), otherwise with `bun run shadcn search @nocobase -q <word>`. Read an item's usage example before using it: `bun run shadcn view @nocobase/<item>-demo`, or the MCP server's example lookup. Follow the `docs` the CLI prints after installing; an item that needs wiring, such as `device-approval`, lists every step there.
 - **Offline, read the catalog.** When `https://ui.nocobase.com` cannot be reached, [`ui-library.md`](ui-library.md) lists every item with its kind, install command and location, description, plugin dependencies and example, as of this release.
-- **The MCP server is configured, not installed.** The application ships `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor) and `.vscode/mcp.json` (VS Code), each running the project's own CLI with `pnpm exec shadcn mcp`. Each editor asks the user to approve a project server the first time; until it is approved, use the CLI. Codex reads no project configuration: the user adds `[mcp_servers.shadcn]` with `command = "pnpm"` and `args = ["exec", "shadcn", "mcp"]` to `~/.codex/config.toml` themselves. Do not run `shadcn mcp init`, which writes `npx shadcn@latest` into these files.
+- **The MCP server is configured, not installed.** The application ships `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor) and `.vscode/mcp.json` (VS Code), each running the project's own CLI with `bun x shadcn mcp`. Each editor asks the user to approve a project server the first time; until it is approved, use the CLI. Codex reads no project configuration: the user adds `[mcp_servers.shadcn]` with `command = "bun"` and `args = ["x", "shadcn", "mcp"]` to `~/.codex/config.toml` themselves. Do not run `shadcn mcp init`, which writes `npx shadcn@latest` into these files.
 
 New files under `client/` need no Tailwind registration: `client/styles.css` scans the application and its primitives, and `tailwind.config.mjs` adds the client directories of the installed `@nocobase/app-client` and `@nocobase/app-plugin-*` packages.
 
@@ -153,7 +153,7 @@ A composition uses the full structure of the primitives it is built from, such a
 
 ### Charts
 
-Charts use `recharts` through the `chart` primitive, which the template does not ship: add it with `yes n | pnpm exec shadcn add chart`, format the created file, and move the `recharts` it installs to `devDependencies` ([section 1 of `shadcn.md`](shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)). `pnpm exec shadcn docs chart` has the API and every chart type. In this application:
+Charts use `recharts` through the `chart` primitive, which the template does not ship: add it with `yes n | bun run shadcn add chart`, format the created file, and move the `recharts` it installs to `devDependencies` ([section 1 of `shadcn.md`](shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)). `bun run shadcn docs chart` has the API and every chart type. In this application:
 
 - Colors come from the theme's chart tokens: `color: 'var(--chart-1)'` through `var(--chart-5)` in the `ChartConfig`, whose keys match the `dataKey`s. `ChartContainer` writes each key's color to `--color-<key>`, so set the shapes' `fill` and `stroke` to `var(--color-<key>)`. The chart library does not pick theme colors on its own; referenced this way, the colors follow light, dark and every preset.
 - The `label` of each `ChartConfig` key, which the tooltip and the legend show, and the category names in the data go through `t` like any other copy.
@@ -236,7 +236,7 @@ Merge class names with `cn()` from the `cn` package (`import { cn } from 'cn'`),
 
 ## 8. Buttons
 
-`Button` (`#components/ui/button`); `pnpm exec shadcn docs button` lists its variants and sizes. Which variant a button takes:
+`Button` (`#components/ui/button`); `bun run shadcn docs button` lists its variants and sizes. Which variant a button takes:
 
 | `variant`     | Purpose                                             |
 | ------------- | --------------------------------------------------- |
@@ -327,7 +327,7 @@ export function DeleteProjectButton({
 
 ## 9. Badge
 
-`Badge` (`#components/ui/badge`, added with `yes n | pnpm exec shadcn add badge`); `pnpm exec shadcn docs badge` lists its variants.
+`Badge` (`#components/ui/badge`, added with `yes n | bun run shadcn add badge`); `bun run shadcn docs badge` lists its variants.
 
 - Status data needs text; do not rely on color alone to tell values apart.
 - Make each enum (for example project status) one component, shared by the list and the detail view (`ProjectStatusBadge`, see [`i18n.md`](i18n.md)).
@@ -359,7 +359,7 @@ export function DeleteProjectButton({
 ## 13. Loading, empty, and error states
 
 - Every view that loads data needs loading and failure feedback (for list feedback states, see [`table.md`](table.md); for individual-record loading and errors, see [`api.md`](api.md)).
-- Components: `Loading` (`#components/loading`, the shared loading indicator) and `Spinner` (a small loading indicator in a button or toolbar) ship with the template; `Skeleton` (a skeleton screen that preserves the layout), `Empty` (empty state) and `Alert` (error message) are added with `yes n | pnpm exec shadcn add skeleton empty alert`.
+- Components: `Loading` (`#components/loading`, the shared loading indicator) and `Spinner` (a small loading indicator in a button or toolbar) ship with the template; `Skeleton` (a skeleton screen that preserves the layout), `Empty` (empty state) and `Alert` (error message) are added with `yes n | bun run shadcn add skeleton empty alert`.
 - Put loading feedback inside the surface that is loading. A page-level loading indicator rendered for a dialog's content appears behind the dialog, not inside it.
 
 ## 14. Verification

@@ -24,7 +24,7 @@ interface ApplicationManifest {
   readonly deployed: boolean;
   /**
    * The packages the application's `cli/plugins` registers; `undefined` when a deployment was built before
-   * `pnpm build` recorded them, so they cannot be told.
+   * `bun run build` recorded them, so they cannot be told.
    */
   readonly cliPlugins: ReadonlySet<string> | undefined;
 }
@@ -47,7 +47,7 @@ export interface FoundationPluginCatalogOptions {
 }
 
 /**
- * The plugins an application declares and registers, classified the way `pnpm nocobase plugin inspect` classifies
+ * The plugins an application declares and registers, classified the way `bun run nocobase plugin inspect` classifies
  * them. Manifests are read once per process, since installed packages do not change while it runs; every call only
  * combines them with the registrations.
  */
@@ -284,7 +284,7 @@ function installedPlugin(
 
 /**
  * The packages the application's CLI composition root registers, read the way `plugin inspect` reads them: parsed from
- * `cli/plugins.ts` in a source checkout, and from the `cli/plugins.json` `pnpm build` writes in a deployment. The
+ * `cli/plugins.ts` in a source checkout, and from the `cli/plugins.json` `bun run build` writes in a deployment. The
  * running server never loads the CLI. `undefined` for a deployment built before that file existed.
  */
 async function readCliPlugins(

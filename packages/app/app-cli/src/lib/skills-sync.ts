@@ -302,7 +302,7 @@ export async function planSkillsSync({
  * Executes a plan. Upstream wins: every target directory that differs from its source is replaced wholesale.
  *
  * A target already identical to its source, a link already pointing at it and an unchanged ownership record are left
- * untouched, so a sync with nothing new writes nothing. That keeps `pnpm install` from rewriting `.agents/` on every
+ * untouched, so a sync with nothing new writes nothing. That keeps `bun install` from rewriting `.agents/` on every
  * run, and lets it pass where `.agents/` is read-only but already current, as in a coding tool's sandbox.
  */
 export async function applySkillsSync(

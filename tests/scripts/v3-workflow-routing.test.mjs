@@ -258,7 +258,7 @@ test('installer smoke covers the Default archive', () => {
   const smoke = workflow('app-installer-smoke');
   assert.match(
     smoke,
-    /pnpm --filter @nocobase\/app-template-default build --tar/u,
+    /bun run --filter @nocobase\/app-template-default build --tar/u,
   );
   assert.match(
     smoke,

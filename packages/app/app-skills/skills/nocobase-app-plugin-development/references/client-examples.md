@@ -251,7 +251,7 @@ Generate `tabs` into this plugin before using the next page:
 
 ```bash
 cd packages/plugins/app-plugin-audit-log
-pnpm exec shadcn add tabs
+bun run shadcn add tabs
 ```
 
 Keep the generated primitives in `client/components/ui/`, then replace their `@/` runtime imports with explicit relative `.js` imports. The page below intentionally imports the plugin-owned primitive; a compiled plugin must not import the target App's private `@/components/ui/tabs` path.

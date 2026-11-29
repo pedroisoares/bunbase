@@ -794,7 +794,7 @@ const zhCN: LifecycleExampleResource = {
     purpose: '示例目的',
     howTo: '操作步骤',
     samples:
-      '样例数据会在以样例数据方式安装应用时（APP_SAMPLE_DATA=true）载入。未载入样例数据的数据库，可以运行「pnpm nocobase db sample」补充载入。',
+      '样例数据会在以样例数据方式安装应用时（APP_SAMPLE_DATA=true）载入。未载入样例数据的数据库，可以运行「bun run nocobase db sample」补充载入。',
     invoices: {
       purpose:
         '通过同一个平台请求演示等待回调、超时查询和失败重试，PDF 是可下载的演示文件。',

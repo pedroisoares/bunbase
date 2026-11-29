@@ -87,7 +87,7 @@ users:
 
 # Master keys for what the application encrypts at rest — stored credentials and API keys, OAuth tokens — and from
 # which the sign-in and session keys are derived. The first key is current; the others only decrypt. To rotate, put a
-# new key first with a higher version, run `pnpm nocobase secrets rotate`, then remove the old key. Changing the current
+# new key first with a higher version, run `bun run nocobase secrets rotate`, then remove the old key. Changing the current
 # key signs everyone out. Generate a key with: openssl rand -hex 32. SECRETS_KEYS=2:<key>,1:<key> sets the list from
 # the environment instead.
 secrets:
@@ -212,7 +212,7 @@ database:
     # An existing database another system owns: NocoBase reads its schema and never changes it, and no
     # migrations or seeds run against it. Titles, descriptions and relations the schema cannot express are
     # read from database/<connection>/metadata/<name>.json, one hand-written metadata document per Collection.
-    # Rerun `pnpm nocobase collections generate --connection externalCrm` after editing them to refresh the gitignored cache. The externalCrm connection in server/config/database.ts is the example;
+    # Rerun `bun run nocobase collections generate --connection externalCrm` after editing them to refresh the gitignored cache. The externalCrm connection in server/config/database.ts is the example;
     # point it at the real database here to replace the SQLite stand-in.
     # externalCrm:
     #   dialect: postgres

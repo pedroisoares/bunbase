@@ -43,8 +43,8 @@ dist retarget and dist check rerun those two steps on a dist/ that is already bu
         },
         async (runtime) => {
           const retry = formatCommandLine({
-            command: 'pnpm',
-            args: ['nocobase', 'build', ...this.argv],
+            command: 'bun',
+            args: ['run', 'nocobase', 'build', ...this.argv],
           });
           const { findings, available } = inspectDatabaseDrivers(
             runtime,

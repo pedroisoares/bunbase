@@ -9,7 +9,7 @@ import { formatNotConfigured } from '../src/node/not-configured-message.js';
 describe('findApplicationNotConfigured', () => {
   it('recognises the error itself', () => {
     const error = new ApplicationNotConfiguredError(
-      'Run pnpm nocobase config init.',
+      'Run bun run nocobase config init.',
     );
 
     expect(findApplicationNotConfigured(error)).toBe(error);
@@ -18,7 +18,7 @@ describe('findApplicationNotConfigured', () => {
   /** Startup wraps what a provider throws, so the instruction is looked for down the cause chain. */
   it('finds it when startup wraps it', () => {
     const cause = new ApplicationNotConfiguredError(
-      'Run pnpm nocobase config init.',
+      'Run bun run nocobase config init.',
     );
 
     expect(
@@ -32,7 +32,7 @@ describe('findApplicationNotConfigured', () => {
 
   /** A second copy of this package throws its own class; the name is what both copies agree on. */
   it('recognises one thrown by another copy of the package', () => {
-    const foreign = new Error('Run pnpm nocobase config init.');
+    const foreign = new Error('Run bun run nocobase config init.');
     foreign.name = 'ApplicationNotConfiguredError';
 
     expect(findApplicationNotConfigured(foreign)).toBe(foreign);
@@ -60,7 +60,7 @@ describe('formatNotConfigured', () => {
         'This application is not configured: auth.secret is not set.',
         '',
         'Create the configuration with:',
-        '  pnpm nocobase config init',
+        '  bun run nocobase config init',
         '',
         'Run it inside dist/ for a built application.',
         'If a configuration file already exists, set auth.secret in it, or AUTH_SECRET in the environment.',

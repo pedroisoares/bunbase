@@ -2,7 +2,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { create } from 'tar';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { parseAppSpec } from '../src/lib/app-source.ts';
+import {
+  bunVersionSupported,
+  MINIMUM_BUN_VERSION,
+  parseAppSpec,
+} from '../src/lib/app-source.ts';
 import { CommandFailedError } from '../src/lib/run-command.ts';
 import { readState } from '../src/lib/state.ts';
 import { layoutOf } from '../src/lib/layout.ts';
@@ -31,11 +35,14 @@ function npmWorld() {
     version: '1.2.0',
     failBuild: false,
     mismatch: false,
+    bunVersion: '1.4.4',
+    trusted: undefined as unknown,
+    installArgs: [] as string[],
     directories: [] as string[],
     calls: [] as string[][],
   };
   world.run = async (command, args, options) => {
-    if (command !== 'npm' && command !== 'pnpm')
+    if (command !== 'npm' && command !== 'bun')
       return runtime(command, args, options);
     npm.calls.push([command, ...args]);
     const ok = (value = '') => ({ stdout: value, stderr: '' });
@@ -45,7 +52,7 @@ function npmWorld() {
       );
     }
     const cwd = options!.cwd!;
-    if (args[0] === '--version') return ok('11.7.0');
+    if (args[0] === '--version') return ok(npm.bunVersion);
     if (args[0] === 'pack') {
       npm.directories.push(cwd);
       const pkg = path.join(cwd, 'fixture/package');
@@ -70,10 +77,18 @@ function npmWorld() {
       );
       return ok(JSON.stringify([{ filename: 'app.tgz' }]));
     }
-    if (args[0] === 'install') return ok();
-    if (args[0] === 'build') {
+    if (args[0] === 'install') {
+      npm.trusted = (
+        JSON.parse(readFileSync(path.join(cwd, 'package.json'), 'utf8')) as {
+          trustedDependencies?: unknown;
+        }
+      ).trustedDependencies;
+      npm.installArgs = args;
+      return ok();
+    }
+    if (args[0] === 'run' && args[1] === 'build') {
       if (npm.failBuild)
-        throw new CommandFailedError('pnpm build', 1, '', 'broken source');
+        throw new CommandFailedError('bun run build', 1, '', 'broken source');
       const archive = archiveFor(world, temp.dir, npm.version, {
         name: npm.mismatch ? 'other-app' : '@nocobase/example-app',
         relocatable: true,
@@ -147,6 +162,12 @@ it.each(['example-app', '@nocobase/example-app'])(
       'https://registry.example.test',
     ]);
     expect(result.code).toBe(0);
+    // Bun runs the install scripts a NocoBase build needs, and only those.
+    expect(npm.trusted).toEqual(['esbuild', 'oracledb']);
+    expect(npm.installArgs).toEqual([
+      'install',
+      '--registry=https://registry.example.test',
+    ]);
     const state = await readState(layoutOf(root));
     expect(state).toMatchObject({
       appName: '@nocobase/example-app',
@@ -262,4 +283,27 @@ it('upgrades, rebuilds and rolls back an npm application while preserving its da
     (await installer(world, ['upgrade', '--dir', root, '--archive', 'x'])).json
       .error?.code,
   ).toBe('INVALID_USAGE');
+});
+
+it('requires a supported Bun before downloading anything', async () => {
+  const { world, npm } = npmWorld();
+  npm.bunVersion = '1.3.9';
+  const result = await installer(world, [
+    'install',
+    root,
+    '--app',
+    'example-app',
+    '--port',
+    port,
+  ]);
+  expect(result.json.error?.code).toBe('BUN_REQUIRED');
+  expect(npm.calls.some((call) => call[1] === 'pack')).toBe(false);
+  expect(existsSync(root)).toBe(false);
+});
+it('compares Bun releases numerically', () => {
+  expect(bunVersionSupported(MINIMUM_BUN_VERSION)).toBe(true);
+  expect(bunVersionSupported('1.10.0')).toBe(true);
+  expect(bunVersionSupported('2.0.0')).toBe(true);
+  expect(bunVersionSupported('1.4.3')).toBe(false);
+  expect(bunVersionSupported('not a version')).toBe(false);
 });

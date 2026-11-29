@@ -149,7 +149,7 @@ const NODE_ABI = { 20: 115, 22: 127, 24: 137, 26: 147 };
 /**
  * Default target when none is given: this machine.
  *
- * A build is run far more often to look at the result than to ship it, and `pnpm build && pnpm start` has to
+ * A build is run far more often to look at the result than to ship it, and `bun run build && bun run start` has to
  * work. Defaulting to a deployment platform would make the common case produce binaries the developer cannot
  * run, to spare the rarer case an explicit flag.
  *

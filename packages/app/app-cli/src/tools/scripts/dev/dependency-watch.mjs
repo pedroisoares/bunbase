@@ -29,6 +29,8 @@ export function resolveDependencyWatch(rootDir) {
       directory,
       filenames: new Set([
         'package.json',
+        'bun.lock',
+        'bunfig.toml',
         'pnpm-lock.yaml',
         'pnpm-workspace.yaml',
         'package-lock.json',
@@ -38,7 +40,8 @@ export function resolveDependencyWatch(rootDir) {
     {
       // Written when linking finishes, which is the last thing an install does.
       directory: path.join(directory, 'node_modules'),
-      filenames: new Set(['.modules.yaml', '.package-lock.json']),
+      // Bun's isolated linker writes `.bun` last; pnpm writes `.modules.yaml`, npm `.package-lock.json`.
+      filenames: new Set(['.bun', '.modules.yaml', '.package-lock.json']),
     },
   ]);
 }

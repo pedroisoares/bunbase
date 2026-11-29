@@ -43,7 +43,7 @@ describe('the --json envelope', () => {
           suggestions: [
             {
               message: 'Retry inside the project:',
-              run: { command: 'pnpm', args: ['install'] },
+              run: { command: 'bun', args: ['install'] },
             },
           ],
           details: { stage: 'install', projectCreated: true },
@@ -61,7 +61,7 @@ describe('the --json envelope', () => {
           suggestions: [
             {
               message: 'Retry inside the project:',
-              run: { command: 'pnpm', args: ['install'] },
+              run: { command: 'bun', args: ['install'] },
             },
           ],
           details: { stage: 'install', projectCreated: true },

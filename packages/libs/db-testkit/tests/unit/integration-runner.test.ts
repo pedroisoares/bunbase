@@ -63,7 +63,7 @@ describe('runDatabaseIntegration', () => {
       ) => {
         if (command === 'docker' && isPortCommand(args))
           return createFakeProcess('127.0.0.1:49152\n');
-        if (command === 'pnpm') environments.push(options.env ?? {});
+        if (command === 'bun') environments.push(options.env ?? {});
         return createFakeProcess();
       },
     );
@@ -112,7 +112,7 @@ describe('runDatabaseIntegration', () => {
       '3306',
     ]);
     expect(invocation(3).args).toEqual([
-      'exec',
+      'x',
       'vitest',
       'run',
       'tests/integration/core-suite.test.ts',
@@ -139,7 +139,7 @@ describe('runDatabaseIntegration', () => {
     spawnMock.mockImplementation((command: string, args: string[]) => {
       if (command === 'docker' && isPortCommand(args))
         return createFakeProcess('127.0.0.1:49153\n');
-      if (command === 'pnpm') return createFakeProcess('', 1);
+      if (command === 'bun') return createFakeProcess('', 1);
       return createFakeProcess();
     });
 
@@ -201,7 +201,7 @@ describe('runDatabaseIntegration', () => {
 
     expect(exitCode).toBe(0);
     expect(invocation(3).args).toEqual([
-      'exec',
+      'x',
       'vitest',
       'run',
       'tests/integration/core-suite.test.ts',
@@ -236,7 +236,7 @@ describe('runDatabaseIntegration', () => {
     expect(exitCode).toBe(0);
     expect(spawnMock).toHaveBeenCalledTimes(4);
     expect(invocation(3).args).toEqual([
-      'exec',
+      'x',
       'vitest',
       'run',
       'tests/integration/core-suite.test.ts',
@@ -248,7 +248,7 @@ describe('runDatabaseIntegration', () => {
     spawnMock.mockImplementation((command: string, args: string[]) => {
       if (command === 'docker' && isPortCommand(args))
         return createFakeProcess('127.0.0.1:49156\n');
-      if (command === 'pnpm') return createFakeProcess('', 1);
+      if (command === 'bun') return createFakeProcess('', 1);
       return createFakeProcess();
     });
 
@@ -268,7 +268,7 @@ describe('runDatabaseIntegration', () => {
 
     expect(exitCode).toBe(1);
     expect(invocation(3).args).toEqual([
-      'exec',
+      'x',
       'vitest',
       'run',
       'tests/integration/core-suite.test.ts',
@@ -289,8 +289,8 @@ describe('runWithDatabaseService', () => {
       ) => {
         if (command === 'docker' && isPortCommand(args))
           return createFakeProcess('127.0.0.1:49160\n');
-        if (command === 'pnpm') commands.push({ args, env: options.env ?? {} });
-        return createFakeProcess('', command === 'pnpm' ? 3 : 0);
+        if (command === 'bun') commands.push({ args, env: options.env ?? {} });
+        return createFakeProcess('', command === 'bun' ? 3 : 0);
       },
     );
 
@@ -301,15 +301,15 @@ describe('runWithDatabaseService', () => {
       containerPort: 5432,
       hostEnvironmentVariable: 'POSTGRES_HOST',
       portEnvironmentVariable: 'POSTGRES_PORT',
-      command: 'pnpm',
-      args: ['--filter', '@nocobase/app-plugin-scheduler', 'run', 'test'],
+      command: 'bun',
+      args: ['run', '--filter', '@nocobase/app-plugin-scheduler', 'test'],
       environment: { NOCOBASE_TEST_DB_DIALECT: 'postgres' },
     });
 
     expect(exitCode).toBe(3);
     expect(commands).toEqual([
       {
-        args: ['--filter', '@nocobase/app-plugin-scheduler', 'run', 'test'],
+        args: ['run', '--filter', '@nocobase/app-plugin-scheduler', 'test'],
         env: expect.objectContaining({
           POSTGRES_HOST: '127.0.0.1',
           POSTGRES_PORT: '49160',

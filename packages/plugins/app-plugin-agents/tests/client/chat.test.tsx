@@ -286,10 +286,10 @@ describe('online models', () => {
           at: AT,
           type: 'toolUse',
           tool: 'Bash',
-          input: { command: 'pnpm test' },
+          input: { command: 'bun run test' },
         },
       ]).line,
-    ).toEqual({ kind: 'working', subject: 'pnpm test' });
+    ).toEqual({ kind: 'working', subject: 'bun run test' });
   });
 
   it('places other items after the messages created at or before them', () => {

@@ -9,7 +9,7 @@ name: V3 V2 Workflow Entries
 # On a pull request a mismatch with main is only a warning, because an entry may legitimately land before the change on
 # main (update the entry first, then main); the schedule and manual runs treat it as an error so drift cannot linger.
 # Structural problems in an entry are errors everywhere. The script is copied out of the checkout and only `yaml` is
-# installed next to it, so no full pnpm install is needed.
+# installed next to it, so no full bun install is needed.
 
 on:
   pull_request:
@@ -59,7 +59,7 @@ jobs:
         with:
           node-version: 24
 
-      # Keep the yaml version in step with the `yaml` catalog entry in pnpm-workspace.yaml.
+      # Keep the yaml version in step with the `yaml` catalog entry in the root package.json.
       - name: Install yaml next to the script
         run: |
           mkdir -p "$RUNNER_TEMP/check"

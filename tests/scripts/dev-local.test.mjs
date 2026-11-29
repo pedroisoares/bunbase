@@ -10,7 +10,6 @@ import {
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
-import { parse } from 'yaml';
 import { test } from 'node:test';
 import {
   stageTemplate,
@@ -121,13 +120,13 @@ test('stage the current checkout, including new source files and excluding local
     await assert.rejects(readFile(path.join(stage, file)), { code: 'ENOENT' });
 });
 
-test('local Default links template dependencies and isolates pnpm installs, additions and removals', async (t) => {
+test('local Default links template dependencies and isolates Bun installs, additions and removals', async (t) => {
   const tmp = await mkdtemp(path.join(tmpdir(), 'local-default-lock-'));
   const stage = path.join(tmp, 'local/default');
   t.after(() => rm(tmp, { recursive: true, force: true }));
   const source = 'packages/templates/app-template-default';
   await stageTemplate(path.join(root, source), stage);
-  const manifest = JSON.parse(
+  let manifest = JSON.parse(
     await readFile(path.join(stage, 'package.json'), 'utf8'),
   );
   assert.equal(manifest.name, '@nocobase/app-template-default-local');
@@ -139,41 +138,57 @@ test('local Default links template dependencies and isolates pnpm installs, addi
     /@import 'tailwindcss' source\('\.'\);/u,
   );
   await stageWorkspace(stage, stage, path.join(root, source));
-  const workspaceFile = 'pnpm-workspace.yaml';
-  const outer = await readFile(path.join(root, workspaceFile), 'utf8');
+  manifest = JSON.parse(
+    await readFile(path.join(stage, 'package.json'), 'utf8'),
+  );
+  const rootManifest = JSON.parse(
+    await readFile(path.join(root, 'package.json'), 'utf8'),
+  );
   assert.ok(
-    !parse(outer).packages.some((glob) =>
+    !rootManifest.workspaces.packages.some((glob) =>
       path.matchesGlob('local/default', glob),
     ),
   );
   assert.ok(
-    !Object.hasOwn(
-      parse(await readFile(path.join(root, 'pnpm-lock.yaml'), 'utf8'))
-        .importers,
-      'local/default',
+    !(await readFile(path.join(root, 'bun.lock'), 'utf8')).includes(
+      '"local/default"',
     ),
   );
-  const { packageManager } = JSON.parse(
-    await readFile(path.join(root, 'package.json'), 'utf8'),
+  for (const spec of Object.values({
+    ...manifest.dependencies,
+    ...manifest.devDependencies,
+  }))
+    assert.match(spec, /^link:/u);
+  assert.ok(
+    Object.values(manifest.overrides).every(
+      (spec) => !spec.startsWith('catalog:'),
+    ),
+  );
+  assert.deepEqual(
+    manifest.trustedDependencies,
+    rootManifest.trustedDependencies,
   );
   await writeFile(
     path.join(tmp, 'package.json'),
-    JSON.stringify({ name: 'fixture-root', private: true, packageManager }),
+    JSON.stringify({
+      name: 'fixture-root',
+      private: true,
+      workspaces: ['packages/*'],
+    }),
   );
-  await writeFile(path.join(tmp, workspaceFile), 'packages: ["packages/*"]\n');
-  const pnpm = (cwd, ...args) =>
-    execFileSync('pnpm', args, { cwd, stdio: 'pipe' });
-  pnpm(tmp, 'install', '--offline', '--lockfile-only', '--no-frozen-lockfile');
-  const outerLock = await readFile(path.join(tmp, 'pnpm-lock.yaml'), 'utf8');
-  pnpm(
-    stage,
-    'install',
-    '--offline',
-    '--ignore-scripts',
-    '--no-frozen-lockfile',
-  );
-  const localLock = () => readFile(path.join(stage, 'pnpm-lock.yaml'), 'utf8');
-  assert.deepEqual(Object.keys(parse(await localLock()).importers), ['.']);
+  const bun = (cwd, ...args) =>
+    execFileSync('bun', args, { cwd, stdio: 'pipe' });
+  // The outer project's lockfile, or null while it has nothing to lock.
+  const readOuterLock = () =>
+    readFile(path.join(tmp, 'bun.lock'), 'utf8').catch((error) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+  bun(tmp, 'install');
+  const outerLock = await readOuterLock();
+  bun(stage, 'install', '--ignore-scripts');
+  const localLock = () => readFile(path.join(stage, 'bun.lock'), 'utf8');
+  assert.match(await localLock(), /"@nocobase\/app-template-default-local"/u);
   for (const [name, owner] of [
     ['react', path.join(root, source)],
     ['@nocobase/db-sqlite', path.join(root, source)],
@@ -189,23 +204,15 @@ test('local Default links template dependencies and isolates pnpm installs, addi
     path.join(extra, 'package.json'),
     JSON.stringify({ name: 'local-experiment', version: '1.0.0' }),
   );
-  pnpm(
+  bun(
     stage,
     'add',
-    '--offline',
     '--ignore-scripts',
     'local-experiment@link:../../experimental',
   );
-  assert.ok(
-    parse(await localLock()).importers['.'].dependencies['local-experiment'],
-  );
-  pnpm(stage, 'remove', 'local-experiment');
-  assert.ok(
-    !parse(await localLock()).importers['.'].dependencies['local-experiment'],
-  );
-  pnpm(tmp, 'install', '--offline', '--frozen-lockfile');
-  assert.equal(
-    await readFile(path.join(tmp, 'pnpm-lock.yaml'), 'utf8'),
-    outerLock,
-  );
+  assert.match(await localLock(), /"local-experiment"/u);
+  bun(stage, 'remove', 'local-experiment');
+  assert.doesNotMatch(await localLock(), /"local-experiment"/u);
+  bun(tmp, 'install', '--frozen-lockfile');
+  assert.equal(await readOuterLock(), outerLock);
 });

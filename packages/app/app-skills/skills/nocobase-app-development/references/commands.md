@@ -4,7 +4,7 @@ Read this before adding or changing a command under `cli/commands/`. It covers w
 
 ## Where an application command lives
 
-A command this application owns is a file under `cli/commands/` that default-exports an `AppCommand` subclass. Its path is its name below the `app` topic: `cli/commands/sync-orders.ts` answers to `pnpm nocobase app sync-orders`, and `cli/commands/orders/export.ts` to `pnpm nocobase app orders export`. There is no index to update. Files and directories starting with `_`, and directories named `lib`, are skipped, so helpers can sit beside the commands.
+A command this application owns is a file under `cli/commands/` that default-exports an `AppCommand` subclass. Its path is its name below the `app` topic: `cli/commands/sync-orders.ts` answers to `bun run nocobase app sync-orders`, and `cli/commands/orders/export.ts` to `bun run nocobase app orders export`. There is no index to update. Files and directories starting with `_`, and directories named `lib`, are skipped, so helpers can sit beside the commands.
 
 Do not name a directory under `cli/commands/` `dist`, `build`, `coverage` or `generated`: each is ignored by `.gitignore`, Prettier or the shared ESLint preset, so a command inside one would go unlinted, or never reach git, without any warning.
 
@@ -67,7 +67,7 @@ Choose what the command reaches for:
 | Warn                      | `this.warn(text)`                                                       | stderr                             | `warnings`                   |
 | Fail                      | `throw new CommandError(message, { code, suggestions, details, exit })` | message and suggestions, on stderr | `error`, and a non-zero exit |
 
-- `code` is a stable UPPER_SNAKE name a caller branches on. `suggestions` are strings or `{ message, run: { command, args } }`; give `run` when the next step is a command. For a command of this CLI, `run: this.cliCommand(['db', 'apply'])` names it the way it runs where the command runs: `pnpm nocobase` in a source checkout, `node <dist>/cli/index.js` in a built `dist/`, which has no pnpm. `details` is plain data the caller needs to act on. `exit` defaults to `1`; use `2` for invalid usage.
+- `code` is a stable UPPER_SNAKE name a caller branches on. `suggestions` are strings or `{ message, run: { command, args } }`; give `run` when the next step is a command. For a command of this CLI, `run: this.cliCommand(['db', 'apply'])` names it the way it runs where the command runs: `bun run nocobase` in a source checkout, `node <dist>/cli/index.js` in a built `dist/`, which has no package manager. `details` is plain data the caller needs to act on. `exit` defaults to `1`; use `2` for invalid usage.
 - `status` is `success` unless the command calls `this.setStatus('success-noop')` — for a dry run, or a run that found nothing to do — or `this.setStatus('partial-success')`; a failure is always `failure`.
 - The result is a public contract that callers and scripts come to rely on: declare its type, keep it to plain data, and never include a secret or a large text.
 - Do not call `this.exit()`, `this.logJson()` or `console.log`. Each puts something on stdout the document does not account for; `AppCommand` refuses the first two, and the shared ESLint preset refuses all three in `cli/`. Do not use `this.error()` either: it reports `COMMAND_FAILED` with oclif's default exit `2`, which reads as invalid usage.
@@ -85,7 +85,7 @@ Declare a path flag with `appPath({ description, default })`. The command receiv
 
 ### Make it discoverable
 
-`pnpm nocobase commands --json` lists every command with its summary, arguments and flags, and marks the ones that take `--dry-run` and `--force`; an agent reads it before choosing a command. Give every flag a description, and use the conventional names: `dry-run` for a preview that changes nothing and answers `success-noop` with the plan in `result`, and `force` for proceeding past a confirmation. A command that refuses without `force` outside a terminal throws `CommandError` with code `FORCE_REQUIRED`, exit `2`, the plan in `details`, and both forms in `suggestions`. Lead the `examples` with the safe form — `--json`, `--dry-run` — rather than `--force`.
+`bun run nocobase commands --json` lists every command with its summary, arguments and flags, and marks the ones that take `--dry-run` and `--force`; an agent reads it before choosing a command. Give every flag a description, and use the conventional names: `dry-run` for a preview that changes nothing and answers `success-noop` with the plan in `result`, and `force` for proceeding past a confirmation. A command that refuses without `force` outside a terminal throws `CommandError` with code `FORCE_REQUIRED`, exit `2`, the plan in `details`, and both forms in `suggestions`. Lead the `examples` with the safe form — `--json`, `--dry-run` — rather than `--force`.
 
 ### Keep the module cheap
 
@@ -211,6 +211,6 @@ it('fails with NO_ORDERS when there is nothing to export', async () => {
 
 ## Verify
 
-- Run the application's `pnpm lint`, `pnpm typecheck` and the command's test.
-- Run `pnpm nocobase app <name> --help`, the command itself, and the same with `--json`; read `ok` and `status` from the document, and check a failure exits non-zero with its `error.code`.
-- After `pnpm build`, run `node dist/cli/index.js app <name> --help` to confirm the command is present in the deployment.
+- Run the application's `bun run lint`, `bun run typecheck` and the command's test.
+- Run `bun run nocobase app <name> --help`, the command itself, and the same with `--json`; read `ok` and `status` from the document, and check a failure exits non-zero with its `error.code`.
+- After `bun run build`, run `node dist/cli/index.js app <name> --help` to confirm the command is present in the deployment.

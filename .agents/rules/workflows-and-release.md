@@ -8,7 +8,7 @@ Keep executable workflow YAML files directly in `.github/workflows/`; GitHub Act
 
 The Quality checks are the exception: they have no workflow here. `nocobase-bot` forwards v3 pull requests from branches of this repository, and pushes to `v3` without `[skip ci]`, to `nocobase3-quality.yml` in `chenos/nocobase-ci`, which is their only definition and where a change to them is made; see [.github/V3-MIGRATION.md](../../.github/V3-MIGRATION.md).
 
-Let `pnpm/action-setup` read the checked-out source's `packageManager` instead of repeating a `version` input. A second pin fails setup as soon as the source upgrades pnpm, before any build or test runs. Keep this convention in the external Quality workflow too, whose source checkout supplies the manifest.
+Let `oven-sh/setup-bun` read the Bun version from the checked-out source's `packageManager` (`bun-version-file: package.json`) instead of repeating a version. A second pin drifts from the one the source declares as soon as it upgrades Bun; the jobs that check the source out beside other repositories still pin `bun-version`, which has to move with `packageManager`. Pro develop is still a pnpm workspace, so the jobs that install Pro keep `pnpm/action-setup`, which reads Pro's own `packageManager` the same way. Keep this convention in the external Quality workflow too, whose source checkout supplies the manifest.
 
 v3 manual workflows are dispatched directly from the default branch, so they need no entry on `main`; the v3 dispatch entries still on `main` are obsolete and are removed separately. Keep workflow calls, dispatch filenames, path filters, tests and documentation consistent, and preserve existing v1/v2 workflows.
 

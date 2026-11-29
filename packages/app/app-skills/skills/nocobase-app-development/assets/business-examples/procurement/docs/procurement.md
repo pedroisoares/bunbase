@@ -4,7 +4,7 @@ This application-owned example covers four collections, reference selection, int
 
 ## Run
 
-From the source workspace, install with `pnpm install`, then use `pnpm --filter @nocobase/app-template-examples exec nocobase config init` and `pnpm --filter @nocobase/app-template-examples exec nocobase config check`. Configure a separate disposable database/storage before starting `pnpm --filter @nocobase/app-template-examples dev`; use the printed server `Local:` URL followed by `/procurement`. Start with `APP_SAMPLE_DATA=true` to load the deterministic supplier and material samples that have yet to run.
+From the source workspace, install with `bun install`, then use `bun --cwd=packages/templates/app-template-examples run nocobase config init` and `bun --cwd=packages/templates/app-template-examples run nocobase config check`. Configure a separate disposable database/storage before starting `bun run --filter @nocobase/app-template-examples dev`; use the printed server `Local:` URL followed by `/procurement`. Start with `APP_SAMPLE_DATA=true` to load the deterministic supplier and material samples that have yet to run.
 
 Create two ordinary users through native registration or Users management. An administrator explicitly assigns **Procurement applicant** to one user and **Procurement reviewer** to the other in Users → roles. The roles include page access and the corresponding procurement action; there is no wildcard assignment or member-role extension. A root user still follows ownership and non-self-review rules. Reviewer choices require current native review permission. The server scans users in stable ID batches until it finds 100 eligible reviewers or exhausts matches; the result limit is applied after permission filtering. Name search is debounced by 250 ms. Large user directories can therefore require more permission resolutions; narrow the search by name. Suppliers/materials require `active=true` and either a null `allowedUserId` (shared) or the applicant's user ID. Dictionary changes are maintained through the existing permission-protected database administration capability; business roles receive no generic collection-write grants.
 
@@ -23,14 +23,14 @@ Each save uses one outer transaction for the parent, child writes and creation h
 From this application's directory:
 
 ```bash
-pnpm exec vitest run tests/database/articles-seed.test.ts tests/server/numeric-examples.test.ts
-pnpm exec vitest run tests/client/procurement.test.tsx tests/server/procurement.test.ts tests/database/procurement.test.ts tests/server/authorization-assignment-safety.test.ts
-pnpm typecheck
-pnpm lint
-pnpm build
-pnpm exec playwright test tests/playwright/procurement.test.ts
-pnpm nocobase app procurement-reset --dry-run --json
-pnpm nocobase app procurement-reset --force --json
+bun run vitest run tests/database/articles-seed.test.ts tests/server/numeric-examples.test.ts
+bun run vitest run tests/client/procurement.test.tsx tests/server/procurement.test.ts tests/database/procurement.test.ts tests/server/authorization-assignment-safety.test.ts
+bun run typecheck
+bun run lint
+bun run build
+bun run playwright test tests/playwright/procurement.test.ts
+bun run nocobase app procurement-reset --dry-run --json
+bun run nocobase app procurement-reset --force --json
 ```
 
 The browser test requires `APP_URL` to identify an independent disposable application and synthetic test administrator credentials in `E2E_USERNAME`/`E2E_PASSWORD`; pass them through the environment, not command-line arguments. It uses native login/registration and explicit native role assignments, retains real English screenshots, and never accesses the management system. `PLAYWRIGHT_BROWSERS_PATH` can select a private browser installation. Unit/API tests create independent databases. Rollback tests throw from a Repository `inTransaction` listener after a child was actually inserted, for both new and edited requests, and compare the complete original parent/children/history. No test-only failure route is exposed.

@@ -179,7 +179,7 @@ if (changes.length > 0) {
       'The @nocobase/db public package entries changed.',
       ...changes,
       '',
-      'Classify the change before updating the baseline with `pnpm api:update`.',
+      'Classify the change before updating the baseline with `bun run api:update`.',
     ].join('\n'),
   );
   process.exit(1);

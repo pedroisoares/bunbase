@@ -86,7 +86,7 @@ export interface ArchiveOptions {
 }
 
 /**
- * Writes a deployment archive the way `pnpm build --tar` packs one: `config.example.yml` and `dist/`, with the
+ * Writes a deployment archive the way `bun run build --tar` packs one: `config.example.yml` and `dist/`, with the
  * manifest in `dist/package.json`. The server entry names the version, so a test can tell releases apart.
  */
 export function makeArchive(file: string, options: ArchiveOptions): string {

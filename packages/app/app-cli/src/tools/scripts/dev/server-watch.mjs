@@ -188,7 +188,7 @@ export function resolveDevServerLaunch({
         ? []
         : [
             '--clear-screen=false',
-            // tsx's cwd-relative default misses pnpm dependencies above the app.
+            // tsx's cwd-relative default misses workspace dependencies installed above the app.
             '--exclude',
             `${path.parse(rootDir).root.replaceAll('\\', '/')}**/node_modules/**`,
             ...pluginWatchIncludes.flatMap((include) => ['--include', include]),

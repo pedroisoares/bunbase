@@ -7,7 +7,7 @@
   "engines": {
     "node": ">=24.0.0"
   },
-  "packageManager": "pnpm@11.11.0",
+  "packageManager": "bun@1.4.4",
   "nocobase": {
     "templateKind": "app",
     "defaultTemplateVersion": "2.0.0-beta.6",
@@ -155,8 +155,8 @@
     "dev": "nocobase dev",
     "build": "nocobase build",
     "start": "nocobase start",
-    "check": "pnpm check:packages && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
-    "fix": "pnpm lint:fix && pnpm format",
+    "check": "bun run check:packages && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build",
+    "fix": "bun run lint:fix && bun run format",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.server.json --noEmit",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",

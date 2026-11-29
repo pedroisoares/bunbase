@@ -22,7 +22,7 @@ BunBase 是 [NocoBase](https://github.com/nocobase/nocobase) 的社群分支。N
 
 ## 狀態
 
-Bun 支援仍在積極開發中。Node.js 24+ 仍是參考執行環境：品質檢查、測試套件和部署仍在其上執行，pnpm 仍是正式的套件管理工具。在 Bun 1.4+ 上，工作區安裝、CLI（`config`、`db`、`dev`、`build`、`start`）和應用伺服器皆已支援，並由冒煙測試涵蓋。目前尚不支援在 Bun 上執行 Vitest 測試套件。詳情請見 [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md)。
+Bun 支援仍在積極開發中。Node.js 24+ 仍是參考執行環境：品質檢查、測試套件和部署仍在其上執行，套件管理工具為 Bun，`bun.lock` 是唯一的鎖定檔。在 Bun 1.4+ 上，工作區安裝、CLI（`config`、`db`、`dev`、`build`、`start`）和應用伺服器皆已支援，並由冒煙測試涵蓋。目前尚不支援在 Bun 上執行 Vitest 測試套件。詳情請見 [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md)。
 
 ## 快速開始
 

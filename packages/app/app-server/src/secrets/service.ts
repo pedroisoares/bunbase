@@ -80,7 +80,7 @@ export interface SecretsService {
 }
 
 export const SECRETS_NOT_CONFIGURED_MESSAGE: string =
-  'No secrets key is configured. Run pnpm nocobase config init, or set secrets.keys in the configuration file (SECRETS_KEYS in the environment) to a random key such as one from: openssl rand -hex 32.';
+  'No secrets key is configured. Run bun run nocobase config init, or set secrets.keys in the configuration file (SECRETS_KEYS in the environment) to a random key such as one from: openssl rand -hex 32.';
 
 /**
  * The service over the configured keys. Without keys, or with keys that fail validation, it is not ready rather than

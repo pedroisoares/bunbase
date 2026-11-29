@@ -36,7 +36,7 @@ The schedules follow `jobs.default` unless `scheduler.jobs` — or the `SCHEDULE
 
 `schedulerServiceToken` is the plugin's whole extension surface, with two methods. `registerTarget()` declares what a schedule can point at: how a config is validated, how a firing starts, and how a run that finishes later is inspected, and it returns the handle that reports a terminal outcome. `defineSchedule(definition)` registers a schedule itself; `key` must be unique within the application and forms the schedule's stable identity. Both are read once when the App syncs during startup, so call them from `register()` or `boot()`. Reading and changing schedules afterward is reachable through the HTTP API and the `scheduler sync` command rather than through the service. The HTTP API lives under `/api/scheduler` and is documented under the `Scheduler` tag at `/api/swagger/docs` in the running application.
 
-Run a non-destructive synchronization with `pnpm nocobase scheduler sync`. A deployment may run `node dist/cli/index.js scheduler sync --finalize` once per App, from any directory, or `pnpm nocobase scheduler sync --finalize` inside `dist/`, to deactivate declarations missing from the complete manifest. The one-shot command writes rules without starting the schedule worker. On the `memory` adapter a running application overwrites what it wrote when it stops; that loses nothing, because every start synchronizes again from the code and removes again the rules of disabled and deactivated definitions.
+Run a non-destructive synchronization with `bun run nocobase scheduler sync`. A deployment may run `node dist/cli/index.js scheduler sync --finalize` once per App, from any directory, or `bun run nocobase scheduler sync --finalize` inside `dist/`, to deactivate declarations missing from the complete manifest. The one-shot command writes rules without starting the schedule worker. On the `memory` adapter a running application overwrites what it wrote when it stops; that loses nothing, because every start synchronizes again from the code and removes again the rules of disabled and deactivated definitions.
 
 This version replaces the queue-backed scheduling of earlier releases and
 migrates nothing from `queue_schedules` or `queue_jobs`: rules are written again
@@ -45,11 +45,11 @@ on the next start, and run counts start from zero.
 ## Verification
 
 ```bash
-pnpm --filter @nocobase/app-plugin-scheduler lint
-pnpm --filter @nocobase/app-plugin-scheduler typecheck
-pnpm --filter @nocobase/app-plugin-scheduler test
-pnpm --filter @nocobase/app-plugin-scheduler build
-pnpm --filter @nocobase/app-plugin-scheduler test:integration  # needs Docker; runs against Redis
+bun run --filter @nocobase/app-plugin-scheduler lint
+bun run --filter @nocobase/app-plugin-scheduler typecheck
+bun run --filter @nocobase/app-plugin-scheduler test
+bun run --filter @nocobase/app-plugin-scheduler build
+bun run --filter @nocobase/app-plugin-scheduler test:integration  # needs Docker; runs against Redis
 ```
 
 ## Draining before dependency shutdown

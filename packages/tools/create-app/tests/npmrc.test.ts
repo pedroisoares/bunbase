@@ -6,13 +6,11 @@ describe('buildNpmrcFile', () => {
     'persists the explicit scope override %s without changing the global registry',
     (nocobaseRegistry) => {
       const contents = buildNpmrcFile({ nocobaseRegistry });
-      expect(contents).toContain(`@nocobase:registry=${nocobaseRegistry}`);
+      expect(contents).toBe(`@nocobase:registry=${nocobaseRegistry}\n`);
       expect(contents).not.toMatch(/^registry=/mu);
-      expect(contents).toContain('strict-peer-dependencies=false');
-      expect(contents).toMatch(/\n$/u);
     },
   );
-  it('inherits package-manager registry settings when no override is supplied', () => {
-    expect(buildNpmrcFile({})).toBe('strict-peer-dependencies=false\n');
+  it('writes nothing when no override is supplied, inheriting package-manager registry settings', () => {
+    expect(buildNpmrcFile({})).toBe('');
   });
 });

@@ -28,7 +28,7 @@ const nodeModulesDir = path.join(distDir, 'node_modules');
 const target = parseTarget(process.argv.slice(2));
 
 if (!fs.existsSync(nodeModulesDir)) {
-  console.error('Missing dist/node_modules. Run pnpm build first.');
+  console.error('Missing dist/node_modules. Run bun run build first.');
   process.exit(1);
 }
 
@@ -78,30 +78,19 @@ console.log(
 );
 
 /**
- * Packages `dist/pnpm-workspace.yaml` sets to `false` under `allowBuilds`. The build generates that file, so the
- * block is read line by line rather than with a YAML parser the deployment tree does not carry.
+ * Whether the deployment install skipped a package's install script. Bun runs the scripts of the packages
+ * `dist/package.json` lists under `trustedDependencies` and skips every other one.
  */
 function readSkippedBuilds() {
-  const workspacePath = path.join(distDir, 'pnpm-workspace.yaml');
-  const skipped = new Set();
-  if (!fs.existsSync(workspacePath)) return skipped;
-  let inAllowBuilds = false;
-  for (const line of fs.readFileSync(workspacePath, 'utf8').split(/\r?\n/u)) {
-    if (/^\S/u.test(line)) {
-      inAllowBuilds = /^allowBuilds:\s*$/u.test(line);
-      continue;
-    }
-    if (!inAllowBuilds) continue;
-    const entry = /^\s+(['"]?)([^'"\s:#][^'":#]*)\1:\s*false\s*(#.*)?$/u.exec(
-      line,
-    );
-    if (entry) skipped.add(entry[2].trim());
-  }
-  return skipped;
+  const manifestPath = path.join(distDir, 'package.json');
+  if (!fs.existsSync(manifestPath)) return new Set();
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const trusted = new Set(manifest.trustedDependencies ?? []);
+  return { has: (name) => !trusted.has(name) };
 }
 
 /**
- * A package whose install script `allowBuilds` skips never ran it, so it holds only the binaries it was published
+ * A package whose install script the install skipped never ran it, so it holds only the binaries it was published
  * with. Its install script says nothing about what reached the deployment, so it is classified by those binaries
  * instead: better-sqlite3's bundled prebuilds are still trimmed to the target's, and a package that ships none,
  * such as cpu-features, has no compiled addon to retarget and is left as installed.
@@ -150,13 +139,15 @@ function retargetFetched(native) {
   ];
   if (target.libc === 'musl') args.push('--libc', 'musl');
 
-  // Fetched with `npx --yes` rather than `pnpm exec`: prebuild-install is a transitive dependency of whichever
+  // Fetched with `bun x` rather than run from the tree: prebuild-install is a transitive dependency of whichever
   // package uses it, and pruning removes it along with everything else the server never loads, so it is not
-  // resolvable from the deployment tree by the time this runs. Run with the package as the working directory,
-  // because prebuild-install reads the manifest it is installing for from there.
-  const result = run('npx', ['--yes', 'prebuild-install', ...args], {
-    cwd: native.packageDir,
-  });
+  // resolvable from the deployment tree by the time this runs. Bun installed the tree, so it is on PATH. Run with the
+  // package as the working directory, because prebuild-install reads the manifest it is installing for from there.
+  const result = run(
+    process.versions.bun ? process.execPath : 'bun',
+    ['x', 'prebuild-install', ...args],
+    { cwd: native.packageDir },
+  );
 
   if (result.status === 0) {
     console.log(`  ${native.manifest.name}: downloaded ${target.label} binary`);

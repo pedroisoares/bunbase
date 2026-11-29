@@ -177,7 +177,7 @@ function withCommandSuggestions(
         suggestions: [
           {
             message: 'Install the dependencies package.json declares:',
-            run: { command: 'pnpm', args: ['install'] },
+            run: { command: 'bun', args: ['install'] },
           },
         ],
         cause: error,
@@ -242,7 +242,7 @@ function commandWords(argv: readonly string[]): string {
 /**
  * The command tree a run needs.
  *
- * A built-in command is dispatched with nothing else loaded, so `pnpm install` running `nocobase skills sync`, or
+ * A built-in command is dispatched with nothing else loaded, so `bun install` running `nocobase skills sync`, or
  * `plugin register` repairing a broken `cli/plugins.ts`, never depends on every plugin's CLI entry importing. Only a
  * run that has to see the whole tree — help, `commands`, the application's own commands, a plugin's commands —
  * assembles it. Of the CLI packages the application depends on, that run imports only those it needs; the rest claim

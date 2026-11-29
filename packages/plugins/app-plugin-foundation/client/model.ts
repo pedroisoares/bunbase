@@ -147,9 +147,9 @@ export function registrationOrder(
   return order;
 }
 
-/** `pnpm nocobase plugin register …` for the packages given, in that order. */
+/** `bun run nocobase plugin register …` for the packages given, in that order. */
 export function registerCommand(packages: readonly string[]): string {
-  return `pnpm nocobase plugin register ${packages.map(pluginCommandName).join(' ')}`;
+  return `bun run nocobase plugin register ${packages.map(pluginCommandName).join(' ')}`;
 }
 
 /**

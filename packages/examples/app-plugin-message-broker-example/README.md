@@ -29,7 +29,7 @@ The subscriptions read the topic the publisher writes, which the application map
 }
 ```
 
-Moving to a real middleware changes this section only: map `orderEvents` to an exchange or topic, each subscription to its own queue or consumer group, and `paymentEvents` to the resource the payment provider publishes to. The plugin's migration creates its three tables; run `pnpm nocobase db apply` in the application.
+Moving to a real middleware changes this section only: map `orderEvents` to an exchange or topic, each subscription to its own queue or consumer group, and `paymentEvents` to the resource the payment provider publishes to. The plugin's migration creates its three tables; run `bun run nocobase db apply` in the application.
 
 ## Tests
 
@@ -38,8 +38,8 @@ Moving to a real middleware changes this section only: map `orderEvents` to an e
 ## Verification
 
 ```bash
-pnpm --filter @nocobase/app-plugin-message-broker-example lint
-pnpm --filter @nocobase/app-plugin-message-broker-example typecheck
-pnpm --filter @nocobase/app-plugin-message-broker-example test
-pnpm --filter @nocobase/app-plugin-message-broker-example build
+bun run --filter @nocobase/app-plugin-message-broker-example lint
+bun run --filter @nocobase/app-plugin-message-broker-example typecheck
+bun run --filter @nocobase/app-plugin-message-broker-example test
+bun run --filter @nocobase/app-plugin-message-broker-example build
 ```

@@ -4,7 +4,7 @@ Part of the [projects worked example](../example.md).
 
 **Depends on**: [form](project-form.md), [session alert](session-expired-alert.md), [types](types.md), [copy](copy.md); its two routes in [section 1 of `page.md`](../page.md#1-declare-the-route): `edit/:projectId` under the list, and `edit` under the drawer.
 
-**Add first**: `yes n | pnpm exec shadcn add alert skeleton`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
+**Add first**: `yes n | bun run shadcn add alert skeleton`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
 
 Rules: [section 2 of `overlay.md`](../overlay.md#2-overlays-as-child-routes), and ["Default values are read only on mount" in `form.md`](../form.md#default-values-are-read-only-on-mount).
 

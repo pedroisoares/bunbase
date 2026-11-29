@@ -263,8 +263,8 @@ for (const template of templates) {
           entry === '.vscode/mcp.json' ? 'servers' : 'mcpServers'
         ];
       assert.deepEqual(servers.shadcn, {
-        command: 'pnpm',
-        args: ['exec', 'shadcn', 'mcp'],
+        command: 'bun',
+        args: ['x', 'shadcn', 'mcp'],
       });
     }
   });

@@ -26,7 +26,7 @@ const CONFIG_TEMPLATE_PATHS = [
 ] as const;
 const ARTIFACT_MANIFEST_PATHS = ['dist/package.json', 'package.json'] as const;
 const EMBEDDED_ENTRY_PATH = 'dist/server/embedded.js';
-/** The variables manifest `pnpm build` writes (`dist/variables.json`). */
+/** The variables manifest `bun run build` writes (`dist/variables.json`). */
 const VARIABLES_MANIFEST_PATHS = [
   'dist/variables.json',
   'variables.json',

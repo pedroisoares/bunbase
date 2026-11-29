@@ -695,7 +695,7 @@ const ptBR: LocaleResource<typeof enUS> = {
     initPromptHint:
       'Opcional. Instruções simples que um Agent segue na primeira vez que trabalha aqui para uma tarefa, antes de começar. Não é um script: ele não executa nada sozinho.',
     initPromptPlaceholder:
-      'Execute pnpm install e copie .env.example para .env.',
+      'Execute bun install e copie .env.example para .env.',
     initPromptTooLong: 'O prompt de inicialização é muito longo.',
     label: 'Etiqueta',
     newDescription:

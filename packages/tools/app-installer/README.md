@@ -1,6 +1,6 @@
 # @nocobase/app-installer
 
-Installs, upgrades and rolls back a NocoBase 3 application on a server, and runs it under pm2. Use `--app <package>` to download and build a published application from npm on the server, or `--archive` to unpack a deployment archive built elsewhere with `pnpm build --tar`. Only npm application installs need pnpm (11 or later); neither route needs a repository checkout.
+Installs, upgrades and rolls back a NocoBase 3 application on a server, and runs it under pm2. Use `--app <package>` to download and build a published application from npm on the server, or `--archive` to unpack a deployment archive built elsewhere with `bun run build --tar`. Only npm application installs need Bun (1.4.4 or later); neither route needs a repository checkout.
 
 Each installation lives in a directory of its own, with its own port and pm2 process, so one server can run several. Docker remains the other way to run an application.
 
@@ -16,7 +16,7 @@ npx --yes --registry=https://registry.npmjs.org @nocobase/app-installer upgrade 
 
 Bare application names expand to `@nocobase/<name>`; other publishers use the full scoped name, as above. Choose exactly one of `--app` and `--archive`; `--template` is not supported. A published application includes its buildable sources, development dependencies, `build` script and `nocobase.templateKind: app`. The installer preserves its package name and version, installs dependencies and builds its deployment archive in a temporary directory, then removes the sources and build dependencies. The application package and dependencies execute their normal install/build scripts, so choose a publisher you trust. A requested database driver must be declared by the application package.
 
-`--registry` (or `NOCOBASE_REGISTRY`) selects the registry used for the application and its dependencies and is saved in `installer.json`. npm and pnpm use the service user's registry credentials. Installing an npm application requires npm and pnpm 11+ on PATH, in addition to Node and pm2. The build needs more memory, disk space and time than unpacking an archive.
+`--registry` (or `NOCOBASE_REGISTRY`) selects the registry used for the application and its dependencies and is saved in `installer.json`. npm and Bun use the service user's registry credentials from `~/.npmrc`. Installing an npm application requires npm and Bun 1.4.4+ on PATH, in addition to Node and pm2. The build needs more memory, disk space and time than unpacking an archive.
 
 An npm installation records `source.kind: app` and the full package name. `upgrade` resolves that package's `latest` tag; `--to <version or tag>` selects another release for that operation, and `--rebuild` rebuilds the installed version for the current server. An install with `@beta` or an exact version does not pin future upgrades: use `--to beta` or `--to <version>` when needed. The installed version is a no-op unless rebuilding or adapting to a changed Node major. Downgrades require rollback. The new build completes while the previous release keeps serving; configuration, SQLite backup, migration, health checks and rollback use the same path as archive upgrades. Archive installations still require `upgrade --archive` and cannot switch source kinds in place.
 
@@ -33,11 +33,11 @@ NocoBase 3 packages are published to the public npm registry. The commands below
 In the application project, build for the server rather than for the machine you build on, and copy the archive over:
 
 ```bash
-pnpm build --target linux-x64 --node-version 24 --tar
+bun run build --target linux-x64 --node-version 24 --tar
 scp storage/exports/dist.tar.gz user@server:/tmp/crm.tar.gz
 ```
 
-`--target` and `--node-version` must match the server: native modules are compiled for one platform, architecture, C library and Node major, and the installer refuses an archive built for another. The build is not tied to a mount path: the installation chooses it with `--base-path`. A database other than SQLite needs its driver in the project before the build (`pnpm add @nocobase/db-postgres`), since an archive carries the drivers it was built with. The archive records in `dist/package.json` that it is relocatable, and when it was built. An archive from an `@nocobase/app-cli` that predates relocatable builds records the base path it was compiled for instead, and runs only at that path; one older still records neither, and is refused until the project upgrades it and builds again.
+`--target` and `--node-version` must match the server: native modules are compiled for one platform, architecture, C library and Node major, and the installer refuses an archive built for another. The build is not tied to a mount path: the installation chooses it with `--base-path`. A database other than SQLite needs its driver in the project before the build (`bun add @nocobase/db-postgres`), since an archive carries the drivers it was built with. The archive records in `dist/package.json` that it is relocatable, and when it was built. An archive from an `@nocobase/app-cli` that predates relocatable builds records the base path it was compiled for instead, and runs only at that path; one older still records neither, and is refused until the project upgrades it and builds again.
 
 ## Install
 
@@ -179,7 +179,7 @@ pm2 runs `node launcher.mjs` (`interpreter: 'none'`), and on every start `launch
 
 ## Error codes
 
-Under `--json`, a failure prints `ok: false` and `status: "failure"` with `error.code`, a message, `error.suggestions` and, where there is any, `error.details`: the same envelope as the application CLI's `pnpm nocobase … --json`. A suggestion's `run`, where it has one, is `{ command, args }`, an executable and its arguments to run as given, without a shell; a step that takes two commands is two suggestions. Codes are stable; branch on them rather than on the message.
+Under `--json`, a failure prints `ok: false` and `status: "failure"` with `error.code`, a message, `error.suggestions` and, where there is any, `error.details`: the same envelope as the application CLI's `bun run nocobase … --json`. A suggestion's `run`, where it has one, is `{ command, args }`, an executable and its arguments to run as given, without a shell; a step that takes two commands is two suggestions. Codes are stable; branch on them rather than on the message.
 
 | Code                       | Exit | Meaning and what to do                                                                                                                                                                                                                                                                                     |
 | -------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -196,7 +196,7 @@ Under `--json`, a failure prints `ok: false` and `status: "failure"` with `error
 | `STATE_UNSUPPORTED`        | `2`  | `installer.json` was written by a newer app-installer, or records an installation built from a published template, which only the app-installer that installed it manages.                                                                                                                                 |
 | `LOCKED`                   | `2`  | Another app-installer is working on this installation. Wait for it to finish.                                                                                                                                                                                                                              |
 | `ARCHIVE_NOT_FOUND`        | `2`  | `--archive` names no file.                                                                                                                                                                                                                                                                                 |
-| `ARCHIVE_INVALID`          | `2`  | The archive holds no `dist/package.json`: it is not one `pnpm build --tar` wrote.                                                                                                                                                                                                                          |
+| `ARCHIVE_INVALID`          | `2`  | The archive holds no `dist/package.json`: it is not one `bun run build --tar` wrote.                                                                                                                                                                                                                       |
 | `CONFIG_UNREADABLE`        | `2`  | `config.yml` could not be read as YAML, so the databases an upgrade would have to back up are unknown. Fix the file; nothing was changed.                                                                                                                                                                  |
 | `ARCHIVE_TOO_OLD`          | `2`  | The archive records neither that it is relocatable nor its base path, or not its build time. Upgrade `@nocobase/app-cli` in the project and build it again.                                                                                                                                                |
 | `DRIVER_MISSING`           | `2`  | The archive lacks `@nocobase/db-<dialect>` for the chosen dialect. Add it to the project and build again.                                                                                                                                                                                                  |
@@ -226,7 +226,7 @@ Under `--json`, a failure prints `ok: false` and `status: "failure"` with `error
 
 ## SSH deployment without server internet access
 
-Build the application locally for the server's platform, then deploy its archive. The local installer packages its own installed runtime dependencies and uploads them with the application; it does not invoke npm, npx or pnpm on the server. The remote Linux machine needs Node.js 24+, tar and pm2 on the non-interactive SSH session's PATH. It needs neither an Agent nor a Skill. External services that the application uses must remain reachable.
+Build the application locally for the server's platform, then deploy its archive. The local installer packages its own installed runtime dependencies and uploads them with the application; it does not invoke npm, npx or Bun on the server. The remote Linux machine needs Node.js 24+, tar and pm2 on the non-interactive SSH session's PATH. It needs neither an Agent nor a Skill. External services that the application uses must remain reachable.
 
 ```bash
 app-installer deploy --ssh deploy@server --dir /srv/apps/crm \

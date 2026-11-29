@@ -427,10 +427,10 @@ Only public Browser configuration belongs in this payload. Server secrets must n
 ## Verification
 
 ```bash
-pnpm --filter @nocobase/app-client lint
-pnpm --filter @nocobase/app-client typecheck
-pnpm --filter @nocobase/app-client test
-pnpm --filter @nocobase/app-client build
+bun run --filter @nocobase/app-client lint
+bun run --filter @nocobase/app-client typecheck
+bun run --filter @nocobase/app-client test
+bun run --filter @nocobase/app-client build
 ```
 
 After changing a public contract, also validate the default template and the

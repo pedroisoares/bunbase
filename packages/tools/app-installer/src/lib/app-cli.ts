@@ -27,7 +27,7 @@ export interface AppCliEnvelope {
 /**
  * Carries a suggestion of the release's CLI over into the installer's error, with its command folded into the message.
  * None of them runs as-is from an installation root: they name the release's own `dist/cli/index.js`, which a failed
- * install or upgrade has already removed and which reads the wrong configuration without `app.env`, or `pnpm add`,
+ * install or upgrade has already removed and which reads the wrong configuration without `app.env`, or `bun add`,
  * which would turn the installation root into a project.
  */
 export function toSuggestion(

@@ -730,7 +730,7 @@ export const UPLOAD_TICKET_PREFIX = 'rel_ticket_';
 /** How a deployment can produce a value nobody set. */
 export type VariableGenerator = 'secret' | 'secretKeys' | 'password';
 
-/** One variable of a build's manifest (`dist/variables.json`, written by `pnpm build`). */
+/** One variable of a build's manifest (`dist/variables.json`, written by `bun run build`). */
 export interface ReleaseVariable {
   readonly name: string;
   /** The configuration path it sets; none for one the runtime reads itself (`runtime`). */

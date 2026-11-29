@@ -4,9 +4,9 @@ Use Playwright for a flow that needs the actual browser, server and session cook
 
 ## Prerequisites
 
-Start a dedicated test application with its own database and storage. Use the full application entry URL printed as `Local:` by `pnpm dev`, including the deployment base path. For ordinary full-stack development this is the Hono server entry, not Vite's internal port. The example assumes the template's `/login` form in English, an enabled test account, and a home page with a level-one heading. Adapt accessible names to the application's actual localized UI.
+Start a dedicated test application with its own database and storage. Use the full application entry URL printed as `Local:` by `bun run dev`, including the deployment base path. For ordinary full-stack development this is the Hono server entry, not Vite's internal port. The example assumes the template's `/login` form in English, an enabled test account, and a home page with a level-one heading. Adapt accessible names to the application's actual localized UI.
 
-The official templates include `@playwright/test` and `playwright.config.ts`. If Chromium is not installed, run `pnpm exec playwright install chromium`. In an application without Playwright, follow [frontend test setup](../../frontend/references/testing.md#where-tests-go) first. Keep `tests/playwright/**` excluded from Vitest and included in `tsconfig.node.json`.
+The official templates include `@playwright/test` and `playwright.config.ts`. If Chromium is not installed, run `bun run playwright install chromium`. In an application without Playwright, follow [frontend test setup](../../frontend/references/testing.md#where-tests-go) first. Keep `tests/playwright/**` excluded from Vitest and included in `tsconfig.node.json`.
 
 Set `APP_URL`, `E2E_USERNAME` and `E2E_PASSWORD` in the shell or the CI secret environment. For example, `APP_URL=http://127.0.0.1:13000/main/` is valid only when it matches this test application's actual ready URL. No account values belong in committed test files. The template ignores `storage/`; preserve that exclusion because the saved browser state contains the session cookie.
 
@@ -138,8 +138,8 @@ test('opens the home page and retains the session after a reload', async ({
 With the application already running and the three environment variables set:
 
 ```bash
-pnpm exec playwright test tests/playwright/session.test.ts
-pnpm exec tsc -p tsconfig.node.json --noEmit
+bun run playwright test tests/playwright/session.test.ts
+bun run tsc -p tsconfig.node.json --noEmit
 ```
 
 Expect one browser test, preceded by a successful setup login. The flow checks rendering, session reuse after reload, an authenticated API response and browser page errors. It does not verify a business operation or a permission matrix. Add those flows only when they need a real browser; use [client tests](../client/page.md) for loading, error and translation combinations.

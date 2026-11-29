@@ -264,11 +264,11 @@ import demoMode from '@nocobase/app-plugin-demo-mode/cli';
 ```
 
 ```bash
-pnpm nocobase demo-mode data status
-pnpm nocobase demo-mode data import --actor <administrator-id> --language en-US --dry-run
-pnpm nocobase demo-mode data import --actor <administrator-id> --language en-US --force
-pnpm nocobase demo-mode data reset --force
-pnpm nocobase demo-mode data clear --actor <administrator-id> --force
+bun run nocobase demo-mode data status
+bun run nocobase demo-mode data import --actor <administrator-id> --language en-US --dry-run
+bun run nocobase demo-mode data import --actor <administrator-id> --language en-US --force
+bun run nocobase demo-mode data reset --force
+bun run nocobase demo-mode data clear --actor <administrator-id> --force
 ```
 
 The command waits for completion. `--dry-run` previews only the operation and arguments without loading the application; changes require `--force`. Import and clear require `--actor`. Reset may reuse the last importer and language. The same service runs outside HTTP, including when Demo Mode is enabled. Output omits account passwords and model keys.
@@ -280,15 +280,15 @@ When Demo Mode is enabled, the administration page displays the deployment-owned
 - **Simulations.** `registerMock` registers model/tool/Runner adapters, enabled by default unless `defaultEnabled: false` or a saved override disables them. `registerAgent({ id, title, defaultEnabled, execute })` supplies an environment-wide Agent proxy with the same default: demo mode always uses the application’s replacement when the proxy is called, while `NOCOBASE_DEMO_MODE=false` uses the normal Agent. Registration alone does not execute or intercept anything. Disabled adapters fail closed; unmarked or visitor-created business records never fall through to a real Agent in demo mode.
 - **Daily reset.** The application's jobs service triggers one reset per day independently of HTTP traffic. Register `defineDemoModeConfig()` and configure `NOCOBASE_DEMO_RESET_HOUR`, `NOCOBASE_DEMO_RESET_MINUTE`, `NOCOBASE_DEMO_RESET_TIMEZONE` and `NOCOBASE_DEMO_RESET_LANGUAGE`; their defaults are `3`, `0`, `UTC` and `en-US`. Choose a language supported by the registered dataset. The schedule is always enabled in Demo Mode and never follows the last manually generated language or the dataset's time zone. Restart after changing the environment. Previously saved schedules, including disabled schedules, are ignored; schedule writes through the configuration API/service are no longer supported. The host composes `JobExecutorServiceProvider`, as generated applications do. Demo Mode replaces its `daily-reset` cron rule in the `@nocobase/app-plugin-demo-mode` jobs scope at startup with the resolved deployment values. A durable claim permits one reset per local day, including across processes and repeated DST minutes. Resets run as the administrator who generated the data last, so nothing resets before the first generation. The server supplies `nextRun` for the read-only management view; normal request policy checks do not calculate previews. Failed resets appear in data status and the `demo-mode` log. A firing missed during downtime is skipped; a failed claimed run is not retried automatically that day.
 
-`pnpm nocobase demo-mode data <status|import|clear|reset>` drives the same lifecycle from a shell (`--actor`, `--language`; changes need `--force`, and `--dry-run` only prints what would happen).
+`bun run nocobase demo-mode data <status|import|clear|reset>` drives the same lifecycle from a shell (`--actor`, `--language`; changes need `--force`, and `--dry-run` only prints what would happen).
 
 ## Verification
 
 ```bash
-pnpm --filter @nocobase/app-plugin-demo-mode lint
-pnpm --filter @nocobase/app-plugin-demo-mode typecheck
-pnpm --filter @nocobase/app-plugin-demo-mode test
-pnpm --filter @nocobase/app-plugin-demo-mode build
+bun run --filter @nocobase/app-plugin-demo-mode lint
+bun run --filter @nocobase/app-plugin-demo-mode typecheck
+bun run --filter @nocobase/app-plugin-demo-mode test
+bun run --filter @nocobase/app-plugin-demo-mode build
 ```
 
 ## Runtime configuration

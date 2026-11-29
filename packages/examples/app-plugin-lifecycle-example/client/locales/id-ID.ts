@@ -805,7 +805,7 @@ const idID: LocaleResource<typeof enUS> = {
     purpose: 'Apa yang ditunjukkannya',
     howTo: 'Bagaimana cara mencobanya',
     samples:
-      'Catatan sampel dimuat saat aplikasi diinstal dengan data sampel (APP_SAMPLE_DATA=true). Pada database yang diinstal tanpa mereka, jalankan “pnpm nocobase db sample”.',
+      'Catatan sampel dimuat saat aplikasi diinstal dengan data sampel (APP_SAMPLE_DATA=true). Pada database yang diinstal tanpa mereka, jalankan “bun run nocobase db sample”.',
     invoices: {
       purpose:
         'Gunakan satu permintaan penyedia untuk mendemonstrasikan panggilan balik, kueri batas waktu, dan percobaan ulang, dengan contoh PDF yang dapat diunduh.',

@@ -15,8 +15,8 @@ Everything it ships is in `cli/`:
 Registered in an application, its commands appear under the `cli-example` topic:
 
 ```bash
-pnpm nocobase cli-example --help
-pnpm nocobase cli-example greet world --loud
-pnpm nocobase cli-example greet world --json
-pnpm nocobase cli-example artifact build --source-root server/artifacts
+bun run nocobase cli-example --help
+bun run nocobase cli-example greet world --loud
+bun run nocobase cli-example greet world --json
+bun run nocobase cli-example artifact build --source-root server/artifacts
 ```

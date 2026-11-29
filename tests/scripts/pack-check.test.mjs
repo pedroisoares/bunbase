@@ -256,10 +256,10 @@ test('validates packed identity and resolved protocols', () => {
 });
 
 test('prebuilt mode keeps every prepack step except the package build', () => {
-  assert.deepEqual(prepackStepsWithoutBuild('pnpm build'), []);
+  assert.deepEqual(prepackStepsWithoutBuild('bun run build'), []);
   assert.deepEqual(prepackStepsWithoutBuild('pnpm run build'), []);
   assert.deepEqual(
-    prepackStepsWithoutBuild('pnpm assets:build && pnpm build'),
+    prepackStepsWithoutBuild('pnpm assets:build && bun run build'),
     ['pnpm assets:build'],
   );
   assert.deepEqual(prepackStepsWithoutBuild('pnpm assets:build'), [

@@ -216,7 +216,7 @@ describe('bundled capability templates', () => {
     // The client row is the one a generated plugin gets wrong by default, so assert the rule it carries rather
     // than any one destination's wording.
     expect(agents).toContain('Why the client row is different');
-    expect(agents).toContain('autoInstallPeers');
+    expect(agents).toContain('peer = false');
   });
 
   it.each(

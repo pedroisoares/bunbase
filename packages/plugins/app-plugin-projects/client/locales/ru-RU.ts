@@ -695,7 +695,7 @@ const ruRU: LocaleResource<typeof enUS> = {
     initPromptHint:
       'Необязательно. Простые инструкции, которые Agent выполняет при первой работе здесь над задачей, перед началом. Это не скрипт: сама по себе она ничего не запускает.',
     initPromptPlaceholder:
-      'Выполни pnpm install, затем скопируй .env.example в .env.',
+      'Выполни bun install, затем скопируй .env.example в .env.',
     initPromptTooLong: 'Инструкция для инициализации слишком длинная.',
     label: 'Метка',
     newDescription:

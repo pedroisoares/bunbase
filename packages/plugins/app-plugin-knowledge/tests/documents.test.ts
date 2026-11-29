@@ -402,7 +402,7 @@ describe('chunking', () => {
       '',
       `${fence}sh`,
       '# not a heading',
-      'pnpm install',
+      'bun install',
       fence,
       '',
       '#### Deep heading stays inside',

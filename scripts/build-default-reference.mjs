@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-// pnpm's workspace bin shims address sibling packages relative to their directory.
+// The workspace's bin links address sibling packages relative to their directory.
 const parent = path.resolve(
   import.meta.dirname,
   '../packages/.reference-builds',
@@ -40,8 +40,8 @@ try {
   delete manifest.devDependencies[sqlite];
   fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
   const run = spawnSync(
-    'pnpm',
-    ['exec', 'nocobase', 'build', ...process.argv.slice(2)],
+    process.versions.bun ? process.execPath : 'bun',
+    ['run', 'nocobase', 'build', ...process.argv.slice(2)],
     { cwd: stage, stdio: 'inherit' },
   );
   if (run.error) throw run.error;

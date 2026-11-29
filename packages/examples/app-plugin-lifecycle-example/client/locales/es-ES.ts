@@ -805,7 +805,7 @@ const esES: LocaleResource<typeof enUS> = {
     purpose: 'Lo que muestra',
     howTo: 'Cómo probarlo',
     samples:
-      'Los registros de muestra se cargan cuando la aplicación se instala con datos de muestra (APP_SAMPLE_DATA=true). En una base de datos instalada sin ellos, ejecute "pnpm nocobase db sample".',
+      'Los registros de muestra se cargan cuando la aplicación se instala con datos de muestra (APP_SAMPLE_DATA=true). En una base de datos instalada sin ellos, ejecute "bun run nocobase db sample".',
     invoices: {
       purpose:
         'Utilice una solicitud de proveedor para demostrar devoluciones de llamadas, consultas de tiempo de espera y reintentos, con un PDF de muestra descargable.',

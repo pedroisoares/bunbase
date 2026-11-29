@@ -27,8 +27,8 @@ A row that cannot be sent is retried after 2 s, doubling up to 5 minutes, withou
 ## Verification
 
 ```bash
-pnpm --filter @nocobase/app-plugin-message-broker lint
-pnpm --filter @nocobase/app-plugin-message-broker typecheck
-pnpm --filter @nocobase/app-plugin-message-broker test
-pnpm --filter @nocobase/app-plugin-message-broker build
+bun run --filter @nocobase/app-plugin-message-broker lint
+bun run --filter @nocobase/app-plugin-message-broker typecheck
+bun run --filter @nocobase/app-plugin-message-broker test
+bun run --filter @nocobase/app-plugin-message-broker build
 ```

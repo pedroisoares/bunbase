@@ -8,7 +8,7 @@ if (
     .slice(2)
     .some((argument) => argument === '--help' || argument === '-h')
 ) {
-  console.log(`Usage: pnpm build [options]
+  console.log(`Usage: bun run build [options]
 
 Build the client, server, CLI, and production dependencies into dist/.
 
@@ -32,10 +32,10 @@ Options:
                           .dockerignore, when present) after a successful build.
 
 Examples:
-  pnpm build
-  pnpm build --target linux-x64 --node-version 24
-  pnpm build --target=linux-arm64-musl --node-version=24 --tar
-  pnpm build --target linux-x64 --runtime bun
+  bun run build
+  bun run build --target linux-x64 --node-version 24
+  bun run build --target=linux-arm64-musl --node-version=24 --tar
+  bun run build --target linux-x64 --runtime bun
 
 Deployment metadata:
   dist/package.json -> nocobase.buildTarget
@@ -60,8 +60,15 @@ const {
   readCliPluginRegistrations,
   runHookStage,
 } = await import('./utils/cli-hooks.mjs');
-const { resolveBuildWorkspacePackages, buildNodeOptions } =
-  await import('./utils/build-workspace.mjs');
+const {
+  buildNodeOptions,
+  buildWorkspaceDependencies,
+  resolveBuildWorkspacePackages,
+} = await import('./utils/build-workspace.mjs');
+
+// Bun is the package manager: it installs dist/ and runs the project's own binaries. A build started on Node.js
+// finds it on PATH.
+const bun = process.versions.bun ? process.execPath : 'bun';
 
 // Applies to compiler, bundler and hook subprocesses; callers can still choose their own heap limit.
 process.env.NODE_OPTIONS = buildNodeOptions(process.env.NODE_OPTIONS);
@@ -75,7 +82,7 @@ const builtAt = new Date().toISOString();
  * Writes the entry a deployment runs its commands through.
  *
  * A source checkout reaches the CLI through the `nocobase` bin, but a built `dist/` has none: the dependency links are
- * materialized into real directories and every `.bin` is dropped with them, and a slim runtime image has no pnpm to
+ * materialized into real directories and every `.bin` is dropped with them, and a slim runtime image has no package manager to
  * resolve one either. So the build writes this file, which knows its own location and needs neither — `node
  * dist/cli/index.js db apply` works from any working directory. The application no longer carries a `cli/index.ts`
  * of its own, so nothing the application wrote is overwritten.
@@ -258,44 +265,42 @@ fs.rmSync(distDir, { recursive: true, force: true });
 // hook writing to a directory about to be deleted would succeed, leave nothing behind, and report nothing wrong.
 runHookStage(buildHooks, 'beforeBuild', run);
 
-// pnpm's transitive selector also follows each dependency's devDependencies, including entire example applications.
-// Select the application closure explicitly, then let pnpm order those packages. A workspace-wide build already
-// orders dependencies and sets the skip flag; nested application builds must not rebuild or clear shared output.
+// A transitive workspace selection would also follow each dependency's devDependencies, including entire example
+// applications. Select the application closure explicitly, then build those packages in dependency order, two at a
+// time. A workspace-wide build already orders dependencies and sets the skip flag; nested application builds must not
+// rebuild or clear shared output.
 if (process.env.NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD !== '1') {
   const dependencies = resolveBuildWorkspacePackages(rootDir);
   if (dependencies.length) {
-    run(
-      'Build workspace dependencies',
-      'pnpm',
-      [
-        '-r',
-        '--workspace-concurrency=2',
-        ...dependencies.flatMap((name) => ['--filter', name]),
-        '--if-present',
-        'build',
-      ],
-      {
+    console.log('\n> Build workspace dependencies');
+    try {
+      await buildWorkspaceDependencies(rootDir, dependencies, {
+        concurrency: 2,
         env: { ...process.env, NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD: '1' },
-      },
-    );
+        spawn,
+      });
+    } catch (error) {
+      console.error(error.message);
+      process.exit(1);
+    }
   }
 }
 
-run('Typecheck client', 'pnpm', ['exec', 'tsc']);
-run('Typecheck tooling', 'pnpm', ['exec', 'tsc', '-p', 'tsconfig.node.json']);
+run('Typecheck client', bun, ['run', 'tsc']);
+run('Typecheck tooling', bun, ['run', 'tsc', '-p', 'tsconfig.node.json']);
 // `vite.config.ts` reads only the environment it is given, so the `.env` files are resolved here with the process
 // environment taking precedence — the order `loadStandaloneAppEnv` applies on the server. Letting Vite read `.env`
 // files itself would also pick up `.env.production` and other mode files the server never loads.
-run('Build client', 'pnpm', ['exec', 'vite', 'build'], {
+run('Build client', bun, ['run', 'vite', 'build'], {
   env: {
     ...readEnvFiles(applicationEnvFiles, process.env),
     ...process.env,
   },
 });
 runHookStage(buildHooks, 'afterClientBuild', run);
-run('Build server', 'pnpm', ['exec', 'tsc', '-p', 'tsconfig.server.json']);
-run('Rewrite server path aliases', 'pnpm', [
-  'exec',
+run('Build server', bun, ['run', 'tsc', '-p', 'tsconfig.server.json']);
+run('Rewrite server path aliases', bun, [
+  'run',
   'tsc-alias',
   '-p',
   'tsconfig.server.json',
@@ -319,8 +324,8 @@ await generateDatabaseManifests({
 // The deployment contract: every environment variable the application reads, with what each sets and whether a
 // deployment must supply it. Built from the sources, which declare the variables, and from config.example.yml; a
 // failure fails the build, because a deployment tool reads this file to know what to ask for.
-run('Generate variables manifest', 'pnpm', [
-  'exec',
+run('Generate variables manifest', bun, [
+  'run',
   'nocobase',
   'config',
   'variables',
@@ -333,31 +338,36 @@ run('Generate server package', 'node', [
   ),
 ]);
 recordDeploymentMetadata();
-// Installed with pnpm, matching the rest of this project, and run with `dist` as the working directory rather than
-// through `--dir`. pnpm resolves `allowBuilds` from the directory it runs in, and `utils/build-server-dist-package.mjs`
-// wrote a `pnpm-workspace.yaml` there carrying it. `--dir` leaves the process in the application root, where pnpm
-// reads the root's settings instead, finds the drivers undecided, and rewrites every entry in the generated file to
-// "set this to true or false" before stopping.
+// Installed with Bun, matching the rest of this project, and run with `dist` as the working directory, where
+// `utils/build-server-dist-package.mjs` wrote the `package.json` and `bunfig.toml` it installs from: the trusted
+// install scripts, the overrides, the hoisted layout and no peers.
 //
-// `allowBuilds` is what lets a native driver such as `oracledb` compile. Without it the install still reports success
-// and the failure surfaces only on the deployed server, as a missing native module that names nothing pointing back
-// here.
+// `trustedDependencies` is what lets a native driver such as `oracledb` compile. Without it the install still reports
+// success and the failure surfaces only on the deployed server, as a missing native module that names nothing pointing
+// back here.
 //
-// `--no-lockfile` because `dist/package.json` is generated fresh on every build, and the tree is installed once at
-// deploy time from a manifest whose versions are already resolved. `--ignore-workspace` would defeat the point: it
-// makes pnpm skip the generated file as well. Nothing is needed to keep the install local — a directory holding a
-// `pnpm-workspace.yaml` is a pnpm root in its own right.
+// `--no-save` because `dist/package.json` is generated fresh on every build, and the tree is installed once at deploy
+// time from a manifest whose versions are already resolved: no lockfile is written. `dist/package.json` declares no
+// workspaces and no workspace glob names `dist/`, so the install never reaches an enclosing workspace.
 run(
   'Install server production dependencies',
-  'pnpm',
-  ['install', '--prod', '--no-lockfile'],
+  bun,
+  ['install', '--production', '--no-save'],
   { cwd: distDir },
 );
+// msgpackr runs without its optional native accelerator, as the workspace does: it falls back to JavaScript when
+// `msgpackr-extract` is absent, and the accelerator's platform packages would be one more native module to retarget.
+for (const optional of ['msgpackr-extract', '@msgpackr-extract']) {
+  fs.rmSync(path.join(distDir, 'node_modules', optional), {
+    recursive: true,
+    force: true,
+  });
+}
 run('Materialize server dependency links', 'node', [
   fileURLToPath(new URL('./utils/clean-dist-bin.mjs', import.meta.url)),
 ]);
 // A `.node` binary is compiled for one platform, architecture, C library, and Node ABI at once, so an install run
-// here produces binaries for this machine. Defaults to this machine so `pnpm build && pnpm start` works; a
+// here produces binaries for this machine. Defaults to this machine so `bun run build && bun run start` works; a
 // deployment build passes --target and --node-version.
 run('Retarget native modules', 'node', [
   fileURLToPath(new URL('./utils/retarget-native.mjs', import.meta.url)),

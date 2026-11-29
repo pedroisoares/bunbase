@@ -4,7 +4,7 @@ Read this before changing anything under `docs/`. It explains how the site is bu
 
 ## What the site is
 
-`docs/` is the `@nocobase/docs` workspace package: a static site built with plain [Astro](https://astro.build/) (not Starlight), one build for every language. `pnpm --filter @nocobase/docs dev` serves it, `build` writes `docs/dist/`, and `lint`, `typecheck` (`astro check`), `test` (Vitest) and `check:structure` (`check.sh`) are its checks. `lint` runs `astro sync` first: the type-aware rules need the content collection types Astro generates in `.astro/`, which a fresh checkout does not have. The site ships no client-side framework: every page is a static document with a few kilobytes of plain scripts.
+`docs/` is the `@nocobase/docs` workspace package: a static site built with plain [Astro](https://astro.build/) (not Starlight), one build for every language. `bun run --filter @nocobase/docs dev` serves it, `build` writes `docs/dist/`, and `lint`, `typecheck` (`astro check`), `test` (Vitest) and `check:structure` (`check.sh`) are its checks. `lint` runs `astro sync` first: the type-aware rules need the content collection types Astro generates in `.astro/`, which a fresh checkout does not have. The site ships no client-side framework: every page is a static document with a few kilobytes of plain scripts.
 
 Astro and its integrations are pinned to exact versions that had been published for at least two weeks when they were chosen. Upgrade them deliberately, one release at a time, and rebuild and compare the output (see "Checking a change" below).
 
@@ -106,11 +106,11 @@ The build writes a [Pagefind](https://pagefind.app/) index to `dist/pagefind/` (
 
 ## Toolchain
 
-Prettier uses `@nocobase/dev-config/prettier` plus `prettier-plugin-astro` (`docs/prettier.config.js`). ESLint uses the shared `createNodeLibraryConfig` plus `eslint-plugin-astro` (`docs/eslint.config.js`), with browser globals for the client scripts. The root ESLint configuration matches nothing in `docs/`, so `lint-staged.config.mjs` lists it in `SELF_LINTING_DIRECTORIES` and runs its own ESLint; `pnpm lint` at the root runs the package's `lint` script. `.astro` files are linted and formatted by both entry points.
+Prettier uses `@nocobase/dev-config/prettier` plus `prettier-plugin-astro` (`docs/prettier.config.js`). ESLint uses the shared `createNodeLibraryConfig` plus `eslint-plugin-astro` (`docs/eslint.config.js`), with browser globals for the client scripts. The root ESLint configuration matches nothing in `docs/`, so `lint-staged.config.mjs` lists it in `SELF_LINTING_DIRECTORIES` and runs its own ESLint; `bun run lint` at the root runs the package's `lint` script. `.astro` files are linted and formatted by both entry points.
 
 ## Checking a change
 
-- `pnpm --filter @nocobase/docs lint`, `typecheck`, `test`, `build` and `./check.sh` in `docs/`. The build itself fails on broken links. Without a terminal on stdin, `check.sh` reads a changed-file list from stdin for its i18n coverage check and waits for it; run it as `./check.sh < /dev/null` from a script or an agent.
+- `bun run --filter @nocobase/docs lint`, `typecheck`, `test`, `build` and `./check.sh` in `docs/`. The build itself fails on broken links. Without a terminal on stdin, `check.sh` reads a changed-file list from stdin for its i18n coverage check and waits for it; run it as `./check.sh < /dev/null` from a script or an agent.
 - For a change to layout, styles or output paths, build before and after and compare the `dist/` trees and, visually, the pages you touched at 1440 and 390 px wide.
 
 ## Deployment

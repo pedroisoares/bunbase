@@ -92,6 +92,8 @@ test('shell env overrides a scoped registry saved with pnpm config set', () => {
     const env = { ...process.env, XDG_CONFIG_HOME: userConfig };
     const resolve = (prefix) =>
       spawnSync('sh', ['-c', `${prefix}\npnpm config get @nocobase:registry`], {
+        // Outside the repository, whose packageManager field names Bun, so Corepack runs pnpm.
+        cwd: root,
         env,
         encoding: 'utf8',
       });
@@ -182,6 +184,7 @@ test('npm and pnpm resolve the isolated scope registry instead of user configura
     for (const tool of ['npm', 'pnpm']) {
       for (const key of ['registry', '@nocobase:registry']) {
         const result = spawnSync(tool, ['config', 'get', key], {
+          cwd: root,
           env,
           encoding: 'utf8',
         });

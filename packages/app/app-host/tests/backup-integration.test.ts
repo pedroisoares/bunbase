@@ -5,7 +5,7 @@
  * stopped, a killed Host neither repeats a finished backup nor loses its result nor leaves its command running, and an
  * interrupted one runs again.
  *
- * Opt in with `APP_HOST_BACKUP_IT_ARTIFACT=<release archive>` (`pnpm build --tar` of an application, such as the
+ * Opt in with `APP_HOST_BACKUP_IT_ARTIFACT=<release archive>` (`bun run build --tar` of an application, such as the
  * default template's `storage/exports/dist.tar.gz`). `APP_HOST_BACKUP_IT_POSTGRES=postgres://user:password@host:port/db`
  * also runs the PostgreSQL case, with compatible `pg_dump`, `pg_restore` and `psql` on `PATH` or in
  * `APP_HOST_BACKUP_IT_PG_BIN`; the release has to include `@nocobase/db-postgres`.

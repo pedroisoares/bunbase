@@ -683,7 +683,7 @@ const pages = {
     initPrompt: 'Initialization prompt',
     initPromptHint:
       'Optional. Plain instructions an agent follows the first time it works here for a task, before it starts. Not a script: it runs nothing by itself.',
-    initPromptPlaceholder: 'Run pnpm install, then copy .env.example to .env.',
+    initPromptPlaceholder: 'Run bun install, then copy .env.example to .env.',
     initPromptTooLong: 'The initialization prompt is too long.',
     label: 'Label',
     newDescription:

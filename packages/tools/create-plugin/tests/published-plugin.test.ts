@@ -16,7 +16,6 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { parse, stringify } from 'yaml';
 
 import { createPlugin } from '../src/lib/scaffold.ts';
 
@@ -112,137 +111,6 @@ async function files(directory: string, prefix = ''): Promise<string[]> {
   return result;
 }
 
-async function prepareOfflineMetadata(cache: string): Promise<void> {
-  const lockfile = parse(
-    await readFile(path.join(repository, 'pnpm-lock.yaml'), 'utf8'),
-  ) as {
-    packages: Record<
-      string,
-      {
-        resolution: { integrity?: string };
-        os?: string[];
-        cpu?: string[];
-        libc?: string[];
-      }
-    >;
-    snapshots: Record<
-      string,
-      {
-        optional?: boolean;
-        dependencies?: Record<string, string>;
-        optionalDependencies?: Record<string, string>;
-      }
-    >;
-  };
-  // Frozen installs restore package contents, not the registry metadata pnpm add needs.
-  // Seed a private pnpm 11 metadata cache from actual installed, locked versions,
-  // including the generated plugin's catalog dependencies and their transitives.
-  // The real CLI still resolves dependencies and updates its own manifest/lockfile offline.
-  const metadataByName = new Map<
-    string,
-    {
-      name: string;
-      'dist-tags': { latest: string };
-      versions: Record<string, unknown>;
-    }
-  >();
-  function addManifest(manifest: {
-    name: string;
-    version: string;
-    [key: string]: unknown;
-  }): void {
-    const { name, version } = manifest;
-    const resolution = lockfile.packages[`${name}@${version}`]?.resolution;
-    // A reused local store can retain packages from other branches.
-    if (!resolution?.integrity) return;
-    const metadata = metadataByName.get(name) ?? {
-      name,
-      'dist-tags': { latest: version },
-      versions: {},
-    };
-    metadata.versions[version] = {
-      ...manifest,
-      dist: {
-        integrity: resolution.integrity,
-        tarball: `https://registry.npmjs.org/${name}/-/${path.basename(name)}-${version}.tgz`,
-      },
-    };
-    metadataByName.set(name, metadata);
-  }
-  async function addInstalled(directory: string): Promise<void> {
-    for (const entry of await readdir(directory, { withFileTypes: true })) {
-      // Only real package directories belong to this store entry; dependency links
-      // point at other entries, and must not be followed recursively.
-      if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
-      const target = path.join(directory, entry.name);
-      if (entry.name.startsWith('@')) {
-        await addInstalled(target);
-        continue;
-      }
-      const manifest = JSON.parse(
-        await readFile(path.join(target, 'package.json'), 'utf8'),
-      ) as {
-        name: string;
-        version: string;
-      };
-      addManifest(manifest);
-    }
-  }
-  const store = path.join(repository, 'node_modules/.pnpm');
-  for (const entry of await readdir(store, { withFileTypes: true })) {
-    if (
-      !entry.isDirectory() ||
-      entry.name === 'node_modules' ||
-      entry.name.startsWith('.')
-    )
-      continue;
-    await addInstalled(path.join(store, entry.name, 'node_modules'));
-  }
-  // pnpm 11.11 resolves locked optional packages even when this platform skips
-  // installing them (for example fsevents on Linux). Their locked platform and
-  // dependency metadata must be available without downloading their binaries.
-  for (const [id, locked] of Object.entries(lockfile.packages)) {
-    const snapshot = lockfile.snapshots[id];
-    if (!snapshot?.optional || !(locked.os || locked.cpu || locked.libc))
-      continue;
-    const separator = id.lastIndexOf('@');
-    const name = id.slice(0, separator);
-    const version = id.slice(separator + 1);
-    if (metadataByName.get(name)?.versions[version]) continue;
-    const dependencies = (entries: Record<string, string> = {}) =>
-      Object.fromEntries(
-        Object.entries(entries).map(([dependency, reference]) => {
-          const version = reference.split('(')[0]!;
-          return [
-            dependency,
-            /^\d/u.test(version) ? version : `npm:${version}`,
-          ];
-        }),
-      );
-    addManifest({
-      ...locked,
-      name,
-      version,
-      dependencies: dependencies(snapshot.dependencies),
-      optionalDependencies: dependencies(snapshot.optionalDependencies),
-    });
-  }
-  for (const [name, metadata] of metadataByName) {
-    // pnpm may request full metadata while resolving locked optional packages.
-    for (const kind of ['metadata', 'metadata-full']) {
-      const file = path.join(
-        cache,
-        'v11',
-        kind,
-        'registry.npmjs.org',
-        `${name}.jsonl`,
-      );
-      await mkdir(path.dirname(file), { recursive: true });
-      await writeFile(file, `{}\n${JSON.stringify(metadata)}`);
-    }
-  }
-}
-
 async function validatePublished(directory: string): Promise<void> {
   const manifest = await json(path.join(directory, 'package.json'));
   const packedFiles = await files(directory);
@@ -332,20 +200,21 @@ it('installs a real registry item, builds and packs a generated plugin, and load
     });
   });
   try {
-    // Copy workspace metadata so real pnpm can resolve catalog/workspace versions without touching the checkout lockfile.
-    for (const name of [
-      'pnpm-workspace.yaml',
-      'pnpm-lock.yaml',
-      '.pnpmfile.cjs',
-    ])
+    // Copy the workspace manifest and lockfile so Bun resolves catalog and workspace versions, and installs from its
+    // cache, without touching the checkout's own lockfile.
+    for (const name of ['package.json', 'bun.lock', 'bunfig.toml'])
       await copyFile(path.join(repository, name), path.join(root, name));
-    const workspaceConfigPath = path.join(root, 'pnpm-workspace.yaml');
-    const workspaceConfig = parse(
-      await readFile(workspaceConfigPath, 'utf8'),
-    ) as Record<string, unknown>;
-    // This fixture has synthetic offline metadata without publish timestamps.
-    workspaceConfig.minimumReleaseAge = 0;
-    await writeFile(workspaceConfigPath, stringify(workspaceConfig));
+    // Only the packages/ manifests are copied below, so the workspace keeps only their pattern, and none of the
+    // repository's own lifecycle scripts, which build packages whose sources this copy does not have.
+    const rootManifest = JSON.parse(
+      await readFile(path.join(root, 'package.json'), 'utf8'),
+    ) as { workspaces: { packages: string[] }; scripts?: unknown };
+    rootManifest.workspaces.packages = ['packages/*/*'];
+    delete rootManifest.scripts;
+    await writeFile(
+      path.join(root, 'package.json'),
+      JSON.stringify(rootManifest, null, 2),
+    );
     for (const category of await readdir(path.join(repository, 'packages'))) {
       const source = path.join(repository, 'packages', category);
       const categoryEntry = (
@@ -420,23 +289,9 @@ it('installs a real registry item, builds and packs a generated plugin, and load
       2,
     );
     await writeFile(path.join(directory, 'components.json'), localComponents);
-    const installation = JSON.parse(
-      await readFile(
-        path.join(repository, 'node_modules/.modules.yaml'),
-        'utf8',
-      ),
-    ) as { storeDir: string };
-    const metadataCache = path.join(root, 'pnpm-cache');
-    await prepareOfflineMetadata(metadataCache);
     const installEnv = {
       REGISTRY_URL: registryUrl,
-      PNPM_CONFIG_REGISTRY: 'https://registry.npmjs.org/',
       NPM_CONFIG_REGISTRY: 'https://registry.npmjs.org/',
-      PNPM_CONFIG_LOCKFILE_ONLY: 'true',
-      PNPM_CONFIG_OFFLINE: 'true',
-      PNPM_CONFIG_IGNORE_SCRIPTS: 'true',
-      PNPM_CONFIG_STORE_DIR: path.dirname(installation.storeDir),
-      PNPM_CONFIG_CACHE_DIR: metadataCache,
     };
     const installationOutput = await run(
       process.execPath,
@@ -513,11 +368,15 @@ it('installs a real registry item, builds and packs a generated plugin, and load
         'utf8',
       ),
     ).toContain('#components/ui/');
-    await run('pnpm', ['typecheck'], directory);
-    await run('pnpm', ['build'], directory);
+    await run('bun', ['run', 'typecheck'], directory);
+    await run('bun', ['run', 'build'], directory);
     const compiledFiles = await files(path.join(directory, 'dist'));
     const archive = path.join(root, 'plugin.tgz');
-    await run('pnpm', ['pack', '--out', archive], directory);
+    await run(
+      'bun',
+      [path.join(repository, 'scripts/lib/pack.mjs'), '--out', archive],
+      directory,
+    );
     const host = path.join(root, 'host');
     const packageDirectory = path.join(
       host,
@@ -626,7 +485,7 @@ createRoot(document.getElementById('settings')).render(createElement(PermissionE
       ),
     ).rejects.toThrow('Host imports captured a plugin primitive');
     console.info(
-      `Generated plugin publish acceptance: shadcn installed permission-editor and ${primitiveNames.join(', ')}; pnpm pack retained ${compiledFiles.length} compiled files; packed imports=${JSON.stringify((await json(path.join(packageDirectory, 'package.json'))).imports)}; default/development/production component renders and development/production Vite SSR and browser bundles passed.`,
+      `Generated plugin publish acceptance: shadcn installed permission-editor and ${primitiveNames.join(', ')}; packing retained ${compiledFiles.length} compiled files; packed imports=${JSON.stringify((await json(path.join(packageDirectory, 'package.json'))).imports)}; default/development/production component renders and development/production Vite SSR and browser bundles passed.`,
     );
     const packedManifest = await readFile(
       path.join(packageDirectory, 'package.json'),

@@ -1,10 +1,10 @@
 // Fails when a workspace package reads another workspace package's directory by a relative path instead of through a
 // declared dependency.
 //
-// pnpm only knows the edges a manifest declares. A test that imports `../../../tools/create-plugin/src/…`, a Vitest
+// The package manager only knows the edges a manifest declares. A test that imports `../../../tools/create-plugin/src/…`, a Vitest
 // configuration that copies `../../templates/app-template-default/client/components`, or a stylesheet that imports a
 // template's CSS by path all depend on that package without saying so: the dependency graph misses the edge, so
-// `pnpm --filter …...` misses the reader, and the Quality scope selection (`scripts/select-quality-scope.mjs`), which
+// a dependents filter (`--filter …...`) misses the reader, and the Quality scope selection (`scripts/select-quality-scope.mjs`), which
 // runs a changed package and the packages depending on it, never reruns the reader when the package it reads changes.
 //
 // A package that needs another package's files either declares it (a devDependency is enough for a test, and the

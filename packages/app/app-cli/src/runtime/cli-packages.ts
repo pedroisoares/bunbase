@@ -243,7 +243,7 @@ function checkEntry(cliPackage: CliPackage, value: unknown): AppCliPlugin {
       `The CLI entry of ${packageName} mounts its commands under "${value.topic}"; its topic must be "${cliPackage.topic}", the one its package name gives.`,
     );
   }
-  // `pnpm build` and `pnpm dev` read hooks from `cli/plugins.ts` without assembling the command tree, which is where a
+  // `bun run build` and `bun run dev` read hooks from `cli/plugins.ts` without assembling the command tree, which is where a
   // package found here is loaded. Accepting hooks from one would register them and never run them.
   if (
     [value.buildHooks, value.devHooks].some(

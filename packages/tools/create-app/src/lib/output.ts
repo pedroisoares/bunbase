@@ -7,7 +7,7 @@ import {
 
 /**
  * The one JSON document `--json` prints on stdout: the application CLI's envelope, built by `@nocobase/cli-envelope`
- * so an agent that goes on to run `pnpm nocobase … --json` in the new project reads both the same way.
+ * so an agent that goes on to run `bun run nocobase … --json` in the new project reads both the same way.
  */
 export type Envelope = CommandJson;
 

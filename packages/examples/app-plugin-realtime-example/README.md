@@ -4,7 +4,7 @@ Three connected business workflows demonstrate where realtime updates help: coll
 
 ## Open the examples
 
-The examples application registers both the Server and Client exports. Start it with `pnpm --filter @nocobase/app-template-examples dev`, open the application entry URL printed as `Local:`, sign in, and select **Realtime examples** in the sidebar (`/realtime-example`, beneath any application base path). English and Chinese are supported.
+The examples application registers both the Server and Client exports. Start it with `bun run --filter @nocobase/app-template-examples dev`, open the application entry URL printed as `Local:`, sign in, and select **Realtime examples** in the sidebar (`/realtime-example`, beneath any application base path). English and Chinese are supported.
 
 The default route opens **Tasks**. The **Inbox**, **Exports**, and **Capability lab** views have their own URLs under `/realtime-example`, so links, refresh and browser history retain the selected view.
 
@@ -91,7 +91,7 @@ Every page requires authentication and intentionally skips page permission resou
 ## Validate
 
 ```bash
-pnpm --filter @nocobase/app-plugin-realtime-example check
+bun run --filter @nocobase/app-plugin-realtime-example check
 ```
 
 ## Recovery and integration reference

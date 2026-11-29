@@ -17,7 +17,7 @@ inputs:
     description: Template to verify (default, examples, or all).
     default: all
   test-project:
-    description: Complete Vitest project to verify (all, node, client, or none to skip pnpm test). All other lifecycle checks always run.
+    description: Complete Vitest project to verify (all, node, client, or none to skip bun run test). All other lifecycle checks always run.
     default: all
   package-artifacts:
     description: Directory containing the complete set of tarballs produced by pack:check. Empty uses changeset publish.
@@ -155,11 +155,11 @@ runs:
     # about to be committed, so nothing tracked can be touched, and a variable that only exists for this step cannot
     # leak into the real publish further down.
     #
-    # Both spellings are needed, and this is the step where getting it wrong is expensive. changesets asks `npm info`
-    # whether a version is already published and then hands the publish to `pnpm publish` — and pnpm 11 does not read
-    # npm_config_* at all, it reads PNPM_CONFIG_<SETTING>. Setting only the npm form points the check at the throwaway
-    # registry while the publish goes to the real one, which is the exact accident this whole job exists to prevent.
-    # The assertion below is there because that failure would otherwise look like a successful smoke test.
+    # This is the step where getting it wrong is expensive. changesets asks `npm info` whether a version is already
+    # published and, in a Bun workspace, publishes with npm too, so npm's resolved registry is what decides where the
+    # packages go. Bun reads the same NPM_CONFIG_REGISTRY when the generated application installs. A publish that
+    # reached the real registry is the exact accident this whole job exists to prevent; the assertion below is there
+    # because that failure would otherwise look like a successful smoke test.
     #
     # --no-git-tag because the tags belong to the real publish. Creating them here would leave the second publish
     # trying to create tags that already exist.
@@ -174,7 +174,7 @@ runs:
         LOCAL="http://localhost:$PORT/"
 
         export NPM_CONFIG_USERCONFIG="$smoke_npmrc"
-        export PNPM_CONFIG_REGISTRY="$LOCAL"
+        export BUN_CONFIG_REGISTRY="$LOCAL"
         export npm_config_registry="$LOCAL"
         export NPM_CONFIG_REGISTRY="$LOCAL"
         # setup-node's .npmrc interpolates this; leaving it unset would make npm fail to read its own configuration.
@@ -182,7 +182,7 @@ runs:
 
         # Both the global registry and the @nocobase scope, because the scope is what actually decides where these
         # packages go and it is invisible to a check that only reads the global value.
-        for tool in pnpm npm; do
+        for tool in npm; do
           for setting in registry @nocobase:registry; do
             RESOLVED="$("$tool" config get "$setting" | tr -d '\r' | tail -1)"
             if [ "$RESOLVED" != "$LOCAL" ] && [ "$RESOLVED" != "${LOCAL%/}" ]; then
@@ -193,7 +193,7 @@ runs:
           done
         done
 
-        pnpm changeset publish --no-git-tag
+        bun run changeset publish --no-git-tag
 
     - name: Publish package artifacts to the throwaway registry
       if: inputs.package-artifacts != ''
@@ -207,14 +207,15 @@ runs:
         LOCAL="http://localhost:$PORT/"
 
         export NPM_CONFIG_USERCONFIG="$smoke_npmrc"
-        export PNPM_CONFIG_REGISTRY="$LOCAL"
+        export BUN_CONFIG_REGISTRY="$LOCAL"
         export npm_config_registry="$LOCAL"
         export NPM_CONFIG_REGISTRY="$LOCAL"
         export NODE_AUTH_TOKEN=''
 
-        # Check both tools and both registry settings before publishing. The generated application uses pnpm, while
-        # the exact tarballs are sent with npm; a scoped registry overrides the global one for every workspace package.
-        for tool in pnpm npm; do
+        # Check both registry settings before publishing. The exact tarballs are sent with npm, and the generated
+        # application installs with Bun from the same variables; a scoped registry overrides the global one for every
+        # workspace package.
+        for tool in npm; do
           for setting in registry @nocobase:registry; do
             RESOLVED="$("$tool" config get "$setting" | tr -d '\r' | tail -1)"
             if [ "$RESOLVED" != "$LOCAL" ] && [ "$RESOLVED" != "${LOCAL%/}" ]; then
@@ -245,9 +246,9 @@ runs:
 
         CREATE_APP_VERSION=$(node -p "require('./packages/tools/create-app/package.json').version")
 
-        # Outside the checkout on purpose. The generated application writes its own pnpm-workspace.yaml, which would
-        # make pnpm treat it as a workspace root nested inside this one, and the release commit stages everything in
-        # the working tree — a generated application there would be committed and published.
+        # Outside the checkout on purpose. The generated application declares its own workspaces, which would nest a
+        # workspace root inside this one, and the release commit stages everything in the working tree — a generated
+        # application there would be committed and published.
         # Each template has its own dependency graph: workspace tests cannot prove that its published declarations resolve.
         if [ "$TEMPLATE_KIND" = 'all' ]; then
           TEMPLATE_KINDS=(default examples)

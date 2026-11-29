@@ -319,12 +319,12 @@ Overrides apply after every namespace has registered, so the application always 
 # Verification
 
 ```bash
-pnpm typecheck                    # a key absent from the interface
-pnpm nocobase locales check      # a language declared on only one side
-pnpm test                         # if application text changed
+bun run typecheck                    # a key absent from the interface
+bun run nocobase locales check      # a language declared on only one side
+bun run test                         # if application text changed
 ```
 
-Run these from the application. Inside this monorepo the equivalents are `pnpm --filter <package> typecheck` and `pnpm --filter <app> exec nocobase locales check`. The root `pnpm i18n:check` is a different check: it reads every `locales/` directory under `packages/` and reports keys missing from a locale, without comparing the languages each side declares.
+Run these from the application. Inside this monorepo the equivalents are `bun run --filter <package> typecheck` and `bun --cwd=<package-directory> run nocobase locales check`. The root `bun run i18n:check` is a different check: it reads every `locales/` directory under `packages/` and reports keys missing from a locale, without comparing the languages each side declares.
 
 Then switch language in the running application and confirm the new text follows. A string that does not change is still a literal somewhere.
 

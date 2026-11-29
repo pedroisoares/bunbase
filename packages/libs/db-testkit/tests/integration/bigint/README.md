@@ -19,10 +19,10 @@ capability, such as [Repository identity tests](../repository/identity/key-types
 Run from `packages/libs/db` with Node 24+:
 
 ```sh
-pnpm exec vitest run tests/integration/bigint
+bun run vitest run tests/integration/bigint
 
 # With all database services available:
-INTEGRATION_DB_CONNECTIONS=all pnpm exec vitest run tests/integration/bigint
+INTEGRATION_DB_CONNECTIONS=all bun run vitest run tests/integration/bigint
 ```
 
 See the [transport contract and known limitations](../repository/README.md#bigint-precise-string-transport)

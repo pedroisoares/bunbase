@@ -115,7 +115,7 @@ describe("a project's working directories", () => {
         {
           ...blank,
           url: 'https://github.com/acme/app.git',
-          initPrompt: ' Run pnpm install. ',
+          initPrompt: ' Run bun install. ',
         },
         null,
       ),
@@ -125,7 +125,7 @@ describe("a project's working directories", () => {
       url: 'https://github.com/acme/app.git',
       defaultRef: null,
       label: null,
-      initPrompt: 'Run pnpm install.',
+      initPrompt: 'Run bun install.',
     });
     await act(() =>
       result.current.save(

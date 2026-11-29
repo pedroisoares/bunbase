@@ -18,7 +18,7 @@ let cachedRuntime: HostRuntime | undefined;
 /**
  * Describes the platform the Host process runs applications on.
  *
- * The shape mirrors `nocobase.buildTarget`, which `pnpm build` records in an application's `dist/package.json`, so
+ * The shape mirrors `nocobase.buildTarget`, which `bun run build` records in an application's `dist/package.json`, so
  * a Hub can compare an uploaded archive with the Host before accepting it. Applications run in-process, so the
  * Host's own platform, architecture, C library and Node ABI are the ones every native binary has to match.
  */

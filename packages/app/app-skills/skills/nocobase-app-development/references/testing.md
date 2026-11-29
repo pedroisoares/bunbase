@@ -43,10 +43,10 @@ Run database and server suites sequentially. CLI stream capture and environment 
 After creating the files in the linked examples, run from the application root:
 
 ```bash
-pnpm exec vitest run --config vitest.database.config.ts
-pnpm exec vitest run --config vitest.server.config.ts
-pnpm exec vitest run --config vitest.client.config.ts
-pnpm exec vitest run --config vitest.cli.config.ts
+bun run vitest run --config vitest.database.config.ts
+bun run vitest run --config vitest.server.config.ts
+bun run vitest run --config vitest.client.config.ts
+bun run vitest run --config vitest.cli.config.ts
 ```
 
 Run these commands one at a time. With all four groups copied, expect five database tests (including the migration), five server tests, five client tests and eight CLI tests (six file-command cases and two database-backed cases). A copied subset has the corresponding smaller count. The sample configurations set `passWithNoTests: false`; when using an existing configuration, still confirm that the named files ran.
@@ -71,7 +71,7 @@ tests/playwright/  Browser tests against a running application (Playwright)
 
 `vitest.config.ts` uses Vitest projects: the React preset discovers `tests/client/**/*.test.{ts,tsx}`, while the Node preset discovers `tests/{server,database,cli,project}/**/*.test.{ts,tsx}`. Keep client setup files in the client project and run Node files sequentially. Do not add per-file `@vitest-environment` overrides; put the test in the directory of the source it covers. Create an optional directory when it has its first file. Playwright has its own runner and is outside both Vitest include patterns. Theme token tests compile the real CSS; browser checks still need to verify computed styles, typography, spacing and focus.
 
-Templates ship their tests into generated applications. Keep them runnable from the application root after scaffolding: read application identity from `package.json`, resolve application paths relative to the test file, and import dependencies through their published package exports. Do not depend on a monorepo checkout, a fixed template directory name, or a particular pnpm store layout. Run the affected test files in the generated application as well as in the template when changing these contracts.
+Templates ship their tests into generated applications. Keep them runnable from the application root after scaffolding: read application identity from `package.json`, resolve application paths relative to the test file, and import dependencies through their published package exports. Do not depend on a monorepo checkout, a fixed template directory name, or a particular package-manager store layout. Run the affected test files in the generated application as well as in the template when changing these contracts.
 
 ## What to test, by change
 
@@ -130,7 +130,7 @@ test('lists orders for an administrator only', async ({ testApp, request }) => {
 });
 ```
 
-The application starts as `pnpm start` starts it and installs its migrations and seeds on start; one application serves the test file. A user other than the administrator is one a seed of the application created, signed in the same way.
+The application starts as `bun run start` starts it and installs its migrations and seeds on start; one application serves the test file. A user other than the administrator is one a seed of the application created, signed in the same way.
 
 ### Minimal template composition
 
@@ -187,7 +187,7 @@ The document lists only the statuses a route can return: a route without a permi
 
 ## Test databases
 
-A test never chooses its database: it does not import a `@nocobase/db-<dialect>` package, configure `dialect: 'sqlite'` or `':memory:'`, or reach for SQL only one database understands, such as `PRAGMA` or `sqlite_master`. It gets its databases from `@nocobase/app-testing/server` — `createAppTest()` for the whole application, `createTestDatabase()` or `createDatabaseTest()` for a database alone — on the dialect `NOCOBASE_TEST_DB_DIALECT` names, and SQLite when it is unset, so `pnpm test` needs no server. Assert on the schema with `expectCollection()`, which compares Field and Collection names rather than physical ones.
+A test never chooses its database: it does not import a `@nocobase/db-<dialect>` package, configure `dialect: 'sqlite'` or `':memory:'`, or reach for SQL only one database understands, such as `PRAGMA` or `sqlite_master`. It gets its databases from `@nocobase/app-testing/server` — `createAppTest()` for the whole application, `createTestDatabase()` or `createDatabaseTest()` for a database alone — on the dialect `NOCOBASE_TEST_DB_DIALECT` names, and SQLite when it is unset, so `bun run test` needs no server. Assert on the schema with `expectCollection()`, which compares Field and Collection names rather than physical ones.
 
 ## Testing the frontend
 
@@ -219,13 +219,13 @@ Scope every check to the changed behavior and its affected consumers. Select rel
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Formatting and lint | Pass the changed files to Prettier or ESLint using the project's configuration; include other files only when shared formatting or lint configuration affects them                      |
 | Type checking       | Use the smallest owning TypeScript project configuration that covers the change; preserve project references and compiler settings rather than passing individual source files to `tsc` |
-| Tests               | Use `pnpm exec vitest run <affected-test-files>` with actual relevant paths; include integration or end-to-end tests for affected behavior across boundaries                            |
+| Tests               | Use `bun run vitest run <affected-test-files>` with actual relevant paths; include integration or end-to-end tests for affected behavior across boundaries                              |
 | Build               | Build affected packages or supported application targets when emitted output, bundling, or deployment behavior needs verification                                                       |
 | Runtime             | Exercise only the affected workflows, including their authentication and permission boundaries when relevant                                                                            |
 
-In a workspace, use `pnpm --filter <affected-package> <script>` for each affected package and affected consumer. For standalone applications, inspect available scripts and project configurations before selecting commands. Do not invent selectors that a command does not support. If a necessary check only supports a whole project or package, use that smallest supported scope and explain the limitation.
+In a workspace, use `bun run --filter <affected-package> <script>` for each affected package and affected consumer. For standalone applications, inspect available scripts and project configurations before selecting commands. Do not invent selectors that a command does not support. If a necessary check only supports a whole project or package, use that smallest supported scope and explain the limitation.
 
-Expand scope only when shared code, dependencies, configuration, or a failure gives a concrete reason, or when the user explicitly requests it. Full-application verification is appropriate when the impact actually spans the application. Once checks pass, repeat them only after further relevant changes or to resolve failures. `pnpm check` combines full checks, so use it only when all of its work is warranted by the affected scope.
+Expand scope only when shared code, dependencies, configuration, or a failure gives a concrete reason, or when the user explicitly requests it. Full-application verification is appropriate when the impact actually spans the application. Once checks pass, repeat them only after further relevant changes or to resolve failures. `bun run check` combines full checks, so use it only when all of its work is warranted by the affected scope.
 
 Add focused regression coverage when behavior changes. Documentation-only changes need formatting and link checks for the changed documents, not type checking, runtime tests, or builds.
 
@@ -233,7 +233,7 @@ Then verify the affected behavior, selecting only the applicable steps below. Gr
 
 - For a frontend change, verify as [the frontend workflow](frontend/ui-workflow.md) prescribes for the workflow it took: a quick change runs the static checks and the related tests and looks at the changed element once in the browser; a theme change runs the theme tests and its browser check; the full workflow ends with its acceptance review.
 - Confirm the endpoint's responses for signed-out, unpermitted, and permitted callers.
-- Confirm `pnpm nocobase db apply` applies cleanly.
+- Confirm `bun run nocobase db apply` applies cleanly.
 
 When a change is about performance, or adds a list, a statistic or a frequently called endpoint, measure it in a realistic environment: the database the application is actually deployed on, with a realistic data volume. A small data set hides slow queries and missing indexes, and SQLite's costs differ from those of a database server, so a timing on one says little about another. After release, consider each endpoint's call count multiplied by its duration rather than a single measurement: a cheap endpoint called constantly can cost more than a slow one called rarely.
 
@@ -243,7 +243,7 @@ Say what you ran, what passed, and what you did not run. If you could not verify
 
 ## Strict startup verification
 
-Set `NOCOBASE_STRICT_STARTUP=true` when running `pnpm dev` or `pnpm start` in automated verification. Startup failures exit nonzero after resource cleanup. Strict dev runs the server without watch mode so a failed server cannot remain hidden behind a watcher; restart the command after server or configuration changes. Client HMR remains available. Omit the variable or set it to `false` for normal development with server hot reload. Request errors and individual job execution failures do not terminate the application.
+Set `NOCOBASE_STRICT_STARTUP=true` when running `bun run dev` or `bun run start` in automated verification. Startup failures exit nonzero after resource cleanup. Strict dev runs the server without watch mode so a failed server cannot remain hidden behind a watcher; restart the command after server or configuration changes. Client HMR remains available. Omit the variable or set it to `false` for normal development with server hot reload. Request errors and individual job execution failures do not terminate the application.
 
 In application tests that start jobs or queues, keep their memory state files out of the working tree: `createAppTest()` and `createTestApp()` put the application's storage in a temporary directory, and a test that starts the application another way selects a `jobs` or `queue` configuration key whose `persistence.path` is a temporary directory.
 
@@ -255,11 +255,11 @@ Do not delete or rebuild a running development server's cache. For an already co
 
 ## Environment changes during development
 
-`pnpm dev` watches `.env` and `.env.local` with stat polling, including creation, atomic saves, and deletion. Changes stop the current development run before starting a fresh one, so both Vite and the server receive updated ports, base paths, proxy settings, and environment values. Shell variables retain precedence. Use the new ready URL after an address change. Proxy mode restarts Vite; `config.yml` changes restart only the local server. Strict startup disables automatic environment restarts as well as server watching. Never restart with the previous child's resolved environment: deleted dotenv keys would persist.
+`bun run dev` watches `.env` and `.env.local` with stat polling, including creation, atomic saves, and deletion. Changes stop the current development run before starting a fresh one, so both Vite and the server receive updated ports, base paths, proxy settings, and environment values. Shell variables retain precedence. Use the new ready URL after an address change. Proxy mode restarts Vite; `config.yml` changes restart only the local server. Strict startup disables automatic environment restarts as well as server watching. Never restart with the previous child's resolved environment: deleted dotenv keys would persist.
 
 ## Shared application tooling
 
-`@nocobase/app-cli` implements the application's scripts and commands: `pnpm dev`, `pnpm build` and `pnpm start` run `nocobase dev`, `nocobase build` and `nocobase start`, and every standard command is `pnpm nocobase <topic> <command>`. In the source repository, run shared implementation tests in `packages/app/app-cli` and application composition tests in each affected template. Keep tests for the application's own commands in the application. A generated application consumes the compiled package; do not edit installed package files to customize behavior.
+`@nocobase/app-cli` implements the application's scripts and commands: `bun run dev`, `bun run build` and `bun run start` run `nocobase dev`, `nocobase build` and `nocobase start`, and every standard command is `bun run nocobase <topic> <command>`. In the source repository, run shared implementation tests in `packages/app/app-cli` and application composition tests in each affected template. Keep tests for the application's own commands in the application. A generated application consumes the compiled package; do not edit installed package files to customize behavior.
 
 Application server source supports extensionless relative imports. Keep `module: "ESNext"`, `moduleResolution: "Bundler"`, and `tsc-alias.resolveFullPaths: true` in `tsconfig.server.json`. Development uses `tsx`; production builds run `tsc-alias` after `tsc` to complete ESM paths, before build hooks run. When changing this configuration, verify the compiled output with plain Node and no source files or TypeScript loader.
 

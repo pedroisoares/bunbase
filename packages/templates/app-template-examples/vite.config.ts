@@ -18,7 +18,7 @@ export default createAppViteConfig(async (environment) => {
   // consume the environment explicitly supplied by the invoking process;
   // reading .env here would make the client and server use different paths.
   const env = process.env;
-  // `pnpm dev` passes the mount path it resolved; the preset serves from it, and a build does not depend on one.
+  // `bun run dev` passes the mount path it resolved; the preset serves from it, and a build does not depend on one.
   const appBase = env.APP_BASE_PATH ?? '';
   const devClientConfig =
     command === 'serve'

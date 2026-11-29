@@ -34,7 +34,7 @@
   "scripts": {
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "check": "pnpm format:check"
+    "check": "bun run format:check"
   },
   "devDependencies": {
     "@nocobase/dev-config": "workspace:*",

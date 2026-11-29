@@ -434,7 +434,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # Each edition/platform builds its own dist and pushes by digest; manifest publishes one index per edition.
-  # Both run on x64: `pnpm build --target linux-arm64` fetches the arm64 native binaries rather than compiling under
+  # Both run on x64: `bun run build --target linux-arm64` fetches the arm64 native binaries rather than compiling under
   # emulation, and QEMU only runs the arm64 image's last few RUN lines. A dry run builds the image without pushing it.
   image:
     name: Build ${{ matrix.edition }} for linux/${{ matrix.arch }}

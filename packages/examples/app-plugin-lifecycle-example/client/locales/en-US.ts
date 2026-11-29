@@ -812,7 +812,7 @@ const enUS = {
     purpose: 'What it shows',
     howTo: 'How to try it',
     samples:
-      'The sample records load when the application is installed with sample data (APP_SAMPLE_DATA=true). On a database installed without them, run “pnpm nocobase db sample”.',
+      'The sample records load when the application is installed with sample data (APP_SAMPLE_DATA=true). On a database installed without them, run “bun run nocobase db sample”.',
     invoices: {
       purpose:
         'Use one provider request to demonstrate callbacks, timeout queries and retries, with a downloadable sample PDF.',

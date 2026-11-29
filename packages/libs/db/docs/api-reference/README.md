@@ -47,9 +47,9 @@ The 18 pages in `signatures/` retain full generic declarations, overloads, optio
 The ten chapters, two explanatory appendices and this overview are curated. The signature pages and complete export index are generated from declaration output, with exact export coverage checked against `scripts/public-api.json`. Rebuild before regenerating or checking so declaration files match the source:
 
 ```bash
-pnpm --filter @nocobase/repository-input build
-pnpm --filter @nocobase/db build
-pnpm --filter @nocobase/db api:check
+bun run --filter @nocobase/repository-input build
+bun run --filter @nocobase/db build
+bun run --filter @nocobase/db api:check
 node packages/libs/db/docs/api-reference/generate.mjs
 node packages/libs/db/docs/api-reference/generate.mjs --check
 ```

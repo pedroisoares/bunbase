@@ -1,6 +1,6 @@
 // Verifies that every package the server half of a shipped module imports is declared as a runtime dependency.
 //
-// What makes this a real failure is that server code is deployed unbundled. `pnpm build` emits `dist/server` with its
+// What makes this a real failure is that server code is deployed unbundled. `bun run build` emits `dist/server` with its
 // bare imports intact and installs a `node_modules` beside it from the generated `dist/package.json`, which is built
 // by following `dependencies` alone. A server module importing something declared only as a devDependency therefore
 // resolves in every development checkout and is simply absent on the deployed server.

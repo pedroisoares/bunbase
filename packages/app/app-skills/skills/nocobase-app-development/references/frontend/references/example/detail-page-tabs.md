@@ -4,7 +4,7 @@ Part of the [projects worked example](../example.md). A project's details fit a 
 
 **Depends on**: [session alert](session-expired-alert.md), [URL search](url-search.md) (`withoutParams`), [copy](copy.md) (the `customers` group); its routes, which `customerDetailRoutes` declares under every page that opens a customer, in ["Overlays opened from the header of a page with tabs" in `child-routes.md`](../child-routes.md#overlays-opened-from-the-header-of-a-page-with-tabs).
 
-**Add first**: `yes n | pnpm exec shadcn add alert card skeleton`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
+**Add first**: `yes n | bun run shadcn add alert card skeleton`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
 
 **Links to**: its tabs, `overview` and `orders`, and under each of them `edit`, the edit dialog.
 

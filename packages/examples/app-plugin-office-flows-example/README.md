@@ -49,10 +49,10 @@ Serial allocation retries a confirmed deadlock at most five times when it owns t
 `tests/calendar.test.ts` and `tests/data-request-form.test.ts` cover the scheduling and the form rules as plain functions. `tests/flows.test.ts` runs both processes on the test database (SQLite by default) with the migration and seed applied, and their routes on the real service; `tests/routes.test.ts` covers the HTTP boundary.
 
 ```bash
-pnpm --filter @nocobase/app-plugin-office-flows-example lint
-pnpm --filter @nocobase/app-plugin-office-flows-example typecheck
-pnpm --filter @nocobase/app-plugin-office-flows-example test
-pnpm --filter @nocobase/app-plugin-office-flows-example build
+bun run --filter @nocobase/app-plugin-office-flows-example lint
+bun run --filter @nocobase/app-plugin-office-flows-example typecheck
+bun run --filter @nocobase/app-plugin-office-flows-example test
+bun run --filter @nocobase/app-plugin-office-flows-example build
 ```
 
 ## Workflow management integration

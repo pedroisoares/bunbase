@@ -680,7 +680,7 @@ const koKR: LocaleResource<typeof enUS> = {
     initPromptHint:
       '선택. Agent가 작업을 위해 이곳에서 처음 일할 때 시작 전에 따르는 일반 지침입니다. 스크립트가 아니므로 스스로 아무것도 실행하지 않습니다.',
     initPromptPlaceholder:
-      'pnpm install을 실행한 뒤 .env.example을 .env로 복사하세요.',
+      'bun install을 실행한 뒤 .env.example을 .env로 복사하세요.',
     initPromptTooLong: '초기화 프롬프트가 너무 깁니다.',
     label: '라벨',
     newDescription:

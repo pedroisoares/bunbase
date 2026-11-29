@@ -7,9 +7,9 @@ The adapter delegates settings loading to Claude Code. Discovery loads `['user']
 Run the normal adapter regression and the opt-in native test from the repository root. The native test requires an absolute path to an installed Claude Code executable at or above `DEFAULT_MIN_CLAUDE_VERSION`, a non-root user and local loopback sockets. It does not require an account or spend provider credits.
 
 ```sh
-pnpm --filter @nocobase/agent-runner exec vitest run tests/adapters/claude.test.ts
+bun --cwd=packages/app/agent-runner run vitest run tests/adapters/claude.test.ts
 NOCOBASE_RUNNER_CLAUDE_SETTINGS_TEST=/absolute/path/to/claude \
-  pnpm --filter @nocobase/agent-runner exec vitest run tests/adapters/claude.settings.test.ts
+  bun --cwd=packages/app/agent-runner run vitest run tests/adapters/claude.settings.test.ts
 ```
 
 The native suite creates a separate temporary HOME, configuration directory, repository, generated authentication values and loopback Anthropic-compatible HTTP service for each test. It supplies a complete subprocess environment without inheriting the invoking process's provider variables. The only SDK wrapper writes conflicting project/local model settings into the freshly created discovery directory, then calls the real SDK unchanged. All assertions on authentication compare booleans; headers and authentication values are never recorded. Temporary state is removed after each case.

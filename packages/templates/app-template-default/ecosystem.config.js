@@ -15,7 +15,7 @@ const name =
   `nocobase-${String(packageName ?? 'app').replace(/^@[^/]+\//, '')}`;
 
 // The runtime that runs the server: `APP_PM2_RUNTIME` (node or bun) chooses it; otherwise it is the one the build
-// targeted, which `pnpm build --runtime bun` records in `dist/package.json`, and Node.js for any other build.
+// targeted, which `bun run build --runtime bun` records in `dist/package.json`, and Node.js for any other build.
 const distManifest = path.join(import.meta.dirname, 'dist/package.json');
 const builtFor = existsSync(distManifest)
   ? JSON.parse(readFileSync(distManifest, 'utf8')).nocobase?.buildTarget

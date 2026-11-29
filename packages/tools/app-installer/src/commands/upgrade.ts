@@ -87,7 +87,7 @@ export const UPGRADE_FLAGS = {
   }),
   archive: Flags.string({
     description:
-      'The new deployment archive, built by `pnpm build --tar` for this machine.',
+      'The new deployment archive, built by `bun run build --tar` for this machine.',
   }),
   'backup-done': Flags.boolean({
     default: false,

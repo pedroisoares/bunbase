@@ -13,7 +13,7 @@ The help desk and expense reports each have a **Signed in as** switch over the e
 
 ## Durable flows
 
-The **E-invoicing** page demonstrates one invoice per completed sandbox order: submit with up to three attempts, wait for a signed platform callback, query after 30 seconds without a callback, and retry a failed invoice under the same provider request key. Orders #1024 and #1026 are normal; #1025 fails its first three submissions. Hold the callback on #1026 to observe the timeout query. Issuing notifies the customer through an idempotent sandbox effect and enables a PDF download marked `SANDBOX INVOICE - NOT VALID FOR TAX`. These orders are a fixed demonstration catalog, independent of the Order payment page; no real invoicing or tax platform is called. New and existing installations can load the samples with `pnpm nocobase db sample`, recorded separately as `lifecycle-example/invoices`.
+The **E-invoicing** page demonstrates one invoice per completed sandbox order: submit with up to three attempts, wait for a signed platform callback, query after 30 seconds without a callback, and retry a failed invoice under the same provider request key. Orders #1024 and #1026 are normal; #1025 fails its first three submissions. Hold the callback on #1026 to observe the timeout query. Issuing notifies the customer through an idempotent sandbox effect and enables a PDF download marked `SANDBOX INVOICE - NOT VALID FOR TAX`. These orders are a fixed demonstration catalog, independent of the Order payment page; no real invoicing or tax platform is called. New and existing installations can load the samples with `bun run nocobase db sample`, recorded separately as `lifecycle-example/invoices`.
 
 Six more pages under the same menu show processes that stop to wait for systems outside the application and are moved on by them. While one waits it is only a state on its record — no timer, no open request, no process holding it — so a restart loses nothing, and whatever arrives late, early, twice or out of order ends in exactly one well-defined place.
 
@@ -43,9 +43,9 @@ Try these:
 
 ## Try it
 
-Run the examples application with `pnpm --filter @nocobase/app-template-examples dev`, sign in, and open **Workflow** in the menu. Each page opens with an **About this example** card saying what the page shows and how to try it, step by step; fold it away once read, and the page remembers that in the browser.
+Run the examples application with `bun run --filter @nocobase/app-template-examples dev`, sign in, and open **Workflow** in the menu. Each page opens with an **About this example** card saying what the page shows and how to try it, step by step; fold it away once read, and the page remembers that in the browser.
 
-Installed with sample data (`APP_SAMPLE_DATA=true`), the pages open on records to play with: tickets that are new, with their agent, resolved and closed for silence; expense reports as a draft, sent back, rejected, waiting for the finance director and paid; and orders, exports, purchases and a shipment in their first state. On a database installed without them, `pnpm nocobase db sample` builds them. They are built in `server/samples.ts`, registered on `sampleDataToken` rather than written by a seed, because a lifecycle record is only right together with its log: each is created through the service and moved on with `runtime.fire()`, so its transitions, versions and effect runs are the real ones. None is left where a trigger would move it before anyone looks, and there is no sample subscription, because creating one charges the card.
+Installed with sample data (`APP_SAMPLE_DATA=true`), the pages open on records to play with: tickets that are new, with their agent, resolved and closed for silence; expense reports as a draft, sent back, rejected, waiting for the finance director and paid; and orders, exports, purchases and a shipment in their first state. On a database installed without them, `bun run nocobase db sample` builds them. They are built in `server/samples.ts`, registered on `sampleDataToken` rather than written by a seed, because a lifecycle record is only right together with its log: each is created through the service and moved on with `runtime.fire()`, so its transitions, versions and effect runs are the real ones. None is left where a trigger would move it before anyone looks, and there is no sample subscription, because creating one charges the card.
 
 1. **See why a button is greyed out.** As an employee, file a 6,000 expense report and submit it. Switch to another employee: under **Under the hood**, "What the current identity can do" lists `✗ approve` with the reason.
 2. **See an escalation.** Leave the report alone for three minutes, or click **Run triggers now**. The approver becomes the manager's manager, the log gains an `escalate` row fired by the system, and the version goes up by one.
@@ -88,10 +88,10 @@ Installed with sample data (`APP_SAMPLE_DATA=true`), the pages open on records t
 `tests/second-layer.test.ts` runs the two hand-written second layers in `tests/fixtures/second-layer/` on memory storage and a fake clock: rounds that leave the record alone, the conclusion that moves it, and a late answer for a stay that has already ended being refused.
 
 ```bash
-pnpm --filter @nocobase/app-plugin-lifecycle-example lint
-pnpm --filter @nocobase/app-plugin-lifecycle-example typecheck
-pnpm --filter @nocobase/app-plugin-lifecycle-example test
-pnpm --filter @nocobase/app-plugin-lifecycle-example build
+bun run --filter @nocobase/app-plugin-lifecycle-example lint
+bun run --filter @nocobase/app-plugin-lifecycle-example typecheck
+bun run --filter @nocobase/app-plugin-lifecycle-example test
+bun run --filter @nocobase/app-plugin-lifecycle-example build
 ```
 
 ## Runtime parameter configuration

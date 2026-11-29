@@ -379,7 +379,7 @@
         },
         "fallback": {
           "label": "Complete translations",
-          "text": "Check the Spanish interface for text still displayed in Chinese or English.\nComplete missing translations in the application's client and server. Override plugin text in application-owned translation files where needed.\nPreserve the fallback order: current language, application default, then English. Do not translate business records such as customer names.\nRun pnpm nocobase locales check and verify both interface and server messages."
+          "text": "Check the Spanish interface for text still displayed in Chinese or English.\nComplete missing translations in the application's client and server. Override plugin text in application-owned translation files where needed.\nPreserve the fallback order: current language, application default, then English. Do not translate business records such as customer names.\nRun bun run nocobase locales check and verify both interface and server messages."
         }
       }
     },

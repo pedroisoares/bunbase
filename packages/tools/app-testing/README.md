@@ -1,6 +1,6 @@
 # @nocobase/app-testing
 
-Test fixtures for NocoBase applications and plugins. A server test gets an application started the way `pnpm start` starts it — its own runtime, providers and plugins — on isolated test databases of its own, on the dialect `NOCOBASE_TEST_DB_DIALECT` selects, and SQLite when it is unset. An application's and a plugin's tests depend on this package alone: everything `@nocobase/db-testing` offers comes through `./server`, and everything `@nocobase/app-cli/testing` offers comes through `./cli`.
+Test fixtures for NocoBase applications and plugins. A server test gets an application started the way `bun run start` starts it — its own runtime, providers and plugins — on isolated test databases of its own, on the dialect `NOCOBASE_TEST_DB_DIALECT` selects, and SQLite when it is unset. An application's and a plugin's tests depend on this package alone: everything `@nocobase/db-testing` offers comes through `./server`, and everything `@nocobase/app-cli/testing` offers comes through `./cli`.
 
 | Entry                          | What it gives a test                                                                                         |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |

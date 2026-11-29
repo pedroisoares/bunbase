@@ -42,9 +42,9 @@ async function fixture(): Promise<{ root: string; edits: ProjectEdit[] }> {
       after: '{"name":"app","dependencies":{}}\n',
     },
     {
-      path: path.join(root, 'pnpm-workspace.yaml'),
+      path: path.join(root, 'bunfig.toml'),
       before: '# Original settings\n',
-      after: '# Original settings\npackages: [packages/*]\n',
+      after: '# Original settings\n[install]\n',
     },
   ];
   for (const edit of edits) await writeFile(edit.path, edit.before);
@@ -147,8 +147,9 @@ describe('application configuration edits', () => {
         ).name,
       ).toBe('@nocobase/app-plugin-demo');
       expect(
-        await readFile(path.join(root, 'pnpm-workspace.yaml'), 'utf8'),
-      ).toContain('packages/*');
+        JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'))
+          .workspaces,
+      ).toEqual(['packages/*']);
       expect(stderr).toHaveBeenCalledWith(
         expect.stringContaining(failedDirectory()!),
       );
@@ -194,11 +195,11 @@ describe('application configuration edits', () => {
       install: false,
     };
     const plan = await createPlugin({ ...options, dryRun: true });
-    const workspaceEdit = plan.projectEdits.find(
-      (edit) => edit.path === edits[1]!.path,
+    const manifestEdit = plan.projectEdits.find(
+      (edit) => edit.path === edits[0]!.path,
     )!;
     vi.mocked(writeFile).mockImplementation(async (file, data, options) => {
-      if (data === workspaceEdit.after) {
+      if (data === manifestEdit.after) {
         await fs.writeFile(file, String(data).slice(0, 8), options);
         throw Object.assign(new Error('Disk full'), { code: 'ENOSPC' });
       }
@@ -233,8 +234,8 @@ describe('application configuration edits', () => {
       for (const edit of edits)
         expect(await readFile(edit.path, 'utf8')).toBe(edit.before);
       expect((await readdir(root)).sort()).toEqual([
+        'bunfig.toml',
         'package.json',
-        'pnpm-workspace.yaml',
       ]);
     },
   );
@@ -250,8 +251,8 @@ describe('application configuration edits', () => {
     for (const edit of edits)
       expect(await readFile(edit.path, 'utf8')).toBe(edit.before);
     expect((await readdir(root)).sort()).toEqual([
+      'bunfig.toml',
       'package.json',
-      'pnpm-workspace.yaml',
     ]);
   });
 
@@ -264,7 +265,7 @@ describe('application configuration edits', () => {
       return fs.rename(source, target);
     });
     await expect(applyProjectEdits(planned)).rejects.toThrow('Rename failed');
-    expect(await readdir(root)).toEqual(['pnpm-workspace.yaml']);
+    expect(await readdir(root)).toEqual(['bunfig.toml']);
     expect(await readFile(edits[1]!.path, 'utf8')).toBe(edits[1]!.before);
   });
 
@@ -303,8 +304,8 @@ describe('application configuration edits', () => {
     for (const edit of edits)
       expect(await readFile(edit.path, 'utf8')).toBe(edit.after);
     expect((await readdir(root)).sort()).toEqual([
+      'bunfig.toml',
       'package.json',
-      'pnpm-workspace.yaml',
       'workspace.yml',
     ]);
   });

@@ -1,27 +1,7 @@
 import { spawn } from 'node:child_process';
-import {
-  copyFile,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  unlink,
-} from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-
-interface PackageManifest {
-  name: string;
-  version: string;
-}
-
-const isPackageManifest = (value: unknown): value is PackageManifest =>
-  typeof value === 'object' &&
-  value !== null &&
-  'name' in value &&
-  typeof value.name === 'string' &&
-  'version' in value &&
-  typeof value.version === 'string';
 
 const packageRoot: string = path.resolve(import.meta.dirname, '..');
 const packDirectoryValue: string | undefined = process.env.PACK_DIR;
@@ -31,21 +11,6 @@ if (!packDirectoryValue) {
 }
 
 const packDirectory: string = path.resolve(packDirectoryValue);
-const parsedPackageManifest: unknown = JSON.parse(
-  await readFile(path.join(packageRoot, 'package.json'), 'utf8'),
-);
-
-if (!isPackageManifest(parsedPackageManifest)) {
-  throw new TypeError(
-    'package.json must contain string name and version fields.',
-  );
-}
-
-const packageManifest: PackageManifest = parsedPackageManifest;
-const generatedArchiveName: string = `${packageManifest.name
-  .replace(/^@/, '')
-  .replaceAll('/', '-')}-${packageManifest.version}.tgz`;
-const generatedArchive: string = path.join(packDirectory, generatedArchiveName);
 const checkedArchive: string = path.join(
   packDirectory,
   'nocobase-dev-config.tgz',
@@ -79,10 +44,15 @@ const run = (
     });
   });
 
+const bun: string = process.versions.bun ? process.execPath : 'bun';
+
 await mkdir(packDirectory, { recursive: true });
-await run('pnpm', ['pack', '--pack-destination', packDirectory]);
-await copyFile(generatedArchive, checkedArchive);
-await unlink(generatedArchive);
+// The repository's pack wrapper applies `publishConfig` as `pnpm pack` did; `bun pm pack` alone does not.
+await run(bun, [
+  path.join(packageRoot, '../../../scripts/lib/pack.mjs'),
+  '--out',
+  checkedArchive,
+]);
 
 const smokeDirectory: string = await mkdtemp(
   path.join(packageRoot, '.pack-check-'),
@@ -110,9 +80,9 @@ try {
   await rm(smokeDirectory, { force: true, recursive: true });
 }
 
-await run('pnpm', ['exec', 'publint', '.']);
-await run('pnpm', [
-  'exec',
+await run(bun, ['run', 'publint', '.']);
+await run(bun, [
+  'run',
   'attw',
   checkedArchive,
   '--profile',

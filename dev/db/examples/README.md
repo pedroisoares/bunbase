@@ -3,17 +3,17 @@
 The examples are executable documentation for complete public API workflows. They create SQLite databases under `examples/tmp/`, retain each result by default, and print the absolute SQLite filename so it can be inspected after the command finishes. The `tmp/` directory is ignored by Git.
 
 ```bash
-pnpm db:example list
-pnpm db:example managed
-pnpm db:example external
-pnpm db:example all
+bun run db:example list
+bun run db:example managed
+bun run db:example external
+bun run db:example all
 
 # Run an example and remove this run's result when it finishes.
-pnpm db:example managed --cleanup
-pnpm db:example all --cleanup
+bun run db:example managed --cleanup
+bun run db:example all --cleanup
 
 # Remove every retained example result.
-pnpm db:example clean
+bun run db:example clean
 ```
 
 Available examples:

@@ -141,8 +141,8 @@ Request-reply (`correlationId` and `replyTo` are carried for building it by hand
 ## Verification
 
 ```bash
-pnpm --filter @nocobase/message-broker lint
-pnpm --filter @nocobase/message-broker typecheck
-pnpm --filter @nocobase/message-broker test
-pnpm --filter @nocobase/message-broker build
+bun run --filter @nocobase/message-broker lint
+bun run --filter @nocobase/message-broker typecheck
+bun run --filter @nocobase/message-broker test
+bun run --filter @nocobase/message-broker build
 ```

@@ -156,11 +156,11 @@ test('Pro publishes the pushed candidate commit without regenerating it', async 
     runBlock(publish, 'Install and build the candidate'),
     /^pnpm release:build$/mu,
   );
-  assert.doesNotMatch(publish, /^\s+pnpm build$/mu);
+  assert.doesNotMatch(publish, /^\s+bun run build$/mu);
   for (const check of [
     'test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"',
     'test "$TAG_SHA" = "$GITLINK"',
-    'pnpm install --frozen-lockfile',
+    'bun install --frozen-lockfile',
     'pnpm release:build',
     'Installing or building changed the tested candidate',
   ]) {
@@ -219,12 +219,13 @@ test('pro-candidate writes the Pro changelog into the tested tree as the standal
 
 // pro-candidate requires versioning the tested commit again to reproduce the tested tree, so every job that versions Pro runs the same command, and only the release that leaves prerelease mode runs version-first-stable.mjs.
 test('every job that versions a release versions it the same way, with version-first-stable.mjs only when leaving prerelease mode', async () => {
-  const gate = (script) =>
+  // The open-source release versions with Bun, its package manager; Pro still versions with pnpm.
+  const gate = (script, versioner = 'bun run changeset version') =>
     [
       'if [ "$EXITING" = true ]; then',
       `  node ${script} --root .`,
       'else',
-      '  pnpm changeset version',
+      `  ${versioner}`,
       'fi',
     ].join('\n');
   const step = (job, name) =>
@@ -237,7 +238,7 @@ test('every job that versions a release versions it the same way, with version-f
   const prepare = workflowJob(release, 'prepare');
   assert.ok(
     runBlock(prepare, 'Version').includes(
-      gate('../scripts/version-first-stable.mjs'),
+      gate('../scripts/version-first-stable.mjs', 'bun run changeset version'),
     ),
   );
   assert.match(
@@ -267,7 +268,8 @@ test('every job that versions a release versions it the same way, with version-f
   );
   for (const source of [release, standalone]) {
     const versioning = source.match(/changeset version$/gmu) ?? [];
-    const gated = source.match(/^\s+pnpm changeset version$/gmu) ?? [];
+    const gated =
+      source.match(/^\s+(?:pnpm|bun run) changeset version$/gmu) ?? [];
     assert.equal(versioning.length, gated.length);
   }
   assert.equal(
@@ -283,7 +285,7 @@ test('every job that versions a release versions it the same way, with version-f
 // The standalone Pro beta builds Pro in the job that publishes it while two other jobs test and smoke-test the same versioned tree, and writes nothing until both passed on that tree.
 test('the standalone Pro beta builds while Pro is checked, and writes only after both checks passed on its tree', async () => {
   const source = await workflow('v3-pro-release.yml');
-  assert.doesNotMatch(source, /pnpm build\b|pnpm test\b/u);
+  assert.doesNotMatch(source, /bun run build\b|bun run test\b/u);
   const prepare = workflowJob(source, 'prepare');
   assert.match(
     prepare,
@@ -487,7 +489,7 @@ test('the Pro registry serves only the @nocobase scope and the install can authe
       const installs = steps.filter(
         (step) =>
           step.includes('node ./scripts/sync-release-oss.mjs') ||
-          (name.includes('#') && step.includes('pnpm install')),
+          (name.includes('#') && step.includes('bun install')),
       );
       assert.ok(installs.length > 0, name);
       for (const install of installs) {
@@ -1466,7 +1468,7 @@ server.listen(0, '127.0.0.1', () => {
   });
 }
 
-// A Pro repository whose develop pins the open-source `base`, a release candidate `name` that pins the release commit `source`, and v3 (the default branch, formerly v3-develop) at `target`, the merged release commit. Pro develop then changes a Pro-owned catalog entry and adds one a plugin uses. Its sync scripts stand in for Pro's: the upstream block is the `# oss:` line, and the install is a real pnpm install against a local registry.
+// A Pro repository whose develop pins the open-source `base`, a release candidate `name` that pins the release commit `source`, and v3 (the default branch, formerly v3-develop) at `target`, the merged release commit. Pro develop then changes a Pro-owned catalog entry and adds one a plugin uses. Its sync scripts stand in for Pro's: the upstream block is the `# oss:` line, and the install is a real bun install against a local registry.
 async function mergeBackFixture(t) {
   const directory = mkdtempSync(path.join(tmpdir(), 'joint-pro-merge-back-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -1522,7 +1524,7 @@ async function mergeBackFixture(t) {
   write(oss, 'VERSION', 'target\n');
   const target = commit(oss, 'merged release');
 
-  // Pro develop, as pro-candidate tested it. Its sync scripts stand in for Pro's: the upstream block is the `# oss:` line, and the install is a real pnpm install against the local registry.
+  // Pro develop, as pro-candidate tested it. Its sync scripts stand in for Pro's: the upstream block is the `# oss:` line, and the install is a real bun install against the local registry.
   const remote = path.join(directory, 'pro.git');
   git(directory, 'init', '-q', '--bare', '-b', 'develop', remote);
   const seed = path.join(directory, 'seed');

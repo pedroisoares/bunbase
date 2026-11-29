@@ -14,19 +14,19 @@ Use Node 24 with the installed native SQLite addon. From the repository root:
 # Never target production.
 
 # Smoke run: every scenario on all five databases.
-pnpm db:benchmark --databases=all --rows=1000 --writes=2 --repeats=1 --warmups=0 --output=/tmp/numeric-smoke
+bun run db:benchmark --databases=all --rows=1000 --writes=2 --repeats=1 --warmups=0 --output=/tmp/numeric-smoke
 
 # Baseline: 10k/100k input rows, 100/1000 writes, 5 samples after 2 warmups.
-pnpm db:benchmark --output=benchmarks/results/local-baseline
+bun run db:benchmark --output=benchmarks/results/local-baseline
 
 # One database or selected scales; unsupported/unavailable databases fail the run.
-pnpm db:benchmark --databases=sqlite --rows=1000000 --writes=100 --repeats=7 --warmups=2
+bun run db:benchmark --databases=sqlite --rows=1000000 --writes=100 --repeats=7 --warmups=2
 
 # Targeted controls retain the same fixture and measurements.
-pnpm db:benchmark --rows=100000 --writes=1 --repeats=7 --match='control/|aggregate/count|read/integer/100/warm'
+bun run db:benchmark --rows=100000 --writes=1 --repeats=7 --match='control/|aggregate/count|read/integer/100/warm'
 
-pnpm db:typecheck
-pnpm db:test tests/unit/benchmarks/numeric.test.ts
+bun run db:typecheck
+bun run db:test tests/unit/benchmarks/numeric.test.ts
 
 ```
 

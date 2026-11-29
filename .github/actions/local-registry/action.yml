@@ -14,7 +14,7 @@ inputs:
   latest:
     description: >-
       Workspace packages, one per line, whose committed version is also tagged `latest`. Tarballs are published under
-      the `smoke` tag, so anything resolved by tag rather than by version, such as `pnpm create @nocobase/app`, needs
+      the `smoke` tag, so anything resolved by tag rather than by version, such as `bunx @nocobase/create-app`, needs
       it.
     default: ''
 

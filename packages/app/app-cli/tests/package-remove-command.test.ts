@@ -371,7 +371,7 @@ describe('package remove command', () => {
         appRoot,
         '--dry-run',
       ]);
-      expect(dryRun.stdout).toContain(`pnpm remove ${packageName}`);
+      expect(dryRun.stdout).toContain(`bun remove ${packageName}`);
       expect(dryRun.stdout).toContain(`would remove skill ${skillName}`);
       const manifestPath = path.join(appRoot, 'package.json');
       const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as {

@@ -52,7 +52,7 @@ class Fails extends AppCommand {
       suggestions: [
         {
           message: 'Check the configuration:',
-          run: { command: 'pnpm', args: ['nocobase', 'config', 'check'] },
+          run: { command: 'bun', args: ['run', 'nocobase', 'config', 'check'] },
         },
       ],
       details: { connection: 'main' },
@@ -109,7 +109,10 @@ describe('--json', () => {
         suggestions: [
           {
             message: 'Check the configuration:',
-            run: { command: 'pnpm', args: ['nocobase', 'config', 'check'] },
+            run: {
+              command: 'bun',
+              args: ['run', 'nocobase', 'config', 'check'],
+            },
           },
         ],
         details: { connection: 'main' },
@@ -151,7 +154,7 @@ describe('without --json', () => {
     expect(run.error).toBeInstanceOf(CommandError);
     expect(run.error).toMatchObject({
       oclif: { exit: 1 },
-      suggestions: ['Check the configuration: pnpm nocobase config check'],
+      suggestions: ['Check the configuration: bun run nocobase config check'],
     });
     expect(run.stdout).toBe('');
   });
@@ -479,14 +482,14 @@ describe('suggestions for people', () => {
         {
           message: 'Install the driver:',
           run: {
-            command: 'pnpm',
+            command: 'bun',
             args: ['add', '@nocobase/db-mysql@>=1.0.0 <2.0.0'],
           },
         },
       ],
     });
     expect(error.suggestions).toEqual([
-      "Install the driver: pnpm add '@nocobase/db-mysql@>=1.0.0 <2.0.0'",
+      "Install the driver: bun add '@nocobase/db-mysql@>=1.0.0 <2.0.0'",
     ]);
   });
 });

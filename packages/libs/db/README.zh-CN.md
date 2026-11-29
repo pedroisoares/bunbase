@@ -77,20 +77,20 @@ await db.destroy();
 Managed Collection 生命周期：
 
 ```bash
-pnpm db:example managed
+bun run db:example managed
 ```
 
 External Schema 与 Module Metadata：
 
 ```bash
-pnpm db:example external
+bun run db:example external
 ```
 
 ## 验证
 
 ```bash
-pnpm --filter @nocobase/db check
-pnpm --filter @nocobase/db-sqlite test:integration
+bun run --filter @nocobase/db check
+bun run --filter @nocobase/db-sqlite test:integration
 ```
 
 完整验证和多方言选择见[验证指南](./docs/zh-CN/agent/verification.md)。

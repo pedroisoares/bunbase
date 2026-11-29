@@ -273,7 +273,7 @@ describe('createPlugin', () => {
         peerDependencyNames,
       );
 
-      // Each peer is declared once: pnpm resolves a `workspace:` peer to this repository's copy on its own, so a
+      // Each peer is declared once: Bun resolves a `workspace:` peer to this repository's copy on its own, so a
       // duplicate devDependency would only be a second line to keep in step.
       for (const packageName of Object.keys(manifest.peerDependencies ?? {})) {
         expect(manifest.devDependencies ?? {}).not.toHaveProperty(packageName);

@@ -10,14 +10,13 @@ import {
 import path from 'node:path';
 
 /**
- * pnpm version a generated app pins.
+ * Bun version a generated app pins.
  *
- * The exact version matters: `packageManager` only accepts one, and a range like `pnpm@11` is silently ignored rather
- * than rejected, leaving the project on whatever pnpm the machine already had. It must stay on pnpm 11 or newer,
- * because `allowBuilds` — which lets the database driver compile its native addon — did not exist before then.
- * Version 11.11 also retains remote tarball integrity during production resolution, as required by SheetJS.
+ * The exact version matters: `packageManager` only accepts one. It matches the Bun the repository itself is built
+ * and tested with, the oldest one whose workspace catalogs, isolated linker and `bun install --production` behave as
+ * the application's build expects.
  */
-export const REQUIRED_PACKAGE_MANAGER = 'pnpm@11.11.0';
+export const REQUIRED_PACKAGE_MANAGER = 'bun@1.4.4';
 
 async function isEmptyDirectory(directory: string): Promise<boolean> {
   try {
@@ -74,7 +73,7 @@ const FALLBACK_GITIGNORE = [
   '/database.sqlite-journal',
   '/database.sqlite-wal',
   '/database.sqlite-shm',
-  // Written by `pnpm nocobase collections generate`: a cache of what this machine's database resolves every Collection
+  // Written by `bun run nocobase collections generate`: a cache of what this machine's database resolves every Collection
   // to, for every connection, regenerated rather than committed. Hand-written metadata lives in
   // `database/<connection>/metadata/` instead, so the whole collections directory can be ignored.
   '/database/*/collections/',
@@ -274,8 +273,8 @@ export interface ScaffoldOptions {
  * The manifest name and display name become the app's, the publish metadata is dropped so a generated app is not
  * pointed at the template's own release, and the few sources that embed the template's package name are rewritten —
  * see `PACKAGE_NAME_SOURCES` for why each one matters. Everything else is kept as packed, including the version,
- * which leaves a record of the template version the app came from, and the dependency ranges pnpm already resolved
- * from `workspace:` and `catalog:` when it built the tarball.
+ * which leaves a record of the template version the app came from, and the dependency ranges packing already
+ * resolved from `workspace:` and `catalog:` when it built the tarball.
  */
 export async function scaffoldFromTemplate(
   options: ScaffoldOptions,
@@ -313,7 +312,12 @@ async function rewriteManifest(directory: string, name: string): Promise<void> {
   delete manifest.description;
   delete manifest.publishConfig;
   delete manifest.repository;
-  manifest.packageManager ??= REQUIRED_PACKAGE_MANAGER;
+  // The project is installed with Bun, so a template that still pins another package manager is moved to Bun.
+  if (
+    typeof manifest.packageManager !== 'string' ||
+    !manifest.packageManager.startsWith('bun@')
+  )
+    manifest.packageManager = REQUIRED_PACKAGE_MANAGER;
   await writeFile(
     manifestPath,
     `${JSON.stringify(manifest, null, 2)}\n`,

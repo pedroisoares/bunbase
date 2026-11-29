@@ -22,7 +22,7 @@ BunBase é um fork comunitário do [NocoBase](https://github.com/nocobase/nocoba
 
 ## Status
 
-O suporte ao Bun está em desenvolvimento ativo. O Node.js 24+ continua sendo o runtime de referência: as verificações de qualidade, as suítes de testes e os deploys ainda rodam nele, e o pnpm continua sendo o gerenciador de pacotes oficial. No Bun 1.4+, a instalação do workspace, a CLI (`config`, `db`, `dev`, `build`, `start`) e o servidor da aplicação são suportados e cobertos por um smoke test. Rodar as suítes do Vitest no Bun ainda não é suportado. Os detalhes estão em [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md).
+O suporte ao Bun está em desenvolvimento ativo. O Node.js 24+ continua sendo o runtime de referência: as verificações de qualidade, as suítes de testes e os deploys ainda rodam nele, e o Bun é o gerenciador de pacotes, com o `bun.lock` como único lockfile. No Bun 1.4+, a instalação do workspace, a CLI (`config`, `db`, `dev`, `build`, `start`) e o servidor da aplicação são suportados e cobertos por um smoke test. Rodar as suítes do Vitest no Bun ainda não é suportado. Os detalhes estão em [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md).
 
 ## Início rápido
 

@@ -31,11 +31,11 @@ defaults: ({ paths, env, routing }) => ({
 5. Run the application checks and build, then restart through the normal deployment process:
 
 ```bash
-pnpm nocobase config check
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm build
+bun run nocobase config check
+bun run typecheck
+bun run lint
+bun run test
+bun run build
 ```
 
 If merging the template's regression tests, include `tests/server/session-isolation.test.ts`; it uses the application's own configuration and shared synthetic test keys/storage to test the cookie boundary. Never point it at deployment sessions or databases.

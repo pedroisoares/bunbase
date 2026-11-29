@@ -97,7 +97,7 @@ The page routes are `agentChat`, `agents`, `models`, `runtimes`, `skills`, `usag
 ## 5. Copy it out (last resort)
 
 ```bash
-yes n | pnpm exec shadcn add @nocobase/agent-chat
+yes n | bun run shadcn add @nocobase/agent-chat
 ```
 
 The block is generated from the plugin's panel. Register `agents({ headerAction: false, panel: false })`: the plugin's button and panel step aside, while its provider stays so the copied block's hooks (`@nocobase/app-plugin-agents/client/chat`) work. Mount the block's `ChatPanel` beside `<main>` and its header button yourself. Later plugin versions do not update the copy: merge each new version of the block by hand.

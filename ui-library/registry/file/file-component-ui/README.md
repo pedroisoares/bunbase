@@ -14,7 +14,7 @@ There is no public/private record flag or access-token endpoint. The item contai
 
 ## Install and translate
 
-Run `pnpm exec shadcn add @nocobase/file-component-ui` in a consuming project. In this repository, copy the files and dependencies declared in `ui-library/registry/file/registry.json` instead. Installed source belongs to the consumer.
+Run `bun run shadcn add @nocobase/file-component-ui` in a consuming project. In this repository, copy the files and dependencies declared in `ui-library/registry/file/registry.json` instead. Installed source belongs to the consumer.
 
 Merge each installed `locales/<locale>.ts` default export into the matching application or consuming plugin resource, before local overrides. The block uses the current namespace, with English defaults; it does not require the original plugin namespace for presentation. All ten existing translations are included.
 

@@ -58,7 +58,7 @@ const enUS = {
       'Not set up completely in this application. Run the enable command again to fix it.',
     requiresFirst: 'Enable first: {{names}} (the enable command includes it)',
     unknown:
-      "This application was built before the build recorded which command-line plugins it registers, so whether this one is enabled can't be told here. Run pnpm build again and redeploy to see it.",
+      "This application was built before the build recorded which command-line plugins it registers, so whether this one is enabled can't be told here. Run bun run build again and redeploy to see it.",
   },
   actions: {
     commands: 'Commands',
@@ -86,8 +86,8 @@ const enUS = {
     requires:
       '{{title}} depends on {{names}}, which is not enabled yet either; the command includes it.',
     development:
-      'Local development: restart pnpm dev after running it, then refresh this page to see it enabled.',
-    live: 'Live application: commit the change, run pnpm build --tar, and upgrade with the installer.',
+      'Local development: restart bun run dev after running it, then refresh this page to see it enabled.',
+    live: 'Live application: commit the change, run bun run build --tar, and upgrade with the installer.',
     data: 'Its first start creates its tables. Disabling it later with plugin unregister keeps its data.',
   },
   dialog: {

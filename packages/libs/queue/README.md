@@ -174,6 +174,6 @@ Keep the Redis connection target, namespace, logical queue names and BullMQ vers
 
 ## Testing
 
-`pnpm test` runs Memory, public message/handler behavior and generic implementation registration/failure tests. `tests/contract/queue-contract.ts` accepts a `register` hook for backend suites. Redis integration tests belong to the commercial package; source-contract reuse is separate from packed-install acceptance.
+`bun run test` runs Memory, public message/handler behavior and generic implementation registration/failure tests. `tests/contract/queue-contract.ts` accepts a `register` hook for backend suites. Redis integration tests belong to the commercial package; source-contract reuse is separate from packed-install acceptance.
 
 In an application's tests, point `persistence.path` at a temporary directory, or select a `memory` key that does, so state files stay out of the working tree.

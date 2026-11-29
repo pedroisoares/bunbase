@@ -196,11 +196,14 @@ function exitingWorkspace(t, { mode = 'exit' } = {}) {
   writeJson(path.join(root, 'package.json'), {
     name: 'fixture',
     private: true,
+    packageManager: 'bun@1.4.4',
+    workspaces: ['packages/*/*'],
   });
-  writeFileSync(
-    path.join(root, 'pnpm-workspace.yaml'),
-    'packages:\n  - packages/*/*\n',
-  );
+  // Changesets reads the workspace through @manypkg, which recognizes a Bun monorepo by its lockfile.
+  writeJson(path.join(root, 'bun.lock'), {
+    lockfileVersion: 1,
+    workspaces: {},
+  });
   mkdirSync(path.join(root, 'node_modules/@changesets'), { recursive: true });
   symlinkSync(changesetsCli, path.join(root, 'node_modules/@changesets/cli'));
   writeFileSync(path.join(root, '.gitignore'), 'node_modules\n');

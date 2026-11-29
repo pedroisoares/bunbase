@@ -110,7 +110,7 @@ them is passed to Better Auth as its legacy secret, so data it encrypted
 before still decrypts; `auth.secret` alone still works, and `auth.secrets`
 set in `server/config/auth.ts` is used as written. With none of these the
 application refuses to start, naming `secrets.keys`; a standalone start names
-`pnpm nocobase config init`, which generates it. The plugin never invents a
+`bun run nocobase config init`, which generates it. The plugin never invents a
 secret: one made up at boot changes on every restart and silently invalidates
 every session. Better Auth signs its session cookie with the current key, so
 putting a new key first in `secrets.keys`, or adding `secrets.keys` beside an

@@ -558,11 +558,17 @@ export default defineCliPlugins([
         suggestions: [
           {
             message: 'Did you mean app sync-orders?',
-            run: { command: 'pnpm', args: ['nocobase', 'app', 'sync-orders'] },
+            run: {
+              command: 'bun',
+              args: ['run', 'nocobase', 'app', 'sync-orders'],
+            },
           },
           {
             message: 'List every command:',
-            run: { command: 'pnpm', args: ['nocobase', 'commands', '--json'] },
+            run: {
+              command: 'bun',
+              args: ['run', 'nocobase', 'commands', '--json'],
+            },
           },
         ],
       },
@@ -591,8 +597,8 @@ export default defineCliPlugins([
           {
             message: "See the command's flags:",
             run: {
-              command: 'pnpm',
-              args: ['nocobase', 'app', 'sync-orders', '--help'],
+              command: 'bun',
+              args: ['run', 'nocobase', 'app', 'sync-orders', '--help'],
             },
           },
         ],
@@ -638,6 +644,6 @@ export default defineCliPlugins([
     const result = await nocobase(source, ['app', 'sync-order']);
     expect(result.code).toBe(2);
     expect(result.stderr).toContain('Did you mean app sync-orders?');
-    expect(result.stderr).toContain('pnpm nocobase commands --json');
+    expect(result.stderr).toContain('bun run nocobase commands --json');
   }, 60_000);
 });

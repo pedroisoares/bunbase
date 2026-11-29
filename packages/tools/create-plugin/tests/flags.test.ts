@@ -96,9 +96,9 @@ describe('parseCreatePluginArgs', () => {
 
 describe('formatHelp', () => {
   it('documents the explicit capability contract', () => {
-    const help = formatHelp('pnpm plugin:create');
+    const help = formatHelp('bun run plugin:create');
     expect(help).toContain(
-      'pnpm plugin:create <name> (--with <capability>... | --empty) [options]',
+      'bun run plugin:create <name> (--with <capability>... | --empty) [options]',
     );
     expect(help).toContain('server.service-providers');
     expect(help).toContain('server.locales');

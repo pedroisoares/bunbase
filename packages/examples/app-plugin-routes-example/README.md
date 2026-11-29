@@ -19,7 +19,7 @@ contributed by an application plugin:
   resolved from `@nocobase/app-client`.
 
 The plugin owns its required shadcn primitives under `client/components/ui`.
-Add more with `pnpm exec shadcn add <name>`, then retain explicit exported
+Add more with `bun run shadcn add <name>`, then retain explicit exported
 types and relative `.js` imports required by this declaration-emitting ESM
 package.
 
@@ -83,8 +83,8 @@ The Examples template already registers this plugin. To enable it in another
 workspace App, run from the repository root, choosing the target with `--app`:
 
 ```bash
-pnpm nocobase plugin register @nocobase/app-plugin-routes-example --workspace-root . --app app-template-default --dry-run --json
-pnpm nocobase plugin register @nocobase/app-plugin-routes-example --workspace-root . --app app-template-default
+bun run nocobase plugin register @nocobase/app-plugin-routes-example --workspace-root . --app app-template-default --dry-run --json
+bun run nocobase plugin register @nocobase/app-plugin-routes-example --workspace-root . --app app-template-default
 ```
 
 Registration updates the App's package dependency and adds explicit entries to

@@ -83,11 +83,11 @@ source ~/.bashrc
 bun --version
 ```
 
-O último comando deve mostrar `1.4.0` ou um número maior. Se você já tinha o Bun instalado numa versão mais antiga, atualize com `bun upgrade`.
+O último comando deve mostrar `1.4.4` ou um número maior. Se você já tinha o Bun instalado numa versão mais antiga, atualize com `bun upgrade`.
 
-## Passo 5: instalar o Node.js 24 e ativar o pnpm
+## Passo 5: instalar o Node.js 24
 
-Mesmo rodando no Bun, alguns scripts de instalação do projeto chamam o `node` e o `pnpm` pelo nome, e o BunBase exige o Node.js 24 ou mais novo. O jeito mais fácil de ter a versão certa é o [nvm](https://github.com/nvm-sh/nvm):
+O Bun instala e roda o projeto, mas alguns scripts de instalação e ferramentas do projeto chamam o `node` pelo nome, e o BunBase exige o Node.js 24 ou mais novo. O jeito mais fácil de ter a versão certa é o [nvm](https://github.com/nvm-sh/nvm):
 
 ```bash
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
@@ -97,18 +97,7 @@ nvm alias default 24
 node --version
 ```
 
-O último comando deve mostrar `v24.` seguido de mais números. Use o Node.js 24: é a versão em que o projeto é testado. Versões mais novas, como a 26, provavelmente funcionam, mas não são testadas e já não trazem o Corepack, usado logo abaixo.
-
-Agora ative o Corepack. Ele faz o comando `pnpm` usar automaticamente a versão que o projeto pede (`pnpm@11.11.0`, definida no `package.json`), sem você precisar instalar o pnpm à mão:
-
-```bash
-corepack enable
-```
-
-Na primeira vez que o `pnpm` rodar, o Corepack pode perguntar se pode baixá-lo (`Do you want to continue? [Y/n]`). Responda `Y`.
-
-> [!NOTE]
-> Se você já tinha instalado o pnpm com `npm install -g pnpm`, remova essa cópia com `npm uninstall -g pnpm` antes do `corepack enable`, para não ficar com duas versões brigando.
+O último comando deve mostrar `v24.` seguido de mais números. Use o Node.js 24: é a versão em que o projeto é testado. Versões mais novas, como a 26, provavelmente funcionam, mas não são testadas.
 
 ## Passo 6: baixar o BunBase e instalar as dependências
 
@@ -190,13 +179,12 @@ bun --bun nocobase dev
 
 Seus dados continuam lá: eles ficam no arquivo `database.sqlite` dessa pasta.
 
-**Atualizar para a versão mais nova do BunBase:** o passo 8 altera dois arquivos do projeto (`package.json` e `pnpm-lock.yaml`), o que impede o `git pull`. Desfaça essas alterações, atualize, reinstale e refaça só a parte do driver do SQLite, preservando o seu `config.yml`:
+**Atualizar para a versão mais nova do BunBase:** o passo 8 altera dois arquivos do projeto (`package.json` e `bun.lock`), o que impede o `git pull`. Desfaça essas alterações, atualize, reinstale e refaça só a parte do driver do SQLite, preservando o seu `config.yml`:
 
 ```bash
 cd ~/bunbase
-git checkout -- packages/templates/app-template-default/package.json pnpm-lock.yaml
+git checkout -- packages/templates/app-template-default/package.json bun.lock
 git pull
-rm -f bun.lock
 bun install
 cd packages/templates/app-template-default
 mv config.yml config.yml.bak
@@ -226,9 +214,7 @@ echo 'export PATH="$HOME/.bun-node:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-Nesse modo, `node --version` não funciona; use `node -p process.version` para conferir. O `pnpm` ainda precisa existir, então instale-o com `bun add -g pnpm@11.11.0`.
-
-**`pnpm: command not found` ou `corepack: command not found`**: refaça o passo 5. Se o seu Node.js for o 25 ou mais novo, ele não traz mais o Corepack: instale o Node.js 24 com `nvm install 24 && nvm alias default 24`, ou instale o Corepack com `npm install -g corepack`.
+Nesse modo, `node --version` não funciona; use `node -p process.version` para conferir.
 
 **`bun: command not found` ou `nvm: command not found` logo depois de instalar**: o terminal ainda não leu as alterações do instalador. Rode `source ~/.bashrc` ou feche e abra o Ubuntu.
 
@@ -238,7 +224,7 @@ Nesse modo, `node --version` não funciona; use `node -p process.version` para c
 
 **`@nocobase/db-sqlite is declared only in devDependencies` no `config check`**: o `package.json` foi restaurado (por exemplo, depois de um `git pull`). Rode os três comandos com `mv config.yml` da seção "Atualizar".
 
-**`git pull` reclama de alterações locais em `package.json` ou `pnpm-lock.yaml`**: siga a seção "Atualizar", que desfaz essas alterações antes de puxar a nova versão.
+**`git pull` reclama de alterações locais em `package.json` ou `bun.lock`**: siga a seção "Atualizar", que desfaz essas alterações antes de puxar a nova versão.
 
 **O navegador do Windows não abre o endereço**: confira se o terminal mostrou a linha `Local:` e se ele continua aberto. Tente trocar `127.0.0.1` por `localhost` no endereço. Se mesmo assim não abrir, confira no PowerShell, com `wsl --list --verbose`, que o Ubuntu está no WSL 2, e veja se o arquivo `C:\Users\<seu usuário>\.wslconfig` tem a linha `localhostForwarding=false`; se tiver, remova-a e rode `wsl --shutdown`.
 

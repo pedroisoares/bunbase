@@ -20,7 +20,13 @@ function createWorkspace(t, readerManifest = {}) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     writeFileSync(path.join(root, file), content);
   };
-  write('pnpm-workspace.yaml', 'packages:\n  - packages/*/*\n');
+  write(
+    'package.json',
+    JSON.stringify({
+      private: true,
+      workspaces: { packages: ['packages/*/*'] },
+    }),
+  );
   write(
     'packages/libs/reader/package.json',
     JSON.stringify({ name: '@test/reader', ...readerManifest }),
@@ -136,7 +142,13 @@ test('an exemption covers its path and is reported once it covers nothing', asyn
 test('resolves import.meta URLs within a nested package without attributing them to its parent', async (t) => {
   const { root, write } = createWorkspace(t);
   const nested = 'packages/libs/reader/assets/example';
-  write('pnpm-workspace.yaml', `packages:\n  - packages/*/*\n  - ${nested}\n`);
+  write(
+    'package.json',
+    JSON.stringify({
+      private: true,
+      workspaces: { packages: ['packages/*/*', nested] },
+    }),
+  );
   write(
     `${nested}/package.json`,
     JSON.stringify({ name: '@test/example', private: true }),

@@ -17,7 +17,7 @@ import * as createPlugin from '../../packages/tools/create-plugin/src/lib/output
 import * as appCli from '../../packages/app/app-cli-client/src/lib/envelope.ts';
 
 // Every tool this repository publishes answers `--json` in the application CLI's envelope, so an agent reads
-// `pnpm create @nocobase/app`, `pnpm plugin:create`, app-installer, an application CLI (`@nocobase/app-cli-client`) and `pnpm nocobase …` the same way. The standalone
+// `bunx @nocobase/create-app`, `bun run plugin:create`, app-installer, an application CLI (`@nocobase/app-cli-client`) and `bun run nocobase …` the same way. The standalone
 // tools run before any application exists and cannot depend on `@nocobase/app-cli`; they and app-cli build the
 // document with `@nocobase/cli-envelope`, and each keeps a thin wrapper that names its command and turns its own error
 // into the envelope's. Those wrappers used to be copies, and the copies drifted. This builds the same outcomes through

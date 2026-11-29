@@ -1,5 +1,5 @@
 // The one JSON document `--json` prints on stdout, success or failure: the application CLI's envelope, built by
-// `@nocobase/cli-envelope`, so a script reads `acme … --json` the way it reads `pnpm nocobase … --json`. A business
+// `@nocobase/cli-envelope`, so a script reads `acme … --json` the way it reads `bun run nocobase … --json`. A business
 // command's `result` is the API's answer, `{ data, meta? }`; a failure's `error.code` is the error body's `reason`, and
 // `details` carries the HTTP status, the canonical status and the body's metadata.
 import {

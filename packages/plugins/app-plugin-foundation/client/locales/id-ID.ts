@@ -69,7 +69,7 @@ const idID: LocaleResource<typeof enUS> = {
     requiresFirst:
       'Aktifkan dulu: {{names}} (sudah termasuk dalam perintah aktivasi)',
     unknown:
-      'Aplikasi ini dibangun sebelum proses build mencatat plugin baris perintah yang didaftarkan, jadi di sini tidak dapat dipastikan apakah plugin ini aktif. Jalankan pnpm build lagi lalu deploy ulang.',
+      'Aplikasi ini dibangun sebelum proses build mencatat plugin baris perintah yang didaftarkan, jadi di sini tidak dapat dipastikan apakah plugin ini aktif. Jalankan bun run build lagi lalu deploy ulang.',
   },
   actions: {
     commands: 'Perintah',
@@ -97,8 +97,8 @@ const idID: LocaleResource<typeof enUS> = {
     requires:
       '{{title}} bergantung pada {{names}}, yang juga belum aktif; perintahnya sudah menyertakannya.',
     development:
-      'Pengembangan lokal: mulai ulang pnpm dev setelah menjalankannya, lalu muat ulang halaman ini untuk melihatnya aktif.',
-    live: 'Aplikasi produksi: commit perubahan, jalankan pnpm build --tar, lalu tingkatkan dengan installer.',
+      'Pengembangan lokal: mulai ulang bun run dev setelah menjalankannya, lalu muat ulang halaman ini untuk melihatnya aktif.',
+    live: 'Aplikasi produksi: commit perubahan, jalankan bun run build --tar, lalu tingkatkan dengan installer.',
     data: 'Saat pertama kali dijalankan, tabelnya dibuat. Menonaktifkannya nanti dengan plugin unregister tetap menyimpan datanya.',
   },
   dialog: {

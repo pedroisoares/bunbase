@@ -56,7 +56,7 @@ it.each(['mysql', 'kingbase', 'dameng', 'oceanbase'])(
       expect(
         run(
           prelude +
-            `await assert.rejects(resolveDatabaseConfig(config), error => error.message.includes('connection "reporting"') && error.message.includes('pnpm add @nocobase/db-${dialect}')); console.log('missing');`,
+            `await assert.rejects(resolveDatabaseConfig(config), error => error.message.includes('connection "reporting"') && error.message.includes('bun add @nocobase/db-${dialect}')); console.log('missing');`,
         ).trim(),
       ).toBe('missing');
       expect(
@@ -73,7 +73,7 @@ it.each(['mysql', 'kingbase', 'dameng', 'oceanbase'])(
             `const config = {connections:{main:{dialect:'postgres'},reporting:{dialect:'mysql'},archive:{dialect:'mysql'}}};` +
             `await assert.rejects(resolveDatabaseConfig(config), error => error.name === 'MissingDatabaseDriversError'` +
             ` && error.missing.map(entry => entry.connection).join() === 'main,reporting,archive'` +
-            ` && error.message.includes('"pnpm add @nocobase/db-postgres @nocobase/db-mysql"')); console.log('all missing');`,
+            ` && error.message.includes('"bun add @nocobase/db-postgres @nocobase/db-mysql"')); console.log('all missing');`,
         ).trim(),
       ).toBe('all missing');
       const driverDirectory = path.join(

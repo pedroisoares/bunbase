@@ -4,7 +4,7 @@ Part of the [projects worked example](../example.md).
 
 **Depends on**: [copy](copy.md).
 
-**Add first**: `yes n | pnpm exec shadcn add checkbox field radio-group switch textarea`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
+**Add first**: `yes n | bun run shadcn add checkbox field radio-group switch textarea`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
 
 Rules: ["Field types" in `form.md`](../form.md#field-types). These fields are not part of the `Project` type; they only demonstrate the controls. Once validation passes, the form hands the cleaned-up values to the caller.
 

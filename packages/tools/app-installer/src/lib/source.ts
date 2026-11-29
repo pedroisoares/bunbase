@@ -28,7 +28,7 @@ export function resolveArchivePath(cwd: string, value: string): string {
   if (!isFile) {
     throw new InstallerError(
       'ARCHIVE_NOT_FOUND',
-      `${file} is not a file. Pass the deployment archive \`pnpm build --tar\` wrote to storage/exports/dist.tar.gz.`,
+      `${file} is not a file. Pass the deployment archive \`bun run build --tar\` wrote to storage/exports/dist.tar.gz.`,
       { exitCode: EXIT_INVALID },
     );
   }

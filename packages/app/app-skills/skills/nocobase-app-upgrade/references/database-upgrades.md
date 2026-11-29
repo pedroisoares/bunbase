@@ -6,12 +6,12 @@ Use this procedure when a template or dependency upgrade changes migrations, or 
 
 Identify the database the target application will use and whether startup applies migrations or seeds automatically. Finish the applicable checks before starting it against retained data. A source branch, an older archive, or a successful build is not a database backup: have a restorable database backup and coordinate files or object storage when the upgrade affects their references. Record any irreversible migrations and whether the previous runtime can use the resulting schema.
 
-Use the CLI from the target packages with the intended application's configuration and environment. In a source project, invoke `pnpm nocobase`; for a built application, use `node dist/cli/index.js` in its deployment context, preserving its config, environment, and storage paths. Do not run a development checkout against production as a shortcut. For an app-installer installation, retain the installer's lifecycle and configuration handling; if its supported workflow cannot perform a required release-specific preparation, establish that procedure before retrying the upgrade.
+Use the CLI from the target packages with the intended application's configuration and environment. In a source project, invoke `bun run nocobase`; for a built application, use `node dist/cli/index.js` in its deployment context, preserving its config, environment, and storage paths. Do not run a development checkout against production as a shortcut. For an app-installer installation, retain the installer's lifecycle and configuration handling; if its supported workflow cannot perform a required release-specific preparation, establish that procedure before retrying the upgrade.
 
 Preview pending work with the target CLI:
 
 ```bash
-pnpm nocobase db apply --dry-run --json
+bun run nocobase db apply --dry-run --json
 ```
 
 The default connection is selected unless `--connection <name>` or `--all` is supplied. Keep preview, repair, and apply scoped to the same intended managed connections; plugins contribute to the default connection. An apply dry run discovers pending tasks by comparing their names with execution history. It does not check recorded checksums, even with `onChecksumMismatch: error`, and does not execute migration bodies or validate existing data against new constraints. A successful preview is therefore not evidence that checksums or data prerequisites are satisfied.
@@ -21,7 +21,7 @@ The default connection is selected unless `--connection <name>` or `--all` is su
 Before applying target migrations or starting the target application against retained data, inspect checksums independently with the target CLI, even when release notes mention no historical corrections and the apply preview succeeds:
 
 ```bash
-pnpm nocobase db repair --dry-run --json
+bun run nocobase db repair --dry-run --json
 ```
 
 This preview is read-only and checks both executed migrations and seeds. If it proposes no checksum changes, skip the actual repair command and continue with the pending tasks and data prerequisites. Writing repaired checksums remains conditional on reviewing and authorizing the changes below.
@@ -31,7 +31,7 @@ Match every proposed change to its owning package, migration or seed name, and t
 Before writing any repair, stop the application and other writers and take a restorable backup that includes the original migration and seed history. Keep that backup paired with the previous runtime. Once every proposed checksum change is explained and the operation is within the authorized upgrade scope, acknowledge it with the same target sources and connection selection:
 
 ```bash
-pnpm nocobase db repair --json
+bun run nocobase db repair --json
 ```
 
 The CLI confirms before writing; non-interactive execution requires `--force`. Use that flag only for the reviewed repair already authorized by the user. Repair changes recorded checksums only: it does not rerun migrations, change schema or business data, or make a failed migration count as successful. An upstream fix that changes an old schema still needs its forward migration after repair. This procedure does not authorize editing merged migrations yourself.
@@ -40,7 +40,7 @@ For an app-installer installation, do not run actual repair as preparation for a
 
 ## Apply and verify
 
-For a source application, after completing the independent checksum check, any required repair, and the documented data preparation, review the pending tasks again with the apply preview and execute `pnpm nocobase db apply --json` within the authorized upgrade scope. For a deployment, keep backup, repair, migration, and recovery inside the established maintenance procedure; use the ordinary installer upgrade directly when no repair is needed. Check the command result and relevant application behavior, including reads and writes affected by the migration; a running process alone is insufficient. Keep the reviewed checksum changes, migration results, and recovery path in the upgrade report.
+For a source application, after completing the independent checksum check, any required repair, and the documented data preparation, review the pending tasks again with the apply preview and execute `bun run nocobase db apply --json` within the authorized upgrade scope. For a deployment, keep backup, repair, migration, and recovery inside the established maintenance procedure; use the ordinary installer upgrade directly when no repair is needed. Check the command result and relevant application behavior, including reads and writes affected by the migration; a running process alone is insufficient. Keep the reviewed checksum changes, migration results, and recovery path in the upgrade report.
 
 If a migration rejects existing data, preserve it and resolve the reported records under a data migration plan before retrying. For example, shortening a stored archive key without moving the corresponding archive breaks downloads. Do not silently truncate data to make a constraint pass.
 

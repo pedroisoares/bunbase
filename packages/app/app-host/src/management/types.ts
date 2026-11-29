@@ -155,7 +155,7 @@ export interface HostRuntimeCounters {
 }
 
 /**
- * The platform the Host process runs applications on, in the shape `pnpm build` records as
+ * The platform the Host process runs applications on, in the shape `bun run build` records as
  * `nocobase.buildTarget` in an application's `dist/package.json`.
  */
 export interface HostRuntime {

@@ -13,7 +13,7 @@ export type AppCliCommand = typeof Command;
 export type AppCliCommands = Readonly<Record<string, AppCliCommand>>;
 
 /**
- * The points in an application's `pnpm build` a plugin can attach a command to.
+ * The points in an application's `bun run build` a plugin can attach a command to.
  *
  * The names describe the artifact that exists when the hook runs, not the build step that produced it: a hook is
  * attached because it needs `dist/server` to be there, not because it cares that `tsc` is what put it there. That is
@@ -35,7 +35,7 @@ export const APP_BUILD_HOOK_STAGES: readonly AppBuildHookStage[] =
   ]);
 
 /**
- * The points in an application's `pnpm dev` a plugin can attach a command to.
+ * The points in an application's `bun run dev` a plugin can attach a command to.
  *
  * There is only one, and the asymmetry with the build stages is the point: a build is a sequence of steps that finish,
  * while `dev` starts long-running client and server processes that run concurrently and never complete. An
@@ -109,12 +109,12 @@ export interface AppCliPluginDefinition {
   readonly rootCommand?: AppCliCommands[string];
   /** Like `rootCommand`, but available only in a source application and left out of a built `dist/`. */
   readonly devRootCommand?: AppCliCommands[string];
-  /** Commands an application's `pnpm build` runs on this plugin's behalf, keyed by build stage. */
+  /** Commands an application's `bun run build` runs on this plugin's behalf, keyed by build stage. */
   readonly buildHooks?: AppBuildHooks;
   /**
-   * Commands an application's `pnpm dev` runs on this plugin's behalf, keyed by dev stage.
+   * Commands an application's `bun run dev` runs on this plugin's behalf, keyed by dev stage.
    *
-   * Kept separate from `buildHooks` rather than merged into one map of five stages: `pnpm build` and `pnpm dev` are
+   * Kept separate from `buildHooks` rather than merged into one map of five stages: `bun run build` and `bun run dev` are
    * two pipelines, and what a plugin does in each is usually different. A single map would suggest the stages are
    * values of one concept and that any of them could be swapped for another.
    */

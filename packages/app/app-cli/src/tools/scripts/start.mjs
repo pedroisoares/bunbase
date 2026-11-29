@@ -14,7 +14,9 @@ try {
   startServer();
 } catch (error) {
   if (error?.code === 'ERR_MODULE_NOT_FOUND') {
-    console.error('Missing dist/server/standalone.js. Run pnpm build first.');
+    console.error(
+      'Missing dist/server/standalone.js. Run bun run build first.',
+    );
     process.exit(1);
   }
 

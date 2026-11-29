@@ -655,7 +655,7 @@ const pages = {
     initPromptHint:
       '可选。Agent 在某个任务里第一次进入这里工作时，开始前先照做的说明。这不是脚本，本身不会执行任何命令。',
     initPromptPlaceholder:
-      '运行 pnpm install，然后把 .env.example 复制为 .env。',
+      '运行 bun install，然后把 .env.example 复制为 .env。',
     initPromptTooLong: '初始化提示词太长了。',
     label: '名称',
     newDescription: '这个项目的工作在哪里进行。排在第一个的是主工作目录。',

@@ -26,7 +26,7 @@
 //   node scripts/version-first-stable.mjs [--root <dir>]
 //
 // It refuses to run unless `<root>/.changeset/pre.json` has mode `exit`, which is when scripts/release-channel.mjs
-// prints `exiting=true`; every other release runs `pnpm changeset version` directly. V3 Release and V3 Release Pro run it
+// prints `exiting=true`; every other release runs `bun run changeset version` directly. V3 Release and V3 Release Pro run it
 // for the open-source packages and, from `vendor/nocobase3`, for Pro's.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -179,7 +179,7 @@ export function versionFirstStable(root, { log = console.log } = {}) {
   const { exiting } = readReleaseChannel(root);
   if (!exiting)
     throw new Error(
-      `${path.join(root, '.changeset', 'pre.json')} does not have mode "exit"; only the release that leaves prerelease mode is versioned by this script, every other one by \`pnpm changeset version\`.`,
+      `${path.join(root, '.changeset', 'pre.json')} does not have mode "exit"; only the release that leaves prerelease mode is versioned by this script, every other one by \`bun run changeset version\`.`,
     );
 
   const configFile = path.join(root, '.changeset', 'config.json');

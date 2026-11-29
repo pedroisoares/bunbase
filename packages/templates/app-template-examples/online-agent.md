@@ -24,7 +24,7 @@ Choosing a level saves it to an existing conversation; new conversations carry t
 
 ## Configure a model
 
-1. Start this application's own configuration and database as described in [Getting started](README.MD#getting-started). Open the `Local:` URL printed by `pnpm dev`, including its application base path.
+1. Start this application's own configuration and database as described in [Getting started](README.MD#getting-started). Open the `Local:` URL printed by `bun run dev`, including its application base path.
 2. Sign in with an administrator or another account allowed to manage `settings:agents.services`.
 3. Open **System settings › AI › Model services** (`/settings/models`, relative to the application mount path). Create a service using its provider, base URL and API key. Use **OpenAI-compatible** for a Chat Completions-compatible endpoint.
 4. Discover models or add a model manually, mark it as a chat model and enable it. Check the connection through the Model services page.
@@ -51,10 +51,10 @@ Each page stands behind reading its settings item: Agent `settings:agents.agents
 Before sending Runner chat, build the Examples business CLI from this application directory:
 
 ```bash
-pnpm nocobase cli build --universal
+bun run nocobase cli build --universal
 ```
 
-The declared `nocobase-examples` CLI uses `@nocobase/app-cli-client` to call this application's published business APIs. It is not the development-management command `pnpm nocobase`, and installing `nocobase-runner` does not install it. The build writes a versioned archive and checksum manifest under `storage/runners/dist/stable/nocobase-examples/`; Agents serves the archive and the Runner downloads and verifies it during preparation. The universal archive requires Node.js 24 or newer on the execution machine. For machines without host Node.js, use `pnpm nocobase cli build --targets <platform>` to bundle Node.js instead. Build the Runner separately with `pnpm nocobase cli build --runner` when its distribution is not already available.
+The declared `nocobase-examples` CLI uses `@nocobase/app-cli-client` to call this application's published business APIs. It is not the development-management command `bun run nocobase`, and installing `nocobase-runner` does not install it. The build writes a versioned archive and checksum manifest under `storage/runners/dist/stable/nocobase-examples/`; Agents serves the archive and the Runner downloads and verifies it during preparation. The universal archive requires Node.js 24 or newer on the execution machine. For machines without host Node.js, use `bun run nocobase cli build --targets <platform>` to bundle Node.js instead. Build the Runner separately with `bun run nocobase cli build --runner` when its distribution is not already available.
 
 `server/config/agents.ts` aligns `agents.cli.name` with the declared CLI and keeps `agents.app` keyed by the runtime's application name (`main` by default), so introducing the CLI brand does not replace existing Runner registrations. Keep a customized `agents.app` identity unchanged when upgrading; if an existing deployment overrides `app.name` directly, explicitly preserve that name in `agents.app` as well. `config.yml` may override these defaults. The default run credential location `.nocobase-examples/run.json` matches the business client; never point a CLI override at the development CLI. No global CLI installation or Runner re-registration is needed for the served archive.
 
@@ -91,7 +91,7 @@ The demo creates no business tables, task records, polling endpoint, history pag
 Focused verification uses local fixtures rather than paid providers:
 
 ```bash
-pnpm exec vitest run tests/client/ai-translation.test.tsx tests/server/ai-translation.test.ts tests/server/ai-translation-helper.test.ts
+bun run vitest run tests/client/ai-translation.test.tsx tests/server/ai-translation.test.ts tests/server/ai-translation-helper.test.ts
 ```
 
 These tests cover the real structured-generation HTTP chain, ordinary-member access, scoped-key denial, input limits, model selection, safe errors, bounded observation and late cleanup, as well as loading, validation, translations and identity isolation in the UI. They do not establish translation quality or connectivity to an external provider.
@@ -133,8 +133,8 @@ Read the installed `@nocobase/app-plugin-agents/docs/ai-forms.md` for the export
 From this application directory, the form-specific validation entry points are:
 
 ```bash
-pnpm exec vitest run tests/client/ai-form-proposal.test.tsx tests/server/ai-form-fill.test.ts
-pnpm exec playwright test tests/playwright/ai-form-fill.test.ts
+bun run vitest run tests/client/ai-form-proposal.test.tsx tests/server/ai-form-fill.test.ts
+bun run playwright test tests/playwright/ai-form-fill.test.ts
 ```
 
 The logic suite uses the real application composition and disposable database with a local OpenAI-compatible model fixture; the browser suite drives the Agent panel against an isolated built application. Set `APP_URL` to its actual full application entry URL including base path and provide `E2E_USERNAME`/`E2E_PASSWORD` for its isolated administrator. Missing credentials/application URL skip the browser suite, which is not a passing acceptance result. These are verification commands and intended contracts, not a claim that this document ran them; report actual results separately. The model fixture proves local integration, not external-provider connectivity or proposal quality.
@@ -146,14 +146,14 @@ When using `tests/fixtures/online-agent-browser-server.ts`, rebuild the affected
 Run the focused tests from this application directory:
 
 ```bash
-pnpm exec vitest run tests/client/online-agent-*.test.tsx tests/server/agents-online.test.ts
+bun run vitest run tests/client/online-agent-*.test.tsx tests/server/agents-online.test.ts
 ```
 
 The component tests cover identity transitions, late mutation/Undo isolation, delayed upload callbacks, shared SDK Chat ownership, mobile draft retention, model readiness and refresh races, localized notices, permission-aware links, Stop and read-error recovery. The HTTP integration test starts the real Examples standalone composition with disposable databases and storage through `@nocobase/app-testing`. It uses this application's local OpenAI-compatible HTTP fixture, not mocked application responses, plugin-internal test files or external models. It verifies authentication, authorization, encrypted-key redaction, model configuration and connection checking, streamed events, saved history, continuation context, conversation ownership and cancellation.
 
 These tests prove the local application and HTTP-adapter contract, not connectivity to a real provider, the validity of a user's API key or the quality of model output. Verify those separately with a user-configured service: create a fresh chat, send a message, confirm a streamed reply, stop a longer response, reload and reopen the saved conversation. Never describe a fixture result as a successful real-provider call.
 
-For a browser smoke test of an independently generated application, start it on its own test database, then run `pnpm exec playwright test tests/playwright/online-agent.test.ts`. Set `APP_URL` to the full server entry including its base path, and supply the isolated administrator with `E2E_USERNAME` / `E2E_PASSWORD`. The test creates a local HTTP model fixture, configures it through the real application API, and drives the Agent panel without mocking browser responses. It checks incremental output, stable saved history after reload, trusted follow-up context and the independent Stop endpoint. `E2E_SCREENSHOT_DIR` optionally saves English running-interface screenshots; `E2E_BROWSER_PATH` selects an installed Chromium executable. Run only against a disposable application: the test creates conversations and a temporary model service.
+For a browser smoke test of an independently generated application, start it on its own test database, then run `bun run playwright test tests/playwright/online-agent.test.ts`. Set `APP_URL` to the full server entry including its base path, and supply the isolated administrator with `E2E_USERNAME` / `E2E_PASSWORD`. The test creates a local HTTP model fixture, configures it through the real application API, and drives the Agent panel without mocking browser responses. It checks incremental output, stable saved history after reload, trusted follow-up context and the independent Stop endpoint. `E2E_SCREENSHOT_DIR` optionally saves English running-interface screenshots; `E2E_BROWSER_PATH` selects an installed Chromium executable. Run only against a disposable application: the test creates conversations and a temporary model service.
 
 Native text increments display immediately. Runner text displays one completed block at a time before the run finishes, using canonical message positions so notices, retransmissions and final history do not duplicate output. An empty or failed native model catalog does not disable an available Runner. Changing executor starts a new conversation; existing conversations keep their saved Agent.
 
@@ -164,7 +164,7 @@ Open **AI examples → Structured Extraction** (`/ai-structured-extraction`). Sw
 Run its focused checks from this application's directory:
 
 ```bash
-pnpm exec vitest run tests/server/structured-extraction.test.ts tests/server/structured-extraction-service.test.ts
+bun run vitest run tests/server/structured-extraction.test.ts tests/server/structured-extraction-service.test.ts
 ```
 
 ## Integration and upgrades

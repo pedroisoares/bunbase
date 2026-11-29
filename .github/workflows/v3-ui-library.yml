@@ -9,8 +9,8 @@ on:
       - 'ui-library/**'
       - '.github/workflows/v3-ui-library.yml'
       - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
+      - 'bun.lock'
+      - 'bunfig.toml'
   pull_request:
     branches:
       - v3
@@ -21,8 +21,8 @@ on:
       - 'ui-library/**'
       - '.github/workflows/v3-ui-library.yml'
       - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
+      - 'bun.lock'
+      - 'bunfig.toml'
   workflow_dispatch:
     inputs:
       publish:
@@ -46,41 +46,40 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          run_install: false
+          bun-version: 1.4.4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       # The ESLint configuration imports the shared factories from @nocobase/dev-config, whose exports resolve to its
       # compiled output.
       - name: Build shared development config
-        run: pnpm dev-config:build
+        run: bun run dev-config:build
 
       - name: Lint UI Library
-        run: pnpm --filter @nocobase/ui-library lint
+        run: bun run --filter @nocobase/ui-library lint
 
       # `build` is `shadcn build && vite build`, and Vite does not type-check, so this is the only step that would
       # catch a TypeScript error before it is published. It also compiles the registry sources the way a plugin does,
       # against the real workspace packages the items import.
       - name: Typecheck UI Library
-        run: pnpm --filter @nocobase/ui-library typecheck
+        run: bun run --filter @nocobase/ui-library typecheck
 
       # The Quality workflow runs these on every pull request too; running them here keeps a merge that breaks an
       # item's behavior from reaching the bucket.
       - name: Test UI Library
-        run: pnpm --filter @nocobase/ui-library test
+        run: bun run --filter @nocobase/ui-library test
 
       - name: Build UI Library
-        run: pnpm --filter @nocobase/ui-library build
+        run: bun run --filter @nocobase/ui-library build
 
       - name: Verify build output
         working-directory: ui-library

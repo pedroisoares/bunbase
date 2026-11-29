@@ -1,0 +1,27 @@
+# Bun is the workspace's package manager. The workspace itself (its packages, catalog, overrides and the dependencies
+# trusted to run install scripts) is declared in package.json; .agents/rules/workspace-manifest.md records why each
+# override and untrusted install script is there. bun.lock is the only lockfile.
+
+[install]
+# Workspaces link each package's dependencies into its own node_modules, as pnpm did: a package only resolves what it
+# declares.
+linker = "isolated"
+# Unpublished or yanked releases are usually caught within a day; wait that long before installing a new one.
+minimumReleaseAge = 86400
+# Releases the workspace adopted before they were a day old.
+minimumReleaseAgeExcludes = [
+  "mailparser",
+  "nodemailer",
+  "@publint/pack",
+  "publint",
+  "eslint-plugin-react-refresh",
+  "@better-auth/api-key",
+  "@better-auth/core",
+  "@better-auth/drizzle-adapter",
+  "@better-auth/kysely-adapter",
+  "@better-auth/memory-adapter",
+  "@better-auth/mongo-adapter",
+  "@better-auth/prisma-adapter",
+  "@better-auth/telemetry",
+  "better-auth",
+]

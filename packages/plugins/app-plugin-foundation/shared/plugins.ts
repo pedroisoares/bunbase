@@ -19,18 +19,18 @@ export interface FoundationPluginMetadata {
 /** One plugin the application declares or registers, as `GET /api/foundation/plugins` returns it. */
 export interface FoundationPluginView extends FoundationPluginMetadata {
   readonly packageName: string;
-  /** The name `pnpm nocobase plugin …` takes: the short name of an official plugin, the package name otherwise. */
+  /** The name `bun run nocobase plugin …` takes: the short name of an official plugin, the package name otherwise. */
   readonly name: string;
   /** The installed version in the source project or deployment, when available. */
   readonly version?: string;
   readonly dependencyField?: 'dependencies' | 'devDependencies';
   /** Whether the running application registers it. */
   readonly enabled: boolean;
-  /** The same state `pnpm nocobase plugin inspect` reports. */
+  /** The same state `bun run nocobase plugin inspect` reports. */
   readonly state: PluginRegistrationStateName;
   readonly skillsOnly: boolean;
   /**
-   * Only the application's CLI could register it, and this deployment was built before `pnpm build` recorded what
+   * Only the application's CLI could register it, and this deployment was built before `bun run build` recorded what
    * the CLI registers, so whether it is enabled cannot be told until the application is rebuilt.
    */
   readonly registrationUnknown: boolean;
@@ -48,13 +48,13 @@ export interface FoundationPluginView extends FoundationPluginMetadata {
 }
 
 export interface FoundationPluginsMeta {
-  /** The application runs from a build (`pnpm build`), which installs only `dependencies`. */
+  /** The application runs from a build (`bun run build`), which installs only `dependencies`. */
   readonly deployed: boolean;
 }
 
 /**
  * Whether a name is an application plugin or portal package, official or third-party: the same rule
- * `pnpm nocobase plugin` applies (`isPluginPackageName` in `@nocobase/app-cli`), so the page lists exactly the packages
+ * `bun run nocobase plugin` applies (`isPluginPackageName` in `@nocobase/app-cli`), so the page lists exactly the packages
  * the command line accepts.
  */
 export function isPluginPackageName(packageName: string): boolean {
@@ -65,7 +65,7 @@ export function isPluginPackageName(packageName: string): boolean {
 
 const OFFICIAL_PREFIX = '@nocobase/app-plugin-';
 
-/** The name `pnpm nocobase plugin register` accepts, the same short name `plugin inspect` uses. */
+/** The name `bun run nocobase plugin register` accepts, the same short name `plugin inspect` uses. */
 export function pluginCommandName(packageName: string): string {
   return packageName.startsWith(OFFICIAL_PREFIX)
     ? packageName.slice(OFFICIAL_PREFIX.length)

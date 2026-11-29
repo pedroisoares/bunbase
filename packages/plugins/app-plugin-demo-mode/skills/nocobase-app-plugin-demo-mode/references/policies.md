@@ -6,7 +6,7 @@ Use the built-in management page for a read-only overview of data status, progre
 
 `GET /api/demoMode/data` requires `settings:demoMode.data/read`. POST `/import`, `/clear` and `/reset` under that path require both `read` and `manage`. Demo Mode must be enabled. Import runs the registered generator, not an uploaded file; import/reset accept `{ language?: string }`. Poll status until generation/reset finishes before reporting success.
 
-Register the CLI export to use `pnpm nocobase demo-mode data <status|import|clear|reset>`. Import and clear require `--actor <existing-admin-id>`; reset can reuse the previous importing actor and language. Use `--language` to choose a supported language. Mutations require `--force`; `--dry-run` prints the requested operation without starting the app, so it does not validate the target or dataset.
+Register the CLI export to use `bun run nocobase demo-mode data <status|import|clear|reset>`. Import and clear require `--actor <existing-admin-id>`; reset can reuse the previous importing actor and language. Use `--language` to choose a supported language. Mutations require `--force`; `--dry-run` prints the requested operation without starting the app, so it does not validate the target or dataset.
 
 Clear/reset run the application's full business cleanup, including visitor additions. See [cleanup and recovery](adapting-data.md#business-cleanup) if an operation fails.
 

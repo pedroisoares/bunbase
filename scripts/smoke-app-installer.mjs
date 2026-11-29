@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Installs, checks, upgrades and rolls back an application with app-installer from a deployment archive built by
-// `pnpm build --tar`. CI runs it with the installer from the checkout;
-// `pnpm unreleased:installer-smoke` runs it against the unreleased snapshot. Keeping one script keeps the two from
+// `bun run build --tar`. CI runs it with the installer from the checkout;
+// `bun run unreleased:installer-smoke` runs it against the unreleased snapshot. Keeping one script keeps the two from
 // drifting apart.
 
 import { spawnSync } from 'node:child_process';
@@ -16,7 +16,7 @@ const usage = `Usage: node scripts/smoke-app-installer.mjs --root DIR --archive 
   [--port 13000] [-- INSTALLER...]
 
 Runs install, status, upgrade and rollback against a new installation at DIR from the
-deployment archive FILE, built by \`pnpm build --tar\` for this machine. INSTALLER is the
+deployment archive FILE, built by \`bun run build --tar\` for this machine. INSTALLER is the
 command that runs app-installer, "node packages/tools/app-installer/bin/run.js" by default. pm2 must be
 on PATH; set PM2_HOME to keep the test away from your own pm2 processes.`;
 

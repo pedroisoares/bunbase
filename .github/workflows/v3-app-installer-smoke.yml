@@ -29,8 +29,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       - name: Install pm2
         run: npm install -g pm2
@@ -38,17 +40,17 @@ jobs:
       # The archive is built from this checkout rather than from a published template, so it carries the build
       # metadata and APP_STORAGE_DIR support the installer relies on, whether or not they are released yet.
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Build app-installer
         run: |
-          pnpm --filter @nocobase/app-installer build
+          bun run --filter @nocobase/app-installer build
           test -f packages/tools/app-installer/dist/cli.js
 
-      # `pnpm build` builds the workspace packages the template depends on first, and vendors them into the archive.
+      # `bun run build` builds the workspace packages the template depends on first, and vendors them into the archive.
       - name: Build a deployment archive of the default template
         run: |
-          pnpm --filter @nocobase/app-template-default build --tar
+          bun run --filter @nocobase/app-template-default build --tar
           test -f packages/templates/app-template-default/storage/exports/dist.tar.gz
 
       - name: Install, upgrade and roll back the archive

@@ -121,7 +121,7 @@ NocoBase 3 提供定时任务能力，可以按指定时间或周期自动执行
 应用启动时会自动同步任务定义，并保留管理员的启停选择。开发人员也可以在应用根目录手动同步：
 
 ```bash
-pnpm nocobase scheduler sync --json
+bun run nocobase scheduler sync --json
 ```
 
 部署时移除了旧任务，应用部署人员可以在完整代码与插件清单加载后执行：
