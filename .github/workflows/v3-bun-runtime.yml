@@ -111,6 +111,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The Quality checks that typecheck every package run outside this repository, so the packages that compile the
+      # adapter's sources are typechecked here: app-testing compiles them with the DOM library, where Node's types and
+      # the DOM's disagree about buffers.
+      - name: Typecheck the packages that compile the Bun adapter
+        run: |
+          pnpm --filter @nocobase/app-server typecheck
+          pnpm --filter @nocobase/app-testing exec tsc -p tsconfig.build.json --noEmit
+
       - name: Test the Bun adapter
         working-directory: packages/app/app-server
         run: pnpm exec vitest run tests/bun-server.test.ts tests/node-server.test.ts tests/node-proxy.test.ts tests/node-runtime.test.ts
