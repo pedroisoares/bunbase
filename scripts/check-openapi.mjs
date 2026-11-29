@@ -4,7 +4,7 @@
 // reference `findApiDocumentSchemaProblems` cannot resolve.
 //
 // Each application starts the way its tests start it — its own runtime, providers and plugins on SQLite test
-// databases, so no database server is needed — in a child process that `scripts/check-openapi-app.mjs` runs under tsx.
+// databases, so no database server is needed — in a child process that `scripts/check-openapi-app.mjs` runs under tsx on Node.js, and on Bun itself on Bun.
 // There is no stored snapshot to compare against: the check judges the document the current sources produce.
 //
 // Usage:
@@ -233,7 +233,14 @@ export async function inspectApplication(target, { cwd = process.cwd() } = {}) {
     );
     const code = await run(
       process.execPath,
-      ['--import', resolveFrom(target.appDir, 'tsx'), runnerPath, requestPath],
+      [
+        // Bun loads the application's TypeScript itself.
+        ...(process.versions.bun
+          ? []
+          : ['--import', resolveFrom(target.appDir, 'tsx')]),
+        runnerPath,
+        requestPath,
+      ],
       {
         cwd,
         env: {

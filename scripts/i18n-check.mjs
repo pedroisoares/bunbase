@@ -1,7 +1,6 @@
 import { readdir, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { tsImport } from 'tsx/esm/api';
 
 const scriptPath = fileURLToPath(import.meta.url);
 const defaultRepoRoot = path.resolve(path.dirname(scriptPath), '..');
@@ -85,8 +84,12 @@ async function exists(file) {
   );
 }
 
+// The locale resources are TypeScript: Bun imports them itself, Node.js through tsx.
 async function resource(file) {
-  return (await tsImport(pathToFileURL(file).href, import.meta.url)).default;
+  const url = pathToFileURL(file).href;
+  if (process.versions.bun) return (await import(url)).default;
+  const { tsImport } = await import('tsx/esm/api');
+  return (await tsImport(url, import.meta.url)).default;
 }
 
 const pluralPattern = /_(zero|one|two|few|many|other)$/u;

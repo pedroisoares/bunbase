@@ -44,7 +44,7 @@ export interface ReleasesPluginConfig {
 /** The Docker Host child (`releases.docker`). */
 export interface ReleasesDockerHostConfig {
   readonly enabled: boolean;
-  readonly driver?: 'auto' | 'node' | 'tsx';
+  readonly driver?: 'auto' | 'node' | 'tsx' | 'bun';
   /** Its executable; `@nocobase/app-host-docker/cli` resolved from this plugin by default. */
   readonly entrypoint?: string;
   readonly appRevisionsDir: string;
@@ -84,7 +84,7 @@ export interface ReleasesDockerHostConfig {
 
 export interface ReleasesHostConfig {
   readonly enabled: boolean;
-  readonly driver?: 'auto' | 'node' | 'tsx';
+  readonly driver?: 'auto' | 'node' | 'tsx' | 'bun';
   readonly appRevisionsDir: string;
   readonly appVolumesDir: string;
   readonly configPath: string;

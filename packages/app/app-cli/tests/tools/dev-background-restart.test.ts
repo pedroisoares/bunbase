@@ -12,6 +12,7 @@ import {
   resolveConfigWatch,
   watchConfigFiles,
 } from '../../src/tools/scripts/dev/config-watch.mjs';
+import { resolveDevServerLaunch } from '../../src/tools/scripts/dev/server-watch.mjs';
 
 const source = readFileSync(
   new URL('../../src/tools/scripts/dev/index.mjs', import.meta.url),
@@ -26,6 +27,9 @@ it('reloads configuration in a real tsx worker after parent stdin reaches EOF', 
   let output = '';
   const context = {
     strictStartup: false,
+    resolveDevServerLaunch: (options: object) =>
+      resolveDevServerLaunch({ ...options, bun: false }),
+    progress: () => {},
     path,
     rootDir: root,
     serverEnv: {},
@@ -73,7 +77,7 @@ it('reloads configuration in a real tsx worker after parent stdin reaches EOF', 
     );
     runInNewContext(
       source.slice(
-        source.indexOf('  const serverChild = spawnDevProcess('),
+        source.indexOf('  const serverLaunch = resolveDevServerLaunch('),
         source.indexOf('\n}\n\ntry {\n  progress('),
       ),
       context,

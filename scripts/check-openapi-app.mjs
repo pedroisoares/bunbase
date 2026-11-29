@@ -3,12 +3,13 @@
 // finds, the document itself, and the commands it gives the application's CLI. Only app-server's generic functions are
 // used, so a route any plugin contributes is judged the same way.
 //
-// It runs in a child process under tsx, because applications and workspace packages are TypeScript sources. Every
-// package is resolved from the application's directory rather than from this file, so the same runner serves this
-// repository's templates and an application assembled elsewhere, such as NocoBase 3 Pro's, which reaches this file
-// through its `vendor/nocobase3` submodule.
+// It runs in a child process under tsx on Node.js, or on Bun itself, because applications and workspace packages are
+// TypeScript sources. Every package is resolved from the application's directory rather than from this file, so the
+// same runner serves this repository's templates and an application assembled elsewhere, such as NocoBase 3 Pro's,
+// which reaches this file through its `vendor/nocobase3` submodule.
 //
 // Usage (internal): node --import <tsx> scripts/check-openapi-app.mjs <request.json>
+//                   bun scripts/check-openapi-app.mjs <request.json>
 //
 // The request is `{ appDir, connections?, config?, extend?, output }`. `extend` names a module whose default export
 // receives the application's runtime definition and returns the one to start, which is how a caller adds plugins:
