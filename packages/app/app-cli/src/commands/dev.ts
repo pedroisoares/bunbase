@@ -8,9 +8,13 @@ export default class Dev extends ToolCommand {
     "Runs the registered plugins' beforeDev hooks first. `.env` and `.env.local` changes restart every development process, including Vite; `config.yml` changes restart only the server.";
 
   protected readonly tool: AppTool = 'dev';
-  // The development processes load the application's TypeScript, so they run under its `tsx`.
+  // The development processes load the application's TypeScript, so on Node.js they run under its `tsx`. Bun loads
+  // TypeScript itself.
   protected override readonly toolOptions: ToolCommandOptions = {
     hooks: true,
-    execArgv: ['--import', 'tsx', ...process.execArgv],
+    execArgv: [
+      ...(process.versions.bun ? [] : ['--import', 'tsx']),
+      ...process.execArgv,
+    ],
   };
 }

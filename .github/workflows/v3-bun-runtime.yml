@@ -2,9 +2,11 @@ name: V3 Bun runtime
 
 # Installs the workspace with Bun and runs the default application template on the Bun runtime from its sources:
 # migrations and seeds, then health, sign-in, an authenticated API read, a realtime WebSocket and a clean SIGTERM
-# shutdown, with the Bun.serve adapter on SQLite and PostgreSQL and the Node adapter on SQLite. A second job runs the
-# Bun adapter's own tests, which start Bun processes from Vitest on Node.js. The Node.js Quality checks stay the
-# reference; these jobs keep the Bun runtime from regressing alongside them.
+# shutdown, with the Bun.serve adapter on SQLite and PostgreSQL, the Node adapter on SQLite, and `nocobase dev`, which
+# also restarts the server on a source change. A second job runs the tests of the Bun adapter, the Bun development
+# server and the app-host's bun driver, which start Bun processes from Vitest on Node.js; a third runs the repository's
+# own check scripts on Bun. The Node.js Quality checks stay the reference; these jobs keep the Bun runtime from
+# regressing alongside them.
 
 on:
   pull_request:
@@ -22,16 +24,17 @@ concurrency:
 
 jobs:
   smoke:
-    name: Start app-template-default on Bun (${{ matrix.adapter }} adapter, ${{ matrix.dialect }})
+    name: Start app-template-default on Bun (${{ matrix.mode }}, ${{ matrix.adapter }} adapter, ${{ matrix.dialect }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { adapter: bun, dialect: sqlite }
-          - { adapter: bun, dialect: postgres }
-          - { adapter: node, dialect: sqlite }
+          - { mode: start, adapter: bun, dialect: sqlite }
+          - { mode: start, adapter: bun, dialect: postgres }
+          - { mode: start, adapter: node, dialect: sqlite }
+          - { mode: dev, adapter: bun, dialect: sqlite }
     services:
       postgres:
         image: postgres:16-alpine
@@ -79,12 +82,16 @@ jobs:
         env:
           ADAPTER: ${{ matrix.adapter }}
           DIALECT: ${{ matrix.dialect }}
+          MODE: ${{ matrix.mode }}
           SMOKE_PG_HOST: 127.0.0.1
           SMOKE_PG_PORT: '5432'
-        run: bun scripts/smoke-bun-runtime.mjs --port 13000 --adapter "$ADAPTER" --dialect "$DIALECT"
+        run: |
+          args=(--port 13000 --adapter "$ADAPTER" --dialect "$DIALECT")
+          if [ "$MODE" = dev ]; then args+=(--dev); fi
+          bun scripts/smoke-bun-runtime.mjs "${args[@]}"
 
   adapter:
-    name: Bun.serve adapter tests
+    name: Bun adapter, dev server and app-host driver tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -122,3 +129,47 @@ jobs:
       - name: Test the Bun adapter
         working-directory: packages/app/app-server
         run: pnpm exec vitest run tests/bun-server.test.ts tests/node-server.test.ts tests/node-proxy.test.ts tests/node-runtime.test.ts
+
+      - name: Test the development server on Bun
+        working-directory: packages/app/app-cli
+        run: pnpm exec vitest run tests/tools/dev-server-watch.test.ts tests/tools/dev-strict-startup.test.ts tests/tools/dev-background-restart.test.ts
+
+      - name: Test the app-host bun driver
+        working-directory: packages/app/app-host
+        run: pnpm exec vitest run tests/bun-supervisor.test.ts
+
+  scripts:
+    name: Repository check scripts on Bun
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      # The scripts are invoked as `node ./scripts/…`; with `bun --bun run` that `node` is Bun.
+      - name: Run `node` as Bun
+        run: |
+          mkdir -p "$RUNNER_TEMP/bun-node"
+          ln -s "$(command -v bun)" "$RUNNER_TEMP/bun-node/node"
+          echo "$RUNNER_TEMP/bun-node" >> "$GITHUB_PATH"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install dependencies with Bun
+        run: bun install
+
+      - name: Run the check scripts on Bun
+        run: |
+          for script in peers:check deps:check agents:check db-tests:check plugins:check ui-library-catalog:check i18n:check openapi:check; do
+            echo "::group::bun --bun run $script"
+            bun --bun run "$script"
+            echo "::endgroup::"
+          done

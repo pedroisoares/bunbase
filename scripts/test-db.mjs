@@ -12,7 +12,8 @@
 // and the project is removed afterwards; KEEP_TEST_DB=1 keeps it. Run one at a time, as the database integration
 // suites are: two at once compete for the same machine.
 //
-// Runs under `node --import tsx`, because the Compose service of each dialect and the runner are TypeScript sources.
+// The Compose service of each dialect and the runner are TypeScript sources, which Bun imports itself and Node.js
+// through tsx (importTypeScript).
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -21,6 +22,12 @@ import { pathToFileURL } from 'node:url';
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
 export class TestDbUsageError extends Error {}
+
+async function importTypeScript(url) {
+  if (process.versions.bun) return import(url);
+  const { tsImport } = await import('tsx/esm/api');
+  return tsImport(url, import.meta.url);
+}
 
 export function parseTestDbArguments(argv) {
   const [dialect, ...rest] = argv;
@@ -151,13 +158,13 @@ export async function testDb(argv, { cwd = repoRoot } = {}) {
       `No Compose service is defined for "${dialect}": expected ${path.relative(cwd, serviceModule)}.`,
     );
   }
-  const { integrationService } = await import(
-    pathToFileURL(serviceModule).href
+  const { integrationService } = await importTypeScript(
+    pathToFileURL(serviceModule).href,
   );
-  const { runWithDatabaseService } = await import(
+  const { runWithDatabaseService } = await importTypeScript(
     pathToFileURL(
       path.join(cwd, 'packages/libs/db-testkit/src/integration-runner.ts'),
-    ).href
+    ).href,
   );
   return runWithDatabaseService({
     ...integrationService,

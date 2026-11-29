@@ -24,6 +24,7 @@ import {
 import { AppConfig } from '@nocobase/app-server/config';
 import { spaRootRoutes } from '@nocobase/app-server/spa';
 
+import { resolveDevServerLaunch } from '../../src/tools/scripts/dev/server-watch.mjs';
 import { resolveDevTrustedOrigins } from '../../src/tools/scripts/dev/trusted-origins.mjs';
 
 import {
@@ -731,6 +732,9 @@ async function runDevMode(
       // Configuration presence is covered on its own; here it only has to not stop the run.
       assertConfigurationPresent: vi.fn(),
       resolveDevShutdownEnv: () => ({ APP_SHUTDOWN_TIMEOUT_MS: '4000' }),
+      // The Node.js launch, under tsx watch; the Bun launch has its own tests.
+      resolveDevServerLaunch: (launchOptions: object) =>
+        resolveDevServerLaunch({ ...launchOptions, bun: false }),
       setTimeout,
       clearTimeout,
       resolvePluginWatchIncludes,

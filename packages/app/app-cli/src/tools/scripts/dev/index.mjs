@@ -1,5 +1,6 @@
 import spawn from 'cross-spawn';
 import path from 'node:path';
+import { Writable } from 'node:stream';
 import { loadStandaloneAppEnv } from '@nocobase/app-server/node';
 import {
   DEFAULT_APP_BASE_PATH,
@@ -17,6 +18,13 @@ import {
   resolveDependencyWatch,
 } from './dependency-watch.mjs';
 import { acquireDevInstanceLock } from './instance-lock.mjs';
+import {
+  createRestartableProcess,
+  resolveDevServerLaunch,
+  resolveServerWatchTargets,
+  SOURCE_SETTLE_MS,
+  watchServerSources,
+} from './server-watch.mjs';
 import { resolveDevShutdownEnv } from './shutdown-budget.mjs';
 import { resolveWatchEnvironment } from './watch-environment.mjs';
 import { findAvailablePort } from './ports.mjs';
@@ -112,7 +120,65 @@ const spawnDevProcess = (label, command, args, env, options = {}) => {
   return child;
 };
 
+/**
+ * The application server on Bun, which runs it without tsx: the dev script restarts it on source changes, and on a line
+ * written to the returned `stdin`, which is the interface `tsx watch` offers and the configuration watchers below use.
+ * Unlike a process from spawnDevProcess, a server that exits on its own leaves the dev run up and starts again on the
+ * next change, as under `tsx watch`.
+ */
+const spawnWatchedDevServer = (label, command, args, env) => {
+  const server = createRestartableProcess({
+    start: () => {
+      const child = spawn(command, args, {
+        cwd: rootDir,
+        env,
+        stdio: ['ignore', 'inherit', 'inherit'],
+      });
+      child.once('error', (error) => {
+        console.error(`[${label}] failed to start`, error);
+        shutdown(1);
+      });
+      return child;
+    },
+    onExit: (code, signal) => {
+      if (shuttingDown) return;
+      console.error(
+        `[${label}] exited; code=${code ?? 'null'} signal=${signal ?? 'null'}. Waiting for a change to restart it.`,
+      );
+    },
+  });
+  server.start();
+
+  let settleTimer;
+  let changed;
+  const restart = () => {
+    if (!shuttingDown) void server.restart();
+  };
+  sourceWatcher = watchServerSources(
+    resolveServerWatchTargets(rootDir, pluginWatchIncludes),
+    (file) => {
+      changed = file;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        console.log(
+          `[dev] ${path.relative(rootDir, changed)} changed; restarting server`,
+        );
+        restart();
+      }, SOURCE_SETTLE_MS);
+    },
+  );
+  return {
+    stdin: new Writable({
+      write(chunk, _encoding, callback) {
+        if (String(chunk).includes('\n')) restart();
+        callback();
+      },
+    }),
+  };
+};
+
 let shuttingDown = false;
+let sourceWatcher;
 let envRestartTimer;
 let envWatcher;
 let dependencyWatchers = [];
@@ -135,6 +201,7 @@ const shutdown = (exitCode = 0) => {
     dependencyRestartTimer = undefined;
   }
   for (const watcher of dependencyWatchers.splice(0)) watcher.close();
+  sourceWatcher?.close();
   instanceLock?.release();
   void connectionProxy?.close();
 
@@ -281,7 +348,7 @@ spawnDevProcess(
 // A remote backend owns its lifecycle; do not allocate, start, or watch a local server.
 if (!proxyTarget) {
   // HMR imports use the public application origin. Keep accepting those
-  // connections while tsx replaces Hono, instead of failing the module fetch.
+  // connections while the watcher replaces Hono, instead of failing the module fetch.
   const backendPort = strictStartup
     ? appServerPort
     : await findAvailablePort({
@@ -318,28 +385,17 @@ if (!proxyTarget) {
     // override config.yml, where the application's browser-facing origin may be a LAN address or a domain.
   };
 
+  const serverLaunch = resolveDevServerLaunch({
+    strictStartup,
+    rootDir,
+    pluginWatchIncludes,
+  });
   progress('Starting application server');
-  const serverChild = spawnDevProcess(
-    'server',
-    'tsx',
-    [
-      ...(strictStartup ? [] : ['watch']),
-      '--tsconfig',
-      'tsconfig.server.json',
-      ...(strictStartup
-        ? []
-        : [
-            '--clear-screen=false',
-            // tsx's cwd-relative default misses pnpm dependencies above the app.
-            '--exclude',
-            `${path.parse(rootDir).root.replaceAll('\\', '/')}**/node_modules/**`,
-            ...pluginWatchIncludes.flatMap((include) => ['--include', include]),
-          ]),
-      'server/standalone.ts',
-    ],
-    serverEnv,
-    { stdio: ['pipe', 'inherit', 'inherit'] },
-  );
+  const serverChild = (
+    serverLaunch.watch ? spawnWatchedDevServer : spawnDevProcess
+  )('server', serverLaunch.command, serverLaunch.args, serverEnv, {
+    stdio: ['pipe', 'inherit', 'inherit'],
+  });
 
   if (!strictStartup && serverChild.stdin) {
     // Background runs may receive EOF; internal restart input must remain writable.

@@ -37,7 +37,7 @@ export type AppHostSupervisorStatus =
   | 'stopping'
   | 'failed';
 
-export type AppHostDriver = 'disabled' | 'external' | 'node' | 'tsx';
+export type AppHostDriver = 'disabled' | 'external' | 'node' | 'tsx' | 'bun';
 
 export interface AppHostSupervisorOptions {
   logger?: Logger;
@@ -51,7 +51,10 @@ export interface AppHostSupervisorOptions {
   host?: string;
   /** Managed children use an OS-assigned port when omitted or zero. Explicit ports never fall back. */
   port?: number;
-  /** Match the loaded package's source or compiled entrypoint with `auto`. */
+  /**
+   * Match the loaded package's source or compiled entrypoint with `auto`: the compiled one runs on this process's
+   * runtime (`node`), the source one under tsx on Node.js (`tsx`) and on Bun itself (`bun`).
+   */
   driver?: AppHostDriver | 'auto';
   prestart?: boolean;
   startTimeoutMs?: number;
@@ -685,16 +688,23 @@ export class AppHostSupervisor {
 
     const driver = options.driver ?? 'node';
     if (driver === 'auto') {
-      return path.extname(fileURLToPath(import.meta.url)) === '.ts'
-        ? 'tsx'
-        : 'node';
+      if (path.extname(fileURLToPath(import.meta.url)) !== '.ts') return 'node';
+      return process.versions.bun ? 'bun' : 'tsx';
     }
-    return driver === 'tsx' ? 'tsx' : 'node';
+    if (driver === 'bun' && !process.versions.bun) {
+      throw new Error(
+        'The bun app-host driver needs the Bun runtime; start the process with bun, or choose auto, node or tsx.',
+      );
+    }
+    return driver === 'tsx' || driver === 'bun' ? driver : 'node';
   }
 
   private resolveLaunchOptions(port: number): AppHostLaunchOptions {
     if (this.driver === 'tsx') {
       return this.resolveTsxLaunchOptions(port);
+    }
+    if (this.driver === 'bun') {
+      return this.resolveBunLaunchOptions(port);
     }
 
     return this.resolveNodeLaunchOptions(port);
@@ -766,6 +776,35 @@ export class AppHostSupervisor {
         : [tsxCli, 'watch', '--clear-screen=false'];
     if (tsconfig) {
       args.push('--tsconfig', tsconfig);
+    }
+    args.push(entrypoint);
+
+    return {
+      command: process.execPath,
+      args,
+      env: {
+        ...this.baseAppHostEnv(port),
+        NODE_ENV: 'development',
+      },
+      entrypoint,
+    };
+  }
+
+  /**
+   * The source entrypoint on the Bun running this process, which loads TypeScript itself. A development Host restarts
+   * on changes with `bun --watch`, as `tsx watch` restarts it on Node.js.
+   */
+  private resolveBunLaunchOptions(port: number): AppHostLaunchOptions {
+    const entrypoint = resolveTsxAppHostEntrypoint(this.entrypoint);
+    if (!entrypoint) {
+      this.status = 'failed';
+      throw new Error('The app-host source entrypoint does not exist.');
+    }
+
+    const args =
+      this.mode === 'managed' ? [] : ['--watch', '--no-clear-screen'];
+    if (this.tsconfig) {
+      args.push(`--tsconfig-override=${this.tsconfig}`);
     }
     args.push(entrypoint);
 

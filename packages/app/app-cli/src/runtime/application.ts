@@ -2,8 +2,8 @@
 // `cli/commands/`.
 //
 // A source checkout holds TypeScript, which Node cannot load from these files on its own — they import with `.js`
-// specifiers that name `.ts` files — so a source run registers the application's own `tsx` first. A built `dist/`
-// holds the compiled JavaScript and needs nothing.
+// specifiers that name `.ts` files — so a source run on Node.js registers the application's own `tsx` first. Bun loads
+// them itself. A built `dist/` holds the compiled JavaScript and needs nothing.
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -19,13 +19,14 @@ let typeScriptLoaderRegistered = false;
  * Registers the application's `tsx` in this process, so its TypeScript can be imported.
  *
  * Returns whether a loader is in place. `tsx` is an optional peer that a source application provides; when it is
- * missing this does nothing, and the import that needed it fails with Node's own error naming the file.
+ * missing this does nothing, and the import that needed it fails with Node's own error naming the file. On Bun, which
+ * loads TypeScript itself, there is nothing to register.
  */
 export async function registerTypeScriptLoader(
   location: AppLocation,
 ): Promise<boolean> {
   if (location.kind !== 'source') return false;
-  if (typeScriptLoaderRegistered) return true;
+  if (typeScriptLoaderRegistered || process.versions.bun) return true;
   let entry: string;
   try {
     entry = createRequire(path.join(location.root, 'package.json')).resolve(

@@ -1,10 +1,10 @@
 # Bun Runtime
 
-Read this before running the repository or an application with Bun, changing `packages/app/app-server/src/bun/`, `scripts/sync-bun-workspace.mjs`, `scripts/smoke-bun-runtime.mjs`, `.github/workflows/v3-bun-runtime.yml` or `.github/workflows/v3-bun-db-integration.yml`, or using a Node.js API that Bun may not implement.
+Read this before running the repository or an application with Bun, changing `packages/app/app-server/src/bun/`, `packages/app/app-cli/src/tools/scripts/dev/server-watch.mjs`, the app-host supervisor's drivers, `scripts/sync-bun-workspace.mjs`, `scripts/smoke-bun-runtime.mjs`, `.github/workflows/v3-bun-runtime.yml` or `.github/workflows/v3-bun-db-integration.yml`, or using a Node.js API that Bun may not implement.
 
 ## Status
 
-The repository runs on both Node.js 24+ and Bun 1.4+. Node.js remains the reference runtime: the Quality checks and the test suites run on it. Bun is supported for installing the workspace, the CLI (`nocobase config`, `db`, `dev`, `build`, `start`), the application server, where a standalone server listens with `Bun.serve`, and production deployments (Docker image, pm2, a `dist/` built for Bun). `.github/workflows/v3-bun-runtime.yml` keeps that working, and `.github/workflows/v3-bun-db-integration.yml` runs every dialect's integration suite on Bun. pnpm remains the package manager of record: `pnpm-workspace.yaml` and `pnpm-lock.yaml` are the only sources of truth, and the build of a deployment `dist/` still installs with pnpm.
+The repository runs on both Node.js 24+ and Bun 1.4+. Node.js remains the reference runtime: the Quality checks and the test suites run on it. Bun is supported for installing the workspace, the CLI (`nocobase config`, `db`, `dev`, `build`, `start`), the development tools, which run on Bun without tsx, the application server, where a standalone server listens with `Bun.serve`, and production deployments (Docker image, pm2, a `dist/` built for Bun). `.github/workflows/v3-bun-runtime.yml` keeps that working, and `.github/workflows/v3-bun-db-integration.yml` runs every dialect's integration suite on Bun. pnpm remains the package manager of record: `pnpm-workspace.yaml` and `pnpm-lock.yaml` are the only sources of truth, and the build of a deployment `dist/` still installs with pnpm.
 
 ## Installing with Bun
 
@@ -29,6 +29,18 @@ Bun then reports itself as a Node.js 24+ compatible version. Its `node` name doe
 ## Running
 
 From an application directory, `bun --bun nocobase <command>` runs the CLI and `bun server/standalone.ts` starts the server from its sources. Keep `--bun`: the CLI's bin starts with `#!/usr/bin/env node`, so `bun nocobase` without it runs the CLI on the `node` on `PATH`, which is Node.js whenever one is installed; with it, Bun runs the CLI and every process it starts, so `bun --bun run dev` runs Vite and the API server on Bun too. `bun scripts/smoke-bun-runtime.mjs` (`bun run bun:smoke`) configures the default template for SQLite, starts it on Bun and checks health, sign-in, an authenticated API read and the realtime WebSocket, then restores the template.
+
+## Development on Bun
+
+Bun loads TypeScript itself, so nothing that runs on Bun loads tsx. `nocobase dev` drops `--import tsx` from its processes, the CLI imports an application's `cli/` sources without registering tsx, and the server starts as `bun --tsconfig-override=tsconfig.server.json server/standalone.ts` instead of under `tsx watch`; Vite still starts from its own bin.
+
+The development server is not run with `bun --watch`. Bun's watch mode restarts the process as soon as its SIGTERM handlers have been called, without waiting for the shutdown they start, which skips closing the database and releasing the migration lock. On Bun the dev script restarts the server itself (`server-watch.mjs`): it watches `server/`, `database/`, `cli/`, `shared/`, `tsconfig.server.json`, `tsconfig.json` and the plugin and workspace patterns it passes tsx as `--include`, ignoring `node_modules`; after 150 ms without further changes it sends SIGTERM, waits up to five seconds as `tsx watch` does, kills the server if it is still running, and starts it again. Enter restarts it, as under tsx, and so do the configuration and dependency watchers. A server that exits on its own leaves the dev run up and starts again on the next change. tsx follows the files the server imports, so a source outside those directories that the server imports restarts it under tsx but not on Bun; keep server code in them. A `NOCOBASE_STRICT_STARTUP=true` run is not watched on either runtime.
+
+- **app-host.** `driver: 'auto'` on sources selects `bun` on Bun, which runs the source CLI with the Bun running the supervisor; a managed Host talks to it over the same IPC. A standalone Host on the `bun` driver restarts with `bun --watch`, which does not wait for its shutdown either. `driver: 'bun'` on Node.js is an error; `releases.host.driver` and `releases.docker.driver` accept it.
+- **agent-runner.** The daemon, its workers and the npm launcher start with `process.execPath` and the runner's own flags, so a runner started with Bun runs them all on Bun, and its `--import` of `bin/source-hooks.js` installs nothing there. The `node` an agent gets with `agent-tools runner` is then Bun; `config set agent-tools system` leaves the machine's Node.js on `PATH`.
+- **Repository scripts.** `package.json` keeps `node ./scripts/*.mjs`, because Node.js is the reference and pnpm the package manager; `bun --bun run <script>` runs them on Bun, and the Bun runtime workflow runs the check scripts that way. `i18n:check`, `test:db` and `openapi:check` import TypeScript through tsx only on Node.js. `scripts:test` uses `node:test`, which `bun test` runs only in part, so run it on Node.js. The database packages' `test:integration` keeps `node --import tsx`; Bun runs it as `.github/workflows/v3-bun-db-integration.yml` does.
+
+`scripts/smoke-bun-runtime.mjs --dev` starts the default template with `nocobase dev` on Bun, checks it as the production smoke does, changes `server/app.ts`, and checks that the previous server finished its shutdown before the restarted one answered.
 
 ## The Bun.serve Adapter
 

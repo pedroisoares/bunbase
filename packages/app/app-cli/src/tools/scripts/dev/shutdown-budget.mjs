@@ -1,7 +1,9 @@
 /**
  * The shutdown budget the development server runs with.
  *
- * `tsx watch` sends SIGTERM and force-kills after five seconds, so the
+ * `tsx watch` on Node.js, and the dev script's own watcher on Bun
+ * (DEV_FORCE_KILL_MS in server-watch.mjs), send SIGTERM and force-kill after
+ * five seconds, so the
  * deployment defaults — a 30 second HTTP drain, a 35 second force exit — are
  * unreachable here: a slower shutdown is always SIGKILLed, which skips
  * releasing the migration lock. Four seconds leaves the escalation unused.

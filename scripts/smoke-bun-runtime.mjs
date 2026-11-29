@@ -2,9 +2,12 @@
 // email sign-in, an authenticated API read and a realtime WebSocket connection, then that it shuts down cleanly on
 // SIGTERM.
 //
+// --dev runs `nocobase dev` instead, which on Bun starts the server without tsx under the dev script's own watcher, and
+// also checks that a change to a server source restarts the server, which then answers again.
+//
 // Usage (under Bun, after `bun install`):
 //   bun scripts/smoke-bun-runtime.mjs [--app packages/templates/app-template-default] [--port 13000]
-//     [--dialect sqlite|postgres] [--adapter bun|node]
+//     [--dialect sqlite|postgres] [--adapter bun|node] [--dev]
 //
 // --adapter selects the HTTP server through APP_SERVER_ADAPTER: bun (Bun.serve, the default on Bun) or node
 // (@hono/node-server on Bun's node:http). --dialect postgres connects to an empty database named by SMOKE_PG_HOST,
@@ -35,6 +38,10 @@ const port = Number(option('port', '13000'));
 const keep = process.argv.includes('--keep');
 const dialect = option('dialect', 'sqlite');
 const adapter = option('adapter', 'bun');
+const dev = process.argv.includes('--dev');
+// The source the --dev check touches to restart the server; restored afterwards.
+const touchedSourcePath = path.join(appDir, 'server/app.ts');
+const touchedSource = readFileSync(touchedSourcePath, 'utf8');
 const origin = `http://127.0.0.1:${port}`;
 const generated = [
   'config.yml',
@@ -169,18 +176,38 @@ try {
   step('Apply migrations and seeds');
   nocobase('db', 'apply');
 
-  step(
-    `Start the server on Bun ${process.versions.bun} from server/standalone.ts with the ${adapter} adapter`,
-  );
-  server = spawn(process.execPath, ['server/standalone.ts'], {
-    cwd: appDir,
-    env: {
-      ...process.env,
-      APP_SERVER_PORT: String(port),
-      APP_SERVER_ADAPTER: adapter,
-    },
-    stdio: ['ignore', 'inherit', 'inherit'],
-  });
+  let output = '';
+  if (dev) {
+    step(
+      `Start \`nocobase dev\` on Bun ${process.versions.bun} with the ${adapter} adapter`,
+    );
+    server = spawn(process.execPath, ['--bun', 'nocobase', 'dev'], {
+      cwd: appDir,
+      env: {
+        ...process.env,
+        APP_SERVER_PORT: String(port),
+        APP_SERVER_ADAPTER: adapter,
+      },
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    server.stdout.on('data', (chunk) => {
+      process.stdout.write(chunk);
+      output += chunk.toString();
+    });
+  } else {
+    step(
+      `Start the server on Bun ${process.versions.bun} from server/standalone.ts with the ${adapter} adapter`,
+    );
+    server = spawn(process.execPath, ['server/standalone.ts'], {
+      cwd: appDir,
+      env: {
+        ...process.env,
+        APP_SERVER_PORT: String(port),
+        APP_SERVER_ADAPTER: adapter,
+      },
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
+  }
   const started = Date.now();
   const health = await waitForHealth(server, 60_000);
   expect(health.ok === true, `healthz answered in ${Date.now() - started} ms`);
@@ -210,6 +237,32 @@ try {
   await openWebSocket(cookie);
   expect(true, 'WebSocket /main/ws opened');
 
+  if (dev) {
+    step('Restart the development server on a source change');
+    const restarted = Date.now();
+    writeFileSync(touchedSourcePath, `${touchedSource}\n// smoke restart\n`);
+    const restartLine = 'server/app.ts changed; restarting server';
+    while (!output.includes(restartLine)) {
+      if (Date.now() - restarted > 30_000)
+        throw new Error(`The dev script did not report "${restartLine}".`);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    // The previous server's shutdown has to run to its end, which closes the notification manager last; only then does
+    // the next server start, so the health check that follows is answered by the restarted one.
+    const closedMarker = '"event":"notification.manager.closed"';
+    const restartAt = output.indexOf(restartLine);
+    while (!output.slice(restartAt).includes(closedMarker)) {
+      if (Date.now() - restarted > 30_000)
+        throw new Error('The previous server did not finish its shutdown.');
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    const healthAfter = await waitForHealth(server, 60_000);
+    expect(
+      healthAfter.ok === true && !output.includes('exited; code='),
+      `the server restarted and answered in ${Date.now() - restarted} ms`,
+    );
+  }
+
   step('Shut down on SIGTERM');
   const stopped = Date.now();
   const exitCode = await stopServer(server);
@@ -224,6 +277,7 @@ try {
   process.exitCode = 1;
 } finally {
   if (server && server.exitCode === null) await stopServer(server);
+  writeFileSync(touchedSourcePath, touchedSource);
   if (!keep) {
     writeFileSync(manifestPath, manifest);
     writeFileSync(lockfilePath, lockfile);

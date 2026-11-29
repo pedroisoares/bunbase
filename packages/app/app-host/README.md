@@ -13,7 +13,7 @@ The workspace start scripts use `tsx` because internal package exports resolve
 to TypeScript source during monorepo development. Published package exports
 resolve to compiled JavaScript instead.
 
-When embedding `AppHostSupervisor`, use `driver: 'auto'` to follow the loaded package: a supervisor loaded from TypeScript launches the source CLI with `tsx`, while a supervisor loaded from compiled JavaScript launches the compiled CLI with Node. This selection is independent of `NODE_ENV`, so an installed package can run in development without shipping its sources. An omitted driver still defaults to `node`; explicit `node` and `tsx` selections keep their existing behavior.
+When embedding `AppHostSupervisor`, use `driver: 'auto'` to follow the loaded package: a supervisor loaded from TypeScript launches the source CLI with `tsx` on Node.js and with Bun itself on Bun (the `bun` driver), while a supervisor loaded from compiled JavaScript launches the compiled CLI with the runtime it runs on. A standalone Host on the `bun` driver restarts on changes with `bun --watch`, which, unlike `tsx watch`, restarts as soon as the Host's SIGTERM handlers have been called rather than when its shutdown finishes; `driver: 'bun'` on Node.js is an error. This selection is independent of `NODE_ENV`, so an installed package can run in development without shipping its sources. An omitted driver still defaults to `node`; explicit `node`, `tsx` and `bun` selections keep their behavior.
 
 By default the host listens on `127.0.0.1:3000` and discovers deployed apps
 from `./storage/apps/revisions` in the current working directory.

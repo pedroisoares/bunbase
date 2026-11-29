@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { expect, it, vi } from 'vitest';
+import { resolveDevServerLaunch } from '../../src/tools/scripts/dev/server-watch.mjs';
 
 const source = readFileSync(
   new URL('../../src/tools/scripts/dev/index.mjs', import.meta.url),
@@ -17,11 +18,15 @@ it.each([true, false])(
     // Test process supervision independently of application environment assembly.
     runInNewContext(
       source.slice(
-        source.indexOf('  const serverChild = spawnDevProcess('),
+        source.indexOf('  const serverLaunch = resolveDevServerLaunch('),
         source.indexOf('\n}\n\ntry {\n  progress('),
       ),
       {
         strictStartup,
+        // The Node.js launch: tsx watch, restarted through its stdin.
+        resolveDevServerLaunch: (options: object) =>
+          resolveDevServerLaunch({ ...options, bun: false }),
+        progress: vi.fn(),
         path,
         serverEnv: {},
         spawnDevProcess,
@@ -54,6 +59,7 @@ it('preserves startup failure and delegates descendant cleanup to the supervisor
   const processMock = { exitCode: 0, exit: vi.fn() };
   const close = vi.fn();
   const closeDependencyWatcher = vi.fn();
+  const closeSourceWatcher = vi.fn();
   const release = vi.fn();
   runInNewContext(
     source.slice(
@@ -66,6 +72,7 @@ it('preserves startup failure and delegates descendant cleanup to the supervisor
       envWatcher: { close },
       dependencyRestartTimer: undefined,
       dependencyWatchers: [{ close: closeDependencyWatcher }],
+      sourceWatcher: { close: closeSourceWatcher },
       instanceLock: { release },
       connectionProxy: undefined,
       process: processMock,
@@ -74,6 +81,7 @@ it('preserves startup failure and delegates descendant cleanup to the supervisor
   expect(processMock.exitCode).toBe(1);
   expect(close).toHaveBeenCalledOnce();
   expect(closeDependencyWatcher).toHaveBeenCalledOnce();
+  expect(closeSourceWatcher).toHaveBeenCalledOnce();
   // Releasing the instance lock is what lets the next run start.
   expect(release).toHaveBeenCalledOnce();
   expect(processMock.exit).toHaveBeenCalledWith(1);
