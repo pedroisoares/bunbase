@@ -16,7 +16,8 @@
 //
 // The application must not have a config.yml yet: this writes one with `nocobase config init`, applies its
 // migrations and seeds, and afterwards removes the configuration and the database and restores package.json and
-// bun.lock, which `config init` edits to declare and install the dialect's driver, unless --keep is given.
+// bun.lock, which `config init` edits when the dialect's driver is not yet a runtime dependency (the Default template
+// already declares SQLite as one), unless --keep is given.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
