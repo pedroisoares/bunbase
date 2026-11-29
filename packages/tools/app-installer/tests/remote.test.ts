@@ -250,7 +250,7 @@ describe('SSH transport', () => {
       },
       {
         message: 'Build the archive.',
-        run: { command: 'pnpm', args: ['build', '--tar'] },
+        run: { command: 'bun', args: ['run', 'build', '--tar'] },
       },
     ];
     const run = vi

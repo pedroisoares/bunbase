@@ -36,7 +36,7 @@ export class CommandFailedError extends Error {
 }
 
 /**
- * Runs a child process and collects its output. `npm` and `pnpm` resolve through the shell on Windows, where they are
+ * Runs a child process and collects its output. `npm` and `bun` resolve through the shell on Windows, where they are
  * `.cmd` shims rather than executables, so the command name is passed to a shell there instead of being executed
  * directly.
  */

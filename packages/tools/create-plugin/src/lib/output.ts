@@ -8,7 +8,7 @@ import {
 
 /**
  * The one JSON document `--json` prints on stdout, success or failure: the application CLI's envelope, built by
- * `@nocobase/cli-envelope` so an agent that goes on to run `pnpm nocobase plugin register … --json` reads both the
+ * `@nocobase/cli-envelope` so an agent that goes on to run `bun run nocobase plugin register … --json` reads both the
  * same way. A `--dry-run` answers `success-noop`, as every application CLI dry run does.
  */
 export type Envelope = CommandJson;

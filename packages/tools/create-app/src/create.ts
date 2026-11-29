@@ -5,7 +5,7 @@ import {
   syncSkills,
   verifyDriver,
 } from './lib/install.ts';
-import { ensureAllowBuilds } from './lib/pnpm-workspace.ts';
+import { ensureBunWorkspace } from './lib/bun-workspace.ts';
 import {
   cancel,
   intro,
@@ -59,7 +59,7 @@ function writeJson(envelope: Envelope): void {
 
 /**
  * A failure names the stage it stopped at, and whether the project exists: a failed install leaves a project to retry
- * `pnpm install` in, which creating it again would refuse. A suggestion's `run` runs as given, from wherever the caller
+ * `bun install` in, which creating it again would refuse. A suggestion's `run` runs as given, from wherever the caller
  * is, so the retry names the project with `--dir` rather than relying on the caller to enter it first.
  */
 function failureOf(state: CreateState, message: string): Envelope {
@@ -73,9 +73,9 @@ function failureOf(state: CreateState, message: string): Envelope {
               {
                 message: `The project exists${state.directory ? ` at ${state.directory}` : ''}; retry the installation there, rather than creating it again:`,
                 run: {
-                  command: 'pnpm',
+                  command: 'bun',
                   args: state.directory
-                    ? ['--dir', state.directory, 'install']
+                    ? ['install', '--cwd', state.directory]
                     : ['install'],
                 },
               },
@@ -127,7 +127,7 @@ export async function createApp(options: CreateAppOptions): Promise<number> {
   };
   if (input.flags.registry !== undefined) {
     const warning =
-      '--registry is deprecated. Use --nocobase-registry or NOCOBASE_REGISTRY for @nocobase packages; configure npm/pnpm registry settings for third-party templates. If both flags are supplied, --nocobase-registry takes precedence and --registry is ignored.';
+      '--registry is deprecated. Use --nocobase-registry or NOCOBASE_REGISTRY for @nocobase packages; configure npm or Bun registry settings for third-party templates. If both flags are supplied, --nocobase-registry takes precedence and --registry is ignored.';
     state.warnings.push(warning);
     progress(warning);
   }
@@ -166,7 +166,7 @@ export async function createApp(options: CreateAppOptions): Promise<number> {
     if (input.flags.json) writeJson(failureOf(state, message));
     else
       cancel(
-        `${message}${state.projectCreated ? `\nProject files are in ${state.directory}.` : ''}${state.stage === 'install' ? '\nRun pnpm install inside the project to retry.' : ''}`,
+        `${message}${state.projectCreated ? `\nProject files are in ${state.directory}.` : ''}${state.stage === 'install' ? '\nRun bun install inside the project to retry.' : ''}`,
       );
     return error instanceof PromptCancelledError
       ? 130
@@ -208,9 +208,8 @@ async function run(
   });
   state.stage = 'scaffold';
   try {
-    const extraFiles: Record<string, string> = {
-      '.npmrc': buildNpmrcFile({ nocobaseRegistry }),
-    };
+    const npmrc = buildNpmrcFile({ nocobaseRegistry });
+    const extraFiles: Record<string, string> = npmrc ? { '.npmrc': npmrc } : {};
     await scaffoldFromTemplate({
       name,
       targetDirectory,
@@ -218,31 +217,31 @@ async function run(
       extraFiles,
     });
     state.projectCreated = true;
-    await ensureAllowBuilds(targetDirectory);
+    await ensureBunWorkspace(targetDirectory);
     // Creation stops at a project that can be configured, not at one that can run. Which database an application uses
     // is decided by the driver it depends on, and configuring it is `config init`'s job — so the next steps name it
     // rather than this command writing a configuration nobody asked for.
     const initCommand = template.hasSqliteDriver
-      ? 'pnpm nocobase config init --dialect sqlite'
-      : 'pnpm nocobase config init';
+      ? 'bun run nocobase config init --dialect sqlite'
+      : 'bun run nocobase config init';
     state.nextCommands = [
       initCommand,
-      'pnpm nocobase config check',
-      'pnpm dev',
+      'bun run nocobase config check',
+      'bun run dev',
     ];
     state.message = template.hasSqliteDriver
-      ? `Configure SQLite with ${initCommand}. Choose another preinstalled driver with pnpm nocobase config init --dialect <dialect>. Initialization moves the selected driver into dependencies for deployment.`
-      : 'Configure the application with pnpm nocobase config init before starting it. Use --dialect to select an installed database driver.';
+      ? `Configure SQLite with ${initCommand}. Choose another preinstalled driver with bun run nocobase config init --dialect <dialect>. Initialization moves the selected driver into dependencies for deployment.`
+      : 'Configure the application with bun run nocobase config init before starting it. Use --dialect to select an installed database driver.';
     progress(`Created ${name}. ${state.message}`);
   } finally {
     await removeDirectory(template.directory);
   }
   if (!input.flags.install) {
-    state.nextCommands?.unshift('pnpm install');
+    state.nextCommands?.unshift('bun install');
     return;
   }
   state.stage = 'install';
-  progress('Installing dependencies with pnpm');
+  progress('Installing dependencies with Bun');
   await installDependencies({
     directory: targetDirectory,
     onOutput: (chunk) => {

@@ -115,7 +115,7 @@ function remoteSuggestion(
     };
   }
   // Archive rebuilds and dependency changes belong in the local application project.
-  if (run.command === 'pnpm')
+  if (run.command === 'bun')
     return {
       ...suggestion,
       message: `In the local application project: ${suggestion.message}`,

@@ -34,7 +34,7 @@ function classifyCreatePluginError(error: unknown): JsonCliError {
         {
           message:
             error.code === 'INSTALL_FAILED'
-              ? 'Run pnpm install in the reported project root, then register the generated plugin. Do not create it again.'
+              ? 'Run bun install in the reported project root, then register the generated plugin. Do not create it again.'
               : 'Resolve the application configuration issue and run create-plugin again.',
         },
       ],
@@ -214,21 +214,19 @@ export async function runCreatePluginCli(
             })),
             writes: input.flags.dryRun ? [] : result.files,
             commands:
-              input.flags.dryRun || !input.flags.install
-                ? []
-                : ['CI=true pnpm install --no-frozen-lockfile'],
+              input.flags.dryRun || !input.flags.install ? [] : ['bun install'],
             nextSteps:
               result.project.kind === 'application'
                 ? [
                     ...(input.flags.dryRun || !input.flags.install
-                      ? ['pnpm install']
+                      ? ['bun install']
                       : []),
-                    `pnpm --filter ${result.packageName} check`,
-                    `pnpm nocobase plugin register ${result.packageName} --no-install`,
+                    `bun run --filter ${result.packageName} check`,
+                    `bun run nocobase plugin register ${result.packageName} --no-install`,
                   ]
                 : [
-                    `pnpm --filter ${result.packageName} check`,
-                    `pnpm nocobase plugin register ${result.shortName} --workspace-root . --app app-template-default`,
+                    `bun run --filter ${result.packageName} check`,
+                    `bun run nocobase plugin register ${result.shortName} --workspace-root . --app app-template-default`,
                   ],
           },
           input.flags.dryRun ? 'success-noop' : 'success',
@@ -253,12 +251,12 @@ export async function runCreatePluginCli(
     );
     if (!input.flags.install) {
       process.stdout.write(
-        'Skipped dependency installation. Run CI=true pnpm install --no-frozen-lockfile before committing.\n',
+        'Skipped dependency installation. Run bun install before committing.\n',
       );
     }
     if (result.project.kind === 'application') {
       process.stdout.write(
-        `From ${result.project.root}, run pnpm nocobase plugin register ${result.packageName} --no-install after installing dependencies.\n`,
+        `From ${result.project.root}, run bun run nocobase plugin register ${result.packageName} --no-install after installing dependencies.\n`,
       );
       return 0;
     }

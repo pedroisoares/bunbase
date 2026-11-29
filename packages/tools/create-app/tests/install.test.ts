@@ -25,8 +25,7 @@ afterEach(async () => {
 /**
  * A stand-in project whose `nocobase` is whatever the test needs it to be. The real one is the CLI's bin, run against
  * installed NocoBase packages, which needs a full install; what this function has to cover is how the caller reacts
- * to it succeeding or failing. pnpm resolves `pnpm nocobase` to a script of that name before a bin, so a script is
- * enough.
+ * to it succeeding or failing. `bun run nocobase` runs a script of that name before a bin, so a script is enough.
  */
 async function createProject(script: string): Promise<string> {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'create-app-skills-'));
@@ -67,7 +66,7 @@ describe('syncSkills', () => {
     const result = await syncSkills(directory);
 
     expect(result.ok).toBe(false);
-    expect(result.reason).toContain('pnpm nocobase skills sync');
+    expect(result.reason).toContain('bun run nocobase skills sync');
   });
 });
 
@@ -107,8 +106,8 @@ describe('verifyDriver', () => {
   });
 
   /**
-   * The generated `allowBuilds` skips the driver's build, so `pnpm rebuild` would skip it as well. The only remedy is
-   * the user opting in to compiling it, which is what the message has to say.
+   * The generated `trustedDependencies` leaves the driver out, so its build never ran. The only remedy is the user
+   * opting in to compiling it and installing it again, which is what the message has to say.
    */
   it('explains how to compile the driver when no prebuilt binary loads', async () => {
     const directory = await installDriver(
@@ -119,9 +118,10 @@ describe('verifyDriver', () => {
 
     expect(result.ok).toBe(false);
     expect(result.reason).toContain(`${process.platform}-${process.arch}`);
-    expect(result.reason).toContain(`${DEFAULT_NATIVE_DRIVER}: true`);
-    expect(result.reason).toContain('rm -rf node_modules && pnpm install');
-    expect(result.reason).not.toContain('pnpm rebuild');
+    expect(result.reason).toContain(
+      `add "${DEFAULT_NATIVE_DRIVER}" to trustedDependencies`,
+    );
+    expect(result.reason).toContain('rm -rf node_modules && bun install');
   });
 
   it('defaults to the driver every template pulls in through @nocobase/db-sqlite', () => {
@@ -147,7 +147,7 @@ describe('installDependencies registry routing', () => {
             name: decodeURIComponent(request.url ?? ''),
             authorization: request.headers.authorization,
           });
-          // A terminal 404 probes real pnpm routing without downloading packages or reaching the internet.
+          // A terminal 404 probes real Bun routing without downloading packages or reaching the internet.
           response.writeHead(404, { 'content-type': 'application/json' });
           response.end(JSON.stringify({ error: 'Fixture package not found' }));
         }),
@@ -170,11 +170,10 @@ describe('installDependencies registry routing', () => {
         }
         vi.stubEnv('npm_config_registry', publicUrl);
         vi.stubEnv('NPM_CONFIG_REGISTRY', publicUrl);
-        vi.stubEnv('PNPM_CONFIG_REGISTRY', publicUrl);
         vi.stubEnv('NOCOBASE_REGISTRY', privateUrl);
         await writeFile(
           path.join(directory, '.npmrc'),
-          `@nocobase:registry=${privateUrl}\n${privateUrl.replace('http:', '')}:_authToken=fixture-token\nstore-dir=${path.join(directory, 'store')}\n`,
+          `@nocobase:registry=${privateUrl}\n${privateUrl.replace('http:', '')}:_authToken=fixture-token\n`,
         );
         await writeFile(
           path.join(directory, 'package.json'),
@@ -193,7 +192,7 @@ describe('installDependencies registry routing', () => {
           name: `/${name}`,
           authorization: scoped ? 'Bearer fixture-token' : undefined,
         });
-        // pnpm may also check its own version against the default registry.
+        // Every request for the package goes to the registry its scope selects.
         expect(
           requests
             .filter((request) => request.name === `/${name}`)

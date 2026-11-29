@@ -130,9 +130,10 @@ export function isLocalTemplateSource(source: string): boolean {
 }
 
 /**
- * `npm pack` rewrites nothing, while `pnpm pack` resolves pnpm's own `workspace:` and `catalog:` protocols into real
- * version ranges. A template packed from a workspace checkout therefore has to go through pnpm, or the generated
- * project would carry protocols that npm cannot install.
+ * `npm pack` rewrites nothing, while `bun pm pack` resolves the workspace's `workspace:` and `catalog:` protocols into
+ * real version ranges. A template packed from a workspace checkout therefore has to go through Bun, or the generated
+ * project would carry protocols that cannot be installed outside the workspace. Its lifecycle scripts are skipped:
+ * a template publishes its sources and builds nothing when packed.
  */
 function packerFor(source: string): {
   command: string;
@@ -140,8 +141,15 @@ function packerFor(source: string): {
 } {
   if (isLocalTemplateSource(source)) {
     return {
-      command: 'pnpm',
-      args: (destination) => ['pack', '--out', destination],
+      command: 'bun',
+      args: (destination) => [
+        'pm',
+        'pack',
+        '--ignore-scripts',
+        '--quiet',
+        '--filename',
+        destination,
+      ],
     };
   }
 

@@ -8,7 +8,7 @@ import { EXIT_FAILED, isInstallerError } from './errors.ts';
 
 /**
  * The one JSON document `--json` prints on stdout: the application CLI's envelope, built by `@nocobase/cli-envelope`
- * so a script that reads `pnpm nocobase … --json` reads this the same way. The installer never reports
+ * so a script that reads `bun run nocobase … --json` reads this the same way. The installer never reports
  * `partial-success`.
  */
 export type Envelope = CommandJson;

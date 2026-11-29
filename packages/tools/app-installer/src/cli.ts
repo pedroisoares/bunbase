@@ -108,7 +108,7 @@ export function formatHelp(): string {
     '',
     'NOTES',
     `  Requires Node.js 24+ and, to start the application, pm2 ${MINIMUM_PM2_VERSION}+ installed globally.`,
-    '  Build an archive in the application project with pnpm build --target <platform> --node-version <major> --tar, matching this machine.',
+    '  Build an archive in the application project with bun run build --target <platform> --node-version <major> --tar, matching this machine.',
     '  Suggested installer commands use https://registry.npmjs.org by default; override with --registry or NOCOBASE_REGISTRY.',
     '  To change the origin or port, edit app.env in the installation root, then run pm2 restart with the process name.',
   ].join('\n');

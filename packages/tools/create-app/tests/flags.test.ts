@@ -26,7 +26,7 @@ describe('parseInput', () => {
     await expect(parseInput(['crm', '--dialect=postgres'])).rejects.toThrow();
   });
   /**
-   * `pnpm create @nocobase/app crm --template=examples` forwards everything after the package name verbatim, so this is the
+   * `bunx @nocobase/create-app crm --template=examples` forwards everything after the package name verbatim, so this is the
    * exact argv the command receives in the documented invocation.
    */
   it('parses the directory argument and the template flag', async () => {

@@ -17,7 +17,7 @@ describe('dependency installation registry and diagnostics', () => {
       onOutput: vi.fn(),
     });
     expect(runCommand).toHaveBeenCalledWith(
-      'pnpm',
+      'bun',
       ['install'],
       expect.objectContaining({ cwd: '/project' }),
     );
@@ -27,53 +27,53 @@ describe('dependency installation registry and diagnostics', () => {
     vi.mocked(runCommand).mockResolvedValue({ stdout: '', stderr: '' });
     await installDependencies({ directory: '/project' });
     expect(runCommand).toHaveBeenCalledWith(
-      'pnpm',
+      'bun',
       ['install'],
       expect.any(Object),
     );
   });
 
-  it.each(['ERR_PNPM_FETCH_401', 'ERR_PNPM_FETCH_403', 'ERR_PNPM_NO_AUTH'])(
-    'explains stdout-only access denial %s without including credential settings',
-    async (code) => {
+  it.each(['401', '403'])(
+    'explains access denial (HTTP %s) without including credential settings',
+    async (status) => {
       vi.mocked(runCommand).mockRejectedValue(
         new CommandFailedError(
-          'pnpm',
+          'bun',
           1,
+          `error: GET https://registry.example/@nocobase%2fapp-cli - ${status}\n//registry.example/:_authToken=never-include-this`,
           '',
-          `[${code}] Access denied\n//registry.example/:_authToken=never-include-this`,
         ),
       );
       const error = await installDependencies({ directory: '/project' }).catch(
         (failure: unknown) => failure,
       );
       expect(error).toBeInstanceOf(Error);
-      expect((error as Error).message).toContain(code);
+      expect((error as Error).message).toContain(`HTTP ${status}`);
       expect((error as Error).message).toContain('commercial license');
       expect((error as Error).message).toContain(
-        'retry pnpm install in the existing project',
+        'retry bun install in the existing project',
       );
       expect((error as Error).message).not.toContain('never-include-this');
+      expect((error as Error).message).not.toContain('registry.example');
     },
   );
 
-  it('retains stable non-authentication pnpm errors', async () => {
+  it('retains other Bun errors as Bun printed them', async () => {
     vi.mocked(runCommand).mockRejectedValue(
       new CommandFailedError(
-        'pnpm',
+        'bun',
         1,
-        '',
-        '[ERR_PNPM_NO_MATCHING_VERSION] No version was found',
+        'error: No version matching "^9.9.9" found for specifier "@nocobase/app-cli"',
       ),
     );
     await expect(
       installDependencies({ directory: '/project' }),
-    ).rejects.toThrow('ERR_PNPM_NO_MATCHING_VERSION');
+    ).rejects.toThrow('No version matching');
   });
 
-  it('still reports stderr for failures without a pnpm code', async () => {
+  it('reports stdout when Bun wrote nothing to stderr', async () => {
     vi.mocked(runCommand).mockRejectedValue(
-      new CommandFailedError('pnpm', 1, 'Connection refused'),
+      new CommandFailedError('bun', 1, '', 'Connection refused'),
     );
     await expect(
       installDependencies({ directory: '/project' }),

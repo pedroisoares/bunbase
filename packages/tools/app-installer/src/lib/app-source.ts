@@ -2,7 +2,6 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { extract } from 'tar';
-import { parse, stringify } from 'yaml';
 import { EXIT_INVALID, InstallerError, isInstallerError } from './errors.ts';
 import type { Layout } from './layout.ts';
 import type { Reporter } from './output.ts';
@@ -12,6 +11,21 @@ import { CommandFailedError, tail, type RunCommand } from './run-command.ts';
 export interface AppSpec {
   package: string;
   selector: string;
+}
+
+/** The oldest Bun that builds an application: the one the repository builds and tests with. */
+export const MINIMUM_BUN_VERSION = '1.4.4';
+
+/** Whether `bun --version` printed a release at least {@link MINIMUM_BUN_VERSION}. */
+export function bunVersionSupported(version: string): boolean {
+  const parse = (value: string) =>
+    /^(\d+)\.(\d+)\.(\d+)/u.exec(value)?.slice(1).map(Number);
+  const actual = parse(version);
+  const minimum = parse(MINIMUM_BUN_VERSION)!;
+  if (!actual) return false;
+  for (let index = 0; index < 3; index++)
+    if (actual[index] !== minimum[index]) return actual[index] > minimum[index];
+  return true;
 }
 
 /** Bare names are official applications; other publishers use their full scoped package name. */
@@ -110,19 +124,14 @@ export async function buildApp(options: {
     ...process.env,
     npm_config_registry: registry,
     NPM_CONFIG_REGISTRY: registry,
-    PNPM_CONFIG_REGISTRY: registry,
-    PNPM_CONFIG_MINIMUM_RELEASE_AGE: '0',
     CI: 'true',
   };
   try {
-    const pnpm = await run('pnpm', ['--version'], { cwd: temporary, env });
-    if (
-      Number.parseInt(pnpm.stdout, 10) < 11 ||
-      !/^\d+\./u.test(pnpm.stdout.trim())
-    ) {
+    const bun = await run('bun', ['--version'], { cwd: temporary, env });
+    if (!bunVersionSupported(bun.stdout.trim())) {
       throw new InstallerError(
-        'PNPM_REQUIRED',
-        'Installing an npm application requires pnpm 11 or later.',
+        'BUN_REQUIRED',
+        `Installing an npm application requires Bun ${MINIMUM_BUN_VERSION} or later.`,
         { exitCode: EXIT_INVALID },
       );
     }
@@ -172,28 +181,24 @@ export async function buildApp(options: {
         { exitCode: EXIT_INVALID },
       );
     }
-    const workspaceFile = path.join(temporary, 'pnpm-workspace.yaml');
-    const existing = await readFile(workspaceFile, 'utf8').catch(
-      (error: unknown) => {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '';
-        throw error;
-      },
-    );
-    const workspace = (parse(existing) ?? {}) as Record<string, unknown>;
+    // Bun runs only the install scripts of trusted dependencies: the ones a NocoBase build needs are added to the
+    // application's own list. better-sqlite3 loads its bundled prebuilt binaries and stays untrusted.
+    const manifestFile = path.join(temporary, 'package.json');
+    const buildManifest = JSON.parse(
+      await readFile(manifestFile, 'utf8'),
+    ) as Record<string, unknown>;
+    buildManifest.trustedDependencies = [
+      ...new Set([
+        ...(Array.isArray(buildManifest.trustedDependencies)
+          ? (buildManifest.trustedDependencies as string[])
+          : []),
+        'esbuild',
+        'oracledb',
+      ]),
+    ];
     await writeFile(
-      workspaceFile,
-      stringify({
-        verifyDepsBeforeRun: false,
-        strictDepBuilds: false,
-        ...workspace,
-        allowBuilds: {
-          esbuild: true,
-          oracledb: true,
-          'better-sqlite3': false,
-          'tesseract.js': false,
-          ...(workspace.allowBuilds as Record<string, boolean> | undefined),
-        },
-      }),
+      manifestFile,
+      `${JSON.stringify(buildManifest, null, 2)}\n`,
     );
     const npmrc = path.join(temporary, '.npmrc');
     await writeFile(
@@ -204,21 +209,15 @@ export async function buildApp(options: {
     reporter.progress(
       `Installing build dependencies for ${app.package}@${app.selector}`,
     );
-    await run(
-      'pnpm',
-      [
-        'install',
-        '--no-frozen-lockfile',
-        '--prod=false',
-        '--config.strict-peer-dependencies=false',
-        `--registry=${registry}`,
-      ],
-      { cwd: temporary, env, timeoutMs: 20 * 60_000 },
-    );
+    await run('bun', ['install', `--registry=${registry}`], {
+      cwd: temporary,
+      env,
+      timeoutMs: 20 * 60_000,
+    });
     reporter.progress(
       `Building ${app.package}@${app.selector} for this server`,
     );
-    await run('pnpm', ['build', '--tar'], {
+    await run('bun', ['run', 'build', '--tar'], {
       cwd: temporary,
       env,
       timeoutMs: 30 * 60_000,

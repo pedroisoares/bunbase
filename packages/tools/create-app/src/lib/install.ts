@@ -16,7 +16,7 @@ export async function installDependencies(
 ): Promise<void> {
   try {
     // The generated .npmrc selects the NocoBase scope; preserve the user's default registry for other packages.
-    await runCommand('pnpm', ['install'], {
+    await runCommand('bun', ['install'], {
       cwd: options.directory,
       timeoutMs: INSTALL_TIMEOUT_MS,
       onOutput: options.onOutput,
@@ -33,13 +33,17 @@ export async function installDependencies(
   }
 }
 
-/** pnpm reports fetch failures on stdout. Keep stable diagnostics, not credential-bearing configuration dumps. */
+/**
+ * Bun reports a failed request as `error: GET <url> - <status>`. A denied one is summarized without the URL or the
+ * rest of the output, which can carry credential-bearing configuration; anything else is reported as Bun printed it.
+ */
 function installationFailureDetail(error: CommandFailedError): string {
-  const code = /^\[(ERR_PNPM_[A-Z0-9_]+)\]/mu.exec(error.stdout)?.[1];
-  if (code && /(?:401|403|AUTH)/u.test(code)) {
-    return `${code}: Registry access was denied. Check the selected registry, authorized login, commercial license and access to the required package versions. Log in securely, then retry pnpm install in the existing project. Never put registry tokens in source files or command arguments.`;
+  const output = `${error.stderr}\n${error.stdout}`;
+  const status = /^error: [A-Z]+ \S+ - (401|403)\b/mu.exec(output)?.[1];
+  if (status) {
+    return `HTTP ${status}: Registry access was denied. Check the selected registry, authorized login, commercial license and access to the required package versions. Log in securely, then retry bun install in the existing project. Never put registry tokens in source files or command arguments.`;
   }
-  return code ?? (error.stderr || error.message);
+  return error.stderr || error.stdout || error.message;
 }
 export interface DriverVerification {
   ok: boolean;
@@ -61,13 +65,12 @@ export const DEFAULT_NATIVE_DRIVER = 'better-sqlite3';
  * Confirms the native driver actually loads.
  *
  * `better-sqlite3` ships prebuilt binaries for Linux (glibc and musl), macOS and Windows on x64 and arm64, and the
- * generated `allowBuilds` skips its build because those binaries make compiling unnecessary. On any other platform
- * nothing matches, the package directory still exists and `pnpm install` reports success, but the first query fails
+ * generated `trustedDependencies` leaves it out because those binaries make compiling unnecessary. On any other
+ * platform nothing matches, the package directory still exists and `bun install` reports success, but the first query fails
  * with "Could not locate the bindings file" — an error that points at nothing actionable. Catching it here turns that
  * into a message that names the cause.
  *
- * Nothing is retried automatically: while `allowBuilds` skips the driver, `pnpm rebuild` skips it too, and compiling
- * it needs a C++ toolchain this command cannot assume. The user has to opt in to the build.
+ * Nothing is retried automatically: compiling the driver needs a C++ toolchain this command cannot assume. The user has to opt in to the build.
  */
 export async function verifyDriver(
   directory: string,
@@ -112,8 +115,8 @@ async function driverLoads(
 }
 
 /**
- * Reinstalling from scratch is the remedy, not `pnpm rebuild`: once pnpm has installed the package with its build
- * skipped, neither `pnpm rebuild` nor a second `pnpm install` runs the build after the entry is flipped to `true`.
+ * Reinstalling from scratch is the remedy: Bun runs a dependency's install script when it installs the package, so a
+ * package installed while untrusted keeps its skipped build until it is installed again.
  */
 function explainLoadFailure(driver: string): string {
   return [
@@ -121,8 +124,8 @@ function explainLoadFailure(driver: string): string {
     `No prebuilt binary matches this platform (${process.platform}-${process.arch}), so it has to be compiled.`,
     '',
     'To compile it, install a C++ toolchain (make, a C++ compiler and Python), then inside the app directory',
-    `set \`${driver}: true\` under allowBuilds in pnpm-workspace.yaml and reinstall:`,
-    '  rm -rf node_modules && pnpm install',
+    `add "${driver}" to trustedDependencies in package.json and reinstall:`,
+    '  rm -rf node_modules && bun install',
   ].join('\n');
 }
 
@@ -146,7 +149,7 @@ export interface SkillsSyncResult {
  */
 export async function syncSkills(directory: string): Promise<SkillsSyncResult> {
   try {
-    await runCommand('pnpm', ['nocobase', 'skills', 'sync'], {
+    await runCommand('bun', ['run', 'nocobase', 'skills', 'sync'], {
       cwd: directory,
       timeoutMs: SKILLS_SYNC_TIMEOUT_MS,
     });
@@ -165,7 +168,7 @@ export async function syncSkills(directory: string): Promise<SkillsSyncResult> {
         detail,
         '',
         'To do it later, run this inside the app directory:',
-        '  pnpm nocobase skills sync',
+        '  bun run nocobase skills sync',
       ].join('\n'),
     };
   }

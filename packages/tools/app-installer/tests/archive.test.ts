@@ -24,8 +24,9 @@ let builds = 0;
 
 /** The build a suggestion names for an archive this machine runs; a current build is not tied to a mount path. */
 const buildForThisMachine = {
-  command: 'pnpm',
+  command: 'bun',
   args: [
+    'run',
     'build',
     '--target',
     `${process.platform}-${process.arch}`,
@@ -102,8 +103,8 @@ describe('install --archive', () => {
     const env = readFileSync(path.join(root, 'app.env'), 'utf8');
     expect(env).toContain('APP_BASE_PATH=/crm');
     expect(env).not.toContain('HUB_STORAGE_DIR');
-    // Nothing is built here, so pnpm is neither needed nor asked for.
-    expect(world.calls.some((call) => call[0] === 'pnpm')).toBe(false);
+    // Nothing is built here, so Bun is neither needed nor asked for.
+    expect(world.calls.some((call) => call[0] === 'bun')).toBe(false);
     expect(
       readFileSync(path.join(root, 'ecosystem.config.cjs'), 'utf8'),
     ).not.toContain('treekill');
@@ -333,7 +334,7 @@ describe('upgrade --archive', () => {
     writeFileSync(path.join(root, 'installer.json'), JSON.stringify(next));
 
     const warned = await installer(world, ['status', '--dir', root]);
-    expect(warned.json.warnings.join('\n')).toContain('pnpm build --target');
+    expect(warned.json.warnings.join('\n')).toContain('bun run build --target');
     expect(warned.json.warnings.join('\n')).not.toContain('--rebuild');
     // The warning is prose: a step's command is written out, and a step without one adds nothing.
     expect(warned.json.warnings.join('\n')).not.toMatch(
@@ -471,7 +472,7 @@ describe('upgrade --archive', () => {
     expect(
       driver.json.error!.suggestions.map((suggestion) => suggestion.run),
     ).toEqual([
-      { command: 'pnpm', args: ['add', '@nocobase/db-postgres'] },
+      { command: 'bun', args: ['add', '@nocobase/db-postgres'] },
       buildForThisMachine,
     ]);
   });

@@ -45,7 +45,7 @@ export function currentLibc(): 'glibc' | 'musl' | undefined {
 }
 
 /**
- * This machine as `pnpm build --target` names a platform, such as `linux-x64` or `linux-arm64-musl`, so a suggestion
+ * This machine as `bun run build --target` names a platform, such as `linux-x64` or `linux-arm64-musl`, so a suggestion
  * to rebuild for it runs as printed.
  */
 export function machineBuildTarget(): string {
@@ -58,8 +58,9 @@ export function machineBuildTarget(): string {
  */
 export function rebuildCommandLine(): CommandLine {
   return {
-    command: 'pnpm',
+    command: 'bun',
     args: [
+      'run',
       'build',
       '--target',
       machineBuildTarget(),

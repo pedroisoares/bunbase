@@ -408,8 +408,8 @@ export async function renderManifest(
     format: 'prettier . --write',
     'format:check': 'prettier . --check',
     check:
-      'pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build',
-    fix: 'pnpm lint:fix && pnpm format',
+      'bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build',
+    fix: 'bun run lint:fix && bun run format',
   };
 
   // Dependency keys are added in capability order, which varies with what the user selected. Sorting keeps the same
@@ -437,7 +437,7 @@ export async function renderManifest(
   // — service tokens, React contexts, host-owned services such as the queue — is declared as a peer and never installed by the
   // plugin itself. The matching devDependency pins this repository's copy for development and tests, which the wide
   // peer range deliberately does not. See AGENTS.md, "Depending on Identity-Sensitive Packages".
-  // Declared once. pnpm resolves a `workspace:` peer to this repository's copy without a devDependency, so the
+  // Declared once. Bun resolves a `workspace:` peer to this repository's copy without a devDependency, so the
   // second declaration would only be another line to keep in step.
   const addRuntimePeer = (packageName: string): void => {
     peerDependencies[packageName] = 'workspace:^';
@@ -733,9 +733,9 @@ function renderReadme(
       ? selected.map((value) => `- \`${value}\``).join('\n')
       : '- Package foundation only';
   const clientUi = hasBrowserCode(capabilities)
-    ? `\n\n## Adding UI components\n\nRun shadcn from this plugin's directory. \`components.json\`, the generation stylesheet and tooling are included for every plugin with client code.\n\n\`\`\`bash\npnpm exec shadcn add @nocobase/permission-editor --dry-run\npnpm exec shadcn add @nocobase/permission-editor\n\`\`\`\n\nKeep the generated \`#components/*\` imports: \`package.json#imports\` resolves development sources, and \`publishConfig.imports\` binds every published condition to \`dist/client\`. No TypeScript paths or host Vite alias is required. Review added client value dependencies and declare them as peers, keep exported types explicit for declarations, and run this plugin's checks before rendering it in the consuming application.`
+    ? `\n\n## Adding UI components\n\nRun shadcn from this plugin's directory. \`components.json\`, the generation stylesheet and tooling are included for every plugin with client code.\n\n\`\`\`bash\nbun run shadcn add @nocobase/permission-editor --dry-run\nbun run shadcn add @nocobase/permission-editor\n\`\`\`\n\nKeep the generated \`#components/*\` imports: \`package.json#imports\` resolves development sources, and \`publishConfig.imports\` binds every published condition to \`dist/client\`. No TypeScript paths or host Vite alias is required. Review added client value dependencies and declare them as peers, keep exported types explicit for declarations, and run this plugin's checks before rendering it in the consuming application.`
     : '';
-  return `# ${context.packageName}\n\n${context.description}\n\n## Generated capabilities\n\n${list}\n\nImplement only the public behavior this plugin owns. Keep declarations, exports, dependencies, tests, README, and Plugin Skills aligned when capabilities change. Every concrete Server Route must own and test its authentication and authorization boundary.${clientUi}\n\n## Verification\n\n\`\`\`bash\npnpm --filter ${context.packageName} lint\npnpm --filter ${context.packageName} typecheck\npnpm --filter ${context.packageName} test\npnpm --filter ${context.packageName} build\n\`\`\`\n`;
+  return `# ${context.packageName}\n\n${context.description}\n\n## Generated capabilities\n\n${list}\n\nImplement only the public behavior this plugin owns. Keep declarations, exports, dependencies, tests, README, and Plugin Skills aligned when capabilities change. Every concrete Server Route must own and test its authentication and authorization boundary.${clientUi}\n\n## Verification\n\n\`\`\`bash\nbun run --filter ${context.packageName} lint\nbun run --filter ${context.packageName} typecheck\nbun run --filter ${context.packageName} test\nbun run --filter ${context.packageName} build\n\`\`\`\n`;
 }
 
 function renderSkill(

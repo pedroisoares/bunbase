@@ -169,7 +169,7 @@ export function formatHelp(binary: string): string {
     '  --empty                      Create only the package foundation',
     '  --display-name <name>        Human-readable package display name',
     '  --description <description>  Package description',
-    '  --no-install                 Do not synchronize pnpm-lock.yaml',
+    '  --no-install                 Do not synchronize bun.lock',
     '  --dry-run                    Validate and print the generation plan without writing',
     '  --json                       Print a stable JSON result for tools and Agents',
     '  --version                    Show the version',
