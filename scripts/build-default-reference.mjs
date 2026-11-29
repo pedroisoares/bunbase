@@ -36,8 +36,8 @@ try {
   const file = path.join(stage, 'package.json');
   const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
   const sqlite = '@nocobase/db-sqlite';
-  manifest.dependencies[sqlite] = manifest.devDependencies[sqlite];
-  delete manifest.devDependencies[sqlite];
+  manifest.dependencies[sqlite] ??= manifest.devDependencies[sqlite];
+  delete manifest.devDependencies?.[sqlite];
   fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
   const run = spawnSync(
     process.versions.bun ? process.execPath : 'bun',

@@ -110,7 +110,7 @@ cd bunbase
 bun install
 ```
 
-`bun install` downloads a few hundred megabytes and can take a few minutes the first time. It ends with a line similar to `Checked 2004 installs across 2133 packages`.
+`bun install` downloads a few hundred megabytes and can take a few minutes the first time. It ends with a line similar to `Checked 2004 installs across 2133 packages`. A line such as `Blocked 9 postinstalls` is also normal: the project only runs the install scripts of packages it trusts.
 
 ## Step 7 (optional): check that everything works
 
@@ -132,7 +132,7 @@ bun --bun nocobase config init --dialect sqlite
 bun --bun nocobase config check
 ```
 
-The first command should answer `Wrote .../config.yml for sqlite.` and the second `No problems found.`
+The first command should answer `Wrote .../config.yml for sqlite.` and the second `No problems found.` These commands only create `config.yml`, which is yours and stays out of version control: no project file changes, so updating BunBase later stays simple.
 
 Always keep `--bun` in the `nocobase` commands: it is what makes Bun, not Node.js, run the application.
 
@@ -177,27 +177,36 @@ cd ~/bunbase/packages/templates/app-template-default
 bun --bun nocobase dev
 ```
 
-Your data is still there: it lives in the `database.sqlite` file in that folder.
+Your data is still there: it lives in the `storage` folder inside that folder (the database is the `storage/database.sqlite` file).
 
-**Update to the latest BunBase:** step 8 edits two project files (`package.json` and `bun.lock`), which blocks `git pull`. Undo those edits, update, reinstall and redo only the SQLite driver part, keeping your `config.yml`:
+**Update to the latest BunBase:** stop BunBase and run
 
 ```bash
 cd ~/bunbase
-git checkout -- packages/templates/app-template-default/package.json bun.lock
-git pull
+git fetch origin
+git reset --hard origin/v3
 bun install
 cd packages/templates/app-template-default
-mv config.yml config.yml.bak
-bun --bun nocobase config init --dialect sqlite
-mv config.yml.bak config.yml
 bun --bun nocobase config check
+```
+
+Then start it again with `bun --bun nocobase dev`.
+
+`git reset --hard` makes the project files exactly match the new version and discards any change made to them. Your data and configuration are not affected, because `config.yml` and the `storage` folder stay out of version control. Prefer it over `git pull`: it also works on old clones, from before Bun replaced pnpm, where `git pull` stops with messages about `bun.lock`, `pnpm-lock.yaml` or `package.json`. If you changed the BunBase code on purpose, save your changes first (for example with `git stash`).
+
+**Back up your data:** stop BunBase and copy the configuration and the `storage` folder:
+
+```bash
+cd ~/bunbase/packages/templates/app-template-default
+mkdir -p ~/bunbase-backup
+cp -r config.yml storage ~/bunbase-backup/
 ```
 
 **Start from scratch** (deleting all data): stop BunBase and run
 
 ```bash
 cd ~/bunbase/packages/templates/app-template-default
-rm -f config.yml database.sqlite database.sqlite-wal database.sqlite-shm
+rm -rf config.yml storage
 ```
 
 Then go back to step 8.
@@ -222,9 +231,9 @@ In that mode `node --version` does not work; use `node -p process.version` to ch
 
 **`Already configured` when running `config init`**: the application is already configured; go on to step 9. To start over, see "Start from scratch" above.
 
-**`@nocobase/db-sqlite is declared only in devDependencies` from `config check`**: `package.json` was restored (for example by a `git pull`). Run the commands with `mv config.yml` from the "Update" section.
+**`git pull` or `git checkout` stop with `Your local changes ... would be overwritten`, `untracked working tree files would be overwritten` or `did not match any file(s) known to git`** (naming `bun.lock`, `pnpm-lock.yaml` or `package.json`): this happens on old clones, where earlier versions of this guide edited those files. Use the commands from the "Update" section, which do not depend on the state of those files.
 
-**`git pull` complains about local changes to `package.json` or `bun.lock`**: follow the "Update" section, which undoes those changes before pulling the new version.
+**`@nocobase/db-sqlite is declared only in devDependencies` from `config check`**: the project is on an old version. Follow the "Update" section.
 
 **The Windows browser cannot open the address**: check that the terminal printed the `Local:` line and is still open. Try replacing `127.0.0.1` with `localhost` in the address. If it still does not open, check in PowerShell with `wsl --list --verbose` that Ubuntu runs on WSL 2, and look for a `localhostForwarding=false` line in `C:\Users\<your user>\.wslconfig`; if there is one, remove it and run `wsl --shutdown`.
 

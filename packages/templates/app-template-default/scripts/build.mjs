@@ -12,9 +12,13 @@ const referenceBuild = new URL(
 );
 if (
   manifest.name === '@nocobase/app-template-default' &&
-  manifest.devDependencies?.['@nocobase/db-sqlite']?.startsWith('workspace:') &&
-  !Object.keys(manifest.dependencies ?? {}).some((name) =>
-    name.startsWith('@nocobase/db-'),
+  (
+    manifest.dependencies?.['@nocobase/db-sqlite'] ??
+    manifest.devDependencies?.['@nocobase/db-sqlite']
+  )?.startsWith('workspace:') &&
+  !Object.keys(manifest.dependencies ?? {}).some(
+    (name) =>
+      name.startsWith('@nocobase/db-') && name !== '@nocobase/db-sqlite',
   ) &&
   !process.env.DB_DIALECT &&
   !process.env.APP_CONFIG_FILE &&
