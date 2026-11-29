@@ -66,6 +66,10 @@
       "types": "./src/database/index.ts",
       "import": "./src/database/index.ts"
     },
+    "./bun": {
+      "types": "./src/bun/index.ts",
+      "import": "./src/bun/index.ts"
+    },
     "./node": {
       "types": "./src/node/index.ts",
       "import": "./src/node/index.ts"
@@ -175,6 +179,10 @@
       "./database": {
         "types": "./dist/database/index.d.ts",
         "import": "./dist/database/index.js"
+      },
+      "./bun": {
+        "types": "./dist/bun/index.d.ts",
+        "import": "./dist/bun/index.js"
       },
       "./node": {
         "types": "./dist/node/index.d.ts",

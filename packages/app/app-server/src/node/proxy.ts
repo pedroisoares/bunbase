@@ -15,6 +15,7 @@ import {
   rejectWebSocketUpgrade,
 } from '@nocobase/app-websocket';
 import { removeHopByHopHeaders } from '../proxy/http-proxy.js';
+import { forwardedHeaders, retryHeaders } from './proxy-headers.js';
 
 export interface NodeServerProxyOptions {
   readonly match: (pathname: string) => boolean;
@@ -34,8 +35,8 @@ export class NodeServerProxy {
   private readonly httpsAgent = new HttpsAgent({ keepAlive: true });
   private readonly requests = new Set<ClientRequest>();
   private readonly webSockets = new Set<Duplex>();
-  private closed = false;
-  private upgradesClosed = false;
+  protected closed = false;
+  protected upgradesClosed = false;
 
   public constructor(private readonly options: NodeServerProxyOptions) {}
 
@@ -241,7 +242,7 @@ export class NodeServerProxy {
     return outgoing;
   }
 
-  private async resolveTarget(request: Request): Promise<URL | null> {
+  protected async resolveTarget(request: Request): Promise<URL | null> {
     if (this.closed) return null;
     const origin = await this.options.target(request);
     if (!origin) return null;
@@ -255,17 +256,6 @@ export class NodeServerProxy {
     target.hash = '';
     return target;
   }
-}
-
-function forwardedHeaders(request: Request): Headers {
-  const headers = new Headers(request.headers);
-  const url = new URL(request.url);
-  removeHopByHopHeaders(headers);
-  headers.set('host', url.host);
-  headers.set('x-forwarded-host', url.host);
-  if (!headers.has('x-forwarded-proto'))
-    headers.set('x-forwarded-proto', url.protocol.slice(0, -1));
-  return headers;
 }
 
 function readHeaders(message: IncomingMessage): Headers {
@@ -285,10 +275,6 @@ function unavailableResponse(): Response {
 
 function toError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
-}
-
-function retryHeaders(): Headers {
-  return new Headers({ 'retry-after': '2', 'cache-control': 'no-store' });
 }
 
 function isConnectionFailure(error: unknown): boolean {

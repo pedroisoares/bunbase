@@ -14,13 +14,26 @@ const name =
   process.env.APP_PM2_NAME ||
   `nocobase-${String(packageName ?? 'app').replace(/^@[^/]+\//, '')}`;
 
+// The runtime that runs the server: `APP_PM2_RUNTIME` (node or bun) chooses it; otherwise it is the one the build
+// targeted, which `pnpm build --runtime bun` records in `dist/package.json`, and Node.js for any other build.
+const distManifest = path.join(import.meta.dirname, 'dist/package.json');
+const builtFor = existsSync(distManifest)
+  ? JSON.parse(readFileSync(distManifest, 'utf8')).nocobase?.buildTarget
+      ?.runtime
+  : undefined;
+const runtime = process.env.APP_PM2_RUNTIME || builtFor || 'node';
+if (runtime !== 'node' && runtime !== 'bun') {
+  throw new Error(`APP_PM2_RUNTIME must be node or bun, not ${runtime}.`);
+}
+
 export const apps = [
   {
     name,
     // pm2's fork mode loads a script through its own wrapper, so
     // import.meta.main is false there and standalone.js never starts the
-    // server. Running node itself keeps standalone.js the main module.
-    script: 'node',
+    // server. Running node (or bun) itself keeps standalone.js the main
+    // module.
+    script: runtime,
     args: './dist/server/standalone.js',
     // Resolve `args` against this file's directory rather than wherever
     // `pm2 start` runs, so the path to this file can be given from anywhere.

@@ -17,10 +17,18 @@
 #   pnpm build --target linux-x64
 #   docker build --platform linux/amd64 --build-arg DIST=prebuilt -t my-app .
 #
+# On Bun instead of Node.js, in any of the forms above. The server then listens with Bun.serve; a prebuilt dist/ has to
+# be built for Bun too (pnpm build --target linux-x64 --runtime bun):
+#
+#   docker build --build-arg RUNTIME=bun -t my-app .
+#
 # The image holds code and production dependencies only. Mount the runtime configuration at /app/config.yml and
 # persistent data at /app/storage; neither belongs in the image.
 
 ARG NODE_VERSION=24.15.0
+# `node` runs the server on Node.js; `bun` runs it on Bun, whose binary comes from the oven/bun image.
+ARG RUNTIME=node
+ARG BUN_VERSION=1.4.4
 # `source` builds `dist/` inside the image; `prebuilt` takes the one in the build context.
 ARG DIST=source
 
@@ -55,14 +63,22 @@ WORKDIR /src/${APP_DIR}
 ARG TARGETARCH
 # Only source builds consume this; prebuilt assets already contain their base URL.
 ARG CDN_BASE_URL
+ARG RUNTIME
+# The build itself runs on Node.js with pnpm either way; for Bun it fetches native binaries for the Node line Bun
+# presents rather than for this builder's Node.js.
 RUN --mount=type=cache,target=/pnpm/store \
     case "${TARGETARCH}" in \
       amd64) target=linux-x64 ;; \
       arm64) target=linux-arm64 ;; \
       *) echo "Unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
     esac \
+    && case "${RUNTIME}" in \
+      node) runtime="--node-version $(node -p "process.versions.node.split('.')[0]")" ;; \
+      bun) runtime='--runtime bun' ;; \
+      *) echo "Unsupported RUNTIME: ${RUNTIME}. Use node or bun." >&2; exit 1 ;; \
+    esac \
     && NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD=1 \
-      pnpm build --target "${target}" --node-version "$(node -p "process.versions.node.split('.')[0]")"
+      pnpm build --target "${target}" ${runtime}
 
 # A `dist/` built outside the image was built for whatever `--target` it was given, so it is checked against the
 # image before anything is copied: a darwin or musl binary would build a working image that fails only when the
@@ -70,6 +86,7 @@ RUN --mount=type=cache,target=/pnpm/store \
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim AS dist-prebuilt
 ARG APP_DIR=.
 ARG TARGETARCH
+ARG RUNTIME
 WORKDIR /src/${APP_DIR}
 COPY ${APP_DIR}/dist/ ./dist/
 COPY ${APP_DIR}/config.example.yml ./config.example.yml
@@ -85,18 +102,24 @@ if (!fs.existsSync('dist/package.json') || !fs.existsSync('dist/node_modules')) 
 const target = JSON.parse(fs.readFileSync('dist/package.json', 'utf8')).nocobase?.buildTarget ?? {};
 const arch = { amd64: 'x64', arm64: 'arm64' }[process.env.TARGETARCH];
 const nodeMajor = Number(process.versions.node.split('.')[0]);
-if (target.platform !== 'linux' || target.arch !== arch || target.libc !== 'glibc' || target.nodeMajor !== nodeMajor) {
+const runtime = process.env.RUNTIME;
+// A Bun build records runtime: bun and the Node line Bun presents; a Node.js build records no runtime.
+const runtimeMatches =
+  runtime === 'bun' ? target.runtime === 'bun' : target.runtime !== 'bun' && target.nodeMajor === nodeMajor;
+if (target.platform !== 'linux' || target.arch !== arch || target.libc !== 'glibc' || !runtimeMatches) {
   // Docker picks the image platform before this stage runs and defaults to the builder's own architecture, so a
   // dist/ built for a deployment server usually just needs the image to say the same thing.
   const platform = { x64: 'linux/amd64', arm64: 'linux/arm64' }[target.arch];
   const imageFix =
-    target.platform === 'linux' && target.libc === 'glibc' && target.nodeMajor === nodeMajor && platform
+    target.platform === 'linux' && target.libc === 'glibc' && runtimeMatches && platform
       ? `To build a ${platform} image from this dist/, add --platform ${platform} to docker build. `
       : '';
   fail(
-    `dist/ was built for ${JSON.stringify(target)}, but this image is linux/${arch} glibc with Node ${nodeMajor}. ` +
+    `dist/ was built for ${JSON.stringify(target)}, but this image is linux/${arch} glibc with ` +
+      (runtime === 'bun' ? 'Bun. ' : `Node ${nodeMajor}. `) +
       imageFix +
-      `To keep this image's platform, rebuild with pnpm build --target linux-${arch} --node-version ${nodeMajor}.`,
+      `To keep this image's platform, rebuild with pnpm build --target linux-${arch} ` +
+      (runtime === 'bun' ? '--runtime bun.' : `--node-version ${nodeMajor}.`),
   );
 }
 // The container chooses its mount path at run time, so the client must not be tied to one. A dist/ from an
@@ -108,7 +131,25 @@ EOF
 
 FROM dist-${DIST} AS dist
 
-FROM node:${NODE_VERSION}-bookworm-slim AS runtime
+# The runtime's base, chosen by RUNTIME. Both are Debian bookworm with an unprivileged user 1000, and each starts the
+# server with its own binary. Bun's image is Debian trixie, so the Bun base copies the Bun binary onto the same
+# bookworm the Node.js image uses, which keeps the database client tools below identical between the two. `node` is
+# Bun there too, for the health check and for scripts that call it by name.
+FROM node:${NODE_VERSION}-bookworm-slim AS runtime-node
+CMD ["node", "dist/server/standalone.js"]
+
+FROM oven/bun:${BUN_VERSION}-slim AS bun-binary
+
+FROM debian:bookworm-slim AS runtime-bun
+COPY --from=bun-binary /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -s bun /usr/local/bin/bunx \
+    && ln -s bun /usr/local/bin/node \
+    && groupadd --gid 1000 bun \
+    && useradd --uid 1000 --gid bun --shell /bin/sh --create-home bun \
+    && bun --version
+CMD ["bun", "dist/server/standalone.js"]
+
+FROM runtime-${RUNTIME} AS runtime
 ARG APP_DIR=.
 # `nocobase backup` dumps and restores PostgreSQL, MySQL and MariaDB through their own client tools, so the image
 # carries them: pg_dump, pg_restore and psql from PGDG (a pg_dump dumps servers up to its own major version),
@@ -172,14 +213,15 @@ ENV NODE_ENV=production \
 
 # The runtime takes the directory above `dist` as its deployment root, so storage resolves to /app/storage.
 WORKDIR /app
-COPY --from=dist --chown=node:node /src/${APP_DIR}/dist/ ./dist/
+COPY --from=dist --chown=1000:1000 /src/${APP_DIR}/dist/ ./dist/
 # Kept as a starting point for config.yml; the real file, with its secrets, is supplied at runtime.
 COPY --from=dist /src/${APP_DIR}/config.example.yml ./config.example.yml
 # Backups that a deployment host takes go to /app/backups, which it mounts from a volume of its own.
-RUN mkdir -p storage backups && chown node:node storage backups
-USER node
+RUN mkdir -p storage backups && chown 1000:1000 storage backups
+# `node` in the Node.js image, `bun` in the Bun one.
+USER 1000:1000
 EXPOSE 13000
-# The image has no curl, so the check uses Node's fetch against the application's health endpoint.
+# The image has no curl, so the check uses the runtime's fetch against the application's health endpoint.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.APP_SERVER_PORT}${(process.env.APP_BASE_PATH || '').replace(/\\/+$/, '')}/api/healthz`, { signal: AbortSignal.timeout(3000) }).then(async (r) => process.exit(r.ok && (await r.json()).ok === true ? 0 : 1)).catch(() => process.exit(1))"]
-CMD ["node", "dist/server/standalone.js"]
+# CMD comes from runtime-node or runtime-bun.

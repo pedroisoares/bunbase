@@ -21,6 +21,11 @@ export const RUNTIME_ENVIRONMENT_VARIABLES: readonly RuntimeEnvironmentVariable[
         'The configuration file to read instead of config.yml in the deployment root.',
     },
     {
+      name: 'APP_SERVER_ADAPTER',
+      description:
+        'The HTTP server a standalone application listens with on Bun: bun (Bun.serve, the default there) or node.',
+    },
+    {
       name: 'NOCOBASE_STRICT_STARTUP',
       description: 'Set to true to exit the process as soon as startup fails.',
     },
