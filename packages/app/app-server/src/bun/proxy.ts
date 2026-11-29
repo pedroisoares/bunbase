@@ -163,13 +163,10 @@ class BunProxyWebSocketSession implements BunWebSocketSession {
     message: string | Buffer,
   ): void {
     if (this.upstream.readyState !== WebSocket.OPEN) return;
+    // A copy into a fresh ArrayBuffer: a Buffer's own backing store may be a SharedArrayBuffer in the types, which
+    // the DOM WebSocket's send does not accept.
     this.upstream.send(
-      typeof message === 'string'
-        ? message
-        : message.buffer.slice(
-            message.byteOffset,
-            message.byteOffset + message.byteLength,
-          ),
+      typeof message === 'string' ? message : new Uint8Array(message),
     );
   }
 
