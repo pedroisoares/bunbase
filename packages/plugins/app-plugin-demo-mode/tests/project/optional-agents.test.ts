@@ -1,6 +1,5 @@
 import { execFile } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -13,14 +12,12 @@ it('loads the integration without Agents installed and does not hide a broken in
       new URL('../../server/integrations/agents.ts', import.meta.url),
       'utf8',
     );
-    await writeFile(
-      path.join(directory, 'agents.mjs'),
-      stripTypeScriptTypes(source),
-    );
+    // Both Node.js 24 and Bun run a TypeScript file outside node_modules as it is.
+    await writeFile(path.join(directory, 'agents.ts'), source);
     await writeFile(
       path.join(directory, 'check.mjs'),
       `
-      import { resolveDemoAgents } from './agents.mjs';
+      import { resolveDemoAgents } from './agents.ts';
       import assert from 'node:assert/strict';
       assert.equal(await resolveDemoAgents({ has: () => false }), undefined);
     `,

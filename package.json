@@ -32,6 +32,7 @@
     "pretest": "bun run dev-config:build",
     "test": "bun run scripts:test && bun ./scripts/run-workspaces.mjs test && bun run db:test",
     "scripts:test": "node --import tsx --test tests/scripts/*.test.mjs",
+    "test:bun": "bun run dev-config:build && bun ./scripts/test-on-bun.mjs",
     "test:db": "node ./scripts/test-db.mjs",
     "pack:check": "node ./scripts/pack-check.mjs",
     "plugins:check": "node ./scripts/check-plugin-policies.mjs",
@@ -253,5 +254,8 @@
     "@swc/core",
     "esbuild",
     "oracledb"
-  ]
+  ],
+  "patchedDependencies": {
+    "vitest@4.1.10": "patches/vitest@4.1.10.patch"
+  }
 }

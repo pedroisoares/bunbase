@@ -3354,6 +3354,9 @@
     "esbuild",
     "oracledb",
   ],
+  "patchedDependencies": {
+    "vitest@4.1.10": "patches/vitest@4.1.10.patch",
+  },
   "overrides": {
     "@anthropic-ai/sdk": {
       "zod": "3.25.76",

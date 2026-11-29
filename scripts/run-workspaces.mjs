@@ -2,7 +2,7 @@
 // Runs a package.json script in the workspace packages, each after the workspace packages it depends on, at most
 // four at a time.
 //
-//   bun scripts/run-workspaces.mjs <script> [--filter <filter>]… [--concurrency <n>] [--no-bail] [--no-sort] [-- <arguments>]
+//   bun scripts/run-workspaces.mjs <script> [--filter <filter>]… [--concurrency <n>] [--no-bail] [--no-sort] [--bun] [-- <arguments>]
 //
 // This is the counterpart of `pnpm -r --if-present <script>`, which the root scripts used before Bun became the
 // package manager. `bun run --filter '*' <script>` also follows the dependency order, but it starts every package that
@@ -13,6 +13,8 @@
 //
 // The first failure stops new packages from starting; the ones already running finish, and the run exits non-zero.
 // `--no-bail` runs every package and reports all failures at the end. WORKSPACE_CONCURRENCY sets the default limit.
+// `--bun` runs each script with `bun --bun run`, so that the tools it starts through a `node` shebang, such as Vitest,
+// run on the Bun runtime instead of Node.js.
 import { spawn } from 'node:child_process';
 import process from 'node:process';
 import path from 'node:path';
@@ -37,6 +39,7 @@ export function parseRunWorkspacesArguments(argv, env = process.env) {
   let concurrency = Number(env.WORKSPACE_CONCURRENCY) || DEFAULT_CONCURRENCY;
   let bail = true;
   let sort = true;
+  let bun = false;
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === '--') {
@@ -60,6 +63,8 @@ export function parseRunWorkspacesArguments(argv, env = process.env) {
       bail = false;
     } else if (argument === '--no-sort') {
       sort = false;
+    } else if (argument === '--bun') {
+      bun = true;
     } else if (argument === '--if-present') {
       // Always on: a package without the script is skipped.
     } else if (!script && !argument.startsWith('-')) {
@@ -72,7 +77,7 @@ export function parseRunWorkspacesArguments(argv, env = process.env) {
   }
   if (!script) {
     throw new RunWorkspacesUsageError(
-      'Usage: bun scripts/run-workspaces.mjs <script> [--filter <filter>]… [--concurrency <n>] [--no-bail] [-- <arguments>]',
+      'Usage: bun scripts/run-workspaces.mjs <script> [--filter <filter>]… [--concurrency <n>] [--no-bail] [--no-sort] [--bun] [-- <arguments>]',
     );
   }
   if (!Number.isInteger(concurrency) || concurrency < 1) {
@@ -80,7 +85,7 @@ export function parseRunWorkspacesArguments(argv, env = process.env) {
       '--concurrency needs a positive whole number.',
     );
   }
-  return { script, filters, concurrency, bail, sort, scriptArguments };
+  return { script, filters, concurrency, bail, sort, bun, scriptArguments };
 }
 
 /** The packages to run, in dependency order, with the workspace dependencies each one waits for. */
@@ -148,14 +153,23 @@ function prefixLines(stream, prefix, target) {
   });
 }
 
-function runOne(workspacePackage, script, scriptArguments) {
+function runOne(
+  workspacePackage,
+  script,
+  scriptArguments,
+  { bun = false } = {},
+) {
   const prefix = `${workspacePackage.relativeDir} ${script}: `;
   return new Promise((resolve) => {
-    const child = spawn(bunCommand(), ['run', script, ...scriptArguments], {
-      cwd: workspacePackage.dir,
-      env: process.env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const child = spawn(
+      bunCommand(),
+      [...(bun ? ['--bun'] : []), 'run', script, ...scriptArguments],
+      {
+        cwd: workspacePackage.dir,
+        env: process.env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
     prefixLines(child.stdout, prefix, process.stdout);
     prefixLines(child.stderr, prefix, process.stderr);
     child.on('error', (error) => {
@@ -202,7 +216,9 @@ export async function runWorkspaces(options, root = REPO_ROOT) {
         const [next] = queue.splice(index, 1);
         running.set(
           next.name,
-          runOne(next, options.script, options.scriptArguments).then((code) => {
+          runOne(next, options.script, options.scriptArguments, {
+            bun: options.bun,
+          }).then((code) => {
             running.delete(next.name);
             if (code === 0) {
               done.add(next.name);
