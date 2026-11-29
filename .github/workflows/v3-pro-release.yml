@@ -233,7 +233,7 @@ jobs:
           if [ "$EXITING" = true ]; then
             node ./vendor/nocobase3/scripts/version-first-stable.mjs --root .
           else
-            pnpm changeset version
+            bun run changeset version
           fi
           CHANGED=$(node ./vendor/nocobase3/scripts/list-package-versions.mjs --changed "$RUNNER_TEMP/pro-versions-before.json")
           test -n "$CHANGED" || { echo '::error::Pro changesets changed no package versions'; exit 1; }
@@ -372,7 +372,7 @@ jobs:
           if [ "$EXITING" = true ]; then
             node ./vendor/nocobase3/scripts/version-first-stable.mjs --root .
           else
-            pnpm changeset version
+            bun run changeset version
           fi
           CHANGED=$(node ./vendor/nocobase3/scripts/list-package-versions.mjs --changed "$RUNNER_TEMP/pro-versions-before.json")
           test -n "$CHANGED" || { echo '::error::Pro changesets changed no package versions'; exit 1; }

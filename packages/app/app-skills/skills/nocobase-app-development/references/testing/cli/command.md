@@ -147,7 +147,7 @@ The test's preparation step and the command's startup must both know the fixture
 ## Run and check
 
 ```bash
-pnpm exec vitest run --config vitest.cli.config.ts tests/cli/count-notes.test.ts
+bun run vitest run --config vitest.cli.config.ts tests/cli/count-notes.test.ts
 ```
 
 Expect two passing cases: an empty collection returns `result.count: 0`, and two prepared records return `result.count: 2`. Each case owns a separate configuration and databases. This proves the command reads the isolated database and obeys the JSON output contract. For a command with invalid-input or domain-error branches, also assert a nonzero exit and its documented `error.code`; a success case alone does not cover them. Commands that only manipulate files can use `bindAppCommand()` without provisioning a database, as [command authoring](../../commands.md#test) describes.

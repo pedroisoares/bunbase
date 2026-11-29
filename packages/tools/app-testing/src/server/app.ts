@@ -23,7 +23,7 @@ export type TestAppServerFactory = (
 ) => Promise<StandaloneServer>;
 
 export interface CreateTestAppOptions extends CreateTestAppConfigOptions {
-  /** How the application starts itself, the same factory `pnpm start` runs. */
+  /** How the application starts itself, the same factory `bun run start` runs. */
   readonly createServer: TestAppServerFactory;
   /**
    * Further options for the standalone server, such as `env` or `paths`. The configuration file is the test's own; the
@@ -56,7 +56,7 @@ export interface TestApp {
 }
 
 /**
- * Starts an application the way `pnpm start` does — through its own standalone server, with its own runtime,
+ * Starts an application the way `bun run start` does — through its own standalone server, with its own runtime,
  * providers and plugins — on test databases of its own, provisioned by `createTestAppConfig()`. Storage goes to the
  * configuration's temporary directory, so applications started side by side never share a queue or a jobs state.
  */

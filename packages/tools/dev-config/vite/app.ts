@@ -58,7 +58,7 @@ const resolveChunkFileName = (chunk: Rollup.PreRenderedChunk): string => {
 // URL of the module that references it, and CSS against its own file, so one build can be mounted at any path. The
 // application server rewrites the relative references in `index.html` — its `./assets/` chunks and the `public/` files
 // it names — to the mount path when it serves the page, since a relative URL there would resolve against the current
-// route. The development server cannot use a relative base, so it takes the mount path `pnpm dev` passes in
+// route. The development server cannot use a relative base, so it takes the mount path `bun run dev` passes in
 // `APP_BASE_PATH`.
 const BUILD_BASE = './';
 
@@ -66,7 +66,7 @@ const resolveDevelopmentBase = (): string => {
   const basePath = process.env.APP_BASE_PATH?.trim();
   if (basePath === undefined) {
     throw new Error(
-      'APP_BASE_PATH is not set. Start the client with `pnpm dev`, which passes the mount path to Vite.',
+      'APP_BASE_PATH is not set. Start the client with `bun run dev`, which passes the mount path to Vite.',
     );
   }
   const normalized = basePath.replace(/^\/+|\/+$/g, '');

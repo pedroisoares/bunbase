@@ -12,13 +12,13 @@ It demonstrates physical Schema inspection, supplemental titles and relations, r
 Run it from the repository root:
 
 ```bash
-pnpm db:example external
+bun run db:example external
 ```
 
 The result is retained under `examples/tmp/`, and the command prints its absolute SQLite filename. To remove this run's result when the example finishes, use cleanup mode:
 
 ```bash
-pnpm db:example external --cleanup
+bun run db:example external --cleanup
 ```
 
 External Schema management prevents Builder and Migration DDL. It does not prevent QueryAdapter from reading and writing records. Module Metadata is source-controlled and therefore read-only at runtime.

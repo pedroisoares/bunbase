@@ -25,7 +25,7 @@ This document shows how to write overlays. For the rules on choosing and stackin
 - Stacking: a drawer can open dialogs and confirmation dialogs on top of it; a dialog can open only a confirmation dialog on top of it. Esc and clicking the backdrop close only the topmost layer (guideline I1). On a phone, the detail drawer → edit dialog → confirmation path keeps the same routes and is the deepest allowed stack (M7.2 in [the phone experience](../mobile.md)); the templates' `tests/client/route-overlay.test.tsx` walks it with a discard question, one layer at a time. A dialog, confirmation or sheet opened inside another overlay must cover the one below with its own backdrop: Base UI leaves a nested backdrop out unless it is forced, and without it a tap on the Save below the confirmation still saves. The templates' `Dialog`, `AlertDialog` and `Sheet` therefore render their overlay with `forceRender`, as `RouteDialog` does; keep it when updating or re-adding those primitives, and check in a browser that no point outside the top layer reaches the layer below.
 - This table replaces the overlay table of the shadcn skill, which gives record details to `Sheet` ([section 3 of `shadcn.md`](shadcn.md#3-where-this-application-departs-from-the-skill)).
 
-Component locations: `#components/route-dialog`, `#components/route-drawer`, `#components/use-route-overlay`, `#components/ui/alert-dialog`, `#components/ui/sheet`. The last two are not in the template; add them with `yes n | pnpm exec shadcn add alert-dialog sheet` ([section 1 of `shadcn.md`](shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
+Component locations: `#components/route-dialog`, `#components/route-drawer`, `#components/use-route-overlay`, `#components/ui/alert-dialog`, `#components/ui/sheet`. The last two are not in the template; add them with `yes n | bun run shadcn add alert-dialog sheet` ([section 1 of `shadcn.md`](shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
 
 ## 2. Overlays as child routes
 
@@ -263,7 +263,7 @@ A confirmation dialog concerns a single action, so it uses component state. Make
 
 ## 5. Sheet: temporary panels
 
-Use `Sheet` for side panels that do not represent a record or a location and need no direct link (explanations, help and so on), and keep the open state in the component. Use `RouteDrawer` for record details, not `Sheet`. The template does not ship it: add it with `yes n | pnpm exec shadcn add sheet`.
+Use `Sheet` for side panels that do not represent a record or a location and need no direct link (explanations, help and so on), and keep the open state in the component. Use `RouteDrawer` for record details, not `Sheet`. The template does not ship it: add it with `yes n | bun run shadcn add sheet`.
 
 ```tsx
 // client/pages/projects/status-help-sheet.tsx

@@ -6,28 +6,28 @@ What a connection means once code touches it — `schemaManagement` as a schema-
 
 ## Creating and configuring an application
 
-Use `pnpm create @nocobase/app <directory> --json` for non-interactive creation. Creation does not choose a database: it scaffolds the project, installs dependencies unless `--no-install` is supplied, and returns the remaining procedure in `result.nextCommands`. Run those commands in order.
+Use `bunx @nocobase/create-app <directory> --json` for non-interactive creation. Creation does not choose a database: it scaffolds the project, installs dependencies unless `--no-install` is supplied, and returns the remaining procedure in `result.nextCommands`. Run those commands in order.
 
 Configuration uses three commands of the application, each with `--json`:
 
 ```bash
-pnpm nocobase config init --dialect postgres --json      # write config.yml
-pnpm nocobase config set database.connections.main.host=db.internal database.connections.main.username=crm --json
-pnpm nocobase config set --from-env database.connections.main.password=CRM_DB_PASSWORD --json
-pnpm nocobase config check --json                        # verify, database connection included
+bun run nocobase config init --dialect postgres --json      # write config.yml
+bun run nocobase config set database.connections.main.host=db.internal database.connections.main.username=crm --json
+bun run nocobase config set --from-env database.connections.main.password=CRM_DB_PASSWORD --json
+bun run nocobase config check --json                        # verify, database connection included
 ```
 
 `config init` writes `database.connections.main` and a generated first key of `secrets.keys` into `config.yml`, built from `config.example.yml` so its comments survive. Supported dialects are `sqlite`, `postgres`, `mysql`, `mssql`, `oracle`, `dameng`, `kingbase`, and `oceanbase`. For anything but SQLite its JSON `result` lists `requiredSettings` — the connection settings still at a placeholder — and `nextCommands`. On an application that is already configured it reports `status: "success-noop"` and exits 0, and it fails with `error.code` `ALREADY_CONFIGURED` only when `--dialect` asks for a different database than the one configured.
 
-Default preinstalls SQLite, PostgreSQL, MySQL, SQL Server and Oracle in `devDependencies`. First-time source initialization promotes the selected preinstalled driver with its existing range and updates the lockfile. For an absent driver, follow the compatible install command in `error.suggestions`, then retry initialization. Each additional official driver used by a connection must also be a direct production dependency. Run `pnpm nocobase config check --no-connect --json` to check the effective connections, including environment overrides. Driver findings list connection names, the package, its dependency state, the fix and the command to retry. `db apply` checks every connection before running migrations.
+Default preinstalls SQLite, PostgreSQL, MySQL, SQL Server and Oracle in `devDependencies`. First-time source initialization promotes the selected preinstalled driver with its existing range and updates the lockfile. For an absent driver, follow the compatible install command in `error.suggestions`, then retry initialization. Each additional official driver used by a connection must also be a direct production dependency. Run `bun run nocobase config check --no-connect --json` to check the effective connections, including environment overrides. Driver findings list connection names, the package, its dependency state, the fix and the command to retry. `db apply` checks every connection before running migrations.
 
 `config set` sets `key=value` assignments in the file the application reads, keeping comments. It refuses a section the application does not know, with the nearest known name, and reports a key an environment variable overrides. Pass a password with `--from-env` and the name of a variable the user has set; never put a secret on the command line or in the conversation. Lists, such as notification channels, are edited in the file itself.
 
 `config check` exits non-zero with `error.code` `CONFIG_INVALID` and a finding per problem in `error.details.findings` — a missing driver, missing, weak or placeholder `secrets.keys`, a placeholder secret, a failed connection — each with `key` and, where there is one, a `fix` command to run; a passing check lists its warnings in `result.findings`. It also warns about a section nothing reads, a `${NAME}` that is used as literal text, and a session key that is regenerated at every start because neither `secrets.keys` nor `session.secret` is set. Treat a passing check as the confirmation that the application can start; do not treat successful scaffolding or `config init` as verified connectivity.
 
-Applications default to `verifyDepsBeforeRun: false` in `pnpm-workspace.yaml`; run `pnpm install` explicitly after changing dependencies or when creation used `--no-install`, before configuring, starting or building. If installation fails, retry `pnpm install` in the generated directory rather than recreating it. Keep `config.yml` gitignored and do not expose its secrets in output.
+Applications default to `verifyDepsBeforeRun: false` in `pnpm-workspace.yaml`; run `bun install` explicitly after changing dependencies or when creation used `--no-install`, before configuring, starting or building. If installation fails, retry `bun install` in the generated directory rather than recreating it. Keep `config.yml` gitignored and do not expose its secrets in output.
 
-`pnpm dev` refuses to run until the application has a configuration source — a file, or `SECRETS_KEYS` in the environment — and `pnpm start` exits at once without `secrets.keys` (or an older `auth.secret`). `pnpm build` needs neither, because building reads no secret.
+`bun run dev` refuses to run until the application has a configuration source — a file, or `SECRETS_KEYS` in the environment — and `bun run start` exits at once without `secrets.keys` (or an older `auth.secret`). `bun run build` needs neither, because building reads no secret.
 
 ## Configuration responsibilities
 
@@ -39,7 +39,7 @@ Start by reading `server/config/database.ts` and the connection structure in `co
 | `config.yml`                | Override connection settings for the environment, including credentials. This file is gitignored.                                     |
 | `config.example.yml`        | Document the supported connection structure and credential placeholders for future installations. Keep it aligned with code defaults. |
 
-The callback passed to `defineAppDatabaseConfig` receives the runtime context and runs during configuration resolution, not at module import. When supplied, explicit drivers determine the accepted dialects and connection fields in TypeScript. Without registrations, use a driver-owned connection type with `satisfies` when strict dialect-specific checking is needed. YAML overrides are resolved at runtime; passing `pnpm typecheck` does not validate their contents or prove connectivity.
+The callback passed to `defineAppDatabaseConfig` receives the runtime context and runs during configuration resolution, not at module import. When supplied, explicit drivers determine the accepted dialects and connection fields in TypeScript. Without registrations, use a driver-owned connection type with `satisfies` when strict dialect-specific checking is needed. YAML overrides are resolved at runtime; passing `bun run typecheck` does not validate their contents or prove connectivity.
 
 The second argument of `defineAppDatabaseConfig` declares the section's environment variables. The templates pass `{ env: connectionEnvironment('main') }`, which maps `DB_DIALECT`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SSL` and `DB_FILENAME` onto `connections.main`, above `config.yml`. A connection you add declares its own with a prefix naming it, merged into the same `env`: `{ ...connectionEnvironment('main'), ...connectionEnvironment('analytics', 'DB_ANALYTICS') }`. For SQLite, a `database` alias in `config.yml` still takes precedence over `DB_FILENAME`.
 
@@ -55,7 +55,7 @@ The YAML `database` alias takes precedence over `filename` during normalization.
 
 ## Switch the default connection to PostgreSQL
 
-In `package.json`, move a preinstalled `@nocobase/db-postgres` entry from `devDependencies` into `dependencies` with the same range, then run `pnpm install`. If the driver is absent, use the compatible version suggested by `config init --dialect postgres --json`. The dialect package includes its underlying driver dependency.
+In `package.json`, move a preinstalled `@nocobase/db-postgres` entry from `devDependencies` into `dependencies` with the same range, then run `bun install`. If the driver is absent, use the compatible version suggested by `config init --dialect postgres --json`. The dialect package includes its underlying driver dependency.
 
 Configure the target in `config.yml` as shown below. Changing `server/config/database.ts` is optional; when updating the source defaults for an application with only `main`, use:
 
@@ -161,25 +161,25 @@ MariaDB uses the `mysql` dialect. MySQL and OceanBase accept `socketPath` instea
 
 ## Verify the changed connection
 
-Run `pnpm typecheck` for the typed defaults, then verify the specific connection at runtime:
+Run `bun run typecheck` for the typed defaults, then verify the specific connection at runtime:
 
 | Change                        | Runtime verification                                                                                                                                                                                                    |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Default managed connection    | Run `pnpm nocobase db apply` when applying pending migrations and seeds is intended. It targets `database.default`.                                                                                                     |
-| Additional managed connection | Run `pnpm nocobase db apply --connection analytics` when applying that connection's pending tasks is intended. A successful default-connection run does not verify it.                                                  |
+| Default managed connection    | Run `bun run nocobase db apply` when applying pending migrations and seeds is intended. It targets `database.default`.                                                                                                  |
+| Additional managed connection | Run `bun run nocobase db apply --connection analytics` when applying that connection's pending tasks is intended. A successful default-connection run does not verify it.                                               |
 | External connection           | Perform a bounded read from an existing collection using `database.query('externalCrm')` in an application service or test. Verify the expected target, naming and metadata. Do not run migrations or seeds against it. |
 
 Migration commands execute schema changes and write migration history; they are not read-only connection probes. Manual execution ignores `autoRun`. For connectivity-only verification of a managed connection, use a bounded read of an existing collection instead. See [database and data access](database-and-data.md) for resolving the manager, and the `nocobase-db` Skill for the query API itself.
 
-Start the application with `pnpm dev` and exercise the feature that uses the changed connection. Startup alone does not prove an external or unused connection works, and may apply migrations and seeds to managed connections with `autoRun` enabled. Check that the expected target was used and that other connections still work.
+Start the application with `bun run dev` and exercise the feature that uses the changed connection. Startup alone does not prove an external or unused connection works, and may apply migrations and seeds to managed connections with `autoRun` enabled. Check that the expected target was used and that other connections still work.
 
-When adding a driver dependency, also run `pnpm build` to verify deployment packaging. See [testing and verification](testing.md) for the application's remaining checks.
+When adding a driver dependency, also run `bun run build` to verify deployment packaging. See [testing and verification](testing.md) for the application's remaining checks.
 
 ## Troubleshooting and type details
 
 ### Missing driver package
 
-An official dialect without its package reports the connection name and an installation command such as `pnpm add @nocobase/db-postgres`. Install it in `dependencies`; no source registration is needed. Unknown dialects require an explicit custom driver. Errors inside an installed package retain their original cause and must not be treated as missing-driver errors.
+An official dialect without its package reports the connection name and an installation command such as `bun add @nocobase/db-postgres`. Install it in `dependencies`; no source registration is needed. Unknown dialects require an explicit custom driver. Errors inside an installed package retain their original cause and must not be treated as missing-driver errors.
 
 ### Driver loading outside the application runtime
 
@@ -189,11 +189,11 @@ Import `resolveDatabaseConfig` from `@nocobase/app-server/database` and await it
 
 Generated applications already include `allowBuilds` decisions for `better-sqlite3` and `oracledb` in `pnpm-workspace.yaml`. Switching among the documented dialects does not normally require changing that file. For older applications, check the existing entries; pnpm 11 reads build permissions from this workspace file.
 
-`better-sqlite3` is recorded as `false`: it loads the prebuilt binary it ships for Linux (glibc and musl), macOS and Windows on x64 and arm64, so it needs no build and installs without a C++ toolchain. On any other platform it fails with `Could not locate the bindings file`; install a C++ toolchain, set `better-sqlite3: true` under `allowBuilds`, and reinstall with `rm -rf node_modules && pnpm install`. `pnpm rebuild better-sqlite3` does not run a build that `allowBuilds` skipped.
+`better-sqlite3` is recorded as `false`: it loads the prebuilt binary it ships for Linux (glibc and musl), macOS and Windows on x64 and arm64, so it needs no build and installs without a C++ toolchain. On any other platform it fails with `Could not locate the bindings file`; install a C++ toolchain, set `better-sqlite3: true` under `allowBuilds`, and reinstall with `rm -rf node_modules && bun install`. `pnpm rebuild better-sqlite3` does not run a build that `allowBuilds` skipped.
 
 The generated workspace uses `strictDepBuilds: false`, so an undecided install script can produce a warning instead of failing installation. If a driver whose build is allowed, such as `oracledb`, is missing its binary, inspect its build permission and any `ignore-scripts` setting. After correcting the cause, rebuild the affected package, for example `pnpm rebuild oracledb`.
 
-Native dependencies must match the deployment platform and supported Node ABI. They may remain installed after switching away from SQLite, or arrive through other application dependencies. Use `pnpm build --target linux-x64` when appropriate; see the deployment reference in the application root's `README.MD` for supported targets.
+Native dependencies must match the deployment platform and supported Node ABI. They may remain installed after switching away from SQLite, or arrive through other application dependencies. Use `bun run build --target linux-x64` when appropriate; see the deployment reference in the application root's `README.MD` for supported targets.
 
 ### Inference and declaration generation
 

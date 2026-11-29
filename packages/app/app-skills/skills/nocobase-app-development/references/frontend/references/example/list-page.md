@@ -4,7 +4,7 @@ Part of the [projects worked example](../example.md). For the runnable, continuo
 
 **Depends on**: [delete dialog](delete-dialog.md), [status badge](../i18n.md#dynamic-keys), [session alert](session-expired-alert.md), [types](types.md), [search hook](url-search.md), [copy](copy.md); the `projects` route in [section 1 of `page.md`](../page.md#1-declare-the-route).
 
-**Add first**: `yes n | pnpm exec shadcn add alert empty input-group select skeleton table`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)), and reuse the template's shipped `DataTable` in `client/components/data-table/` with its supported `@tanstack/react-table` v8 dependency ([section 1 of `table.md`](../table.md#1-choosing-a-table-component)).
+**Add first**: `yes n | bun run shadcn add alert empty input-group select skeleton table`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)), and reuse the template's shipped `DataTable` in `client/components/data-table/` with its supported `@tanstack/react-table` v8 dependency ([section 1 of `table.md`](../table.md#1-choosing-a-table-component)).
 
 **On phones**: `DataTable` hands `ProjectCard` the row's own actions cell (its `RowActions` "⋮" menu) as `card.actions`, and the card ends with it (M3.1 in [the phone experience](../../mobile.md)); keep it when adapting this page, and do not add a different action control to the card. Leave it out only together with the row's menu, for one of the three cases M3.1 names. The search box, the filter and the sort sit on one row through `DataTable`'s `search`, `filters` and `getColumnLabel` (M4.1); never lay them out yourself in the `toolbar`.
 

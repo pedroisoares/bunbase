@@ -35,6 +35,6 @@ Capability modules listed as directories in `docs/<lang>/capabilities/_meta.json
 
 ## Checks
 
-Run `pnpm --filter @nocobase/docs build` (fails on broken links and heading fragments), `lint`, `typecheck` and `test`, and `./check.sh < /dev/null` in this directory (without a terminal on stdin, `check.sh` waits for a changed-file list on stdin). For changes to layout, styles or the hand-built pages, also compare the touched pages visually at 1440 and 390 px wide.
+Run `bun run --filter @nocobase/docs build` (fails on broken links and heading fragments), `lint`, `typecheck` and `test`, and `./check.sh < /dev/null` in this directory (without a terminal on stdin, `check.sh` waits for a changed-file list on stdin). For changes to layout, styles or the hand-built pages, also compare the touched pages visually at 1440 and 390 px wide.
 
 For everything else about the site — layouts, SEO and llms outputs, deployment — read `.agents/rules/docs-site.md` at the repository root.

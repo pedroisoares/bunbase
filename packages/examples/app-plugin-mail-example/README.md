@@ -27,6 +27,6 @@ Initialize and check the app config with `pnpm config:init`, `pnpm config:set`, 
 
 ## Verify
 
-Run `pnpm --filter @nocobase/app-plugin-mail-example check` from the NocoBase 3 repository root. Its tests cover demo account connection, fixture listing, attachment retrieval, simulated sending, and Provider registration without network access.
+Run `bun run --filter @nocobase/app-plugin-mail-example check` from the NocoBase 3 repository root. Its tests cover demo account connection, fixture listing, attachment retrieval, simulated sending, and Provider registration without network access.
 
-For a UI run, use the OSS Examples template, or install both plugins into an OSS Default application and add the three provider entries above, initialize and check the application configuration, then start it with `pnpm dev`. Open **Mail**, choose **Set up demo mailboxes**, then filter by an address or `@domain`, add a note, reply or schedule a send, and review the result under **Personal settings › Mail accounts › Activity**. Never add real credentials to the demo configuration.
+For a UI run, use the OSS Examples template, or install both plugins into an OSS Default application and add the three provider entries above, initialize and check the application configuration, then start it with `bun run dev`. Open **Mail**, choose **Set up demo mailboxes**, then filter by an address or `@domain`, add a note, reply or schedule a send, and review the result under **Personal settings › Mail accounts › Activity**. Never add real credentials to the demo configuration.

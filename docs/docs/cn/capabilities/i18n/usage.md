@@ -43,7 +43,7 @@ Northstar 的国内调度同事使用中文，海外协作同事使用英文。�
 如果前端或者后端的翻译文件只加了一边，可以用这个命令查出来：
 
 ```bash
-pnpm nocobase locales check
+bun run nocobase locales check
 ```
 
 ## 设置默认语言
@@ -87,7 +87,7 @@ i18n:
 
 ### 加了语言文件，切换菜单里却没有
 
-先确认加的是 `client/locales/`——切换菜单读的是这一侧。然后运行 `pnpm nocobase locales check` 看看两边是否一致。另外，新增语言文件后需要重启开发服务。
+先确认加的是 `client/locales/`——切换菜单读的是这一侧。然后运行 `bun run nocobase locales check` 看看两边是否一致。另外，新增语言文件后需要重启开发服务。
 
 ### 界面切过去了，但服务端返回的内容还是旧语言
 

@@ -32,7 +32,7 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version-file: package.json
 
       - name: Install pm2
         run: npm install -g pm2
@@ -47,7 +47,7 @@ jobs:
           bun run --filter @nocobase/app-installer build
           test -f packages/tools/app-installer/dist/cli.js
 
-      # `pnpm build` builds the workspace packages the template depends on first, and vendors them into the archive.
+      # `bun run build` builds the workspace packages the template depends on first, and vendors them into the archive.
       - name: Build a deployment archive of the default template
         run: |
           bun run --filter @nocobase/app-template-default build --tar

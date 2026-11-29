@@ -14,7 +14,7 @@ export type EnvironmentValueGenerator = 'secret' | 'secretKeys' | 'password';
 
 /**
  * What a variable means to whoever deploys the application. None of it changes how the variable is read; it is what
- * `pnpm nocobase config variables` lists and what a deployment tool shows when it asks for a value.
+ * `bun run nocobase config variables` lists and what a deployment tool shows when it asks for a value.
  */
 export interface EnvironmentMetadata {
   /** One sentence saying what the variable sets. */

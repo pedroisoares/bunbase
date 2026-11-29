@@ -24,9 +24,9 @@
       "lifecycle"
     ],
     "commands": {
-      "install": "pnpm install",
-      "start": "pnpm dev",
-      "test": "pnpm test && pnpm test:e2e",
+      "install": "bun install",
+      "start": "bun run dev",
+      "test": "bun run test && bun run test:e2e",
       "reset": "implementation must supply isolated test-data reset"
     },
     "applicability": "Application-owned business feature in the Examples template",
@@ -65,9 +65,9 @@
       "Default registered authentication, Users and authorization capabilities"
     ],
     "commands": {
-      "install": "pnpm install",
-      "start": "pnpm dev",
-      "test": "pnpm test && pnpm test:e2e",
+      "install": "bun install",
+      "start": "bun run dev",
+      "test": "bun run test && bun run test:e2e",
       "reset": "implementation must supply isolated test-data reset"
     },
     "applicability": "Application-owned business feature in the Examples template",
@@ -105,9 +105,9 @@
       "lifecycle"
     ],
     "commands": {
-      "install": "pnpm install",
-      "start": "pnpm dev",
-      "test": "pnpm test && pnpm test:e2e",
+      "install": "bun install",
+      "start": "bun run dev",
+      "test": "bun run test && bun run test:e2e",
       "reset": "implementation must supply isolated test-data reset"
     },
     "applicability": "Application-owned business feature in the Examples template",
@@ -136,9 +136,9 @@
       "lifecycle"
     ],
     "commands": {
-      "install": "pnpm install",
-      "start": "pnpm dev",
-      "test": "pnpm test && pnpm test:e2e",
+      "install": "bun install",
+      "start": "bun run dev",
+      "test": "bun run test && bun run test:e2e",
       "reset": "implementation must supply isolated test-data reset"
     },
     "applicability": "Held-out business-model substitution from an available example",

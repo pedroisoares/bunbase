@@ -32,7 +32,7 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version-file: package.json
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -46,7 +46,7 @@ jobs:
         run: |
           node --test tests/scripts/dev-local.test.mjs
           bun run local:refresh default
-          git diff --exit-code -- pnpm-lock.yaml packages/templates/app-template-default
+          git diff --exit-code -- bun.lock packages/templates/app-template-default
 
       - name: Validate product plugin policies
         run: |

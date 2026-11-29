@@ -33,14 +33,14 @@ describe('parseDatabaseIntegrationArguments', () => {
 });
 
 describe('vitestCommand', () => {
-  it('runs Vitest through pnpm on Node.js unless NOCOBASE_TEST_RUNTIME selects Bun', () => {
+  it('runs Vitest through bun x on Node.js unless NOCOBASE_TEST_RUNTIME selects Bun', () => {
     expect(vitestCommand(['run', 'a.test.ts'], {})).toEqual({
-      command: 'pnpm',
-      args: ['exec', 'vitest', 'run', 'a.test.ts'],
+      command: 'bun',
+      args: ['x', 'vitest', 'run', 'a.test.ts'],
     });
     expect(
-      vitestCommand(['run'], { NOCOBASE_TEST_RUNTIME: 'node' }).command,
-    ).toBe('pnpm');
+      vitestCommand(['run'], { NOCOBASE_TEST_RUNTIME: 'node' }).args[0],
+    ).toBe('x');
     expect(vitestCommand(['run'], { NOCOBASE_TEST_RUNTIME: 'bun' })).toEqual({
       command: 'bun',
       args: ['--bun', 'vitest', 'run'],

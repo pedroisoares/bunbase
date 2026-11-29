@@ -113,10 +113,10 @@ In the browser, `@nocobase/app-plugin-users/client/preferences` exports `useUser
 ## Verification
 
 ```bash
-pnpm --filter @nocobase/app-plugin-users lint
-pnpm --filter @nocobase/app-plugin-users typecheck
-pnpm --filter @nocobase/app-plugin-users test
-pnpm --filter @nocobase/app-plugin-users build
+bun run --filter @nocobase/app-plugin-users lint
+bun run --filter @nocobase/app-plugin-users typecheck
+bun run --filter @nocobase/app-plugin-users test
+bun run --filter @nocobase/app-plugin-users build
 ```
 
 ## Authorization subject selector

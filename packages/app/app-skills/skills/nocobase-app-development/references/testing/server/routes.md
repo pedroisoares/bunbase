@@ -170,7 +170,7 @@ The fixture closes the application before dropping its databases and deleting te
 ## Run and check
 
 ```bash
-pnpm exec vitest run --config vitest.server.config.ts --reporter=verbose
+bun run vitest run --config vitest.server.config.ts --reporter=verbose
 ```
 
 Expect five passing cases covering `401`, `200`, `201` followed by `403`, `400`, and `404`. An ordinary user's `403` must come from the real permission middleware, not an always-allow or always-deny mock.

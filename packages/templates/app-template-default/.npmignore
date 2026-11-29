@@ -1,7 +1,6 @@
 node_modules/
 .agents/*
 !.agents/rules/
-.pnpm-store/
 dist-ssr/
 logs/
 *.log

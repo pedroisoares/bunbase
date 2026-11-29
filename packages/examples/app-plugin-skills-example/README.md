@@ -23,6 +23,6 @@ that package-owned Skill into the target App's `.agents/skills/` directory.
 ## Verification
 
 ```bash
-pnpm --filter @nocobase/app-plugin-skills-example check
-pnpm nocobase plugin inspect skills-example --workspace-root . --app app-template-default --json
+bun run --filter @nocobase/app-plugin-skills-example check
+bun run nocobase plugin inspect skills-example --workspace-root . --app app-template-default --json
 ```

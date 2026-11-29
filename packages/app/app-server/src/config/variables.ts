@@ -81,7 +81,7 @@ export function requiredOf(
   );
 }
 
-/** Builds the manifest `pnpm nocobase config variables` prints and `pnpm build` writes to `dist/variables.json`. */
+/** Builds the manifest `bun run nocobase config variables` prints and `bun run build` writes to `dist/variables.json`. */
 export function buildVariablesManifest(
   options: BuildVariablesManifestOptions,
 ): VariablesManifest {

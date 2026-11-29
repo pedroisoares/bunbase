@@ -810,7 +810,7 @@ const frFR: LocaleResource<typeof enUS> = {
     purpose: 'Ce que ça montre',
     howTo: "Comment l'essayer",
     samples:
-      "Les exemples d'enregistrements se chargent lorsque l'application est installée avec des exemples de données (APP_SAMPLE_DATA=true). Sur une base de données installée sans eux, exécutez « pnpm nocobase db sample ».",
+      "Les exemples d'enregistrements se chargent lorsque l'application est installée avec des exemples de données (APP_SAMPLE_DATA=true). Sur une base de données installée sans eux, exécutez « bun run nocobase db sample ».",
     invoices: {
       purpose:
         "Utilisez une demande de fournisseur pour démontrer les rappels, les requêtes d'expiration et les tentatives, avec un exemple de fichier PDF téléchargeable.",

@@ -293,7 +293,7 @@ Call `renderWithApp()` inside the test rather than `beforeAll`: it registers shu
 Run from the application root:
 
 ```bash
-pnpm exec vitest run --config vitest.client.config.ts --reporter=verbose
+bun run vitest run --config vitest.client.config.ts --reporter=verbose
 ```
 
 Expect one test file and five passing cases. These checks cover client interaction, API request construction and translations. Use the [server example](../server/routes.md) for permissions and persistence.

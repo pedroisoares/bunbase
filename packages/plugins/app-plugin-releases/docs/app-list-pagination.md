@@ -23,9 +23,9 @@ Knex `query-response` observations during each request assert at most 500 rows a
 `tests/migrations.test.ts` applies, rolls back and reapplies `202611130001_rel_apps_environment_created_index`, asserting the composite index and retention of the original environment index. The PostgreSQL/MySQL package suites run these tests when the service, migrations or their regression tests change. Run sequentially:
 
 ```sh
-pnpm --filter @nocobase/app-plugin-releases test tests/list-apps-paging.test.ts tests/migrations.test.ts
-pnpm test:db postgres --filter @nocobase/app-plugin-releases -- tests/list-apps-paging.test.ts tests/migrations.test.ts
-pnpm test:db mysql --filter @nocobase/app-plugin-releases -- tests/list-apps-paging.test.ts tests/migrations.test.ts
+bun run --filter @nocobase/app-plugin-releases test tests/list-apps-paging.test.ts tests/migrations.test.ts
+bun run test:db postgres --filter @nocobase/app-plugin-releases -- tests/list-apps-paging.test.ts tests/migrations.test.ts
+bun run test:db mysql --filter @nocobase/app-plugin-releases -- tests/list-apps-paging.test.ts tests/migrations.test.ts
 ```
 
 ## Index measurement method

@@ -18,14 +18,14 @@ The implementation is split into query correctness, subscription/read recovery, 
 ## Local verification commands
 
 ```bash
-pnpm --filter @nocobase/realtime check
-REALTIME_TEST_REDIS_PORT=6379 pnpm --filter @nocobase/realtime test
-pnpm --filter @nocobase/app-server test
-pnpm --filter @nocobase/app-client test
-pnpm --filter @nocobase/app-plugin-realtime-example check
-pnpm --filter @nocobase/app-plugin-mail test
-pnpm --filter @nocobase/app-plugin-knowledge test
-pnpm --filter @nocobase/app-plugin-office-flows-example test
+bun run --filter @nocobase/realtime check
+REALTIME_TEST_REDIS_PORT=6379 bun run --filter @nocobase/realtime test
+bun run --filter @nocobase/app-server test
+bun run --filter @nocobase/app-client test
+bun run --filter @nocobase/app-plugin-realtime-example check
+bun run --filter @nocobase/app-plugin-mail test
+bun run --filter @nocobase/app-plugin-knowledge test
+bun run --filter @nocobase/app-plugin-office-flows-example test
 ```
 
 Run database integration suites separately through their owning dialect package. Redis cases are skipped unless `REALTIME_TEST_REDIS_PORT` identifies an isolated test instance: they deliberately disconnect Pub/Sub clients. Do not point them at a shared production Redis service.

@@ -1,6 +1,6 @@
 # Deploy an application to Studio
 
-Use this workflow to deploy the current application to an existing NocoBase Studio. Keep application sources and build tools on the development or CI machine; Studio receives the deployment artifact. `pnpm nocobase` builds and maintains the source application, while `nb-studio` manages the destination. The application does not need a business CLI of its own.
+Use this workflow to deploy the current application to an existing NocoBase Studio. Keep application sources and build tools on the development or CI machine; Studio receives the deployment artifact. `bun run nocobase` builds and maintains the source application, while `nb-studio` manages the destination. The application does not need a business CLI of its own.
 
 ## 1. Identify the application and destination
 
@@ -74,7 +74,7 @@ An App Host running inside a container can still be an in-process environment. D
 Follow the parent deployment Skill and the application's build instructions. For a compatible Linux x64 Node.js 24 archive target, for example:
 
 ```bash
-pnpm build --target linux-x64 --node-version 24 --tar
+bun run build --target linux-x64 --node-version 24 --tar
 ```
 
 Inspect `storage/exports/dist.tar.gz` and record its SHA256, package identity, version, build target and source revision. The archive carries application code and dependencies, not the development database, secrets or uploaded files. For an image environment, follow its image build, registry and release registration workflow instead; the archive commands below do not deploy an image.

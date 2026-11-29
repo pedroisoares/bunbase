@@ -50,7 +50,7 @@ Annotations must match runtime behavior. For example, `resolveAclDataSourceKey` 
 
 ### Validation After Changes
 
-Run `pnpm typecheck` and `pnpm build` for the affected package.
+Run `bun run typecheck` and `bun run build` for the affected package.
 
 ## Other Notes
 

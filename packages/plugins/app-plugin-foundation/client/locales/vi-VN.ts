@@ -67,7 +67,7 @@ const viVN: LocaleResource<typeof enUS> = {
       'Chưa được thiết lập đầy đủ trong ứng dụng này. Chạy lại lệnh bật để khắc phục.',
     requiresFirst: 'Cần bật trước: {{names}} (lệnh bật đã bao gồm)',
     unknown:
-      'Ứng dụng này được build trước khi quá trình build ghi lại các plugin dòng lệnh đã đăng ký, nên không thể biết plugin này đã bật hay chưa. Hãy chạy lại pnpm build và triển khai lại.',
+      'Ứng dụng này được build trước khi quá trình build ghi lại các plugin dòng lệnh đã đăng ký, nên không thể biết plugin này đã bật hay chưa. Hãy chạy lại bun run build và triển khai lại.',
   },
   actions: {
     commands: 'Lệnh',
@@ -95,8 +95,8 @@ const viVN: LocaleResource<typeof enUS> = {
     requires:
       '{{title}} phụ thuộc vào {{names}}, plugin này cũng chưa bật; lệnh đã bao gồm nó.',
     development:
-      'Phát triển cục bộ: khởi động lại pnpm dev sau khi chạy, rồi tải lại trang này để thấy nó đã bật.',
-    live: 'Ứng dụng chạy thật: commit thay đổi, chạy pnpm build --tar rồi nâng cấp bằng trình cài đặt.',
+      'Phát triển cục bộ: khởi động lại bun run dev sau khi chạy, rồi tải lại trang này để thấy nó đã bật.',
+    live: 'Ứng dụng chạy thật: commit thay đổi, chạy bun run build --tar rồi nâng cấp bằng trình cài đặt.',
     data: 'Lần khởi động đầu tiên sẽ tạo các bảng của nó. Tắt sau này bằng plugin unregister vẫn giữ dữ liệu.',
   },
   dialog: {

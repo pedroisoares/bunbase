@@ -1,6 +1,6 @@
 ---
 name: nocobase-app-plugin-foundation
-description: Use when an application should show which plugins it uses (System settings › System › Plugins), when someone asks why a plugin shows as not enabled, development only or needing attention there, when granting who may see that page, or when replacing it. Not for enabling a plugin itself, which is `pnpm nocobase plugin register`.
+description: Use when an application should show which plugins it uses (System settings › System › Plugins), when someone asks why a plugin shows as not enabled, development only or needing attention there, when granting who may see that page, or when replacing it. Not for enabling a plugin itself, which is `bun run nocobase plugin register`.
 ---
 
 # Plugins page
@@ -29,7 +29,7 @@ The settings item «Plugins · View» (`foundation.plugins`, action `read`, in t
 
 ## What a state means
 
-The page classifies each plugin the way `pnpm nocobase plugin inspect <name>` does; both call `classifyPluginRegistration` from `@nocobase/app-server/plugins`.
+The page classifies each plugin the way `bun run nocobase plugin inspect <name>` does; both call `classifyPluginRegistration` from `@nocobase/app-server/plugins`.
 
 | Page                                 | `plugin inspect`                             | Meaning                                                                             |
 | ------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -41,7 +41,7 @@ The page classifies each plugin the way `pnpm nocobase plugin inspect <name>` do
 | Enabled · Needs attention            | `inconsistent` (`REGISTERED_DEV_DEPENDENCY`) | Registered but declared in `devDependencies`, so a deployment would miss it.        |
 | Enabled · Needs attention            | `registered`, with missing requirements      | A plugin it requires (a non-optional `@nocobase/app-plugin-*` peer) is not enabled. |
 
-Every situation needing attention is fixed by running `pnpm nocobase plugin register` again for the plugin, together with the plugins it requires: `pnpm nocobase plugin register agents knowledge`. Restart `pnpm dev` afterwards; a deployment is rebuilt with `pnpm build --tar` and upgraded with the installer.
+Every situation needing attention is fixed by running `bun run nocobase plugin register` again for the plugin, together with the plugins it requires: `bun run nocobase plugin register agents knowledge`. Restart `bun run dev` afterwards; a deployment is rebuilt with `bun run build --tar` and upgraded with the installer.
 
 A deployed application (its `package.json` records `nocobase.builtAt`) lists development plugins from the metadata recorded by the build in `nocobase.developmentPlugins`. To enable one, register it in the source project and redeploy. Older builds require a rebuild to list these plugins.
 

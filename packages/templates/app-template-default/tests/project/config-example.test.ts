@@ -7,7 +7,7 @@ import { defineAuditConfig } from '@nocobase/audit';
 import { AppConfig } from '@nocobase/app-server/config';
 import { describe, expect, it } from 'vitest';
 
-// `pnpm nocobase config init` writes config.yml from this file: it replaces the instruction on the first line with
+// `bun run nocobase config init` writes config.yml from this file: it replaces the instruction on the first line with
 // its own header and fills the placeholder key of the live `secrets` section, keeping everything else verbatim. These
 // are the parts of the example it relies on.
 describe('config.example.yml', () => {

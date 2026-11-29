@@ -1,6 +1,6 @@
 // Tells Tailwind which plugin files to scan for utility classes.
 //
-// `@source "../node_modules/@nocobase/app-plugin-*/client"` cannot do this job. pnpm links every dependency as a
+// `@source "../node_modules/@nocobase/app-plugin-*/client"` cannot do this job. Bun links every dependency as a
 // symlink into its store, and Tailwind's scanner does not expand a wildcard through one — the glob silently matches
 // nothing, in this repository and in a generated application alike. Reading the directory first and resolving each
 // match to its real path gets past that, because `readdirSync` sees the symlinks and `realpathSync` resolves them.
@@ -39,7 +39,7 @@ function scannedDirectories(appRoot) {
   return directories;
 }
 
-/** Exported so a test can drive the resolution over a fixture laid out the way pnpm lays out an installed package. */
+/** Exported so a test can drive the resolution over a fixture laid out the way the isolated linker lays out an installed package. */
 export function contentFilesIn(appRoot) {
   const files = [];
   for (const directory of scannedDirectories(appRoot)) {

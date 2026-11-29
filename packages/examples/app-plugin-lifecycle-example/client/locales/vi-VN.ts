@@ -802,7 +802,7 @@ const viVN: LocaleResource<typeof enUS> = {
     purpose: 'Nó hiển thị gì',
     howTo: 'Làm sao để thử',
     samples:
-      'Bản ghi mẫu tải khi ứng dụng được cài đặt với dữ liệu mẫu (APP_SAMPLE_DATA=true). Trên cơ sở dữ liệu được cài đặt không có chúng, hãy chạy “pnpm nocobase db sample”.',
+      'Bản ghi mẫu tải khi ứng dụng được cài đặt với dữ liệu mẫu (APP_SAMPLE_DATA=true). Trên cơ sở dữ liệu được cài đặt không có chúng, hãy chạy “bun run nocobase db sample”.',
     invoices: {
       purpose:
         'Sử dụng một yêu cầu của nhà cung cấp để minh họa các cuộc gọi lại, truy vấn hết thời gian chờ và thử lại bằng bản PDF mẫu có thể tải xuống.',

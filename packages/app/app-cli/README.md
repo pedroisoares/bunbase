@@ -2,7 +2,7 @@
 
 The NocoBase application command line, bin `nocobase`. One package carries the runtime commands a deployment runs, the plugin and Skill management commands, and the `dev` and `build` tooling. An application depends on it in `dependencies`; the tooling that only development needs is declared as optional peers, so a deployment installs none of it.
 
-Applications are created with `pnpm create @nocobase/app`, not with this package.
+Applications are created with `bunx @nocobase/create-app`, not with this package.
 
 ## Where it runs
 
@@ -24,7 +24,7 @@ The bin also runs on Bun 1.4 or later. Run it as `bun --bun nocobase <topic> <co
 
 ## Commands
 
-Preinstalled plugins belong in devDependencies and provide Skills. Run `pnpm nocobase plugin register <name>` to enable one. Run `plugin unregister <name>` to retain it for development or `plugin remove <name>` to uninstall it together with its synchronized Skills.
+Preinstalled plugins belong in devDependencies and provide Skills. Run `bun run nocobase plugin register <name>` to enable one. Run `plugin unregister <name>` to retain it for development or `plugin remove <name>` to uninstall it together with its synchronized Skills.
 
 | Command                                                                    | In a deployment | Notes                                                                                                                    |
 | -------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -54,7 +54,7 @@ Preinstalled plugins belong in devDependencies and provide Skills. Run `pnpm noc
 
 Invalid usage — a flag or argument oclif rejects, or a command that does not exist — fails with `INVALID_USAGE` and exit code `2`, and its suggestions name what was probably meant: the closest flag (`Did you mean --connection?`), command ids or topic, the command's `--help`, and `commands --json`. `src/command/distance.ts` decides what counts as close. The message names the command's own flags, arguments and allowed values but never a value that was typed, because a mistyped line can leave a secret anywhere in oclif's wording; `src/command/usage.ts` rewrites it. An oclif error a command raises itself, such as `this.error()`, is not usage: it reports `COMMAND_FAILED`.
 
-A suggestion's `run`, and every next step a command prints, names the command line the way it runs where the command ran: `pnpm nocobase` in a source checkout, and `node <dist>/cli/index.js` by absolute path in a built `dist/`, which has no `.bin` and whose runtime image has no pnpm. `src/command/invocation.ts` decides it.
+A suggestion's `run`, and every next step a command prints, names the command line the way it runs where the command ran: `bun run nocobase` in a source checkout, and `node <dist>/cli/index.js` by absolute path in a built `dist/`, which has no `.bin` and whose runtime image has no pnpm. `src/command/invocation.ts` decides it.
 
 ### Topics are a flat namespace
 
@@ -66,15 +66,15 @@ The `-cli` rule lets two packages derive one topic, such as `@nocobase/audit-cli
 
 A file's path below a commands directory is its command id: `src/commands/db/apply.ts` answers to `db apply`, and an application's `cli/commands/orders/sync.ts` answers to `app orders sync`. Files and directories starting with `_`, and directories named `lib`, are skipped so a command can keep helpers beside it; each command file default-exports one oclif `Command` class.
 
-A built-in command is dispatched with nothing else loaded. Only a run that needs the whole tree — help, `commands`, an `app` command, a plugin's command — imports the application's `cli/plugins.ts` and `cli/commands/`, so `pnpm install` running `nocobase skills sync`, or `plugin register` repairing a broken `cli/plugins.ts`, never depends on every plugin's CLI entry importing.
+A built-in command is dispatched with nothing else loaded. Only a run that needs the whole tree — help, `commands`, an `app` command, a plugin's command — imports the application's `cli/plugins.ts` and `cli/commands/`, so `bun install` running `nocobase skills sync`, or `plugin register` repairing a broken `cli/plugins.ts`, never depends on every plugin's CLI entry importing.
 
-Plugins are not discovered. `cli/plugins.ts` lists them explicitly, because the array order is both command registration order and hook order, and because a plugin installed is not a plugin enabled. `pnpm nocobase plugin register` writes the entry.
+Plugins are not discovered. `cli/plugins.ts` lists them explicitly, because the array order is both command registration order and hook order, and because a plugin installed is not a plugin enabled. `bun run nocobase plugin register` writes the entry.
 
 ### Packages that contribute commands by being a dependency
 
 A direct dependency whose own `package.json` names a CLI entry in `nocobase.cli.entry`, a subpath of its `exports` such as `./cli`, contributes that entry's `defineCliPlugin` result without an entry in `cli/plugins.ts`. Only the application's own `dependencies`, `devDependencies` and `optionalDependencies` in the `@nocobase/` scope count, the rule `skills sync` follows, and each is read from the application's `node_modules`: a transitive dependency contributes nothing, and removing the dependency removes the commands. Such a package contributes commands only; build and dev hooks run only for plugins in `cli/plugins.ts`, and a package listed there as well is taken from there.
 
-Finding these packages reads JSON and imports nothing. A run imports an entry only when it needs that package's commands — a command under its topic, help for the whole tree, or `commands` — and every other run lets the package claim its topic unloaded, so a collision is reported whichever command runs. A built-in command dispatched on its own never reads them. A package the application requires but nobody installed is reported as `PACKAGE_NOT_INSTALLED` when its topic is run, with `pnpm install` as the suggestion, because its topic is known from its name alone. `src/runtime/cli-packages.ts` implements this.
+Finding these packages reads JSON and imports nothing. A run imports an entry only when it needs that package's commands — a command under its topic, help for the whole tree, or `commands` — and every other run lets the package claim its topic unloaded, so a collision is reported whichever command runs. A built-in command dispatched on its own never reads them. A package the application requires but nobody installed is reported as `PACKAGE_NOT_INSTALLED` when its topic is run, with `bun install` as the suggestion, because its topic is known from its name alone. `src/runtime/cli-packages.ts` implements this.
 
 ## Writing commands
 
@@ -118,7 +118,7 @@ const cliPlugin: AppCliPlugin = defineCliPlugin({
     afterServerBuild: [
       {
         label: 'Build audit artifacts',
-        command: ['pnpm', 'nocobase', 'audit-log', 'build'],
+        command: ['bun', 'run', 'nocobase', 'audit-log', 'build'],
       },
     ],
   },
@@ -129,7 +129,7 @@ export default cliPlugin;
 
 `commands` run wherever the application runs; `devCommands` only make sense in a source checkout and are left out of a built `dist/`. Keep a command module light — import the heavy work inside `run()` — because help loads every command class.
 
-A plugin can also mount one command on its topic itself, so `pnpm nocobase deploy --target dev` runs it while `pnpm nocobase deploy init` still runs a subcommand. Declare it as `rootCommand`, which runs wherever the application runs, or as `devRootCommand`, which a built `dist/` leaves out together with the topic when nothing else remains under it; a plugin declares at most one of the two, and a plugin with only a root command is valid. A subcommand wins over the root command whenever the next word names one, so give a root command flags rather than a positional argument that could collide with a subcommand name.
+A plugin can also mount one command on its topic itself, so `bun run nocobase deploy --target dev` runs it while `bun run nocobase deploy init` still runs a subcommand. Declare it as `rootCommand`, which runs wherever the application runs, or as `devRootCommand`, which a built `dist/` leaves out together with the topic when nothing else remains under it; a plugin declares at most one of the two, and a plugin with only a root command is valid. A subcommand wins over the root command whenever the next word names one, so give a root command flags rather than a positional argument that could collide with a subcommand name.
 
 A command name nested with `:`, such as `export:csv`, sits in a nested topic, `audit-log export`. `topics: { export: 'Export audit logs.' }` gives that topic its line in `--help`; without it the topic borrows one of its commands' summaries. A described topic must have a command under it.
 
@@ -159,7 +159,7 @@ The application's runtime and `createApp` load by convention from `server/runtim
 
 Builds read `.env` and `.env.local` for build inputs but do not generate `dist/.env`. Supply runtime settings through the deployment's environment or external configuration, including the listener address, port and public origin. Existing deployments that relied on the build copying these settings must configure them at startup instead.
 
-`pnpm build --tar` produces `storage/exports/dist.tar.gz` with `dist/`, `config.example.yml` and, when present, the Docker build files. It excludes executable `.bin` directories and the application's `dist/.env`, `dist/.env.*`, `dist/config.yml`, `dist/config.yaml` and `dist/storage/`; same-named resources inside dependency packages are retained. This also protects archives of older builds or hooks that wrote runtime files. A successful pack replaces the previous archive; a failed pack retains it and removes its temporary output. Keep application-specific data outside `dist/`: this path policy is not a scanner for secrets embedded in source or custom build output.
+`bun run build --tar` produces `storage/exports/dist.tar.gz` with `dist/`, `config.example.yml` and, when present, the Docker build files. It excludes executable `.bin` directories and the application's `dist/.env`, `dist/.env.*`, `dist/config.yml`, `dist/config.yaml` and `dist/storage/`; same-named resources inside dependency packages are retained. This also protects archives of older builds or hooks that wrote runtime files. A successful pack replaces the previous archive; a failed pack retains it and removes its temporary output. Keep application-specific data outside `dist/`: this path policy is not a scanner for secrets embedded in source or custom build output.
 
 The scripts live under `src/tools/scripts/` and run in a child process with the application root in `NOCOBASE_TOOL_ROOT`. The scripts in `dist/package.json` are `start` and `nocobase`, the second because a deployment has no `.bin` to resolve the bin from.
 
@@ -169,15 +169,15 @@ Application builds first build their direct workspace dependencies (including cl
 
 These are optional peers: a deployment does not need them, and every template declares them in `devDependencies`. None of them may be imported at module top level by anything a runtime command loads.
 
-| Package                | Used by                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| `vite`                 | `dev`, and `build` for the client                                                   |
-| `tsx`                  | loading the application's TypeScript, and `dev` to run the server                   |
-| `typescript`           | `build` through `pnpm exec tsc`, and parsing `server/plugins.ts` without running it |
-| `prettier`             | formatting the composition roots `plugin register` edits                            |
-| `tar`                  | `build --tar`                                                                       |
-| `tsc-alias`            | `build`, which rewrites server path aliases                                         |
-| `@nocobase/dev-config` | `build`, for the database manifests                                                 |
+| Package                | Used by                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `vite`                 | `dev`, and `build` for the client                                                 |
+| `tsx`                  | loading the application's TypeScript, and `dev` to run the server                 |
+| `typescript`           | `build` through `bun run tsc`, and parsing `server/plugins.ts` without running it |
+| `prettier`             | formatting the composition roots `plugin register` edits                          |
+| `tar`                  | `build --tar`                                                                     |
+| `tsc-alias`            | `build`, which rewrites server path aliases                                       |
+| `@nocobase/dev-config` | `build`, for the database manifests                                               |
 
 `typescript` is shared on purpose: a split lets the application compile syntax the plugin-watch parser then fails on, and the failure is silent — plugin sources simply stop triggering a restart. `pnpm` and `npm` come from the environment.
 
@@ -216,14 +216,14 @@ An application may have a command line of its own for people and agents, besides
 | `skills`             | Skill directories, relative to the application (each with a `SKILL.md`, or a directory of them), shipped to runners |
 | `version`            | The packed version; the application's by default                                                                    |
 
-`cli link` writes a small package under `node_modules/.cache/nocobase-cli/link/<bin>/` and links its entry into `node_modules/.bin` (`--bin-dir` elsewhere), so `pnpm exec <bin>` runs the CLI from the installed, or in this repository the source, `@nocobase/app-cli-client`. `cli build` packs it into one standalone tarball per platform (`--targets`, by default `darwin-arm64,darwin-x64,linux-x64,linux-arm64`; Windows is not supported) that bundles Node.js (downloaded from nodejs.org and checked against `SHASUMS256.txt`, cached in `node_modules/.cache/nocobase-cli/node`; `--host-node` uses this machine's for its own platform, `--node-version` picks another), its `nocobase.cli`, the skills, and its production dependencies installed by npm without optional ones; workspace packages it needs are built and vendored. `cli build --runner` packs `@nocobase/agent-runner` as `nocobase-runner` the same way. `--universal` adds one tarball without Node.js, `<product>-v<version>-universal.tar.gz`, whose `bin/<bin>` runs `bin/run.js` on the machine's Node.js 24 or newer (`NOCOBASE_NODE`, then the installation's `<prefix>/node`, then `node` on PATH); without `--targets` it is the only one packed, and the manifest records its `node` as `system`. The agents plugin serves it to every platform that has no tarball of its own. Each product goes in `<out>/<channel>/<product>/` (`--out`, by default `storage/runners/dist`; `--channel`, by default `stable`), its tarballs `<version>/<product>-v<version>-<target>.tar.gz` and their SHA-256 and size in `manifest.json` there, which the agents plugin serves. CI builds them as artifacts mounted into that storage; `npm`, `pnpm` and `tar` come from the environment.
+`cli link` writes a small package under `node_modules/.cache/nocobase-cli/link/<bin>/` and links its entry into `node_modules/.bin` (`--bin-dir` elsewhere), so `bun run <bin>` runs the CLI from the installed, or in this repository the source, `@nocobase/app-cli-client`. `cli build` packs it into one standalone tarball per platform (`--targets`, by default `darwin-arm64,darwin-x64,linux-x64,linux-arm64`; Windows is not supported) that bundles Node.js (downloaded from nodejs.org and checked against `SHASUMS256.txt`, cached in `node_modules/.cache/nocobase-cli/node`; `--host-node` uses this machine's for its own platform, `--node-version` picks another), its `nocobase.cli`, the skills, and its production dependencies installed by npm without optional ones; workspace packages it needs are built and vendored. `cli build --runner` packs `@nocobase/agent-runner` as `nocobase-runner` the same way. `--universal` adds one tarball without Node.js, `<product>-v<version>-universal.tar.gz`, whose `bin/<bin>` runs `bin/run.js` on the machine's Node.js 24 or newer (`NOCOBASE_NODE`, then the installation's `<prefix>/node`, then `node` on PATH); without `--targets` it is the only one packed, and the manifest records its `node` as `system`. The agents plugin serves it to every platform that has no tarball of its own. Each product goes in `<out>/<channel>/<product>/` (`--out`, by default `storage/runners/dist`; `--channel`, by default `stable`), its tarballs `<version>/<product>-v<version>-<target>.tar.gz` and their SHA-256 and size in `manifest.json` there, which the agents plugin serves. CI builds them as artifacts mounted into that storage; `npm`, `pnpm` and `tar` come from the environment.
 
 ## Development
 
 ```bash
 node ./bin/run.js --help                 # runs the sources directly; Node 24 strips the types
 bun ./bin/run.js --help                  # the same on Bun 1.4+, which runs TypeScript natively
-pnpm --filter @nocobase/app-cli check    # lint, format, typecheck, test and build
+bun run --filter @nocobase/app-cli check    # lint, format, typecheck, test and build
 ```
 
 `bin/run.js` loads `src/` when `src/runtime` exists and `dist/` otherwise, because Node refuses to strip types inside `node_modules`. `NOCOBASE_CLI_USE_DIST=1` forces `dist/` from a source checkout to check the published shape, and `NOCOBASE_CLI_DEBUG=1` prints, from source or from `dist/`, the redacted error chain behind a failure and oclif's own stack traces.

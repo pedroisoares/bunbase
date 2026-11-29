@@ -60,7 +60,7 @@ Original pre-delivery SQLite coverage was 85.26% statements, 76.35% branches, 87
 
 The unrelated attachment UUID getter guard and its dedicated regression are excluded from this PR. `server/store/attachments.ts` is identical to the original feature baseline; participant implementation files and the valid-UUID fixture conversions are unchanged.
 
-- SQLite full Mail suite: 75 files passed, 1 skipped; 911 tests passed, 2 skipped, with `pnpm --filter @nocobase/app-plugin-mail test --maxWorkers=1`. The omitted regression accounts for the one-test reduction. Log: `/tmp/mail-participant-scope-removal-test-serial.log`.
+- SQLite full Mail suite: 75 files passed, 1 skipped; 911 tests passed, 2 skipped, with `bun run --filter @nocobase/app-plugin-mail test --maxWorkers=1`. The omitted regression accounts for the one-test reduction. Log: `/tmp/mail-participant-scope-removal-test-serial.log`.
 - The first parallel full-suite attempt had 910 passes and one credential-lease renewal failure. That failed run is not counted as passing. The unchanged eight-test credential file passed independently, followed by the complete serial suite above. Logs: `/tmp/mail-participant-scope-removal-test.log` and `/tmp/mail-participant-scope-removal-credentials.log`.
 - Mail lint, typecheck and build passed after restoring baseline attachment lookup. Mail Example and Examples application lint, typecheck, test and build also passed; their suites contain 5 and 357 tests respectively. Consumer logs: `/tmp/mail-participant-scope-removal-app-plugin-mail-example-{lint,typecheck,test,build}.log` and `/tmp/mail-participant-scope-removal-app-template-examples-{lint,typecheck,test,build}.log`.
 - Other database engines, browser acceptance and scale workloads were not rerun for this scope removal. The historical evidence above remains scoped to its original tree; the known PostgreSQL provider-part UUID lookup issue remains outside this PR. OceanBase verification remains waived.
@@ -88,14 +88,14 @@ Local `/tmp` paths are session artifacts, not files guaranteed to exist in anoth
 - Final package/repository checks: `/tmp/mail-participant-final-{lint,typecheck,build,format,portability,peers,deps,changesets,openapi}.log`.
 
 ```bash
-pnpm --filter @nocobase/app-plugin-mail lint
-pnpm --filter @nocobase/app-plugin-mail typecheck
-pnpm --filter @nocobase/app-plugin-mail test
-pnpm --filter @nocobase/app-plugin-mail build
-pnpm --filter @nocobase/app-plugin-mail format:check
+bun run --filter @nocobase/app-plugin-mail lint
+bun run --filter @nocobase/app-plugin-mail typecheck
+bun run --filter @nocobase/app-plugin-mail test
+bun run --filter @nocobase/app-plugin-mail build
+bun run --filter @nocobase/app-plugin-mail format:check
 
 # Disposable services: run one dialect at a time.
-pnpm test:db mysql --filter @nocobase/app-plugin-mail -- \
+bun run test:db mysql --filter @nocobase/app-plugin-mail -- \
   tests/database/message-participants-structure.test.ts \
   tests/server/attachment-storage.test.ts \
   tests/server/message-participant-queries.test.ts \
@@ -104,9 +104,9 @@ pnpm test:db mysql --filter @nocobase/app-plugin-mail -- \
   tests/server/message-participant-lifecycle.test.ts \
   --maxWorkers=1 --coverage.enabled=false
 
-pnpm db-tests:check
-pnpm peers:check
-pnpm deps:check
+bun run db-tests:check
+bun run peers:check
+bun run deps:check
 node scripts/check-openapi.mjs examples
 node scripts/validate-changesets.mjs
 git diff --check

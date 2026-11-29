@@ -112,7 +112,7 @@ test('checks repeated placeholders, markup, empty text and locale-specific plura
     count_one: '{{count}} item',
     count_other: '{{count}} items',
     html: '<b>{{name}}</b> {{name}}',
-    code: 'Use `pnpm install`',
+    code: 'Use `bun install`',
   };
   const translated = {
     count_one: '{{count}} élément',

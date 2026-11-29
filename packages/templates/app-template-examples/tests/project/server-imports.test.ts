@@ -10,7 +10,7 @@ import { expect, it } from 'vitest';
 const exec = promisify(execFile);
 async function compile(config: string): Promise<void> {
   try {
-    await exec('pnpm', ['exec', 'tsc', '-p', config], { cwd: appRoot });
+    await exec('bun', ['x', 'tsc', '-p', config], { cwd: appRoot });
   } catch (error) {
     throw new Error((error as { stdout: string }).stdout, { cause: error });
   }
@@ -56,9 +56,9 @@ it('runs compiled extensionless server imports without source files or a loader'
     // Use the same two stages as the shared application build.
     await compile(config);
     await exec(
-      'pnpm',
+      'bun',
       [
-        'exec',
+        'x',
         'tsc-alias',
         '-p',
         'tsconfig.server.json',

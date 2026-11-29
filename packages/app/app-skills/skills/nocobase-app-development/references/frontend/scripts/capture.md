@@ -1,6 +1,6 @@
 # Screenshot tool
 
-`capture.mjs` uses Playwright to open pages, perform actions and take screenshots according to a configuration, and writes console errors, page exceptions, 4xx/5xx requests and any sideways page overflow (`horizontalOverflow`, measured before the final screenshot) to `screenshots/capture-log.json`. The full workflow uses it in its acceptance review (step 4 of [`../ui-workflow.md`](../ui-workflow.md)). It imports `@playwright/test` from the application's own `node_modules`, which the Default and Examples templates install: in an application without it run `pnpm add -D @playwright/test` first, the devDependency [`../references/testing.md`](../references/testing.md) names for end-to-end tests. Run it from the application root:
+`capture.mjs` uses Playwright to open pages, perform actions and take screenshots according to a configuration, and writes console errors, page exceptions, 4xx/5xx requests and any sideways page overflow (`horizontalOverflow`, measured before the final screenshot) to `screenshots/capture-log.json`. The full workflow uses it in its acceptance review (step 4 of [`../ui-workflow.md`](../ui-workflow.md)). It imports `@playwright/test` from the application's own `node_modules`, which the Default and Examples templates install: in an application without it run `bun add -D @playwright/test` first, the devDependency [`../references/testing.md`](../references/testing.md) names for end-to-end tests. Run it from the application root:
 
 ```bash
 # 1. Save the sign-in session: a browser window opens, the user signs in themselves, and the script never touches the password
@@ -12,7 +12,7 @@ node .agents/skills/nocobase-app-development/references/frontend/scripts/capture
 node .agents/skills/nocobase-app-development/references/frontend/scripts/capture.mjs shoot --spec storage/ui-workflow/<feature>/capture.json
 ```
 
-The sign-in session is saved to `storage/ui-workflow/auth.json` (`storage/` is ignored by git). Do not commit or share it, and delete it when the task ends. For `--base`, pass the `Local:` URL `pnpm dev` prints (for example `http://127.0.0.1:13000/main/`, trailing slash allowed); shot paths start with `/` after it; the `base` used for screenshots must be on the same host as the one used to sign in (sign-in sessions for `localhost` and `127.0.0.1` are not interchangeable). `login` waits 10 minutes by default; extend it with `--timeout <minutes>`. To keep a second session, such as a test account without some permission, pass `--state <file>` to `login`, and the same `--state` (or `"state"` in the configuration) to `shoot`.
+The sign-in session is saved to `storage/ui-workflow/auth.json` (`storage/` is ignored by git). Do not commit or share it, and delete it when the task ends. For `--base`, pass the `Local:` URL `bun run dev` prints (for example `http://127.0.0.1:13000/main/`, trailing slash allowed); shot paths start with `/` after it; the `base` used for screenshots must be on the same host as the one used to sign in (sign-in sessions for `localhost` and `127.0.0.1` are not interchangeable). `login` waits 10 minutes by default; extend it with `--timeout <minutes>`. To keep a second session, such as a test account without some permission, pass `--state <file>` to `login`, and the same `--state` (or `"state"` in the configuration) to `shoot`.
 
 ## Configuration
 

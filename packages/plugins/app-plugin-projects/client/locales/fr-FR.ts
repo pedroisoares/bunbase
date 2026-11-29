@@ -708,7 +708,7 @@ const frFR: LocaleResource<typeof enUS> = {
     initPromptHint:
       "Facultatif. Des instructions simples qu'un Agent suit la première fois qu'il travaille ici pour une tâche, avant qu'elle ne démarre. Ce n'est pas un script : il n'exécute rien tout seul.",
     initPromptPlaceholder:
-      'Exécutez pnpm install, puis copiez .env.example dans .env.',
+      'Exécutez bun install, puis copiez .env.example dans .env.',
     initPromptTooLong: "L'invite d'initialisation est trop longue.",
     label: 'Étiquette',
     newDescription:

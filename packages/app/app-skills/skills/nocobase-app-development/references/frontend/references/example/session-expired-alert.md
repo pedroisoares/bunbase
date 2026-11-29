@@ -4,7 +4,7 @@ Part of the [projects worked example](../example.md).
 
 **Depends on**: [copy](copy.md).
 
-**Add first**: `yes n | pnpm exec shadcn add alert`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
+**Add first**: `yes n | bun run shadcn add alert`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
 
 Rules: "Session ended (401)" under ["Handling each kind of error" in `api.md`](../api.md#handling-each-kind-of-error), and guideline S4. Shared by every loader in the example, so it lives in `client/components/`. Forms pass `inline` when using it inside `FeedbackForm.errorContent`, retaining one alert boundary.
 

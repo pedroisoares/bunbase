@@ -22,9 +22,9 @@ Inspect `client/extensions/nocobase-file-component-ui/` before writing upload or
 | Legacy DOC / XLS / PPT and OpenDocument              | Office Online fallback            | Internet-accessible absolute URL; cannot use the App session                   |
 | Unsupported or unsafe active content                 | Explanation and optional download | Download still requires permission                                             |
 
-To show a record's files as thumbnails and chips, or take uploads beside a form or a comment, install the UI Library's `attachment-list` component (`yes n | pnpm exec shadcn add @nocobase/attachment-list`; its example is `@nocobase/attachment-list-demo`), map file records to `AttachmentFile`, and open `FilePreviewDialog` from its `onPreview`. For custom attachment lists, uploads or business associations, reuse `FilePreviewDialog` with file records and `contentUrl`; it requires no repository prop. Extend the existing UI or add the necessary content adapter rather than reimplementing format detection and dropping supported formats. A DOCX download fallback indicates a request/rendering failure or an outdated/custom component, not that the plugin lacks DOCX support. Report the actual failure and preserve its evidence.
+To show a record's files as thumbnails and chips, or take uploads beside a form or a comment, install the UI Library's `attachment-list` component (`yes n | bun run shadcn add @nocobase/attachment-list`; its example is `@nocobase/attachment-list-demo`), map file records to `AttachmentFile`, and open `FilePreviewDialog` from its `onPreview`. For custom attachment lists, uploads or business associations, reuse `FilePreviewDialog` with file records and `contentUrl`; it requires no repository prop. Extend the existing UI or add the necessary content adapter rather than reimplementing format detection and dropping supported formats. A DOCX download fallback indicates a request/rendering failure or an outdated/custom component, not that the plugin lacks DOCX support. Report the actual failure and preserve its evidence.
 
-If the installed package, synchronized Skill and copied UI disagree, inspect the resolved plugin version, run `pnpm nocobase skills sync` to refresh guidance, and reconcile the UI source separately. Skills synchronization does not upgrade UI Library copies.
+If the installed package, synchronized Skill and copied UI disagree, inspect the resolved plugin version, run `bun run nocobase skills sync` to refresh guidance, and reconcile the UI source separately. Skills synchronization does not upgrade UI Library copies.
 
 ## Work incrementally
 
@@ -228,7 +228,7 @@ The UI Library block carries its own `locales/`. Merge them into application loc
 Reuse the preinstalled directory when present. For an application without it, materialize `component-ui` from a NocoBase source workspace into the target application:
 
 ```bash
-pnpm exec shadcn add @nocobase/file-component-ui
+bun run shadcn add @nocobase/file-component-ui
 ```
 
 Run the command from a consuming application. In this source repository, copy the files declared by `ui-library/registry/file/registry.json` to their targets and retain workspace dependency ranges. For upgrades, merge changes with the existing application copy. The block adds no route or permissions; keep existing customized primitives.
@@ -236,7 +236,7 @@ Run the command from a consuming application. In this source repository, copy th
 Default already declares the viewer. For an application installing the source or upgrading an older copy, add the OOXML viewer from the target App directory if missing:
 
 ```bash
-pnpm add -D --save-exact @silurus/ooxml@0.85.1
+bun add -D --save-exact @silurus/ooxml@0.85.1
 ```
 
 The viewer belongs in the App's `devDependencies`: Vite compiles this application-owned client source. UI Library item `dependencies` describes the installation recipe, while a plugin's published runtime Client imports belong in that plugin's `peerDependencies`. Do not move this viewer into server `dependencies` or add it as a plugin peer solely for copied UI Library source. Merge the block's locale resources into the application namespace. Merge UI Library upgrades with App customizations instead of overwriting installed source.

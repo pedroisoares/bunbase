@@ -47,7 +47,7 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version-file: package.json
 
       # The suite's runner and package scripts call `node`; on Bun they run on Bun too.
       - name: Run `node` as Bun

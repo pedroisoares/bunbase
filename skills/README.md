@@ -4,7 +4,7 @@ This directory holds globally distributed entry Skills and a temporary plugin-de
 
 | Skill                                                                 | Who uses it                                                                                                     | What it does                                                                                                                                       |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`nocobase-create-app`](nocobase-create-app/SKILL.md)                 | Users starting a project to develop, installed globally                                                         | Creates an application with `pnpm create @nocobase/app`, configures it with `nocobase config init`, `config set` and `config check`, and starts it |
+| [`nocobase-create-app`](nocobase-create-app/SKILL.md)                 | Users starting a project to develop, installed globally                                                         | Creates an application with `bunx @nocobase/create-app`, configures it with `nocobase config init`, `config set` and `config check`, and starts it |
 | [`nocobase-app-installer`](nocobase-app-installer/SKILL.md)           | Users deploying a built application locally or over SSH, installed globally                       | Installs, upgrades, rolls back and checks an application's deployment archive with `@nocobase/app-installer`                                      |
 | [`nocobase-app-plugin-development`](nocobase-app-plugin-development/SKILL.md) | Users migrating an older global installation | Opens the current project Skill by path and guides retirement of the old global copy                                                                                  |
 
@@ -33,7 +33,7 @@ Rerun the install command to migrate installations from the old large-repository
 
 ## Where the packages come from
 
-NocoBase 3 publishes its packages to the public npm registry. Both Skills keep the registry local to the command and write it as `${NOCOBASE_REGISTRY:-https://registry.npmjs.org}`. `NOCOBASE_REGISTRY` is normally unset; `pnpm unreleased:env` sets it to the local snapshot registry, and a private installation can set it to its own source. `create-app` records a non-public registry for the `@nocobase` scope in the generated project's `.npmrc`, while public npm needs no override. The user's own pnpm and npm configuration is not changed.
+NocoBase 3 publishes its packages to the public npm registry. Both Skills keep the registry local to the command and write it as `${NOCOBASE_REGISTRY:-https://registry.npmjs.org}`. `NOCOBASE_REGISTRY` is normally unset; `bun run unreleased:env` sets it to the local snapshot registry, and a private installation can set it to its own source. `create-app` records a non-public registry for the `@nocobase` scope in the generated project's `.npmrc`, while public npm needs no override. The user's own pnpm and npm configuration is not changed.
 
 Published installation commands select `beta` explicitly for the creation tool, application template and deployment installer. The Skills themselves still come from GitHub `v3`; `npx skills` is a separate tool and does not need a beta tag.
 
@@ -66,30 +66,30 @@ Open the agent in an empty directory and ask for an application, for example:
 
 The Skill then:
 
-1. Runs `npm_config_registry=… pnpm create @nocobase/app@beta <name> --template-tag=beta --json` from the parent directory, so the files land in the directory you opened.
-2. Follows the `nextCommands` that creation returns: `pnpm nocobase config init --dialect sqlite` for SQLite, then `pnpm nocobase config set` for any `requiredSettings` of a database other than SQLite, then `pnpm nocobase config check`, and finally `pnpm dev` in the background.
+1. Runs `npm_config_registry=… bunx @nocobase/create-app@beta <name> --template-tag=beta --json` from the parent directory, so the files land in the directory you opened.
+2. Follows the `nextCommands` that creation returns: `bun run nocobase config init --dialect sqlite` for SQLite, then `bun run nocobase config set` for any `requiredSettings` of a database other than SQLite, then `bun run nocobase config check`, and finally `bun run dev` in the background.
 3. Reports the URL and the first sign-in account, and recommends starting a new session in the application directory, where the application's own Skills are loaded reliably. If you keep working in the same session, it reads the application's `AGENTS.md` and Skills directly instead.
 
-It never asks for a database password in the conversation. For a database other than SQLite it asks you to put the password in an environment variable, then reads it with `pnpm nocobase config set --from-env`.
+It never asks for a database password in the conversation. For a database other than SQLite it asks you to put the password in an environment variable, then reads it with `bun run nocobase config set --from-env`.
 
 ### Without an agent
 
 The Skill runs nothing you cannot run yourself:
 
 ```bash
-PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 pnpm create @nocobase/app@beta my-app --template-tag=beta
+PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 bunx @nocobase/create-app@beta my-app --template-tag=beta
 cd my-app
-pnpm nocobase config init --dialect sqlite
-pnpm nocobase config check
-pnpm dev
+bun run nocobase config init --dialect sqlite
+bun run nocobase config check
+bun run dev
 ```
 
-`PNPM_CONFIG_MINIMUM_RELEASE_AGE=0` lets pnpm install versions published minutes ago. To select PostgreSQL in Default, initialize its preinstalled driver and configure the connection:
+`PNPM_CONFIG_MINIMUM_RELEASE_AGE=0` lets bun install versions published minutes ago. To select PostgreSQL in Default, initialize its preinstalled driver and configure the connection:
 
 ```bash
-pnpm nocobase config init --dialect postgres
-pnpm nocobase config set database.connections.main.host=db.internal database.connections.main.username=crm
-pnpm nocobase config set --from-env database.connections.main.password=CRM_DB_PASSWORD
+bun run nocobase config init --dialect postgres
+bun run nocobase config set database.connections.main.host=db.internal database.connections.main.username=crm
+bun run nocobase config set --from-env database.connections.main.password=CRM_DB_PASSWORD
 ```
 
 ## nocobase-app-installer
@@ -146,7 +146,7 @@ A global Skill is released by merging it into `v3`, while packages are released 
 From the repository root:
 
 ```bash
-pnpm unreleased:prepare
+bun run unreleased:prepare
 ```
 
 This builds every publishable package, publishes it to a Verdaccio on `http://127.0.0.1:4873/`, and points each package's `latest` tag at the snapshot. Add `--reset` to replace a previous snapshot. The session lives under `$TMPDIR/nocobase-unreleased-<id>/` and does not depend on which branch is checked out, so switching branches afterwards keeps it usable.
@@ -175,7 +175,7 @@ The second command must print `http://127.0.0.1:4873/`. `-s` keeps pnpm's own `$
 
 `unreleased:env` prints the same variables `unreleased:create` and `unreleased:smoke` run with, including `NOCOBASE_REGISTRY` and a session-only store and cache. Setting a few of them by hand is not enough, and fails silently:
 
-- A snapshot carries the same version numbers as the last release until one is cut. A package resolved from public npm looks identical to pnpm, so a partly configured shell produces an application that mixes a new template with published packages, and nothing reports it. The symptoms are a `config.yml` created before `config init` ran, no private-registry entry in `.npmrc`, and a `pnpm nocobase` command reported as not found.
+- A snapshot carries the same version numbers as the last release until one is cut. A package resolved from public npm looks identical to pnpm, so a partly configured shell produces an application that mixes a new template with published packages, and nothing reports it. The symptoms are a `config.yml` created before `config init` ran, no private-registry entry in `.npmrc`, and a `bun run nocobase` command reported as not found.
 - `pnpm config set @nocobase:registry …` saves the scoped registry to `auth.ini` in pnpm's global configuration directory, `~/Library/Preferences/pnpm` on macOS. `PNPM_CONFIG_USERCONFIG` does not replace that file, and only `XDG_CONFIG_HOME` moves the directory, so the command sets it for the whole shell. Tools that keep their own settings there, such as `gh`, will not find them until you open a new shell.
 
 If the shell uses an HTTP proxy, keep `127.0.0.1` in `NO_PROXY` so the local npm registry is reached directly.
@@ -190,10 +190,10 @@ mkdir -p ~/nb-skill-test/my-app && cd ~/nb-skill-test/my-app && claude
 
 Ask exactly as in the published case. A snapshot install can be told apart from a published one:
 
-- There is no `config.yml` until `pnpm nocobase config init` runs.
+- There is no `config.yml` until `bun run nocobase config init` runs.
 - `.npmrc` contains `@nocobase:registry=http://127.0.0.1:4873/`.
 - `node_modules/@nocobase/app-cli/dist/commands/config/` contains `init.js`, `check.js` and `set.js`.
-- An installation made by app-installer records `"registry": "http://127.0.0.1:4873"` in its `installer.json`. To keep an installation off your own pm2 processes, export a short `PM2_HOME`, such as `/tmp/nb-pm2`, before starting the agent. An archive to install comes from an application created with `pnpm unreleased:create` and built there with `pnpm build --tar`.
+- An installation made by app-installer records `"registry": "http://127.0.0.1:4873"` in its `installer.json`. To keep an installation off your own pm2 processes, export a short `PM2_HOME`, such as `/tmp/nb-pm2`, before starting the agent. An archive to install comes from an application created with `bun run unreleased:create` and built there with `bun run build --tar`.
 
 To look at what the local npm registry serves, query it with `curl`. In a shell without the variables above, a scoped registry in your own configuration can override `npm view --registry`, so use the registry URL directly:
 
@@ -223,17 +223,17 @@ Worth covering when `nocobase-app-installer` changes:
 
 ### Without an agent
 
-`pnpm unreleased:create my-app` creates an application from the snapshot under `../nocobase-local-apps/`, and `pnpm unreleased:smoke` runs the create-app smoke test against it. Both set up the environment themselves.
+`bun run unreleased:create my-app` creates an application from the snapshot under `../nocobase-local-apps/`, and `bun run unreleased:smoke` runs the create-app smoke test against it. Both set up the environment themselves.
 
-Add `--internal-packages` to `pnpm unreleased:smoke` to run the application Skill's complete internal-package example in the generated application. This requires the Playwright Chromium browser (`pnpm exec playwright install chromium` from an application). It checks package scripts and declaration updates, browser HMR without a page reload, server reloads, and the same greeting in a production archive with the source paths unavailable. The option also works with `--template examples`. Source directories are temporarily renamed during archive verification and restored during cleanup; use the smoke command's disposable generated application.
+Add `--internal-packages` to `bun run unreleased:smoke` to run the application Skill's complete internal-package example in the generated application. This requires the Playwright Chromium browser (`bun run playwright install chromium` from an application). It checks package scripts and declaration updates, browser HMR without a page reload, server reloads, and the same greeting in a production archive with the source paths unavailable. The option also works with `--template examples`. Source directories are temporarily renamed during archive verification and restored during cleanup; use the smoke command's disposable generated application.
 
-`pnpm unreleased:installer-smoke` runs the snapshot's `@nocobase/app-installer` through `scripts/smoke-app-installer.mjs`, the script the app-installer CI jobs run: it creates a default application, builds its archive, installs, upgrades and rolls it back. It covers changes to the templates, `app-cli` and `create-app` that the CI jobs cannot see before a release. It needs pm2 on `PATH`, runs pm2 under its own `PM2_HOME` and stops it afterwards, and keeps the installations and their logs under the temporary directory it prints.
+`bun run unreleased:installer-smoke` runs the snapshot's `@nocobase/app-installer` through `scripts/smoke-app-installer.mjs`, the script the app-installer CI jobs run: it creates a default application, builds its archive, installs, upgrades and rolls it back. It covers changes to the templates, `app-cli` and `create-app` that the CI jobs cannot see before a release. It needs pm2 on `PATH`, runs pm2 under its own `PM2_HOME` and stops it afterwards, and keeps the installations and their logs under the temporary directory it prints.
 
 ### 5. Clean up
 
 ```bash
 rm ~/.claude/skills/nocobase-create-app ~/.claude/skills/nocobase-app-installer
-pnpm unreleased:clean
+bun run unreleased:clean
 ```
 
 `unreleased:clean` removes the local npm registry and its caches, not the applications created from it.

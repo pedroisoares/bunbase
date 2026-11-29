@@ -2,7 +2,7 @@
 
 Read this before adding a package to `package.json`, when the shadcn CLI or a UI Library item has just added one, and when a build or a deployment fails on a missing module or a native binary.
 
-Preinstalled plugins belong in devDependencies and provide Skills. Run `pnpm nocobase plugin register <name>` to enable one. Run `plugin unregister <name>` to retain it for development or `plugin remove <name>` to uninstall it together with its synchronized Skills.
+Preinstalled plugins belong in devDependencies and provide Skills. Run `bun run nocobase plugin register <name>` to enable one. Run `plugin unregister <name>` to retain it for development or `plugin remove <name>` to uninstall it together with its synchronized Skills.
 
 ## Which field a package goes in
 
@@ -14,7 +14,7 @@ Which half of the application imports it decides where it goes.
 | `client/`, build tooling, tests         | `devDependencies` |
 | `import type` only, wherever it appears | `devDependencies` |
 
-That split looks backwards until you see how the two halves are deployed. `pnpm build` bundles the client: Vite resolves every client import and inlines it into `dist/client`, so nothing has to resolve it again later. The server is not bundled. `dist/server` keeps its bare imports, and `pnpm build` generates `dist/package.json` from your `dependencies` and installs a `node_modules` next to it — that tree is what the deployed server resolves against, and `devDependencies` are not in it.
+That split looks backwards until you see how the two halves are deployed. `bun run build` bundles the client: Vite resolves every client import and inlines it into `dist/client`, so nothing has to resolve it again later. The server is not bundled. `dist/server` keeps its bare imports, and `bun run build` generates `dist/package.json` from your `dependencies` and installs a `node_modules` next to it — that tree is what the deployed server resolves against, and `devDependencies` are not in it.
 
 So the two mistakes fail in opposite ways. A server import left in `devDependencies` resolves in every development checkout and is absent exactly once — on the deployed server, with a bare `Cannot find package` naming nothing that points back here. A client package put in `dependencies` never breaks anything — it is just installed into every deployment, where the server never requires it. That one is invisible, so it accumulates: `lucide-react` and `@xyflow/react` were 44 MB of it before this rule was written down.
 
@@ -30,7 +30,7 @@ The shadcn CLI adds the packages a primitive or a UI Library item needs to `depe
 
 ## What the build checks
 
-`pnpm build` checks the server half: it reads every value import in `server/`, `database/`, and `cli/` and fails the build if any of those packages is missing from `dist/package.json`. It cannot see an import whose specifier is built at run time:
+`bun run build` checks the server half: it reads every value import in `server/`, `database/`, and `cli/` and fails the build if any of those packages is missing from `dist/package.json`. It cannot see an import whose specifier is built at run time:
 
 ```ts
 await import(`${name}/index.js`); // invisible to the check
@@ -49,7 +49,7 @@ Declare such a package in `dependencies` when you write the code; nothing will r
 
 Node ABI to major version: 115 is Node 20, 127 is 22, 137 is 24, 147 is 26.
 
-`pnpm build` targets the machine it runs on, so `pnpm build && pnpm start` works. A deployment build says where it is going: `--target linux-x64`, `--target linux-arm64`, `--target linux-x64-musl`, plus `--node-version` when the server's Node major differs. A `.node` binary must match the target platform, architecture, and C library; addons using the Node ABI must also match its version. `pg`, `mysql2`, and `tedious` are plain JavaScript, so an application using only those is portable as built. The Finishing section of [the Skill](../SKILL.md#finishing) and the `nocobase-deployment` Skill cover build targets in full.
+`bun run build` targets the machine it runs on, so `bun run build && bun run start` works. A deployment build says where it is going: `--target linux-x64`, `--target linux-arm64`, `--target linux-x64-musl`, plus `--node-version` when the server's Node major differs. A `.node` binary must match the target platform, architecture, and C library; addons using the Node ABI must also match its version. `pg`, `mysql2`, and `tedious` are plain JavaScript, so an application using only those is portable as built. The Finishing section of [the Skill](../SKILL.md#finishing) and the `nocobase-deployment` Skill cover build targets in full.
 
 ## Internal workspace packages
 
@@ -79,8 +79,8 @@ Use `src/` for an ordinary package's sources. Prefer source imports during devel
 
 `publishConfig.exports` also tells the application build which exports to put in its vendored deployment copy; it does not require publishing. Give the package a `build` script that emits JavaScript and declarations into `dist`, plus `lint`, `typecheck`, `test`, `check` and `fix` scripts using `@nocobase/dev-config`. Install the package's build tooling as its own development dependencies. Keep React and identity-sensitive NocoBase runtimes as peers, supplied by the application. Browser packages must not expose server-only imports through their client entry.
 
-Run `pnpm install` once at the application root. Build a new package before standalone typechecking needs its declarations. When runtime imports point to `src` but types point to `dist`, keep a declaration watcher running (`tsc --emitDeclarationOnly --watch`); otherwise exported type changes leave consumers checking stale declarations. During `pnpm dev`, Vite loads linked client sources and the server watches reachable internal workspace packages, including transitive ones, under `src/`, `server/`, `database/` and `shared/`; it also watches compiled `dist/` for packages that choose compiled exports. Such packages need their own build watcher running separately. Restart development after adding a package or changing the dependency graph so the watch set is recalculated.
+Run `bun install` once at the application root. Build a new package before standalone typechecking needs its declarations. When runtime imports point to `src` but types point to `dist`, keep a declaration watcher running (`tsc --emitDeclarationOnly --watch`); otherwise exported type changes leave consumers checking stale declarations. During `bun run dev`, Vite loads linked client sources and the server watches reachable internal workspace packages, including transitive ones, under `src/`, `server/`, `database/` and `shared/`; it also watches compiled `dist/` for packages that choose compiled exports. Such packages need their own build watcher running separately. Restart development after adding a package or changing the dependency graph so the watch set is recalculated.
 
-`pnpm build` builds workspace dependencies before application typechecking and client bundling. The deployment includes runtime workspace packages and their transitive runtime dependencies under `dist/vendor`, using their compiled exports. Keep runtime assets in `dist` or in literal paths named by `files`; glob patterns in `files` are not copied by the deployment builder. Verify a deployment outside the source workspace. Do not run a recursive build that also selects the root application while its own build is rebuilding dependencies; an external topological build may set `NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD=1` once it owns that ordering.
+`bun run build` builds workspace dependencies before application typechecking and client bundling. The deployment includes runtime workspace packages and their transitive runtime dependencies under `dist/vendor`, using their compiled exports. Keep runtime assets in `dist` or in literal paths named by `files`; glob patterns in `files` are not copied by the deployment builder. Verify a deployment outside the source workspace. Do not run a recursive build that also selects the root application while its own build is rebuilding dependencies; an external topological build may set `NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD=1` once it owns that ordering.
 
-Each internal package owns its checks. Current templates exclude `packages/` from root linting and formatting and run the packages' `check` scripts through `pnpm check:packages` before the application checks. During a template upgrade, retain internal packages, their `workspace:` dependencies and custom workspace patterns, then reinstall at the application root and check the affected packages and application together.
+Each internal package owns its checks. Current templates exclude `packages/` from root linting and formatting and run the packages' `check` scripts through `bun run check:packages` before the application checks. During a template upgrade, retain internal packages, their `workspace:` dependencies and custom workspace patterns, then reinstall at the application root and check the affected packages and application together.

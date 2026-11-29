@@ -36,7 +36,7 @@
           "blocks": [
             {
               "context": "本地 · app 项目根目录",
-              "code": "pnpm install --frozen-lockfile\npnpm build --target linux-x64 --node-version 24 --tar",
+              "code": "bun install --frozen-lockfile\nbun run build --target linux-x64 --node-version 24 --tar",
               "language": "bash"
             },
             {
@@ -136,7 +136,7 @@
               "language": "bash"
             },
             {
-              "text": "Dockerfile 会在镜像内安装依赖并构建，无需提前执行 pnpm build。保留配套的 Dockerfile.dockerignore，避免把配置、密钥和数据打入镜像。示例针对 x64；ARM64 服务器改用 linux/arm64。"
+              "text": "Dockerfile 会在镜像内安装依赖并构建，无需提前执行 bun run build。保留配套的 Dockerfile.dockerignore，避免把配置、密钥和数据打入镜像。示例针对 x64；ARM64 服务器改用 linux/arm64。"
             },
             {
               "context": "服务器 · 部署账号",
@@ -336,7 +336,7 @@
             },
             {
               "context": "本地 · app 项目根目录 · Bash",
-              "code": "pnpm install --frozen-lockfile\npnpm build --target linux-x64 --node-version 24 --tar",
+              "code": "bun install --frozen-lockfile\nbun run build --target linux-x64 --node-version 24 --tar",
               "language": "bash"
             },
             {
@@ -426,7 +426,7 @@
             },
             {
               "context": "本地 · app 项目根目录 · Bash",
-              "code": "pnpm install --frozen-lockfile\npnpm build --target linux-x64 --node-version 24 --tar\n\nnb-studio --profile studio release upload \\\n  --app purchase \\\n  --sha '<commit-sha>' \\\n  --file storage/exports/dist.tar.gz \\\n  --json",
+              "code": "bun install --frozen-lockfile\nbun run build --target linux-x64 --node-version 24 --tar\n\nnb-studio --profile studio release upload \\\n  --app purchase \\\n  --sha '<commit-sha>' \\\n  --file storage/exports/dist.tar.gz \\\n  --json",
               "language": "bash"
             },
             {

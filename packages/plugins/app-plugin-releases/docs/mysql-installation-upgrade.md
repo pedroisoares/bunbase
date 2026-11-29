@@ -9,9 +9,9 @@ The released creation migration `202610020001_rel_create_tables` is corrected be
 Use the application's normal maintenance window and database backup procedure. Run these commands from its application directory with the corrected packages installed:
 
 ```bash
-pnpm nocobase db repair --dry-run
-pnpm nocobase db repair
-pnpm nocobase db apply
+bun run nocobase db repair --dry-run
+bun run nocobase db repair
+bun run nocobase db apply
 ```
 
 Review the dry-run output before repair. The intended changed checksum is `202610020001_rel_create_tables`, plus `202610020003_ag_create_runs` when the agents plugin is installed. Investigate any other checksum difference rather than accepting it as part of this fix. The default checksum policy warns; `onChecksumMismatch: error` prevents applying migrations until the reviewed changes are acknowledged. `repair` changes only the recorded checksums; `apply` performs the schema upgrade.

@@ -11,7 +11,7 @@
 //   node scripts/list-package-versions.mjs --released-rows <前值JSON文件>  列出本次发布的包，
 //                                          输出 [{pkg,ver}] JSON，供飞书卡片表格消费
 //   node scripts/list-package-versions.mjs --filters <前值JSON文件>   本次发布的包及其
-//                                          依赖的 pnpm --filter 参数
+//                                          依赖的 bun run --filter 参数
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -108,7 +108,7 @@ if (mode === '--table') {
     console.log(`${p.name}@${p.version}`);
   }
 } else if (mode === '--filters') {
-  // 拼成 pnpm 的 filter 参数：`--filter <name>...` 表示这个包连同它依赖的包。
+  // 拼成 scripts/run-workspaces.mjs 的 filter 参数：`--filter <name>...` 表示这个包连同它依赖的包。
   // 发版只需要构建将要发布的包和它们依赖的东西，其余的构建了也用不上。
   const beforeFile = process.argv[3];
   if (!beforeFile) {

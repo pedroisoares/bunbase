@@ -1,6 +1,6 @@
 # Plugin CLI Contributions
 
-Read this reference when a plugin must add commands to an App's `pnpm nocobase` tree or run plugin-owned commands at defined points in the App build or development startup.
+Read this reference when a plugin must add commands to an App's `bun run nocobase` tree or run plugin-owned commands at defined points in the App build or development startup.
 
 This reference describes `@nocobase/app-cli` 1.0.0-beta.0 and later. When the App or plugin you work in depends on an earlier version, follow the `AGENTS.md` and Skills that version installed instead.
 
@@ -75,7 +75,7 @@ Choose what the command reaches for:
 | Warn                      | `this.warn(text)`                                                       | stderr                             | `warnings`                   |
 | Fail                      | `throw new CommandError(message, { code, suggestions, details, exit })` | message and suggestions, on stderr | `error`, and a non-zero exit |
 
-- `code` is a stable UPPER_SNAKE name a caller branches on. `suggestions` are strings or `{ message, run: { command, args } }`; give `run` when the next step is a command. For a command of this CLI, `run: this.cliCommand(['db', 'apply'])` names it the way it runs where the command runs: `pnpm nocobase` in a source checkout, `node <dist>/cli/index.js` in a built `dist/`, which has no pnpm. `details` is plain data the caller needs to act on. `exit` defaults to `1`; use `2` for invalid usage.
+- `code` is a stable UPPER_SNAKE name a caller branches on. `suggestions` are strings or `{ message, run: { command, args } }`; give `run` when the next step is a command. For a command of this CLI, `run: this.cliCommand(['db', 'apply'])` names it the way it runs where the command runs: `bun run nocobase` in a source checkout, `node <dist>/cli/index.js` in a built `dist/`, which has no pnpm. `details` is plain data the caller needs to act on. `exit` defaults to `1`; use `2` for invalid usage.
 - `status` is `success` unless the command calls `this.setStatus('success-noop')` — for a dry run, or a run that found nothing to do — or `this.setStatus('partial-success')`; a failure is always `failure`.
 - The result is a public contract that callers and scripts come to rely on: declare its type, keep it to plain data, and never include a secret or a large text.
 - Do not call `this.exit()`, `this.logJson()` or `console.log`. Each puts something on stdout the document does not account for; `AppCommand` refuses the first two, and the shared ESLint preset refuses all three in `cli/`. Do not use `this.error()` either: it reports `COMMAND_FAILED` with oclif's default exit `2`, which reads as invalid usage.
@@ -93,7 +93,7 @@ Declare a path flag with `appPath({ description, default })`. The command receiv
 
 ### Make it discoverable
 
-`pnpm nocobase commands --json` lists every command with its summary, arguments and flags, and marks the ones that take `--dry-run` and `--force`; an agent reads it before choosing a command. Give every flag a description, and use the conventional names: `dry-run` for a preview that changes nothing and answers `success-noop` with the plan in `result`, and `force` for proceeding past a confirmation. A command that refuses without `force` outside a terminal throws `CommandError` with code `FORCE_REQUIRED`, exit `2`, the plan in `details`, and both forms in `suggestions`. Lead the `examples` with the safe form — `--json`, `--dry-run` — rather than `--force`.
+`bun run nocobase commands --json` lists every command with its summary, arguments and flags, and marks the ones that take `--dry-run` and `--force`; an agent reads it before choosing a command. Give every flag a description, and use the conventional names: `dry-run` for a preview that changes nothing and answers `success-noop` with the plan in `result`, and `force` for proceeding past a confirmation. A command that refuses without `force` outside a terminal throws `CommandError` with code `FORCE_REQUIRED`, exit `2`, the plan in `details`, and both forms in `suggestions`. Lead the `examples` with the safe form — `--json`, `--dry-run` — rather than `--force`.
 
 ### Keep the module cheap
 
@@ -264,13 +264,13 @@ const cliPlugins: AppCliPlugins = defineCliPlugins([demo]);
 export default cliPlugins;
 ```
 
-`pnpm nocobase plugin register demo` detects the exact `exports["./cli"]` entry and adds this import and array item. A plugin with no `./cli` export is skipped. `--disabled` installs the dependency but skips Client, Server, and CLI wiring; there is no persistent `nocobase.plugins.enabled` flag that later discovers the contribution. The explicit composition files are the active registration state.
+`bun run nocobase plugin register demo` detects the exact `exports["./cli"]` entry and adds this import and array item. A plugin with no `./cli` export is skipped. `--disabled` installs the dependency but skips Client, Server, and CLI wiring; there is no persistent `nocobase.plugins.enabled` flag that later discovers the contribution. The explicit composition files are the active registration state.
 
 Array order is contribution order. It controls command registration and, within each stage, build and dev hook execution. Removing the import and item removes that plugin's CLI contribution.
 
 Registered plugins, including Client-only plugins, are production dependencies. Preinstalled plugins are development dependencies. Registration removes a duplicate declaration from `devDependencies`. It does not create `package.json#nocobase.plugins`; unregistration only cleans an old entry there when a legacy manifest already contains one.
 
-The App has no `cli/index.ts`. `pnpm nocobase` runs the `nocobase` bin of `@nocobase/app-cli`, which finds the App from the nearest `package.json`, imports `cli/plugins.ts` and `cli/commands/` when it needs the whole command tree, and runs a built-in command without importing either. In a built `dist/`, `node dist/cli/index.js` — an entry the App build writes — runs the same CLI without the development commands.
+The App has no `cli/index.ts`. `bun run nocobase` runs the `nocobase` bin of `@nocobase/app-cli`, which finds the App from the nearest `package.json`, imports `cli/plugins.ts` and `cli/commands/` when it needs the whole command tree, and runs a built-in command without importing either. In a built `dist/`, `node dist/cli/index.js` — an entry the App build writes — runs the same CLI without the development commands.
 
 ## Declare build and dev hooks
 
@@ -298,7 +298,7 @@ const cliPlugin: AppCliPlugin = defineCliPlugin({
 });
 ```
 
-`devHooks` takes the same shape for the `beforeDev` stage. Declare one only when development genuinely needs the step before the server starts; a plugin that can compile its inputs on demand at run time should not slow every `pnpm dev` start with it.
+`devHooks` takes the same shape for the `beforeDev` stage. Declare one only when development genuinely needs the step before the server starts; a plugin that can compile its inputs on demand at run time should not slow every `bun run dev` start with it.
 
 Choose a stage by what exists when the hook runs:
 
@@ -330,13 +330,13 @@ Use the App's CLI for normal lifecycle work:
 
 | Command                             | Current effect                                                                                                                                                     |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm nocobase plugin register <name>`       | Installs the plugin into `dependencies`, wires each exported `./client`, `./server`, and `./cli` root, and synchronizes shipped Skills unless `--no-skills` is set |
-| `pnpm nocobase plugin inspect <name> --json` | Reads static dependency, explicit composition, and Skill facts without changing files                                                                              |
-| `pnpm nocobase plugin unregister <name>`     | Removes explicit registrations and moves the package back to development dependencies, retaining its Skills                            |
-| `pnpm nocobase plugin remove <name>` | Removes registrations, the package and its synchronized Skills |
-| `pnpm nocobase plugin update [name]`         | Updates one or all explicitly registered plugin packages and then synchronizes Skills                                                                              |
-| `pnpm nocobase skills sync`                  | Synchronizes Skills from direct NocoBase dependencies and explicitly registered plugins without upgrading packages                                                 |
-| `pnpm nocobase package remove <package>`     | Removes a direct NocoBase package and its synchronized Skills; plugin packages reuse plugin remove                                                           |
+| `bun run nocobase plugin register <name>`       | Installs the plugin into `dependencies`, wires each exported `./client`, `./server`, and `./cli` root, and synchronizes shipped Skills unless `--no-skills` is set |
+| `bun run nocobase plugin inspect <name> --json` | Reads static dependency, explicit composition, and Skill facts without changing files                                                                              |
+| `bun run nocobase plugin unregister <name>`     | Removes explicit registrations and moves the package back to development dependencies, retaining its Skills                            |
+| `bun run nocobase plugin remove <name>` | Removes registrations, the package and its synchronized Skills |
+| `bun run nocobase plugin update [name]`         | Updates one or all explicitly registered plugin packages and then synchronizes Skills                                                                              |
+| `bun run nocobase skills sync`                  | Synchronizes Skills from direct NocoBase dependencies and explicitly registered plugins without upgrading packages                                                 |
+| `bun run nocobase package remove <package>`     | Removes a direct NocoBase package and its synchronized Skills; plugin packages reuse plugin remove                                                           |
 
 Prefer `--dry-run --json` when an Agent needs a plan. Every dry run answers `success-noop`, because it changes nothing. If an uninstalled plugin is requested, register dry-run returns `result.state: "requires-installation"`, because it cannot inspect exports until the package exists; install it and rerun to compute the wiring plan. A plan that needs a manual edit says so in `result.plan`. Read the JSON `ok` and `status` fields, preserve nonzero failure exits, and treat `success-noop` and `partial-success` as distinct outcomes.
 
@@ -348,7 +348,7 @@ From the repository root, pass `--workspace-root .`: the command selects `app-te
 
 - Run the plugin's focused lint, typecheck, tests, and build; include a test that imports the production `./cli` definition and asserts the real command or hook contract, and a test that runs each command through `bindAppCommand`.
 - Register the plugin in a target App and verify the exact `cli/plugins.ts` import and array entry.
-- Run `pnpm nocobase <topic> --help`, the command's normal path, its JSON path when offered, invalid input, and a representative failure.
+- Run `bun run nocobase <topic> --help`, the command's normal path, its JSON path when offered, invalid input, and a representative failure.
 - For hooks, run the affected App build or dev startup and verify the expected artifact or behavior at the selected stage.
 - Build the target App and run `node dist/cli/index.js <topic> --help` to confirm that `commands` are present and `devCommands` are absent in the deployment.
 

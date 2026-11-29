@@ -58,7 +58,7 @@ const zhCN: FoundationResource = {
     other: '在这个应用里没有装配完整。再执行一次启用命令即可修复',
     requiresFirst: '需要先启用：{{names}}（启用命令已带上）',
     unknown:
-      '这个应用构建时还没有记录命令行注册了哪些插件，这里无法确认它是否已启用。重新执行 pnpm build 并部署后即可看到。',
+      '这个应用构建时还没有记录命令行注册了哪些插件，这里无法确认它是否已启用。重新执行 bun run build 并部署后即可看到。',
   },
   actions: {
     commands: '命令',
@@ -82,8 +82,8 @@ const zhCN: FoundationResource = {
     description: '在应用的代码目录执行：',
     requires: '{{title}}依赖{{names}}，它也还没启用，命令里已经带上。',
     development:
-      '本地开发：执行后重启 pnpm dev，刷新这个页面就能看到它已启用。',
-    live: '线上：提交代码，pnpm build --tar 后用安装器升级。',
+      '本地开发：执行后重启 bun run dev，刷新这个页面就能看到它已启用。',
+    live: '线上：提交代码，bun run build --tar 后用安装器升级。',
     data: '首次启动会创建它的数据表。之后用 plugin unregister 停用，数据保留。',
   },
   dialog: {

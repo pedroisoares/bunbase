@@ -56,49 +56,49 @@ their containers, network, and volumes. By default, the SQLite package uses an
 in-memory database:
 
 ```bash
-pnpm --filter @nocobase/db-sqlite test:integration
+bun run --filter @nocobase/db-sqlite test:integration
 ```
 
 Start and test PostgreSQL:
 
 ```bash
-pnpm --filter @nocobase/db-postgres test:integration
+bun run --filter @nocobase/db-postgres test:integration
 ```
 
 Start and test MySQL:
 
 ```bash
-pnpm --filter @nocobase/db-mysql test:integration
+bun run --filter @nocobase/db-mysql test:integration
 ```
 
 Start and test OceanBase CE:
 
 ```bash
-pnpm --filter @nocobase/db-oceanbase test:integration
+bun run --filter @nocobase/db-oceanbase test:integration
 ```
 
 Oracle uses the larger `gvenzl/oracle-free:23-slim-faststart` image:
 
 ```bash
-pnpm --filter @nocobase/db-oracle test:integration
+bun run --filter @nocobase/db-oracle test:integration
 ```
 
 Start and test SQL Server:
 
 ```bash
-pnpm --filter @nocobase/db-mssql test:integration
+bun run --filter @nocobase/db-mssql test:integration
 ```
 
 Start and test Dameng:
 
 ```bash
-pnpm --filter @nocobase/db-dameng test:integration
+bun run --filter @nocobase/db-dameng test:integration
 ```
 
 Start and test KingbaseES in PostgreSQL-compatible mode:
 
 ```bash
-pnpm --filter @nocobase/db-kingbase test:integration
+bun run --filter @nocobase/db-kingbase test:integration
 ```
 
 Each dialect package exposes its own `test:integration` command, and that is the
@@ -113,7 +113,7 @@ the Compose project name; remove that project manually after investigation.
 Select shared integration files with `--test-file`:
 
 ```bash
-pnpm --filter @nocobase/db-postgres test:integration -- \
+bun run --filter @nocobase/db-postgres test:integration -- \
   --test-file tests/integration/schema/inspector.test.ts
 ```
 

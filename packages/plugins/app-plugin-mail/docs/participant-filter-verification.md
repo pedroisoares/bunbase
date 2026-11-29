@@ -13,13 +13,13 @@ Run these commands from the repository root after installing the locked dependen
 ```bash
 # Default SQLite: no Docker required.
 RUN_MAIL_PARTICIPANT_BENCHMARK=1 \
-  pnpm --filter @nocobase/app-plugin-mail exec vitest run \
+  bun --cwd=packages/plugins/app-plugin-mail run vitest run \
   tests/server/message-participant-performance.test.ts \
   --coverage.enabled=false --disableConsoleIntercept \
   > /tmp/mail-participant-benchmark-sqlite-final.log 2>&1
 
 # Confirm that ordinary runs skip the expensive fixture.
-pnpm --filter @nocobase/app-plugin-mail exec vitest run \
+bun --cwd=packages/plugins/app-plugin-mail run vitest run \
   tests/server/message-participant-performance.test.ts --coverage.enabled=false
 ```
 
@@ -27,13 +27,13 @@ The following commands start disposable database services through the repository
 
 ```bash
 RUN_MAIL_PARTICIPANT_BENCHMARK=1 \
-  pnpm test:db mysql --filter @nocobase/app-plugin-mail -- \
+  bun run test:db mysql --filter @nocobase/app-plugin-mail -- \
   tests/server/message-participant-performance.test.ts \
   --coverage.enabled=false --disableConsoleIntercept --maxWorkers=1 \
   > /tmp/mail-participant-benchmark-mysql-final.log 2>&1
 
 RUN_MAIL_PARTICIPANT_BENCHMARK=1 \
-  pnpm test:db postgres --filter @nocobase/app-plugin-mail -- \
+  bun run test:db postgres --filter @nocobase/app-plugin-mail -- \
   tests/server/message-participant-performance.test.ts \
   --coverage.enabled=false --disableConsoleIntercept --maxWorkers=1 \
   > /tmp/mail-participant-benchmark-postgres-final.log 2>&1

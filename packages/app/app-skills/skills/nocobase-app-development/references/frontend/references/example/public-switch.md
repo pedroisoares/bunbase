@@ -4,7 +4,7 @@ Part of the [projects worked example](../example.md).
 
 **Depends on**: [copy](copy.md).
 
-**Add first**: `yes n | pnpm exec shadcn add field switch`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
+**Add first**: `yes n | bun run shadcn add field switch`, then format the files it creates ([how](../shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)).
 
 Rules: ["Checkbox and Switch" in `form.md`](../form.md#checkbox-and-switch), and guideline T4.3. Assumes the backend provides `PATCH /api/projects/:id/settings`.
 

@@ -700,7 +700,7 @@ const jaJP: LocaleResource<typeof enUS> = {
     initPromptHint:
       'オプション。Agentが初めてタスクを実行するときに、タスクを開始する前に従う単純な指示。スクリプトではありません。それ自体では何も実行されません。',
     initPromptPlaceholder:
-      'pnpm install を実行し、.env.example を .env にコピーします。',
+      'bun install を実行し、.env.example を .env にコピーします。',
     initPromptTooLong: '初期化プロンプトが長すぎます。',
     label: 'ラベル',
     newDescription:

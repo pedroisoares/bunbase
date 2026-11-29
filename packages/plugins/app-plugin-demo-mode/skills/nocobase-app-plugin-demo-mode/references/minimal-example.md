@@ -19,7 +19,7 @@ The example's cleanup deletes all rows in `demotasks` and `demoprojects`, includ
 
 ## 2. Wire existing composition roots
 
-Retain the application's Authentication, Authorization and Users plugins. Register Demo Mode with `pnpm nocobase plugin register demo-mode`, as described in [enable the deployment](../SKILL.md#enable-the-deployment). Add `DemoProvider` to `server/providers/index.ts` and `demoProjectRoutes` to `server/routes/index.ts`. Register the `demoMode` configuration section as described in [enable the deployment](../SKILL.md#enable-the-deployment).
+Retain the application's Authentication, Authorization and Users plugins. Register Demo Mode with `bun run nocobase plugin register demo-mode`, as described in [enable the deployment](../SKILL.md#enable-the-deployment). Add `DemoProvider` to `server/providers/index.ts` and `demoProjectRoutes` to `server/routes/index.ts`. Register the `demoMode` configuration section as described in [enable the deployment](../SKILL.md#enable-the-deployment).
 
 Mount `DemoModeMenu` from `@nocobase/app-plugin-demo-mode/client/menu` in the existing top header action row, before the appearance and avatar controls, following [the required header entry](visitor-entry.md#required-header-entry). It supplies the demo notice and account switching in one dropdown.
 
@@ -90,7 +90,7 @@ Wrap each top-level page in the application's existing `PageContainer`, followin
 4. Reset through the CLI or API as the administrator. Expect one project and two tasks again, with no duplicates; an existing visitor session remains valid. Clear, then generate again to exercise account disable/reuse separately.
 5. For a writable demo, add an authorized business mutation through the application's normal API workflow, enable only its collection, create visitor content and verify reset removes it. The minimal example intentionally exposes only reading.
 
-Use `pnpm nocobase demo-mode data import --actor <existing-admin-id> --language en-US --dry-run`, then replace `--dry-run` with `--force` after reviewing the target deployment. `--actor` takes the administrator's user ID, the `id` of its row in the `user` table, not its username. Dry-run prints the requested operation without starting or validating the application. The management page displays the resulting status; it does not start data operations.
+Use `bun run nocobase demo-mode data import --actor <existing-admin-id> --language en-US --dry-run`, then replace `--dry-run` with `--force` after reviewing the target deployment. `--actor` takes the administrator's user ID, the `id` of its row in the `user` table, not its username. Dry-run prints the requested operation without starting or validating the application. The management page displays the resulting status; it does not start data operations.
 
 Only after this path works, read [write policies](policies.md) for exceptions/scheduling or [simulation](simulation.md) for AI. Keep those integrations out of a demo that does not need them.
 

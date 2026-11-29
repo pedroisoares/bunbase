@@ -181,7 +181,7 @@ describe('plugins page', () => {
     expect(dialog).toHaveTextContent('Enable Knowledge');
     expect(
       within(dialog).getByText(
-        'pnpm nocobase plugin register agents knowledge',
+        'bun run nocobase plugin register agents knowledge',
       ),
     ).toBeInTheDocument();
     expect(dialog).toHaveTextContent(
@@ -203,11 +203,11 @@ describe('plugins page', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(
-      within(dialog).getByText('pnpm nocobase plugin update authentication'),
+      within(dialog).getByText('bun run nocobase plugin update authentication'),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        'pnpm nocobase plugin unregister authentication',
+        'bun run nocobase plugin unregister authentication',
       ),
     ).toBeInTheDocument();
     expect(dialog).toHaveTextContent(
@@ -319,7 +319,7 @@ describe('plugins page', () => {
       );
       expect(
         within(await screen.findByRole('dialog')).getByText(
-          `pnpm nocobase plugin register ${cliOnly}`,
+          `bun run nocobase plugin register ${cliOnly}`,
         ),
       ).toBeInTheDocument();
     } finally {
@@ -345,7 +345,7 @@ describe('plugins page', () => {
 
       const row = rowOf('Tools');
       expect(row).toHaveTextContent("Can't tell · Rebuild");
-      expect(row).toHaveTextContent('Run pnpm build again and redeploy');
+      expect(row).toHaveTextContent('Run bun run build again and redeploy');
       expect(within(row).queryByRole('button')).toBeNull();
     } finally {
       await app.cleanup();
@@ -394,7 +394,7 @@ describe('plugins page', () => {
           );
           expect(
             within(await screen.findByRole('dialog')).getByText(
-              `pnpm nocobase plugin register ${reports}`,
+              `bun run nocobase plugin register ${reports}`,
             ),
           ).toBeInTheDocument();
         }
@@ -416,7 +416,7 @@ describe('plugins page', () => {
     const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByText(
-        'pnpm nocobase plugin register database-explorer',
+        'bun run nocobase plugin register database-explorer',
       ),
     ).toBeInTheDocument();
     expect(dialog).toHaveTextContent(

@@ -1,6 +1,6 @@
 ---
 name: nocobase-app-installer
-description: Deploy a built NocoBase 3 application locally or over SSH to an offline Linux server, for production, with `@nocobase/app-installer` from the deployment archive `pnpm build --tar` writes, then upgrade, roll back and check it. Use when the user asks to deploy an application to production or a server, to upgrade or roll back such an installation, or when the directory holds an `installer.json` written by app-installer. Not for creating a project to develop, which is the `nocobase-create-app` Skill.
+description: Deploy a built NocoBase 3 application locally or over SSH to an offline Linux server, for production, with `@nocobase/app-installer` from the deployment archive `bun run build --tar` writes, then upgrade, roll back and check it. Use when the user asks to deploy an application to production or a server, to upgrade or roll back such an installation, or when the directory holds an `installer.json` written by app-installer. Not for creating a project to develop, which is the `nocobase-create-app` Skill.
 ---
 
 # Install and run NocoBase 3 with app-installer
@@ -21,7 +21,7 @@ NocoBase 3 publishes to the public npm registry. `NOCOBASE_REGISTRY` is set only
 
 Use the published `beta` channel unless the user specifies an exact version. An unreleased snapshot registry tags its packages `latest`; use that tag only when testing such a registry. Check `--help` before deploying to confirm the selected version supports `deploy` and `--ssh`.
 
-`--json` prints one document on stdout and progress on stderr, in the same envelope as `pnpm nocobase … --json`. Read the document, not the exit code alone: `ok`, `status` (`success`, `success-noop` or `failure`), `result`, and on failure `error.code`, `error.message`, `error.suggestions` and `error.details`. Each suggestion has a `message` and, where there is one, a `run` of `{ command, args }`: an executable and its arguments, run as given without a shell. app-installer 0.1.0-beta.1 and earlier, which a suggested command pinned to that version still runs, print `status` `error` and `run` as one shell line that runs as printed, so tell success from failure by `ok`.
+`--json` prints one document on stdout and progress on stderr, in the same envelope as `bun run nocobase … --json`. Read the document, not the exit code alone: `ok`, `status` (`success`, `success-noop` or `failure`), `result`, and on failure `error.code`, `error.message`, `error.suggestions` and `error.details`. Each suggestion has a `message` and, where there is one, a `run` of `{ command, args }`: an executable and its arguments, run as given without a shell. app-installer 0.1.0-beta.1 and earlier, which a suggested command pinned to that version still runs, print `status` `error` and `run` as one shell line that runs as printed, so tell success from failure by `ok`.
 
 | Exit | Meaning                                                                                  |
 | ---- | ---------------------------------------------------------------------------------------- |
@@ -41,7 +41,7 @@ A project is source code someone changes, created by `nocobase-create-app` and d
 | Deploy an application to production or a server          | This Skill, `--archive`, from the application's deployment archive                                          |
 | Run it with Docker                                       | The application's `nocobase-deployment` Skill and Docker configuration                                     |
 
-- "Install NocoBase on this server" with no project and no archive is not settled yet. Running the user's own application means creating it locally with `nocobase-create-app`, building its archive, and installing that here with `--archive`. Do not create a project on the server and run it with `pnpm dev`: that is development mode, not a deployment.
+- "Install NocoBase on this server" with no project and no archive is not settled yet. Running the user's own application means creating it locally with `nocobase-create-app`, building its archive, and installing that here with `--archive`. Do not create a project on the server and run it with `bun run dev`: that is development mode, not a deployment.
 - An `installer.json` whose `source.kind` is `template` was installed from the published Hub template by an earlier app-installer. The current one refuses it with `STATE_UNSUPPORTED`; leave it to the app-installer version that installed it.
 - When the working directory already holds `installer.json`, the installation exists: start with `status`.
 
@@ -56,12 +56,12 @@ When the Agent is already on the application server, use the local commands belo
 In the application project, whose own `AGENTS.md` and `nocobase-deployment` Skill are the authority on building:
 
 ```bash
-APP_BASE_PATH=/crm pnpm build --target linux-x64 --node-version 24 --tar
+APP_BASE_PATH=/crm bun run build --target linux-x64 --node-version 24 --tar
 ```
 
 - `--target` and `--node-version` describe the machine that will run it, not the one building it: `node -p "process.platform + '-' + process.arch"` and `node --version` there; Alpine takes a `-musl` target. The installer refuses an archive built for another machine and names the command that fits.
 - `APP_BASE_PATH` is compiled into the client, `/main` when unset. The application is served there, and every later archive must be built for the same one.
-- A database other than SQLite needs its driver in the project before the build, such as `pnpm add @nocobase/db-postgres@beta`: an archive carries only the drivers it was built with.
+- A database other than SQLite needs its driver in the project before the build, such as `bun add @nocobase/db-postgres@beta`: an archive carries only the drivers it was built with.
 
 The archive is `storage/exports/dist.tar.gz`; the user copies it to the machine that runs NocoBase, for example `scp storage/exports/dist.tar.gz user@server:/tmp/crm.tar.gz`. `ARCHIVE_TOO_OLD` or `STORAGE_IN_RELEASE` means the project's NocoBase packages are older than the installer needs: upgrade them, build again, then retry.
 

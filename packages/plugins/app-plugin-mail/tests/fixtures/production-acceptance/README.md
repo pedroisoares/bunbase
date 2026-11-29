@@ -9,10 +9,10 @@ Use the repository's existing dependencies and built `packages/templates/app-tem
 From the repository root:
 
 ```bash
-pnpm --filter @nocobase/app-plugin-mail exec eslint tests/fixtures/production-acceptance tests/playwright/production-acceptance.config.ts tests/playwright/mail-production-acceptance.test.ts --max-warnings 0
-pnpm --filter @nocobase/app-plugin-mail exec tsc -p tests/fixtures/production-acceptance/tsconfig.json --noEmit
+bun --cwd=packages/plugins/app-plugin-mail run eslint tests/fixtures/production-acceptance tests/playwright/production-acceptance.config.ts tests/playwright/mail-production-acceptance.test.ts --max-warnings 0
+bun --cwd=packages/plugins/app-plugin-mail run tsc -p tests/fixtures/production-acceptance/tsconfig.json --noEmit
 MAIL_PRODUCTION_ACCEPTANCE_EXECUTABLE='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' \
-  pnpm --filter @nocobase/app-plugin-mail exec playwright test --config tests/playwright/production-acceptance.config.ts
+  bun --cwd=packages/plugins/app-plugin-mail run playwright test --config tests/playwright/production-acceptance.config.ts
 ```
 
 Omit `MAIL_PRODUCTION_ACCEPTANCE_EXECUTABLE` when Playwright's Chromium is installed, or set it to another compatible local Chromium executable. `MAIL_PRODUCTION_ACCEPTANCE_PORT` changes the loopback port (default `59118`). The config deliberately refuses to reuse another server and the test skips under other Playwright configurations. To repeat the complete acceptance from clean databases, run the command again; do not use `--repeat-each`, which would share one fixture database and its saved accounts.

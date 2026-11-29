@@ -61,7 +61,7 @@ describe('development client file watching', () => {
     // A leftover opt-in from an existing application must not restore the removed toolbar.
     vi.stubEnv('AGENT_ANNOTATIONS_ENABLED', 'true');
     vi.stubEnv('PROXY_TARGET_URL', '');
-    // `pnpm dev` always passes the mount path; the Vite preset refuses to serve without one.
+    // `bun run dev` always passes the mount path; the Vite preset refuses to serve without one.
     vi.stubEnv('APP_BASE_PATH', '/main');
     server = await createServer({
       root,

@@ -697,7 +697,7 @@ const idID: LocaleResource<typeof enUS> = {
     initPromptHint:
       'Opsional. Instruksi sederhana yang diikuti Agent saat pertama kali bekerja di sini untuk suatu tugas, sebelum dimulai. Bukan skrip: ia tidak menjalankan apa pun dengan sendirinya.',
     initPromptPlaceholder:
-      'Jalankan pnpm install, lalu salin .env.example ke .env.',
+      'Jalankan bun install, lalu salin .env.example ke .env.',
     initPromptTooLong: 'Perintah inisialisasi terlalu panjang.',
     label: 'Label',
     newDescription:

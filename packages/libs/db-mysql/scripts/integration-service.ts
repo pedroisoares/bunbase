@@ -7,7 +7,7 @@ const composeFile = fileURLToPath(
 
 /**
  * The Compose service this dialect's tests run against. Shared by the
- * integration suite and by the repository's `pnpm test:db mysql`.
+ * integration suite and by the repository's `bun run test:db mysql`.
  */
 export const integrationService: DatabaseServiceOptions = {
   name: 'mysql',

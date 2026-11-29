@@ -21,7 +21,7 @@ export const SUPPORTED_LOCALES = [
 
 const help = `Check locale resources and lazy loader manifests.
 
-Usage: pnpm i18n:check [options]
+Usage: bun run i18n:check [options]
 
 Options:
   --source <locale>   Locale to compare against (default: ${SOURCE_LOCALE})

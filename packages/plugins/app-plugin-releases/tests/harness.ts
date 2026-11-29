@@ -398,7 +398,7 @@ export async function createHarness(
 }
 
 /**
- * A release archive as `pnpm build --tar` leaves it: a manifest and an in-process server entry that answers with its
+ * A release archive as `bun run build --tar` leaves it: a manifest and an in-process server entry that answers with its
  * version, optionally with a config template.
  */
 export async function createArtifact(
@@ -407,7 +407,7 @@ export async function createArtifact(
   options: {
     readonly configTemplate?: string;
     readonly body?: string;
-    /** Written to `dist/variables.json`, as `pnpm build` does. */
+    /** Written to `dist/variables.json`, as `bun run build` does. */
     readonly variables?: unknown;
   } = {},
 ): Promise<{ readonly bytes: Buffer; readonly checksum: string }> {

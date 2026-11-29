@@ -7,8 +7,8 @@ A working Repository API plugin demonstrating `defineRepositoryApiRoutes`, array
 This workspace registers the plugin in `@nocobase/app-template-examples`; the Default template does not include it. `db apply` runs the application's pending migrations and then its seeds.
 
 ```bash
-pnpm --filter @nocobase/app-template-examples exec nocobase db apply
-pnpm --filter @nocobase/app-template-examples dev
+bun --cwd=packages/templates/app-template-examples run nocobase db apply
+bun run --filter @nocobase/app-template-examples dev
 ```
 
 Sign in and expand **CRM example** or **Orders example** in the sidebar. Each child menu opens its own page:
@@ -253,7 +253,7 @@ The data endpoints need no `describeRoute()`: the application's API document, re
 ## Verification
 
 ```bash
-pnpm --filter @nocobase/app-plugin-repository-example check
+bun run --filter @nocobase/app-plugin-repository-example check
 ```
 
 Tests run a real SQLite migration and rollback, inspect physical schema and relationship metadata, invoke CRUD, relationship mutations and aggregate/groupBy actions through the HTTP client, verify all authentication boundaries, relation scope, rollback, target lifetime, constraints and version conflicts, and exercise browser pages against the same real HTTP/SQLite fixture. Authentication sessions are stubbed in those fixtures; the real authentication middleware is executed.

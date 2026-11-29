@@ -86,22 +86,19 @@ TEST_LOG="$WORKDIR/test.log"
 BUILD_LOG="$WORKDIR/build.log"
 START_LOG="$WORKDIR/start.log"
 
-# A freshly published version is minutes old, and pnpm refuses packages younger than the configured minimum release
-# age. Both the create-app download and the generated application's own install have to see this.
-export PNPM_CONFIG_MINIMUM_RELEASE_AGE=0
-# Both spellings, because the two tools disagree about which one exists. pnpm 11 reads PNPM_CONFIG_<SETTING> and
-# ignores npm_config_* entirely, while npm reads npm_config_* and knows nothing about the pnpm form. `pnpm create`
-# resolves through pnpm, and create-app shells out to both, so setting only one silently leaves half of this pointed
-# at whatever registry the machine is configured for.
-export PNPM_CONFIG_REGISTRY="$REGISTRY"
+# Every tool that resolves a package has to see this registry: `bunx` and the generated application's `bun install`
+# read NPM_CONFIG_REGISTRY (Bun also reads BUN_CONFIG_REGISTRY), and create-app's remote template download goes
+# through npm, which reads npm_config_registry. Setting only one silently leaves the rest pointed at whatever registry
+# the machine is configured for.
+export BUN_CONFIG_REGISTRY="$REGISTRY"
 export npm_config_registry="$REGISTRY"
 export NPM_CONFIG_REGISTRY="$REGISTRY"
 # create-app persists this registry for @nocobase dependencies in the generated application.
 export NOCOBASE_REGISTRY="$REGISTRY"
 
 # An override that silently did not apply would test packages from the wrong registry and report success, so it is
-# confirmed rather than assumed.
-for tool in pnpm npm; do
+# confirmed rather than assumed. Bun has no command that prints the registry it resolved; it takes the same variable.
+for tool in npm; do
   resolved="$("$tool" config get registry 2>/dev/null | tr -d '\r' | tail -1)"
   case "$resolved" in
     "$REGISTRY"|"$REGISTRY/") ;;
@@ -120,14 +117,14 @@ echo "workdir:     $WORKDIR"
 
 cd "$WORKDIR"
 
-CREATE_ARGS=("@nocobase/app@$CREATE_APP_VERSION" "$APP_NAME" "--template=$TEMPLATE")
+CREATE_ARGS=("@nocobase/create-app@$CREATE_APP_VERSION" "$APP_NAME" "--template=$TEMPLATE")
 if [ "$JSON_OUTPUT" = 1 ]; then
-  pnpm create "${CREATE_ARGS[@]}" --json > "$WORKDIR/create.json"
+  bunx "${CREATE_ARGS[@]}" --json > "$WORKDIR/create.json"
   # --create-app-version may name a release from before create-app printed the application CLI's envelope, whose
   # result was flat: `ok` is then absent and `dependenciesInstalled` sits at the top level.
   node -e 'const r=JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")); if(!(r.ok ?? r.status==="success") || !(r.result ?? r).dependenciesInstalled) process.exit(1)' "$WORKDIR/create.json"
 else
-  pnpm create "${CREATE_ARGS[@]}"
+  bunx "${CREATE_ARGS[@]}"
 fi
 echo "::endgroup::"
 
@@ -144,18 +141,18 @@ fi
 
 cd "$APP_DIR"
 
-echo "::group::Configure the application with pnpm nocobase config init"
+echo "::group::Configure the application with bun run nocobase config init"
 # config init promotes preinstalled dialects. Install only a dialect absent from the template.
 if [ -n "$DIALECT" ] && [ "$DIALECT" != "sqlite" ]; then
   DRIVER="@nocobase/db-$DIALECT"
   if ! node -e 'const p=require("./package.json"), n=process.argv[1]; process.exit(p.dependencies?.[n] || p.devDependencies?.[n] ? 0 : 1)' "$DRIVER"; then
-    pnpm add --save-prod "$DRIVER"
+    bun add --save-prod "$DRIVER"
   fi
 fi
-pnpm nocobase config init --json --dialect "${DIALECT:-sqlite}" > "$WORKDIR/config-init.json"
+bun run nocobase config init --json --dialect "${DIALECT:-sqlite}" > "$WORKDIR/config-init.json"
 node -e 'const r=JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")); if(!r.ok) process.exit(1)' "$WORKDIR/config-init.json"
 if [ ! -f "$APP_DIR/config.yml" ]; then
-  echo "::error::pnpm nocobase config init reported success without writing config.yml"
+  echo "::error::bun run nocobase config init reported success without writing config.yml"
   exit 1
 fi
 if [ -n "$CONFIG" ]; then
@@ -163,19 +160,19 @@ if [ -n "$CONFIG" ]; then
 fi
 echo "::endgroup::"
 
-echo "::group::Check the configuration with pnpm nocobase config check"
+echo "::group::Check the configuration with bun run nocobase config check"
 # Loads the configuration through the application and, for anything but SQLite, connects to the database — so a
 # broken configuration fails here with a named cause rather than as a startup that never becomes ready.
-if ! pnpm nocobase config check --json > "$WORKDIR/config-check.json"; then
+if ! bun run nocobase config check --json > "$WORKDIR/config-check.json"; then
   cat "$WORKDIR/config-check.json"
-  echo "::error::pnpm nocobase config check reported a problem with the generated configuration"
+  echo "::error::bun run nocobase config check reported a problem with the generated configuration"
   exit 1
 fi
 echo "::endgroup::"
 echo "::group::Synchronize NocoBase package Skills"
 # create-app reports a synchronization failure as a warning. Exercise the command
 # explicitly so an invalid published Skill cannot pass this smoke test.
-pnpm nocobase skills sync
+bun run nocobase skills sync
 echo "::endgroup::"
 
 if [ "$INTERNAL_PACKAGES" = 1 ]; then
@@ -188,23 +185,23 @@ if [ "$TEST_PROJECT" = none ]; then
   # The caller has already run these suites against the same source, so only the lifecycle checks below remain.
   echo "Skipping the application tests: --test-project none"
 else
-  echo "::group::Test the application with pnpm test"
+  echo "::group::Test the application with bun run test"
   TEST_ARGS=()
   if [ "$TEST_PROJECT" != all ]; then
     # Each CI shard runs a complete project. An empty selection must never count as a passing shard.
     TEST_ARGS=(--project "$TEST_PROJECT" --passWithNoTests=false)
   fi
-  if ! pnpm test "${TEST_ARGS[@]}" 2>&1 | tee "$TEST_LOG"; then
+  if ! bun run test "${TEST_ARGS[@]}" 2>&1 | tee "$TEST_LOG"; then
     echo "::endgroup::"
-    echo "::error::pnpm test failed"
+    echo "::error::bun run test failed"
     exit 1
   fi
   echo "::endgroup::"
 fi
 
-echo "::group::Boot the application with pnpm dev"
+echo "::group::Boot the application with bun run dev"
 
-# `pnpm dev` does not exit on success — it holds the client and server processes open — so it runs in the background
+# `bun run dev` does not exit on success — it holds the client and server processes open — so it runs in the background
 # and is judged by what it prints. The template's dev entry only prints this line after both the Vite dev server and
 # the application server's /api/healthz have answered, and it exits non-zero when either fails to come up or a child
 # dies, so the two outcomes this loop watches for are the two the script actually has.
@@ -214,15 +211,15 @@ READY_MARKER='App dev server ready'
 # the shell must not see it: routed through one, a refused connection becomes a timeout and a healthy server an
 # unreachable one. `--noproxy '*'` is on every curl for that reason.
 # Job control, so the background job becomes its own process group and the whole tree can be signalled at the end.
-# Killing the pnpm process alone would leave vite and tsx running, and the job would hang waiting on them. `setsid`
+# Killing the bun process alone would leave vite and tsx running, and the job would hang waiting on them. `setsid`
 # would do the same thing but does not exist on macOS, where this script is also run by hand.
 set -m
-NOCOBASE_STRICT_STARTUP=$([ "$INTERNAL_PACKAGES" = 1 ] && echo false || echo true) pnpm dev > "$DEV_LOG" 2>&1 &
+NOCOBASE_STRICT_STARTUP=$([ "$INTERNAL_PACKAGES" = 1 ] && echo false || echo true) bun run dev > "$DEV_LOG" 2>&1 &
 APP_PID=$!
 set +m
 
 stop_app() {
-  # Check the group even if pnpm has already exited: its children may still own the port.
+  # Check the group even if bun has already exited: its children may still own the port.
   if kill -0 -"$APP_PID" 2>/dev/null; then
     kill -TERM -"$APP_PID" 2>/dev/null || true
     for _ in $(seq 1 20); do
@@ -253,7 +250,7 @@ free_port() {
 }
 
 # Waits for a production process started in the background as $APP_PID to answer /api/healthz, then checks that it
-# serves its homepage, is still alive, and discovered its jobs. Shared by `pnpm start` and the deployed archive so
+# serves its homepage, is still alive, and discovered its jobs. Shared by `bun run start` and the deployed archive so
 # the two are judged by the same evidence. Arguments: label for messages, base URL, log file.
 wait_for_production() {
   local label="$1" url="$2" log="$3"
@@ -326,9 +323,9 @@ done
 if [ "$READY" != "1" ]; then
   echo "::endgroup::"
   if [ "$EXITED" = "1" ]; then
-    echo "::error::pnpm dev exited before the application became ready"
+    echo "::error::bun run dev exited before the application became ready"
   else
-    echo "::error::pnpm dev did not become ready within ${TIMEOUT}s"
+    echo "::error::bun run dev did not become ready within ${TIMEOUT}s"
   fi
   echo "----- dev.log -----"
   cat "$DEV_LOG"
@@ -371,16 +368,16 @@ echo "::endgroup::"
 stop_app
 trap - EXIT
 
-echo "::group::Build the application with pnpm build --tar"
+echo "::group::Build the application with bun run build --tar"
 # --tar is what a deployment build runs: the archive it produces is deployed below the way a server would deploy it.
-if ! pnpm build --tar 2>&1 | tee "$BUILD_LOG"; then
+if ! bun run build --tar 2>&1 | tee "$BUILD_LOG"; then
   echo "::endgroup::"
-  echo "::error::pnpm build failed"
+  echo "::error::bun run build failed"
   exit 1
 fi
 echo "::endgroup::"
 
-echo "::group::Boot the application with pnpm start"
+echo "::group::Boot the application with bun run start"
 START_PORT=$(free_port)
 # Reuse the generated application's public path from dev; the default template mounts at /main, not at /.
 APP_PATH=$(node -e 'console.log(new URL(process.argv[1]).pathname.replace(/\/+$/, ""))' "$APP_URL")
@@ -388,11 +385,11 @@ START_URL="http://127.0.0.1:$START_PORT$APP_PATH"
 # Create the log before forking so the progress loop cannot race the child's output redirection.
 : > "$START_LOG"
 set -m
-NOCOBASE_STRICT_STARTUP=true APP_SERVER_HOST=127.0.0.1 APP_SERVER_PORT="$START_PORT" pnpm start > "$START_LOG" 2>&1 &
+NOCOBASE_STRICT_STARTUP=true APP_SERVER_HOST=127.0.0.1 APP_SERVER_PORT="$START_PORT" bun run start > "$START_LOG" 2>&1 &
 APP_PID=$!
 set +m
 trap stop_app EXIT
-wait_for_production 'pnpm start' "$START_URL" "$START_LOG"
+wait_for_production 'bun run start' "$START_URL" "$START_LOG"
 if [ "$INTERNAL_PACKAGES" = 1 ]; then
   node "$SCRIPT_DIR/smoke-internal-packages.mjs" verify "$APP_DIR" "$START_URL/"
 fi
@@ -403,9 +400,9 @@ stop_app
 trap - EXIT
 
 echo "::group::Deploy the dist.tar.gz archive"
-# What `pnpm build --tar` packed is what a server receives. Deploying it into an empty directory the way the deployment
+# What `bun run build --tar` packed is what a server receives. Deploying it into an empty directory the way the deployment
 # guide describes — extract, add config.yml, add storage, start `node ./dist/server/standalone.js` — is the only check
-# that the archive is complete: a file that `pnpm start` finds in the application checkout and the archive omits fails
+# that the archive is complete: a file that `bun run start` finds in the application checkout and the archive omits fails
 # only here.
 ARCHIVE="$APP_DIR/storage/exports/dist.tar.gz"
 ARCHIVE_LIST="$WORKDIR/archive.txt"
@@ -413,7 +410,7 @@ DEPLOY_DIR="$WORKDIR/deploy"
 DEPLOY_LOG="$WORKDIR/deploy.log"
 if [ ! -f "$ARCHIVE" ]; then
   echo "::endgroup::"
-  echo "::error::pnpm build --tar did not produce storage/exports/dist.tar.gz"
+  echo "::error::bun run build --tar did not produce storage/exports/dist.tar.gz"
   exit 1
 fi
 if ! tar -tzf "$ARCHIVE" > "$ARCHIVE_LIST"; then
@@ -442,16 +439,16 @@ echo "Archive holds $(wc -l < "$ARCHIVE_LIST" | tr -d ' ') entries"
 mkdir "$DEPLOY_DIR"
 tar -xzf "$ARCHIVE" -C "$DEPLOY_DIR"
 # The generated application's config.yml is reused as the deployment's configuration: the same settings and secrets
-# `pnpm start` ran with, placed beside dist where the deployment guide puts it and named through APP_CONFIG_FILE.
+# `bun run start` ran with, placed beside dist where the deployment guide puts it and named through APP_CONFIG_FILE.
 # The sqlite path in it is relative, so it resolves against this deployment root: the extracted copy initialises its
-# own storage rather than opening the database `pnpm start` used.
+# own storage rather than opening the database `bun run start` used.
 cp "$APP_DIR/config.yml" "$DEPLOY_DIR/config.yml"
 mkdir -p "$DEPLOY_DIR/storage"
 # The deployment guide checks the configuration from inside dist before starting, with the build's own CLI. This is the
 # only place dist/cli is run at all, so a CLI that builds but does not run in a deployment fails here.
-if ! (cd "$DEPLOY_DIR/dist" && APP_CONFIG_FILE="$DEPLOY_DIR/config.yml" pnpm nocobase config check --json > "$WORKDIR/deploy-config-check.json"); then
+if ! (cd "$DEPLOY_DIR/dist" && APP_CONFIG_FILE="$DEPLOY_DIR/config.yml" bun run nocobase config check --json > "$WORKDIR/deploy-config-check.json"); then
   cat "$WORKDIR/deploy-config-check.json"
-  echo "::error::pnpm nocobase config check failed in the deployed archive"
+  echo "::error::bun run nocobase config check failed in the deployed archive"
   exit 1
 fi
 
@@ -489,7 +486,7 @@ echo "::group::Retarget native modules for another platform"
 OTHER_TARGET=$(node -e 'console.log(process.platform === "linux" && process.arch === "x64" ? "linux-arm64" : "linux-x64")')
 RETARGET_LOG="$WORKDIR/retarget.log"
 echo "Retargeting for $OTHER_TARGET"
-if ! pnpm nocobase dist retarget --target "$OTHER_TARGET" --node-version 24 2>&1 | tee "$RETARGET_LOG"; then
+if ! bun run nocobase dist retarget --target "$OTHER_TARGET" --node-version 24 2>&1 | tee "$RETARGET_LOG"; then
   echo "::endgroup::"
   echo "::error::Retargeting native modules for $OTHER_TARGET failed"
   exit 1

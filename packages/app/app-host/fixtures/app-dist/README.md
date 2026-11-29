@@ -52,13 +52,13 @@ The returned app object should expose `fetch(request)` and may expose
 Run it from the repository root:
 
 ```bash
-pnpm app-host:dev
+bun run app-host:dev
 ```
 
 Or pass the fixture path explicitly:
 
 ```bash
-APP_DIST_DIR="$PWD/packages/app/app-host/fixtures/app-dist" pnpm --filter @nocobase/app-host start
+APP_DIST_DIR="$PWD/packages/app/app-host/fixtures/app-dist" bun run --filter @nocobase/app-host start
 ```
 
 Then open:

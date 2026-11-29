@@ -191,7 +191,7 @@ for (const name of uncovered) {
   write(`- \`${name}\`（如 \`${touched.get(name)}\`）`);
 }
 write('');
-write('运行 `pnpm changeset` 补一份，勾选上面列出的包。');
+write('运行 `bun run changeset` 补一份，勾选上面列出的包。');
 write('');
 write(
   '如果这次改动确实不需要发版——比如纯重构、或回滚一个尚未发布的改动——给 PR 加 `release:skip` label，并在描述里说明原因。',

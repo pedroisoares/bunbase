@@ -204,11 +204,11 @@ The package suites exercise a real business SQLite database, real `sqlite-vec`, 
 Package verification is scoped and SQLite suites run serially:
 
 ```bash
-pnpm --filter @nocobase/app-plugin-knowledge fix
-pnpm --filter @nocobase/app-plugin-knowledge lint
-pnpm --filter @nocobase/app-plugin-knowledge typecheck
-NOCOBASE_TEST_DB_DIALECT=sqlite pnpm --filter @nocobase/app-plugin-knowledge test --no-file-parallelism
-pnpm --filter @nocobase/app-plugin-knowledge build
+bun run --filter @nocobase/app-plugin-knowledge fix
+bun run --filter @nocobase/app-plugin-knowledge lint
+bun run --filter @nocobase/app-plugin-knowledge typecheck
+NOCOBASE_TEST_DB_DIALECT=sqlite bun run --filter @nocobase/app-plugin-knowledge test --no-file-parallelism
+bun run --filter @nocobase/app-plugin-knowledge build
 ```
 
 The opt-in public-export test accepts `KNOWLEDGE_TEST_PACKAGE_ROOT` pointing to an actual extracted `pnpm pack` tarball. Resolving its peers from this workspace verifies the published export manifest, built JavaScript and declarations, not a clean registry install or native Node deployment. Live PostgreSQL, multi-instance Redis, paid model calls and real full-space rebuilds require separate authorized environments and must be reported as unverified when not executed.

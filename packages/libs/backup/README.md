@@ -52,6 +52,6 @@ For a deployed app, use matched tools available on `PATH` or pass the executable
 
 ## Verification
 
-SQLite tests run through `pnpm --filter @nocobase/backup test`. Run the PostgreSQL and MySQL integration suites through `pnpm test:db <dialect> --filter @nocobase/backup -- tests/integration/server-roundtrip.test.ts`. For a separately provisioned local PostgreSQL, MySQL, or MariaDB test server with matching native clients on `PATH`, set `BACKUP_TEST_DIALECT`, `POSTGRES_PORT` or `MYSQL_PORT`, `BACKUP_TEST_USER`, and `BACKUP_TEST_PASSWORD` and run `pnpm --filter @nocobase/backup test tests/integration`. Use a disposable server because the tests create and drop databases.
+SQLite tests run through `bun run --filter @nocobase/backup test`. Run the PostgreSQL and MySQL integration suites through `bun run test:db <dialect> --filter @nocobase/backup -- tests/integration/server-roundtrip.test.ts`. For a separately provisioned local PostgreSQL, MySQL, or MariaDB test server with matching native clients on `PATH`, set `BACKUP_TEST_DIALECT`, `POSTGRES_PORT` or `MYSQL_PORT`, `BACKUP_TEST_USER`, and `BACKUP_TEST_PASSWORD` and run `bun run --filter @nocobase/backup test tests/integration`. Use a disposable server because the tests create and drop databases.
 
 Application and CLI integration is covered by the [application backup Skill](skills/nocobase-app-backup/SKILL.md).

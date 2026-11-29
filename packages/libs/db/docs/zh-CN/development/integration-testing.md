@@ -24,7 +24,7 @@ host port、等待数据库健康、执行测试，并在结束后删除容器�
 默认使用内存 SQLite：
 
 ```bash
-pnpm --filter @nocobase/db-sqlite test:integration
+bun run --filter @nocobase/db-sqlite test:integration
 ```
 
 ## 覆盖率
@@ -40,13 +40,13 @@ npm run test:coverage
 每个数据库的集成测试入口会自动管理数据库容器：
 
 ```bash
-pnpm --filter @nocobase/db-postgres test:integration
-pnpm --filter @nocobase/db-mysql test:integration
-pnpm --filter @nocobase/db-oracle test:integration
-pnpm --filter @nocobase/db-mssql test:integration
+bun run --filter @nocobase/db-postgres test:integration
+bun run --filter @nocobase/db-mysql test:integration
+bun run --filter @nocobase/db-oracle test:integration
+bun run --filter @nocobase/db-mssql test:integration
 ```
 
-Run the commercial dialect suites from `nocobase/nocobase3-pro`, for example `pnpm --filter @nocobase/db-dameng test:integration`. Oracle, SQL Server and Dameng images are large and take longer to start. SQL Server and Dameng run an initialization service after the database is healthy.
+Run the commercial dialect suites from `nocobase/nocobase3-pro`, for example `bun run --filter @nocobase/db-dameng test:integration`. Oracle, SQL Server and Dameng images are large and take longer to start. SQL Server and Dameng run an initialization service after the database is healthy.
 
 每次运行使用随机 Compose project 名和随机 host port，互不共享容器、网络和
 volume，但它们共享同一个 Docker daemon。集成测试必须一个一个跑：并发运行会争抢
@@ -63,18 +63,18 @@ The OSS CI matrix selects from SQLite, PostgreSQL, MySQL, Oracle and SQL Server 
 `test:integration`。临时组合多个数据库时，可以直接向 Vitest 传递连接矩阵：
 
 ```bash
-INTEGRATION_DB_CONNECTIONS=postgres,mysql pnpm exec vitest run tests/integration
-INTEGRATION_DB_CONNECTIONS=oracle,mssql pnpm exec vitest run tests/integration
+INTEGRATION_DB_CONNECTIONS=postgres,mysql bun run vitest run tests/integration
+INTEGRATION_DB_CONNECTIONS=oracle,mssql bun run vitest run tests/integration
 ```
 
 Oracle 测试使用 `gvenzl/oracle-free:23-slim-faststart` 和 `oracledb` Thin mode，不需要 Oracle Instant Client。
 
-SQL Server 可以直接运行 `pnpm --filter @nocobase/db-mssql test:integration`。测试使用 `mcr.microsoft.com/mssql/server:2022-latest` 和 `tedious`；Apple Silicon 通过 `linux/amd64` 模拟运行，因此启动时间会更长。`mssql-init` 会创建独立的 `nocobase_collection_builder` 测试数据库。
+SQL Server 可以直接运行 `bun run --filter @nocobase/db-mssql test:integration`。测试使用 `mcr.microsoft.com/mssql/server:2022-latest` 和 `tedious`；Apple Silicon 通过 `linux/amd64` 模拟运行，因此启动时间会更长。`mssql-init` 会创建独立的 `nocobase_collection_builder` 测试数据库。
 
 底层 helper 也支持使用 `DB_CONNECTION` 指定单个连接：
 
 ```bash
-DB_CONNECTION=postgres pnpm exec vitest run tests/integration
+DB_CONNECTION=postgres bun run vitest run tests/integration
 ```
 
 ## 保留调试环境
@@ -82,7 +82,7 @@ DB_CONNECTION=postgres pnpm exec vitest run tests/integration
 测试结束时会自动清理数据库容器。需要保留失败现场时，可以使用：
 
 ```bash
-KEEP_TEST_DB=1 pnpm --filter @nocobase/db-mysql test:integration
+KEEP_TEST_DB=1 bun run --filter @nocobase/db-mysql test:integration
 ```
 
 该选项会输出本次 Compose project 名称；排查完成后使用对应 dialect

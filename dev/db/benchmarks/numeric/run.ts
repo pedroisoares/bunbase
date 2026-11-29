@@ -22,7 +22,7 @@ import { setup, scenarios, fixtureNames } from './scenarios.js';
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
   console.log(
-    'pnpm db:benchmark [--databases=all|sqlite,postgres,...] [--rows=10000,100000] [--writes=100,1000] [--repeats=5] [--warmups=2] [--output=/absolute/directory] [--match=regex]',
+    'bun run db:benchmark [--databases=all|sqlite,postgres,...] [--rows=10000,100000] [--writes=100,1000] [--repeats=5] [--warmups=2] [--output=/absolute/directory] [--match=regex]',
   );
   process.exit(0);
 }

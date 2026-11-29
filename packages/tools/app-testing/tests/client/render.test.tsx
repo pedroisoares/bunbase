@@ -11,7 +11,7 @@ import {
   createServiceToken,
   ServiceProvider,
 } from '@nocobase/service-provider';
-// The shared React setup installs these matchers at run time; importing them here types them for `pnpm typecheck`.
+// The shared React setup installs these matchers at run time; importing them here types them for `bun run typecheck`.
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useEffect, useState, type ReactElement } from 'react';

@@ -812,7 +812,7 @@ const deDE: LocaleResource<typeof enUS> = {
     purpose: 'Was es zeigt',
     howTo: 'So probieren Sie es aus',
     samples:
-      'Die Beispieldatensätze werden geladen, wenn die Anwendung mit Beispieldaten (APP_SAMPLE_DATA=true) installiert wird. Führen Sie in einer ohne sie installierten Datenbank „pnpm nocobase db sample“ aus.',
+      'Die Beispieldatensätze werden geladen, wenn die Anwendung mit Beispieldaten (APP_SAMPLE_DATA=true) installiert wird. Führen Sie in einer ohne sie installierten Datenbank „bun run nocobase db sample“ aus.',
     invoices: {
       purpose:
         'Verwenden Sie eine Anbieteranfrage, um Rückrufe, Timeout-Abfragen und Wiederholungsversuche mit einem herunterladbaren Beispiel-PDF zu demonstrieren.',

@@ -164,4 +164,4 @@ The browser client disconnects after ten minutes continuously hidden, cancels so
 
 ## Integration Skill and polling inventory
 
-The package includes `skills/nocobase-realtime/SKILL.md`. Applications with a direct dependency receive it through `pnpm nocobase skills sync`. See [polling and reconciliation](docs/polling.md) for the consumer inventory and retained polling boundaries.
+The package includes `skills/nocobase-realtime/SKILL.md`. Applications with a direct dependency receive it through `bun run nocobase skills sync`. See [polling and reconciliation](docs/polling.md) for the consumer inventory and retained polling boundaries.

@@ -2,7 +2,7 @@
 
 The JSON document every NocoBase command-line tool prints under `--json`, and the Node.js version guard their entry points run before anything else loads.
 
-`pnpm nocobase … --json` prints it through `AppCommand` in `@nocobase/app-cli`. The tools that run before an application exists cannot use `AppCommand`, so `pnpm create @nocobase/app`, `pnpm plugin:create` and `@nocobase/app-installer` build the document with this package's functions instead. A caller reads all of them the same way: check `ok`, then read `result` or `error`.
+`bun run nocobase … --json` prints it through `AppCommand` in `@nocobase/app-cli`. The tools that run before an application exists cannot use `AppCommand`, so `bunx @nocobase/create-app`, `bun run plugin:create` and `@nocobase/app-installer` build the document with this package's functions instead. A caller reads all of them the same way: check `ok`, then read `result` or `error`.
 
 ```json
 { "schemaVersion": 1, "ok": true, "command": "create-app", "status": "success", "result": {}, "warnings": [] }
@@ -39,7 +39,7 @@ if (!isSupportedNodeVersion()) {
 
 Under `--json` that prints the failure document with the code `NODE_UNSUPPORTED` on stdout; otherwise it prints a two-line message on stderr. `command` is what the document names; left out, it is `commandFromArgv(argv)`, the arguments before the first flag joined, such as `db apply` from `nocobase db apply --json`. The guard cannot parse what it refuses to load, so a positional argument typed before the first flag is part of that; a tool with one command names it instead, as above. `exitWhenFlushed` waits for stdout and stderr to drain before `process.exit`, which alone can drop output still queued for a pipe and cut the document short; a tool's final exit goes through it too.
 
-The guard's declarations are hand-written in `node-guard.d.ts`. `tsconfig.node-guard.json` checks `node-guard.js` against them, and the tests with them, so `pnpm typecheck` fails here when the two disagree rather than in a consumer.
+The guard's declarations are hand-written in `node-guard.d.ts`. `tsconfig.node-guard.json` checks `node-guard.js` against them, and the tests with them, so `bun run typecheck` fails here when the two disagree rather than in a consumer.
 
 ## Dependency contract
 

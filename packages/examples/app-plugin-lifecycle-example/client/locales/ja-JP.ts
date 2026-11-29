@@ -824,7 +824,7 @@ const jaJP: LocaleResource<typeof enUS> = {
     purpose: 'それが示すもの',
     howTo: '試し方',
     samples:
-      'アプリケーションがサンプル データ (APP_SAMPLE_DATA=true) とともにインストールされると、サンプル レコードがロードされます。これらを使用せずにインストールされたデータベースでは、「pnpm nocobase db sample」を実行します。',
+      'アプリケーションがサンプル データ (APP_SAMPLE_DATA=true) とともにインストールされると、サンプル レコードがロードされます。これらを使用せずにインストールされたデータベースでは、「bun run nocobase db sample」を実行します。',
     invoices: {
       purpose:
         '1 つのプロバイダー リクエストを使用して、ダウンロード可能なサンプル PDF を使用して、コールバック、タイムアウト クエリ、および再試行をデモンストレーションします。',

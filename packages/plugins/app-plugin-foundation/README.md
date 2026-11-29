@@ -25,7 +25,7 @@ The settings item «Plugins · View» (`foundation.plugins`, action `read`, expo
 
 `GET /api/foundation/plugins?client=<package>…` lists every `app-plugin-*` and `app-portal-*` package the application declares in `package.json` or registers, with its installed version, the `title`, `description` and `docs` its `package.json` declares under `nocobase`, and its registration state. The browser passes the packages its application registers in `client`, since only it knows them. Manifests are read once per process; a request runs one authorization check and no database query.
 
-The state is the one `pnpm nocobase plugin inspect <name>` reports, computed by the same `classifyPluginRegistration` from `@nocobase/app-server/plugins`:
+The state is the one `bun run nocobase plugin inspect <name>` reports, computed by the same `classifyPluginRegistration` from `@nocobase/app-server/plugins`:
 
 | Page                                 | `plugin inspect`           | Meaning                                                                    |
 | ------------------------------------ | -------------------------- | -------------------------------------------------------------------------- |
@@ -41,9 +41,9 @@ Plugins needing attention are listed first, each with the reason in plain words:
 - **Not included when deploying** (`REGISTERED_DEV_DEPENDENCY`): registered but declared in `devDependencies`.
 - **A plugin it requires is not enabled**: a non-optional `@nocobase/app-plugin-*` peer dependency is not registered.
 
-Running `pnpm nocobase plugin register` again fixes each of them. "How to enable" gives that command for a plugin that is not enabled, with the plugins it requires first, such as `pnpm nocobase plugin register agents knowledge`; "Commands" gives `plugin update` and `plugin unregister` for an enabled one and lists the enabled plugins that depend on it.
+Running `bun run nocobase plugin register` again fixes each of them. "How to enable" gives that command for a plugin that is not enabled, with the plugins it requires first, such as `bun run nocobase plugin register agents knowledge`; "Commands" gives `plugin update` and `plugin unregister` for an enabled one and lists the enabled plugins that depend on it.
 
-A deployed application, whose `package.json` records `nocobase.builtAt`, installs only `dependencies`. New builds also record display metadata for development plugins in `nocobase.developmentPlugins`, so the page can list them under Not enabled. Rebuild older deployments to include those plugins. It reads what the CLI registers from the `cli/plugins.json` `pnpm build` writes; a deployment built before that file existed shows a plugin only the CLI could register as "Can't tell · Rebuild", with no command, until it is rebuilt.
+A deployed application, whose `package.json` records `nocobase.builtAt`, installs only `dependencies`. New builds also record display metadata for development plugins in `nocobase.developmentPlugins`, so the page can list them under Not enabled. Rebuild older deployments to include those plugins. It reads what the CLI registers from the `cli/plugins.json` `bun run build` writes; a deployment built before that file existed shows a plugin only the CLI could register as "Can't tell · Rebuild", with no command, until it is rebuilt.
 
 ## Upgrading from the App Foundation overview
 

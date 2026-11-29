@@ -1,9 +1,9 @@
 // Which packages an application's CLI composition root registers.
 //
-// `plugin inspect`, the App Foundation plugins page and `pnpm build` all answer it here, so they never disagree. A
+// `plugin inspect`, the App Foundation plugins page and `bun run build` all answer it here, so they never disagree. A
 // source checkout's `cli/plugins.ts` is parsed with the application's own TypeScript compiler: the members of the
 // array passed to `defineCliPlugins([...])`, each traced to the `<package>/cli` default import it names. A deployment
-// has no TypeScript and no `cli/plugins.ts`, so `pnpm build` writes the answer for the source into
+// has no TypeScript and no `cli/plugins.ts`, so `bun run build` writes the answer for the source into
 // `dist/cli/plugins.json`, which a deployment reads instead.
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url';
 
 import type ts from 'typescript';
 
-/** The registration list `pnpm build` writes beside the compiled CLI, relative to the deployment's root. */
+/** The registration list `bun run build` writes beside the compiled CLI, relative to the deployment's root. */
 export const CLI_PLUGIN_REGISTRATIONS_FILE = 'cli/plugins.json';
 
 /** What `cli/plugins.json` holds. */

@@ -98,7 +98,7 @@ export interface ProjectResource {
   readonly path: string | null;
   readonly label: string | null;
   /**
-   * What to do in the directory before working in it for the first time (`run pnpm install, then copy .env.example to
+   * What to do in the directory before working in it for the first time (`run bun install, then copy .env.example to
    * .env`): plain text given to whoever works there when the directory was just prepared for them; never run as a
    * script.
    */

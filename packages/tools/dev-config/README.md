@@ -13,7 +13,7 @@ Install this package as a development dependency together with the runners used
 by your project:
 
 ```sh
-pnpm add -D @nocobase/dev-config typescript eslint prettier
+bun add -D @nocobase/dev-config typescript eslint prettier
 ```
 
 Install optional peers only for the presets that need them. For example, a
@@ -24,7 +24,7 @@ Node.js 24 or newer is required to run the development tooling.
 
 ## Source and published output
 
-All executable configuration source in this package is TypeScript. `pnpm build`
+All executable configuration source in this package is TypeScript. `bun run build`
 compiles the public runtime entries to ESM JavaScript and declarations under
 `dist`; package exports always point to that compiled output. Consumers install
 and use the package normally and do not compile TypeScript from `node_modules`.
@@ -91,7 +91,7 @@ and examples.
 When changing this package, run:
 
 ```sh
-pnpm --filter @nocobase/dev-config check
+bun run --filter @nocobase/dev-config check
 ```
 
 ## Version policy

@@ -97,7 +97,7 @@ describe('DeploymentCatalog', () => {
     ]);
   });
 
-  it('reads the manifest from dist for pnpm build --tar archives', async () => {
+  it('reads the manifest from dist for bun run build --tar archives', async () => {
     const { deploymentsDir, appDir } = await createAppWorkspace(
       ['dist/package.json', 'dist/server/embedded.js'],
       null,

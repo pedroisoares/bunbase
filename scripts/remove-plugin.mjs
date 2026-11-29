@@ -46,14 +46,14 @@ const skippedDirectoryNames = new Set([
 const help = `Remove a NocoBase plugin package from packages/plugins/.
 
 Usage:
-  pnpm plugin:remove <name> [options]
+  bun run plugin:remove <name> [options]
 
 Arguments:
   <name>        Short kebab-case name, for example audit-log
                 (full @nocobase/app-plugin-* names also work)
 
 Options:
-  --no-install  Do not synchronize pnpm-lock.yaml after removal
+  --no-install  Do not synchronize bun.lock after removal
   --dry-run     Validate and print the target without removing it
   --json        Print one machine-readable JSON result
   -h, --help    Show this help
@@ -148,7 +148,7 @@ export async function removePlugin({
     resolvedRepoRoot,
     `.plugin-remove-${directoryName}-${process.pid}-${Date.now()}`,
   );
-  const lockfilePath = path.join(resolvedRepoRoot, 'pnpm-lock.yaml');
+  const lockfilePath = path.join(resolvedRepoRoot, 'bun.lock');
   const lockfileSnapshot = await readOptionalFile(lockfilePath);
 
   await rename(targetDirectory, backupDirectory);
@@ -362,7 +362,7 @@ function formatReferenceError(packageName, references) {
         return app === '.'
           ? []
           : [
-              `  pnpm nocobase plugin remove ${shortName} --workspace-root . --app ${app}`,
+              `  bun run nocobase plugin remove ${shortName} --workspace-root . --app ${app}`,
             ];
       }),
     ),
@@ -414,10 +414,9 @@ async function restoreLockfile(file, snapshot) {
 }
 
 function synchronizeWorkspace(repoRoot) {
-  const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
-  const result = spawnSync(pnpm, ['install', '--no-frozen-lockfile'], {
+  const bun = process.versions.bun ? process.execPath : 'bun';
+  const result = spawnSync(bun, ['install'], {
     cwd: repoRoot,
-    env: { ...process.env, CI: 'true' },
     stdio: 'inherit',
   });
 
@@ -425,7 +424,7 @@ function synchronizeWorkspace(repoRoot) {
     throw result.error;
   }
   if (result.status !== 0) {
-    throw new Error(`pnpm install failed with exit code ${result.status}.`);
+    throw new Error(`bun install failed with exit code ${result.status}.`);
   }
 }
 
@@ -478,9 +477,7 @@ export async function main(
               mode: options.dryRun ? 'dry-run' : 'remove',
               ...result,
               commands:
-                options.dryRun && options.install
-                  ? ['CI=true pnpm install --no-frozen-lockfile']
-                  : [],
+                options.dryRun && options.install ? ['bun install'] : [],
             },
           },
           null,
@@ -499,7 +496,7 @@ export async function main(
     console.log(`Removed ${result.packageName} from ${result.targetDirectory}`);
     if (!options.install) {
       console.log(
-        'Skipped dependency installation. Run CI=true pnpm install --no-frozen-lockfile before committing.',
+        'Skipped dependency installation. Run bun install before committing.',
       );
     }
   } catch (error) {
@@ -537,7 +534,7 @@ export async function main(
       return;
     }
     console.error(error instanceof Error ? error.message : error);
-    console.error('Run pnpm plugin:remove --help for usage.');
+    console.error('Run bun run plugin:remove --help for usage.');
     process.exitCode = 1;
   }
 }
@@ -549,8 +546,8 @@ function unregisterSuggestions(packageName, references) {
     const app = path.posix.basename(path.posix.dirname(packageJsonPath));
     if (app === '.') continue;
     const suggestion = {
-      command: 'pnpm',
-      args: ['plugin:remove', shortName, '--app', app],
+      command: 'bun',
+      args: ['run', 'plugin:remove', shortName, '--app', app],
     };
     suggestions.set(JSON.stringify(suggestion), suggestion);
   }

@@ -15,13 +15,13 @@ Migration
 Run it from the repository root:
 
 ```bash
-pnpm db:example managed
+bun run db:example managed
 ```
 
 The result is retained under `examples/tmp/`, and the command prints its absolute SQLite filename. The retained database contains the migrated Schema, supplemental Metadata, and Seed records. To verify Migration rollback and then remove this run's result, use cleanup mode:
 
 ```bash
-pnpm db:example managed --cleanup
+bun run db:example managed --cleanup
 ```
 
 The Migration owns the fixed historical Schema operations. The Seed inserts only the required order-status records. Physical field facts come back from the Schema Inspector, while titles, descriptions, and relations come from the Database Collection Metadata Store.

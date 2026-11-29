@@ -24,7 +24,7 @@ const appPackage = JSON.parse(
 const scripts = appPackage.scripts ?? {};
 
 /**
- * The scripts an application keeps. Every other command is `pnpm nocobase <topic> <command>`, which pnpm resolves to
+ * The scripts an application keeps. Every other command is `bun run nocobase <topic> <command>`, which Bun resolves to
  * the `nocobase` bin without a script, so a script alias would only be a second name to keep in step.
  */
 const LIFECYCLE_SCRIPTS: Readonly<Record<string, string>> = {

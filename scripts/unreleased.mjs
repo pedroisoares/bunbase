@@ -20,20 +20,20 @@ const legacyContainer = `nocobase-local-registry-${id}`;
 const legacyLabel = 'nocobase.local-registry';
 const help = `Test the unreleased checkout as published packages
 
-pnpm unreleased:prepare [--port 4873] [--reset]
-pnpm unreleased:create NAME [--template default|examples] [--dialect sqlite]
+bun run unreleased:prepare [--port 4873] [--reset]
+bun run unreleased:create NAME [--template default|examples] [--dialect sqlite]
   # --dialect only decides which configuration commands are printed afterwards
   [--output-dir /parent/directory] [--json] [--no-install]
-pnpm unreleased:smoke [--template default|examples] [--dialect sqlite]
+bun run unreleased:smoke [--template default|examples] [--dialect sqlite]
   [--config /absolute/test.yml] [--timeout 420] [--workdir /empty/directory] [--internal-packages]
-pnpm unreleased:installer-smoke [--app-port 13100] [--workdir /empty/directory]
-pnpm unreleased:clean
-eval "$(pnpm -s unreleased:env)"
+bun run unreleased:installer-smoke [--app-port 13100] [--workdir /empty/directory]
+bun run unreleased:clean
+eval "$(bun run --silent unreleased:env)"
 
 Prepare builds and publishes all workspace packages to a fresh local npm registry.
 Env prints the variables create and smoke run with, as shell exports, so plain
-pnpm and npm commands in the current shell — and an agent started from it — resolve
-the snapshot too, instead of the registry in your own pnpm and npm configuration.
+bun, npm and pnpm commands in the current shell — and an agent started from it — resolve
+the snapshot too, instead of the registry in your own configuration.
 Use --reset to remove the previous session and clear its snapshot before preparing again.
 Smoke runs test/dev/build/start and retains applications and logs outside the repository.
 Installer-smoke runs the snapshot's app-installer: it creates a default application, builds
@@ -141,7 +141,7 @@ function run(
   return result.stdout?.trim();
 }
 
-const INHERITED_CONFIG = /^(npm_config_|pnpm_config_)/i;
+const INHERITED_CONFIG = /^(npm_config_|pnpm_config_|bun_config_)/i;
 
 export function registryEnv(state) {
   const env = { ...process.env };
@@ -172,20 +172,24 @@ export function registryEnvOverrides(state) {
     PNPM_CONFIG_REGISTRY: state.registry,
     npm_config_registry: state.registry,
     NPM_CONFIG_REGISTRY: state.registry,
+    BUN_CONFIG_REGISTRY: state.registry,
     NOCOBASE_REGISTRY: state.registry,
     NODE_AUTH_TOKEN: '',
     PNPM_CONFIG_MINIMUM_RELEASE_AGE: '0',
     PNPM_CONFIG_CACHE_DIR: path.join(sessionDir, 'cache'),
     PNPM_CONFIG_STORE_DIR: path.join(sessionDir, 'store'),
     NPM_CONFIG_CACHE: path.join(sessionDir, 'npm-cache'),
+    // A snapshot carries the version numbers of the last release, so Bun's shared cache would answer with the
+    // published tarballs instead of fetching the snapshot's.
+    BUN_INSTALL_CACHE_DIR: path.join(sessionDir, 'bun-cache'),
   };
 }
 
 /**
- * `registryEnv` as commands a POSIX shell can evaluate, so that plain `pnpm` and `npm` in an interactive shell — and
+ * `registryEnv` as commands a POSIX shell can evaluate, so that plain `bun`, `npm` and `pnpm` in an interactive shell — and
  * an agent started from it — resolve exactly as `create` and `smoke` do. `inherited` is the environment this process
- * received, which is the calling shell's plus whatever pnpm adds to run the script: the configuration variables
- * `registryEnv` drops are unset, which is harmless for the ones only pnpm set.
+ * received, which is the calling shell's plus whatever the package manager adds to run the script: the configuration variables
+ * `registryEnv` drops are unset, which is harmless for the ones only the package manager set.
  */
 export function formatShellEnv(state, inherited = process.env) {
   const overrides = registryEnvOverrides(state);
@@ -215,13 +219,14 @@ async function assertRegistryAvailable(state) {
     if (!response.ok) throw new Error('Registry is unavailable.');
   } catch {
     throw new Error(
-      'The local npm registry is unavailable. Run pnpm unreleased:clean and pnpm unreleased:prepare.',
+      'The local npm registry is unavailable. Run bun run unreleased:clean and bun run unreleased:prepare.',
     );
   }
 }
 
 function assertRegistries(state, env, cwd = repo) {
-  for (const tool of ['npm', 'pnpm'])
+  // Bun has no command that prints the registry it resolved; it reads the same variables npm does.
+  for (const tool of ['npm'])
     for (const key of ['registry', '@nocobase:registry']) {
       const actual = run(tool, ['config', 'get', key], {
         env,
@@ -240,7 +245,7 @@ function assertRegistries(state, env, cwd = repo) {
 
 function readState() {
   if (!fs.existsSync(stateFile))
-    throw new Error('Run pnpm unreleased:prepare first.');
+    throw new Error('Run bun run unreleased:prepare first.');
   const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
   if (
     state.repo !== repo ||
@@ -274,7 +279,7 @@ async function prepare(options) {
     fs.existsSync(path.join(legacyStateDir, 'state.json'))
   )
     throw new Error(
-      'An unreleased session already exists. Run pnpm unreleased:prepare --reset to prepare a fresh snapshot.',
+      'An unreleased session already exists. Run bun run unreleased:prepare --reset to prepare a fresh snapshot.',
     );
   const packages = fs
     .globSync('packages/*/*/package.json', { cwd: repo })
@@ -418,7 +423,7 @@ async function prepare(options) {
     ],
     { env },
   );
-  // The repository is in prerelease mode. Explicitly expose this snapshot as latest for manual pnpm create.
+  // The repository is in prerelease mode. Explicitly expose this snapshot as latest for a manual bunx @nocobase/create-app.
   for (const pkg of packages)
     run(
       'npm',
@@ -443,15 +448,15 @@ try { createManually(process.argv.slice(2)); } catch (error) { console.error(err
     { mode: 0o600 },
   );
   console.log(`Ready: ${state.registry}
-For manual development: pnpm unreleased:create my-app
-For an automated check: pnpm unreleased:smoke --template default
-For the installer: pnpm unreleased:installer-smoke
+For manual development: bun run unreleased:create my-app
+For an automated check: bun run unreleased:smoke --template default
+For the installer: bun run unreleased:installer-smoke
 For manual testing, run outside the repository:
   node ${JSON.stringify(wrapper)} my-app --json
-The wrapper runs pnpm create with isolated configuration and snapshot versions.
-To make plain pnpm and npm in a shell resolve the snapshot, for example to test an agent Skill:
-  eval "$(pnpm -s unreleased:env)"
-Clean up with: pnpm unreleased:clean`);
+The wrapper runs bunx @nocobase/create-app with isolated configuration and snapshot versions.
+To make plain bun, npm and pnpm in a shell resolve the snapshot, for example to test an agent Skill:
+  eval "$(bun run --silent unreleased:env)"
+Clean up with: bun run unreleased:clean`);
 }
 
 export function createManually(args, cwd = process.cwd()) {
@@ -478,10 +483,9 @@ export function createManually(args, cwd = process.cwd()) {
   const env = registryEnv(state);
   assertRegistries(state, env, cwd);
   run(
-    'pnpm',
+    'bunx',
     [
-      'create',
-      `@nocobase/app@${state.versions['@nocobase/create-app']}`,
+      `@nocobase/create-app@${state.versions['@nocobase/create-app']}`,
       ...forwarded,
       '--registry',
       state.registry,
@@ -555,7 +559,8 @@ async function main() {
       await prepare(options);
     } else if (options.action === 'create') {
       const state = readState();
-      if (!state.ready) throw new Error('Run pnpm unreleased:prepare first.');
+      if (!state.ready)
+        throw new Error('Run bun run unreleased:prepare first.');
       await assertRegistryAvailable(state);
       const parent = path.resolve(
         options['output-dir'] ?? path.join(repo, '..', 'nocobase-local-apps'),
@@ -584,17 +589,17 @@ async function main() {
             !manifest.dependencies?.[driver] &&
             !manifest.devDependencies?.[driver]
           ) {
-            configure.push(`pnpm add --save-prod ${shellQuote(driver)}`);
+            configure.push(`bun add --save-prod ${shellQuote(driver)}`);
           }
         }
         configure.push(
-          `pnpm nocobase config init --dialect ${options.dialect}`,
+          `bun run nocobase config init --dialect ${options.dialect}`,
         );
         console.log(
           [
             `Application: ${target}`,
             `Next: cd ${JSON.stringify(target)}`,
-            ...(options['no-install'] ? ['  pnpm install'] : []),
+            ...(options['no-install'] ? ['  bun install'] : []),
             ...configure.map((command) => `  ${command}`),
           ].join('\n'),
         );
@@ -603,7 +608,7 @@ async function main() {
       const state = readState();
       if (!state.ready)
         throw new Error(
-          'Preparation did not complete. Run pnpm unreleased:prepare --reset.',
+          'Preparation did not complete. Run bun run unreleased:prepare --reset.',
         );
       if (options.config)
         readMainConfig(path.resolve(options.config), options.dialect);
@@ -640,13 +645,13 @@ async function main() {
       const state = readState();
       if (!state.ready)
         throw new Error(
-          'Preparation did not complete. Run pnpm unreleased:prepare --reset.',
+          'Preparation did not complete. Run bun run unreleased:prepare --reset.',
         );
       await assertRegistryAvailable(state);
       const installer = state.versions['@nocobase/app-installer'];
       if (!installer)
         throw new Error(
-          'This snapshot has no @nocobase/app-installer. Run pnpm unreleased:prepare --reset from a checkout that has it.',
+          'This snapshot has no @nocobase/app-installer. Run bun run unreleased:prepare --reset from a checkout that has it.',
         );
       if (spawnSync('pm2', ['--version'], { stdio: 'ignore' }).status !== 0)
         throw new Error('pm2 is required on PATH: npm install -g pm2');
@@ -670,7 +675,7 @@ async function main() {
           fs.realpathSync(directory),
         );
         const project = path.join(directory, 'app');
-        run('pnpm', ['build', '--tar'], { cwd: project, env });
+        run('bun', ['run', 'build', '--tar'], { cwd: project, env });
         runArchiveSmoke({
           root: path.join(directory, 'crm'),
           port: options['app-port'],
@@ -687,7 +692,8 @@ async function main() {
       }
     } else if (options.action === 'env') {
       const state = readState();
-      if (!state.ready) throw new Error('Run pnpm unreleased:prepare first.');
+      if (!state.ready)
+        throw new Error('Run bun run unreleased:prepare first.');
       await assertRegistryAvailable(state);
       // stdout carries only what the shell evaluates; everything meant for a person is a comment.
       console.log(formatShellEnv(state));

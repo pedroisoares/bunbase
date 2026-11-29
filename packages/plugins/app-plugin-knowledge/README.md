@@ -119,10 +119,10 @@ The document badge, sections panel and space home show a status-refresh failure 
 ## Verification
 
 ```bash
-pnpm --filter @nocobase/app-plugin-knowledge lint
-pnpm --filter @nocobase/app-plugin-knowledge typecheck
-pnpm --filter @nocobase/app-plugin-knowledge test
-pnpm --filter @nocobase/app-plugin-knowledge build
+bun run --filter @nocobase/app-plugin-knowledge lint
+bun run --filter @nocobase/app-plugin-knowledge typecheck
+bun run --filter @nocobase/app-plugin-knowledge test
+bun run --filter @nocobase/app-plugin-knowledge build
 ```
 
 ## Semantic search availability

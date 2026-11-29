@@ -11,10 +11,11 @@ const artifacts = resolve(
 );
 mkdirSync(artifacts, { recursive: true });
 const tarball = join(artifacts, `nocobase-concurrency-${metadata.version}.tgz`);
-execFileSync('pnpm', ['pack', '--out', tarball], {
-  cwd: root,
-  stdio: 'inherit',
-});
+execFileSync(
+  'bun',
+  [resolve(root, '../../../scripts/lib/pack.mjs'), '--out', tarball],
+  { cwd: root, stdio: 'inherit' },
+);
 const consumer = mkdtempSync(join(tmpdir(), 'concurrency-consumer-'));
 const tsVersion = JSON.parse(
   readFileSync(join(root, 'node_modules/typescript/package.json'), 'utf8'),

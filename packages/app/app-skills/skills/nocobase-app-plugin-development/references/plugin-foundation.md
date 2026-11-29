@@ -4,7 +4,7 @@ Read this reference when creating a plugin, choosing capability ownership, or ch
 
 ## Scope and ownership
 
-Create the App first, install its dependencies, then create a local plugin from the App root with `pnpm create @nocobase/plugin@beta`. The command invokes `@nocobase/create-plugin`; it creates `packages/app-plugin-<name>/`, includes it in the pnpm workspace, adds an App dependency with `workspace:*`, and installs. Runtime registration is separate. No NocoBase source checkout is needed. For an existing plugin, inspect its manifest, declarations, public exports, tests, and target App composition before adding a capability.
+Create the App first, install its dependencies, then create a local plugin from the App root with `bunx @nocobase/create-plugin@beta`. The command invokes `@nocobase/create-plugin`; it creates `packages/app-plugin-<name>/`, includes it in the pnpm workspace, adds an App dependency with `workspace:*`, and installs. Runtime registration is separate. No NocoBase source checkout is needed. For an existing plugin, inspect its manifest, declarations, public exports, tests, and target App composition before adding a capability.
 
 App-local plugins start with `private: true` and can remain local: the App builds and deploys them with the application. Publish only when sharing and independent versioning require it.
 
@@ -40,11 +40,11 @@ For each product package directly under `packages/plugins/`, provide nonblank `e
 | `do-not-preinstall` | Neither dependency group | Leave all entries unregistered. |
 | `deprecated` | Neither dependency group | Leave all entries unregistered. Use this policy for a retired plugin. |
 
-Run `pnpm plugins:check` from the source repository root. It checks these manifests against the Default template’s direct dependencies and registration arrays. The check covers product plugins only; application-local plugins and packages under `packages/examples/` have their own composition.
+Run `bun run plugins:check` from the source repository root. It checks these manifests against the Default template’s direct dependencies and registration arrays. The check covers product plugins only; application-local plugins and packages under `packages/examples/` have their own composition.
 
 ### Commercial plugins in nocobase3-pro
 
-The optional `nocobase.edition` field names the minimum supported edition. Omit it for Community plugins: their installation policy applies to Community, Professional, and Enterprise. Use `pro` when its `pluginPolicy` applies to both Professional and Enterprise, or `enterprise` when it applies only to Enterprise. For example, `edition: "pro"` with `pluginPolicy: "preinstall-only"` puts the plugin in both templates’ `devDependencies` and leaves it unregistered in both. Run `pnpm plugins:check` from the Pro repository root to check its commercial manifests and both generated templates.
+The optional `nocobase.edition` field names the minimum supported edition. Omit it for Community plugins: their installation policy applies to Community, Professional, and Enterprise. Use `pro` when its `pluginPolicy` applies to both Professional and Enterprise, or `enterprise` when it applies only to Enterprise. For example, `edition: "pro"` with `pluginPolicy: "preinstall-only"` puts the plugin in both templates’ `devDependencies` and leaves it unregistered in both. Run `bun run plugins:check` from the Pro repository root to check its commercial manifests and both generated templates.
 
 ## Select capabilities explicitly
 
@@ -66,7 +66,7 @@ The optional `nocobase.edition` field names the minimum supported edition. Omit 
 Use repeatable `--with`; repeated capabilities are deduplicated. Use `--empty` for only a package foundation. Omitting both is an error. `--with all` is available when all capabilities are actually required; it is not a reason to generate unused modules. Locale capabilities are explicit: selecting Routes or Providers does not create locale resources.
 
 ```bash
-pnpm create @nocobase/plugin@beta audit-log \
+bunx @nocobase/create-plugin@beta audit-log \
   --with client.routes \
   --with client.components \
   --with server.service-providers \
@@ -75,11 +75,11 @@ pnpm create @nocobase/plugin@beta audit-log \
   --dry-run --json
 ```
 
-Run the example from the App root. JSON mode prints one document on stdout, success or failure, in the same envelope as `pnpm nocobase … --json`. Check `ok`, then inspect `result.project`, `plugin`, `projectEdits`, `dependencies`, `requestedCapabilities`, `capabilities`, `files`, and the derived runtime entries. Confirm the App root, plugin destination, root dependency and workspace edits, and resolved versions before applying. `projectEdits` includes planned root-file contents even in a dry run. A dry run reports `status: "success-noop"` and has empty `writes` and `commands`. A failure still has a nonzero exit code; handle `error.code` and `error.suggestions`, rather than branching on human-readable messages. A checkout from before this envelope prints the plan at the top level, names itself `operation` rather than `command`, and writes a failure to stderr.
+Run the example from the App root. JSON mode prints one document on stdout, success or failure, in the same envelope as `bun run nocobase … --json`. Check `ok`, then inspect `result.project`, `plugin`, `projectEdits`, `dependencies`, `requestedCapabilities`, `capabilities`, `files`, and the derived runtime entries. Confirm the App root, plugin destination, root dependency and workspace edits, and resolved versions before applying. `projectEdits` includes planned root-file contents even in a dry run. A dry run reports `status: "success-noop"` and has empty `writes` and `commands`. A failure still has a nonzero exit code; handle `error.code` and `error.suggestions`, rather than branching on human-readable messages. A checkout from before this envelope prints the plan at the top level, names itself `operation` rather than `command`, and writes a failure to stderr.
 
 Apply the same selection without `--dry-run` when creation is in scope. `--no-install` separates generation from installation so a coordinated create/register workflow can install once. Follow the user's installation constraints; do not leave changed dependency declarations or a lockfile unsynchronized and call the task complete.
 
-In an App, dependencies are resolved from installed compatible packages; external packages use concrete versions and real local packages retain workspace references. Do not copy source-repository `catalog:` or `workspace:` ranges for packages that are not local to this App. Missing, ambiguous or incompatible dependencies fail before writing: install compatible dependencies in the App and retry. Preserve existing workspace settings, exclusions and App dependencies. If installation fails after generation, repair installation with `pnpm install` rather than rerunning creation over the existing plugin. With `--no-install`, install from the App root before registering.
+In an App, dependencies are resolved from installed compatible packages; external packages use concrete versions and real local packages retain workspace references. Do not copy source-repository `catalog:` or `workspace:` ranges for packages that are not local to this App. Missing, ambiguous or incompatible dependencies fail before writing: install compatible dependencies in the App and retry. Preserve existing workspace settings, exclusions and App dependencies. If installation fails after generation, repair installation with `bun install` rather than rerunning creation over the existing plugin. With `--no-install`, install from the App root before registering.
 
 The scaffold creates inspectable wiring, not invented business behavior. Routes start as contribution structure, not fake pages or endpoints. Database `.ts.example` files do not execute; activate only the implementations the task requires. Replace Skill drafts with real integration instructions before delivery.
 

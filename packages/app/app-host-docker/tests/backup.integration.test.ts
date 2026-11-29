@@ -7,7 +7,7 @@
  *
  * Opt in with `APP_HOST_DOCKER_BACKUP_IT_IMAGE=<local image>`, an image built from an application template's Dockerfile
  * (`docker build --build-arg DIST=prebuilt -t <image> .` in `packages/templates/app-template-default` after
- * `pnpm build`) (`pnpm test:docker:backup`). It pulls `registry:2` to serve the image by digest. Override the socket
+ * `bun run build`) (`bun run test:docker:backup`). It pulls `registry:2` to serve the image by digest. Override the socket
  * with `APP_HOST_DOCKER_SOCKET` and the ports from `APP_HOST_DOCKER_PORT` (14400). Everything it creates is named
  * `app-host-docker-backup-it-*` and removed afterwards.
  */

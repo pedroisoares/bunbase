@@ -4,7 +4,7 @@
 
 Variables (`agSecrets`) are environment variables for a runner agent's process. Every one is a secret sealed with the App's secrets service, so `secrets.keys` must be configured first (otherwise `SECRETS_KEY_MISSING`, 503). They are set on an agent, on a working directory (`workdir`) or on a scope the App registers (`scopes.register`), and merged for a run in the order the subject names its scopes, then its working directories, then the agent. They reach only runners with the `secrets` feature. Values are write-only; revealing one and every delivery are audited (`agSecretAudits`, `variable audit list`). The redactor replaces delivered values with `[REDACTED]` in everything a runner reports.
 
-An App can build its own scoped variables page using `useAgentsApi` and `agentsKeys` from `@nocobase/app-plugin-agents/client/kit`. On the CLI: `variable list|set|delete|reveal <scope kind> <scope>`. `pnpm nocobase secrets rotate` reseals them under a new key.
+An App can build its own scoped variables page using `useAgentsApi` and `agentsKeys` from `@nocobase/app-plugin-agents/client/kit`. On the CLI: `variable list|set|delete|reveal <scope kind> <scope>`. `bun run nocobase secrets rotate` reseals them under a new key.
 
 ## The skill library
 

@@ -28,13 +28,13 @@ Run the least that covers the change, one suite at a time, and let CI cover the 
 Run one dialect from the repository root:
 
 ```bash
-pnpm --filter @nocobase/db-postgres test:integration
+bun run --filter @nocobase/db-postgres test:integration
 ```
 
 Narrow to shared contract files. The standalone `--` is what forwards the arguments to the runner, and paths are relative to `packages/libs/db-testkit/tests/integration`:
 
 ```bash
-pnpm --filter @nocobase/db-mysql test:integration -- \
+bun run --filter @nocobase/db-mysql test:integration -- \
   --test-file tests/integration/schema/inspector.test.ts \
   --test-file tests/integration/query/where.test.ts
 ```
@@ -47,19 +47,19 @@ If a run was interrupted, check for leftover Compose services before starting th
 
 ## Running other packages' tests on a dialect
 
-Each server dialect declares its Compose service once, in `packages/libs/db-<dialect>/scripts/integration-service.ts`. Its own `test:integration` runs the shared suite against it through `runDatabaseIntegration`, and the repository's `pnpm test:db` runs any package's tests against it through `runWithDatabaseService`, with `NOCOBASE_TEST_DB_DIALECT` set so that `@nocobase/db-testing` selects the dialect:
+Each server dialect declares its Compose service once, in `packages/libs/db-<dialect>/scripts/integration-service.ts`. Its own `test:integration` runs the shared suite against it through `runDatabaseIntegration`, and the repository's `bun run test:db` runs any package's tests against it through `runWithDatabaseService`, with `NOCOBASE_TEST_DB_DIALECT` set so that `@nocobase/db-testing` selects the dialect:
 
 ```bash
-pnpm test:db postgres --filter @nocobase/app-plugin-scheduler -- tests/database.test.ts
+bun run test:db postgres --filter @nocobase/app-plugin-scheduler -- tests/database.test.ts
 ```
 
-`pnpm test:db mysql` uses the MySQL service only.
+`bun run test:db mysql` uses the MySQL service only.
 
 Arguments after the standalone `--` reach every filtered package's `test` script, and the packages run one after another. `sqlite` starts nothing. The same rules apply as to the integration suites: one run at a time, and `KEEP_TEST_DB=1` keeps the service.
 
 ## Commands that silently run less than they appear to
 
-- `pnpm --filter @nocobase/db test:integration` does nothing useful: `@nocobase/db` has no integration script. It used to forward to each dialect and read as a full run while only running SQLite. Always name the dialect package, and for full verification run the five OSS suites one after another.
+- `bun run --filter @nocobase/db test:integration` does nothing useful: `@nocobase/db` has no integration script. It used to forward to each dialect and read as a full run while only running SQLite. Always name the dialect package, and for full verification run the five OSS suites one after another.
 - Dropping the standalone `--` leaves `--test-file` unconsumed by the runner and silently runs the whole shared suite.
 - `pnpm -r test` excludes `**/tests/integration/**` in every `db-*` package, so it reports success having executed no integration test at all.
 

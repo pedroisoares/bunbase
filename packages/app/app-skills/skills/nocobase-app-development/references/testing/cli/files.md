@@ -244,13 +244,13 @@ If the command uses `withApp()` and needs real application services or records, 
 From the application root:
 
 ```bash
-pnpm exec vitest run --config vitest.cli.config.ts --reporter=verbose
+bun run vitest run --config vitest.cli.config.ts --reporter=verbose
 ```
 
 Expect one test file and six passing cases. To inspect the command through the CLI, start with its preview:
 
 ```bash
-pnpm nocobase app notes create --title "Review invoice" --dry-run --json
+bun run nocobase app notes create --title "Review invoice" --dry-run --json
 ```
 
 For commands that open the application and read or write its database, use `createTestAppConfig()` with `bindTestAppCommand()` as shown in [the database-backed command example](command.md).

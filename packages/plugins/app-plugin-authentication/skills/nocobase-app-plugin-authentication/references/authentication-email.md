@@ -59,7 +59,7 @@ These mappings are relative to `auth` and are supplied by `defineAuthConfig`. En
 | `AUTH_EMAIL_REPLY_TO`        | `auth.email.replyTo`        | string             |
 | `AUTH_EMAIL_API_KEY`         | `auth.email.apiKey`         | secret string      |
 
-Use only the selected provider's variables. Discover them with `pnpm nocobase config env` and `pnpm nocobase config variables`. Passwords and API keys are marked secret in deployment metadata and the whole sender is excluded from default public configuration. Never log configuration values or provider error bodies.
+Use only the selected provider's variables. Discover them with `bun run nocobase config env` and `bun run nocobase config variables`. Passwords and API keys are marked secret in deployment metadata and the whole sender is excluded from default public configuration. Never log configuration values or provider error bodies.
 
 ## Sender priority and legacy migration
 

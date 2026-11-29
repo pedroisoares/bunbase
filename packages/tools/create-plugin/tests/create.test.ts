@@ -46,7 +46,7 @@ describe('runCreatePluginCli', () => {
           '--dry-run',
           '--json',
         ],
-        binary: 'pnpm plugin:create',
+        binary: 'bun run plugin:create',
         repoRoot,
         version: '0.0.1',
       }),
@@ -150,7 +150,7 @@ describe('runCreatePluginCli', () => {
           '--no-install',
           '--json',
         ],
-        binary: 'pnpm plugin:create',
+        binary: 'bun run plugin:create',
         repoRoot: createRepoRoot,
         version: '0.0.1',
       }),
@@ -196,7 +196,7 @@ describe('runCreatePluginCli', () => {
       await expect(
         runCreatePluginCli({
           argv,
-          binary: 'pnpm plugin:create',
+          binary: 'bun run plugin:create',
           version: '0.0.1',
         }),
       ).resolves.toBe(1);
@@ -231,7 +231,7 @@ describe('runCreatePluginCli', () => {
     await expect(
       runCreatePluginCli({
         argv: ['--version', '--json'],
-        binary: 'pnpm plugin:create',
+        binary: 'bun run plugin:create',
         version: '0.0.1',
       }),
     ).resolves.toBe(0);
@@ -248,7 +248,7 @@ describe('runCreatePluginCli', () => {
     await expect(
       runCreatePluginCli({
         argv: ['--help', '--json'],
-        binary: 'pnpm plugin:create',
+        binary: 'bun run plugin:create',
         version: '0.0.1',
       }),
     ).resolves.toBe(0);

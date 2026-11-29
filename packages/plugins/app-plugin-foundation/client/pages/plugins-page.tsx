@@ -364,11 +364,11 @@ function CommandDialog({
           ]
         : []),
       {
-        line: `pnpm nocobase plugin update ${row.plugin.name}`,
+        line: `bun run nocobase plugin update ${row.plugin.name}`,
         note: t('commands.update'),
       },
       {
-        line: `pnpm nocobase plugin unregister ${row.plugin.name}`,
+        line: `bun run nocobase plugin unregister ${row.plugin.name}`,
         note: t('commands.unregister'),
       },
     ];

@@ -52,7 +52,7 @@ test('a block installs into its own directory and names its plugins, items, exam
   assert.match(section, /- Kind: block/u);
   assert.match(
     section,
-    /- Install: `yes n \| pnpm exec shadcn add @nocobase\/device-approval`/u,
+    /- Install: `yes n \| bun run shadcn add @nocobase\/device-approval`/u,
   );
   assert.match(
     section,

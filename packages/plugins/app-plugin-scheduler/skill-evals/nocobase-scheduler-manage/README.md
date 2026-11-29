@@ -38,7 +38,7 @@ The existing Scheduler tests verify runtime contracts; they do not measure wheth
 When generated application code changes, run that application's relevant lint, typecheck, test and build commands and report their actual results. When changing the plugin implementation itself, run from the repository root:
 
 ```bash
-pnpm --filter @nocobase/app-plugin-scheduler check
+bun run --filter @nocobase/app-plugin-scheduler check
 ```
 
 Run affected consumer checks when public contracts change. Product test success cannot substitute for real worker execution and administrator UI evidence in runtime cases. A browser-unavailable run can report API evidence, but must leave UI observability unverified.

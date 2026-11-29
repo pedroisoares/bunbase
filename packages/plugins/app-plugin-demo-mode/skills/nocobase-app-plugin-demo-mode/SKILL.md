@@ -72,7 +72,7 @@ Clear and reset delete all business data in the connected database, including vi
 
 Give the demo its own storage and databases:
 
-- **Local trial.** Stop the normal development server and start a separate instance, such as `APP_STORAGE_DIR=storage/demo NOCOBASE_DEMO_MODE=true pnpm dev`. A relative SQLite filename, the template default, resolves under the storage directory, so this one variable separates both the database and the files. When the local environment uses a server database (`DB_DIALECT` other than `sqlite`), also set `DB_DATABASE` to a separate, empty database; `APP_STORAGE_DIR` alone would still reach the development database. The normal database is untouched.
+- **Local trial.** Stop the normal development server and start a separate instance, such as `APP_STORAGE_DIR=storage/demo NOCOBASE_DEMO_MODE=true bun run dev`. A relative SQLite filename, the template default, resolves under the storage directory, so this one variable separates both the database and the files. When the local environment uses a server database (`DB_DIALECT` other than `sqlite`), also set `DB_DATABASE` to a separate, empty database; `APP_STORAGE_DIR` alone would still reach the development database. The normal database is untouched.
 - **Server deployment.** Use the deployment's own environment file or `config.yml` with a distinct `APP_STORAGE_DIR` and distinct connection values: `DB_DATABASE` (with its host and credentials) for a server database, or `DB_FILENAME` for an absolute SQLite path. Give every additional connection its own database too.
 
 `APP_STORAGE_DIR` also separates the template's default memory queue and jobs state and its local `fs` disk, but not external services. Check the configuration of both instances, including a local trial beside the development server:
@@ -86,7 +86,7 @@ A new demo database starts with only the initial administrator, created on first
 
 Complete these steps in order, preserving existing registrations and configuration sections:
 
-1. **Install and register.** Run `pnpm nocobase plugin register demo-mode --dry-run`, review the plan, then run it without `--dry-run`. While the package is not installed yet, the dry run only prints the install command and asks to run `register` again; that is expected, so run it without `--dry-run`, which installs and then registers. It adds the dependency, registers the Server, Client and CLI entries and synchronizes this Skill. Do not edit only one of `server/plugins.ts`, `client/plugins.ts` or `cli/plugins.ts` by hand. Keep the Client registration as `demoMode()` and add the [required header entry](references/visitor-entry.md#required-header-entry) in the application's layout.
+1. **Install and register.** Run `bun run nocobase plugin register demo-mode --dry-run`, review the plan, then run it without `--dry-run`. While the package is not installed yet, the dry run only prints the install command and asks to run `register` again; that is expected, so run it without `--dry-run`, which installs and then registers. It adds the dependency, registers the Server, Client and CLI entries and synchronizes this Skill. Do not edit only one of `server/plugins.ts`, `client/plugins.ts` or `cli/plugins.ts` by hand. Keep the Client registration as `demoMode()` and add the [required header entry](references/visitor-entry.md#required-header-entry) in the application's layout.
 2. **Register the configuration section.** Without it, neither `NOCOBASE_DEMO_MODE` nor a `demoMode` section is read. Follow the application's one-file-per-section layout: create `server/config/demo-mode.ts`,
 
    ```ts
@@ -122,7 +122,7 @@ Complete these steps in order, preserving existing registrations and configurati
      enabled: true
    ```
 
-   Run `pnpm nocobase config check`, then start or restart. Startup applies the plugin's migrations while `migrations.autoRun` is `true`, the template default; otherwise run `pnpm nocobase db apply` first.
+   Run `bun run nocobase config check`, then start or restart. Startup applies the plugin's migrations while `migrations.autoRun` is `true`, the template default; otherwise run `bun run nocobase db apply` first.
 
 4. **Verify.**
    - `GET <base path>/api/demoMode/status` returns `{ "data": { "enabled": true } }`, and the startup log contains `Demo mode is on`. `false` with the variable set means the configuration section is not registered.

@@ -10,8 +10,9 @@ const root = path.resolve(directory);
 const source = path.join(root, 'packages/shared/src/index.ts');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const write = (file, text) => fs.writeFileSync(path.join(root, file), text);
+const bun = process.versions.bun ? process.execPath : 'bun';
 const run = (args, expectFailure = false) => {
-  const result = spawnSync('pnpm', args, {
+  const result = spawnSync(bun, args, {
     cwd: root,
     encoding: 'utf8',
     timeout: 180_000,
@@ -31,7 +32,7 @@ const run = (args, expectFailure = false) => {
   } else {
     process.stdout.write(result.stdout);
     process.stderr.write(result.stderr);
-    assert.equal(result.status, 0, `pnpm ${args.join(' ')} failed`);
+    assert.equal(result.status, 0, `bun ${args.join(' ')} failed`);
   }
 };
 async function waitFor(check, label) {
@@ -92,9 +93,9 @@ export const workspaceSmokeRoutes: AppApiRouteContribution<Application> = define
     `import { workspaceSmokeRoutes } from './workspace-smoke.js';\n${read('server/routes/index.ts').replace('= [', '= [workspaceSmokeRoutes, ')}`,
   );
   run(['install']);
-  run(['--filter', '@my-app/shared', 'fix']);
-  run(['check:packages']);
-  run(['typecheck']);
+  run(['run', '--filter', '@my-app/shared', 'fix']);
+  run(['run', 'check:packages']);
+  run(['run', 'typecheck']);
 } else if (phase === 'dev' || phase === 'verify') {
   const require = createRequire(path.join(root, 'package.json'));
   const { chromium } = require(
@@ -138,7 +139,7 @@ export const workspaceSmokeRoutes: AppApiRouteContribution<Application> = define
     };
     await waitFor(() => serverHas(greeting), 'the server package greeting');
     if (phase === 'dev') {
-      watcher = spawn('pnpm', ['--filter', '@my-app/shared', 'dev:types'], {
+      watcher = spawn(bun, ['run', '--filter', '@my-app/shared', 'dev:types'], {
         cwd: root,
         stdio: 'ignore',
         detached: true,
@@ -166,7 +167,7 @@ export const workspaceSmokeRoutes: AppApiRouteContribution<Application> = define
         "import type { Greeting } from '@my-app/shared';\nexport const legacy: Greeting = { message: 'old API' };\n",
       );
       try {
-        run(['typecheck'], true);
+        run(['run', 'typecheck'], true);
       } finally {
         fs.rmSync(path.join(root, 'client/workspace-type-probe.ts'), {
           force: true,
@@ -203,7 +204,7 @@ export const workspaceSmokeRoutes: AppApiRouteContribution<Application> = define
         () => !read('packages/shared/dist/index.d.ts').includes('revision'),
         'restored declarations',
       );
-      run(['typecheck']);
+      run(['run', 'typecheck']);
     }
   } finally {
     if (

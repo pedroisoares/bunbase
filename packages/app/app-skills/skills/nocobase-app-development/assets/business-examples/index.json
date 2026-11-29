@@ -42,10 +42,10 @@
       "Existing submission provider/receipt migration and template-owned UI components"
     ],
     "commands": {
-      "install": "pnpm install",
-      "start": "pnpm dev",
-      "test": "pnpm exec vitest run tests/client/procurement.test.tsx tests/server/procurement.test.ts tests/database/procurement.test.ts && pnpm exec playwright test tests/playwright/procurement.test.ts",
-      "reset": "pnpm nocobase app procurement-reset --dry-run --json; pnpm nocobase app procurement-reset --force --json"
+      "install": "bun install",
+      "start": "bun run dev",
+      "test": "bun run vitest run tests/client/procurement.test.tsx tests/server/procurement.test.ts tests/database/procurement.test.ts && bun run playwright test tests/playwright/procurement.test.ts",
+      "reset": "bun run nocobase app procurement-reset --dry-run --json; bun run nocobase app procurement-reset --force --json"
     },
     "applicability": "Application-owned business feature in the Examples template",
     "replacementPoints": [
@@ -94,9 +94,9 @@
       "Default registered authentication, Users and authorization capabilities"
     ],
     "commands": {
-      "install": "pnpm install",
-      "start": "pnpm dev",
-      "test": "pnpm exec vitest run tests/client/customer-contacts.test.tsx tests/server/customer-contacts.test.ts tests/database/customer-contacts-migration.test.ts",
+      "install": "bun install",
+      "start": "bun run dev",
+      "test": "bun run vitest run tests/client/customer-contacts.test.tsx tests/server/customer-contacts.test.ts tests/database/customer-contacts-migration.test.ts",
       "reset": "POST <application-base>/api/customerContacts/reset (native unrestricted administrator session; also available as Reset example data on the page)"
     },
     "applicability": "Application-owned business feature in the Examples template",
@@ -155,10 +155,10 @@
       "Existing submission provider/receipt migration and template-owned UI components"
     ],
     "commands": {
-      "install": "pnpm install",
-      "start": "pnpm dev",
-      "test": "pnpm exec vitest run tests/client/onboarding.test.tsx tests/server/onboarding.test.ts tests/database/onboarding.test.ts && pnpm exec playwright test tests/playwright/onboarding.test.ts",
-      "reset": "pnpm nocobase app onboarding-reset --dry-run --json; pnpm nocobase app onboarding-reset --force --json"
+      "install": "bun install",
+      "start": "bun run dev",
+      "test": "bun run vitest run tests/client/onboarding.test.tsx tests/server/onboarding.test.ts tests/database/onboarding.test.ts && bun run playwright test tests/playwright/onboarding.test.ts",
+      "reset": "bun run nocobase app onboarding-reset --dry-run --json; bun run nocobase app onboarding-reset --force --json"
     },
     "applicability": "Application-owned business feature in the Examples template",
     "replacementPoints": [
@@ -190,9 +190,9 @@
       "lifecycle"
     ],
     "commands": {
-      "install": "pnpm install",
-      "start": "pnpm dev",
-      "test": "pnpm test && pnpm test:e2e",
+      "install": "bun install",
+      "start": "bun run dev",
+      "test": "bun run test && bun run test:e2e",
       "reset": "implementation must supply isolated test-data reset"
     },
     "applicability": "Held-out business-model substitution from an available example",

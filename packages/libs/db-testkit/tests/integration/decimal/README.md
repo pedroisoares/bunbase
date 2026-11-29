@@ -14,7 +14,7 @@ with INTEGER and BIGINT live in [numeric-types.test.ts](../bigint/numeric-types.
 
 ```sh
 # From packages/libs/db, with all four test services running and Node 24:
-INTEGRATION_DB_CONNECTIONS=all pnpm exec vitest run tests/integration/decimal tests/integration/bigint
+INTEGRATION_DB_CONNECTIONS=all bun run vitest run tests/integration/decimal tests/integration/bigint
 ```
 
 `native-results.test.ts` also verifies PostgreSQL/MySQL preserve trailing zeros,

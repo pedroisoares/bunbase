@@ -168,7 +168,7 @@ Both executors come from the application's jobs service, `jobExecutorServiceToke
 
 ### One-off jobs
 
-A job is a class extending `Job<TPayload>` with a stable `static jobName` and a constructor that takes only its payload. The Provider that owns the executor registers every class and sets the executor up in `start()`, and shuts it down in `shutdown()`. In an App, `pnpm create @nocobase/plugin@beta notice-jobs --with server.jobs` generates this shape. A job that calls a Service gets it by closure: the Provider creates the class with a factory that captures the Service and registers that class, as Notification's `createDeliveryJob(channelManager)` does. Each executor keeps its own registry, so the class that registered is the one that runs.
+A job is a class extending `Job<TPayload>` with a stable `static jobName` and a constructor that takes only its payload. The Provider that owns the executor registers every class and sets the executor up in `start()`, and shuts it down in `shutdown()`. In an App, `bunx @nocobase/create-plugin@beta notice-jobs --with server.jobs` generates this shape. A job that calls a Service gets it by closure: the Provider creates the class with a factory that captures the Service and registers that class, as Notification's `createDeliveryJob(channelManager)` does. Each executor keeps its own registry, so the class that registered is the one that runs.
 
 ```ts
 import { jobExecutorServiceToken } from '@nocobase/app-server/jobs';
@@ -288,7 +288,7 @@ Test the real Provider against a service created for the test, with its memory s
 
 ## Verification and source references
 
-Run the modified plugin's `lint`, `typecheck`, `test`, and `build`, plus the affected target App checks. Use `pnpm nocobase plugin inspect <name> --workspace-root . --app <app> --json` only when registration is in question; it reads static registration facts and does not prove Route security, Provider lifecycle, job or queue execution, migrations, or seeds.
+Run the modified plugin's `lint`, `typecheck`, `test`, and `build`, plus the affected target App checks. Use `bun run nocobase plugin inspect <name> --workspace-root . --app <app> --json` only when registration is in question; it reads static registration facts and does not prove Route security, Provider lifecycle, job or queue execution, migrations, or seeds.
 
 Use these maintained implementations when a detail is uncertain:
 

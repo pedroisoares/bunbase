@@ -37,7 +37,7 @@ It creates the locale files, registers them in the loader map, and checks that b
 If a language ended up on only one side, this command reports it:
 
 ```bash
-pnpm nocobase locales check
+bun run nocobase locales check
 ```
 
 ## Setting the default language
@@ -81,7 +81,7 @@ That text may not have a translation in the selected language. It falls back to 
 
 ### I added a locale file, but the switcher does not list it
 
-Check that you added it under `client/locales/` — that is the side the switcher reads. Then run `pnpm nocobase locales check` to see whether both sides agree. A new locale file also needs the dev server restarted.
+Check that you added it under `client/locales/` — that is the side the switcher reads. Then run `bun run nocobase locales check` to see whether both sides agree. A new locale file also needs the dev server restarted.
 
 ### The interface switched, but what the server returns is still in the old language
 

@@ -47,7 +47,7 @@ export const TEST_RUNTIME_ENVIRONMENT_VARIABLE = 'NOCOBASE_TEST_RUNTIME';
 /**
  * The command that runs Vitest for an integration suite. `NOCOBASE_TEST_RUNTIME=bun` runs it with `bun --bun`, so
  * the dialect driver, the ORM and the tests themselves run on Bun, as a Bun deployment would run them; anything else
- * runs it with `pnpm exec`, on Node.js.
+ * runs it with `bun x`, which starts Vitest's own Node.js entry, on Node.js.
  */
 export function vitestCommand(
   vitestArguments: readonly string[],
@@ -62,5 +62,5 @@ export function vitestCommand(
     throw new Error(
       `${TEST_RUNTIME_ENVIRONMENT_VARIABLE} must be node or bun, not ${JSON.stringify(runtime)}.`,
     );
-  return { command: 'pnpm', args: ['exec', 'vitest', ...vitestArguments] };
+  return { command: 'bun', args: ['x', 'vitest', ...vitestArguments] };
 }

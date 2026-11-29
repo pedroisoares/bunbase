@@ -4,7 +4,7 @@ Plugins own runtime services, public APIs, and components whose behavior must re
 
 Before adding UI, inspect the UI Library catalog in the installed application Skill and reuse existing components or blocks through the [plugin component installation workflow](client-components.md#copy-page-and-route-components-into-the-plugin). Use public plugin exports and APIs. Source contributors adding catalog items follow their repository-local UI Library maintenance rules; an App does not need the library source checkout.
 
-Within this repository, copy the files declared by the item's `registry.json` to their declared targets and retain workspace dependency ranges. Outside this repository, install with `pnpm exec shadcn add @nocobase/<item>`. Registration of a plugin and installation of editable UI are separate steps. Installed source belongs to its consumer; merge upstream changes while preserving customizations.
+Within this repository, copy the files declared by the item's `registry.json` to their declared targets and retain workspace dependency ranges. Outside this repository, install with `bun run shadcn add @nocobase/<item>`. Registration of a plugin and installation of editable UI are separate steps. Installed source belongs to its consumer; merge upstream changes while preserving customizations.
 
 A plugin consuming a UI Library item compiles its installed files under `client/` and declares client value imports as peers. Keep the package-local import mappings and published `dist` targets. Do not publish another canonical recipe from the plugin.
 

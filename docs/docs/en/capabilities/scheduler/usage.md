@@ -111,7 +111,7 @@ Use a stable `key` unique within the application. Schedules support five- or six
 Application startup synchronizes definitions while preserving administrator enable/disable choices. Developers can also synchronize from the application root:
 
 ```bash
-pnpm nocobase scheduler sync --json
+bun run nocobase scheduler sync --json
 ```
 
 After removing old task definitions in a deployment, deployment administrators can run the following once the complete code and plugin manifest is loaded:

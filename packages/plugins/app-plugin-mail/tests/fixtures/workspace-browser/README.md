@@ -3,7 +3,7 @@
 Run the responsive workspace regression without accounts, application credentials or a mail server:
 
 ```bash
-pnpm --filter @nocobase/app-plugin-mail exec playwright test \
+bun --cwd=packages/plugins/app-plugin-mail run playwright test \
   --config tests/playwright/workspace-browser.config.ts
 ```
 

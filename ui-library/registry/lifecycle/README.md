@@ -1,6 +1,6 @@
 # Lifecycle diagram
 
-Install `@nocobase/lifecycle-diagram` with `yes n | pnpm exec shadcn add @nocobase/lifecycle-diagram`. It installs `client/components/lifecycle-diagram.tsx` and its `@nocobase/flow-diagram` dependency. The lifecycle import is type-only; the diagram calls no runtime or HTTP APIs. Read `@nocobase/lifecycle-diagram-demo` for a complete example.
+Install `@nocobase/lifecycle-diagram` with `yes n | bun run shadcn add @nocobase/lifecycle-diagram`. It installs `client/components/lifecycle-diagram.tsx` and its `@nocobase/flow-diagram` dependency. The lifecycle import is type-only; the diagram calls no runtime or HTTP APIs. Read `@nocobase/lifecycle-diagram-demo` for a complete example.
 
 Pass `LifecycleDescription` from `runtime.describe()` or the hook's `description.description`, the current record state and the names of allowed `view.available` entries. The underlying graph model expands each declared source/destination pair; in the default `presentation="process"` mode, backward and self-transitions stay off the canvas layout and appear in hover/focus notes beside their endpoints (pass `presentation="classic"` to draw every pair on the canvas). Current state and available outgoing transitions are highlighted; initial and terminal states have distinct type icons and status captions. Executed paths remain solid, while available highlighted paths use a motion-aware dashed accent. The diagram displays possible destinations; availability does not identify which destination a dynamic route will actually choose.
 

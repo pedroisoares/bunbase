@@ -28,7 +28,7 @@ These packages know what a NocoBase application is, which is what separates them
 
 Plugins that contribute real product functionality: a feature is enabled by installing one. `app-plugin-file` provides file Repository services, route factories, and editable Registry UI; `app-plugin-authentication` adds sign-in.
 
-Create one with `pnpm plugin:create`, which scaffolds it here.
+Create one with `bun run plugin:create`, which scaffolds it here.
 
 ## `examples/`
 
@@ -40,16 +40,16 @@ They are published and installable like any other plugin — the difference is i
 
 Complete, runnable applications. `create-app` downloads one and scaffolds a project from it, so a template is published as its own source rather than as a built library.
 
-`app-template-default` is what `pnpm create @nocobase/app` produces. `app-template-examples` combines application-owned article management with installable capability examples and demonstration data.
+`app-template-default` is what `bunx @nocobase/create-app` produces. `app-template-examples` combines application-owned article management with installable capability examples and demonstration data.
 
-For everyday development and exploring examples in this repository, run `pnpm examples:dev` from the repository root. Each template has explicit root commands:
+For everyday development and exploring examples in this repository, run `bun run examples:dev` from the repository root. Each template has explicit root commands:
 
-| Template | Development         | Build                 | Start the built application |
-| -------- | ------------------- | --------------------- | --------------------------- |
-| Examples | `pnpm examples:dev` | `pnpm examples:build` | `pnpm examples:start`       |
-| Default  | `pnpm default:dev`  | `pnpm default:build`  | `pnpm default:start`        |
+| Template | Development            | Build                    | Start the built application |
+| -------- | ---------------------- | ------------------------ | --------------------------- |
+| Examples | `bun run examples:dev` | `bun run examples:build` | `bun run examples:start`    |
+| Default  | `bun run default:dev`  | `bun run default:build`  | `bun run default:start`     |
 
-Inside a template's own directory, use `pnpm dev`, `pnpm build`, and `pnpm start`. To run a template on Bun 1.4+, use `bun --bun run dev`, `bun --bun run build` and `bun --bun run start` inside its directory instead; the root commands above go through pnpm and run on the `node` on your `PATH`. A template's README describes what runs on Bun in its Running on Bun section.
+Inside a template's own directory, use `bun run dev`, `bun run build`, and `bun run start`. To run a template on Bun 1.4+, use `bun --bun run dev`, `bun --bun run build` and `bun --bun run start` inside its directory instead; the root commands above go through pnpm and run on the `node` on your `PATH`. A template's README describes what runs on Bun in its Running on Bun section.
 
 ## `apps/`
 

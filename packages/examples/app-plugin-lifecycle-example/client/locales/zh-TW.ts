@@ -771,7 +771,7 @@ const zhTW: LocaleResource<typeof enUS> = {
     purpose: '它顯示了什麼',
     howTo: '如何嘗試',
     samples:
-      '使用範例資料 (APP_SAMPLE_DATA=true) 安裝應用程式時載入範例記錄。在沒有安裝它們的資料庫上，執行“pnpm nocobase db sample”。',
+      '使用範例資料 (APP_SAMPLE_DATA=true) 安裝應用程式時載入範例記錄。在沒有安裝它們的資料庫上，執行“bun run nocobase db sample”。',
     invoices: {
       purpose:
         '使用一個提供者請求來示範回呼、超時查詢和重試，並提供可下載的範例 PDF。',

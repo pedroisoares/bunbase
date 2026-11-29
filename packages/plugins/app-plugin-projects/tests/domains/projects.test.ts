@@ -301,14 +301,14 @@ describe('projects', () => {
       runnerId: 'runner-1',
       path: '/srv/app',
       label: 'App',
-      initPrompt: '  Run pnpm install.  ',
+      initPrompt: '  Run bun install.  ',
     });
     expect(dir).toMatchObject({
       type: 'directory',
       url: null,
       runnerId: 'runner-1',
       path: '/srv/app',
-      initPrompt: 'Run pnpm install.',
+      initPrompt: 'Run bun install.',
     });
     await expect(
       h.services.projects.addResource(lead, project.id, {

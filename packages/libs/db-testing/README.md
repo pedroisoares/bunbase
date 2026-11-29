@@ -28,16 +28,16 @@ The defaults are those of the services in `docker-compose.yml` of `@nocobase/app
 
 ```bash
 docker compose -f packages/templates/app-template-examples/docker-compose.yml up -d --wait postgres
-NOCOBASE_TEST_DB_DIALECT=postgres pnpm --filter @nocobase/app-plugin-scheduler test
+NOCOBASE_TEST_DB_DIALECT=postgres bun run --filter @nocobase/app-plugin-scheduler test
 ```
 
-In this repository, `pnpm test:db` does the same with a disposable server instead: it starts the dialect from its package's Compose file on a random port, runs the filtered packages' tests one after another, and removes the server afterwards.
+In this repository, `bun run test:db` does the same with a disposable server instead: it starts the dialect from its package's Compose file on a random port, runs the filtered packages' tests one after another, and removes the server afterwards.
 
 ```bash
-pnpm test:db mysql --filter @nocobase/app-plugin-scheduler -- tests/database.test.ts
+bun run test:db mysql --filter @nocobase/app-plugin-scheduler -- tests/database.test.ts
 ```
 
-`pnpm test:db <dialect> --all` runs every package that declares this package. The repository's Database tests workflow runs it on PostgreSQL and MySQL every night, and on any dialect, or for one package, when started by hand.
+`bun run test:db <dialect> --all` runs every package that declares this package. The repository's Database tests workflow runs it on PostgreSQL and MySQL every night, and on any dialect, or for one package, when started by hand.
 
 Every test file gets databases of its own — a schema on PostgreSQL and KingbaseES, a database on MySQL, OceanBase and SQL Server, a user on Oracle and Dameng, a file under the system's temporary directory on SQLite (`NOCOBASE_TEST_DB_SQLITE_DIRECTORY` moves it) — named `nbt_<host>_<pid>_…`, and drops them when it finishes, so files running in parallel never share state.
 

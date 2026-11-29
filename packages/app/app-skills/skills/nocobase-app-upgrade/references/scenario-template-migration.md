@@ -12,7 +12,7 @@ Use this procedure for applications whose `nocobase.templatePackage` names one o
 
 Record the current Git commit and check that the application tree is clean. Read the original package and `nocobase.defaultTemplateVersion`. Some published Main packages record `0.1.0-beta.0` in that field across distinct releases, including standalone Main packages. For those, establish the exact original package version from evidence kept outside the application's own manifest:
 
-- **An exact creation record** kept apart from the project sources, such as the `pnpm create @nocobase/app` command with the template's exact version in a CI log, ticket or setup script.
+- **An exact creation record** kept apart from the project sources, such as the `bunx @nocobase/create-app` command with the template's exact version in a CI log, ticket or setup script.
 - **A deployment provenance record** that names the exact template package version the application was created from.
 - **A saved original archive** whose integrity equals the registry's `dist.integrity` for one release.
 
@@ -45,6 +45,6 @@ Create the upgrade branch before presenting the plan and wait for the user's app
 
 ## Apply and verify
 
-After a clean preview and approval, rerun the same command with `--apply`. The tool updates the Enterprise manifest and copies the target tool and presets on the upgrade branch. Verify `nocobase.templatePackage`, `edition`, `defaultTemplateVersion` and `capabilities` against the selected release and original capability. Review every edit and confirm the application name, business sources, configuration, database tasks and storage paths are preserved. Synchronize dependencies and Skills with `pnpm install`, `pnpm dedupe` and `pnpm nocobase skills sync`. Run `pnpm nocobase config check`, `pnpm typecheck`, `pnpm test` and `pnpm build`. Leave the upgrade branch unaccepted if any check fails.
+After a clean preview and approval, rerun the same command with `--apply`. The tool updates the Enterprise manifest and copies the target tool and presets on the upgrade branch. Verify `nocobase.templatePackage`, `edition`, `defaultTemplateVersion` and `capabilities` against the selected release and original capability. Review every edit and confirm the application name, business sources, configuration, database tasks and storage paths are preserved. Synchronize dependencies and Skills with `bun install`, `pnpm dedupe` and `bun run nocobase skills sync`. Run `bun run nocobase config check`, `bun run typecheck`, `bun run test` and `bun run build`. Leave the upgrade branch unaccepted if any check fails.
 
 On isolated copies of retained data and storage, verify Main still manages and enters its original child instances, a child can still sign in through that platform, or an installed portal still opens from My portals, as applicable. Verify existing records, grants and file references. Preview an approved additional capability with `pnpm app:enable` and validate both capabilities after applying it. Commit the verified upgrade and keep the source checkpoint, artifact versions and matching data backup together for recovery.

@@ -23,10 +23,10 @@ The original structural baseline was 99 passing Repository tests and one Postgre
 Run from the package directory with Node 24+ and a matching native-driver ABI:
 
 ```sh
-INTEGRATION_DB_CONNECTIONS=sqlite pnpm exec vitest run tests/unit/repository tests/integration/repository tests/types/repository
-pnpm typecheck
-pnpm lint
-pnpm build
+INTEGRATION_DB_CONNECTIONS=sqlite bun run vitest run tests/unit/repository tests/integration/repository tests/types/repository
+bun run typecheck
+bun run lint
+bun run build
 ```
 
 Reuse the integration harness and CI matrix for PostgreSQL, MySQL, Oracle and MSSQL. SQLite success does not establish another driver's behavior. Unsupported capabilities must assert documented rejection; missing environment/dependencies are not capability skips.
@@ -123,14 +123,14 @@ All four skips in this historical snapshot are the same existing PostgreSQL-spec
 Reproduce from the DB package directory with Node 24+ and all services ready:
 
 ```sh
-INTEGRATION_DB_CONNECTIONS=all pnpm exec vitest run
+INTEGRATION_DB_CONNECTIONS=all bun run vitest run
 ```
 
 The SQL Server matrix runs test files serially to isolate DDL fixtures; explicit concurrent-write tests still run concurrent operations. See [five-database acceptance](../README.md#five-database-acceptance).
 
 - DB lint, formatting, typecheck, build, public API baseline, example typecheck and playground typecheck passed.
 - All 26 DB/dependent packages passed typechecking. App-server lint/build and all 136 tests passed.
-- Type tests require `pnpm typecheck`; a Vitest pass alone does not evaluate negative compile-time assertions.
+- Type tests require `bun run typecheck`; a Vitest pass alone does not evaluate negative compile-time assertions.
 - Test services use the dedicated `codex-filter-regression` Compose project; services are stopped after acceptance and volumes retained.
 - PostgreSQL still emits a non-failing concurrent-client query deprecation warning; the pg 9 follow-up is recorded below.
 
@@ -206,7 +206,7 @@ rollback, overflow, and decimal operands on all five engines without skips.
 Reproduce from the package directory with Node 24+ and all services ready:
 
 ```sh
-INTEGRATION_DB_CONNECTIONS=all pnpm exec vitest run tests/integration/bigint tests/integration/repository/identity/key-types-and-returning.test.ts
+INTEGRATION_DB_CONNECTIONS=all bun run vitest run tests/integration/bigint tests/integration/repository/identity/key-types-and-returning.test.ts
 ```
 
 Arithmetic overflow, JSON-embedded numbers, external

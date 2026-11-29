@@ -243,8 +243,8 @@ export default {
 
 执行约定：
 
-- `pnpm fix`：先 `eslint --fix`，再 `prettier --write`。
-- `pnpm check`：只读执行 ESLint 与 Prettier 检查。
+- `bun run fix`：先 `eslint --fix`，再 `prettier --write`。
+- `bun run check`：只读执行 ESLint 与 Prettier 检查。
 - `format:check` 保留给 CI 和最终验证。
 - 首次迁移只强制新增/变更文件，不执行 `prettier --check .`。
 - 后续单独完成全仓格式化后，再切换为全量检查。
@@ -452,7 +452,7 @@ pre-commit hook 只处理 staged 文件：
 - 不再存在整份复制的 Portal ESLint、Vitest、Vite 基础配置。
 - TypeScript 统一为 6.x，Vitest 统一为 4.x，ESLint 统一为 10.x。
 - 所有关键共享依赖通过 catalog 管理。
-- `pnpm fix` 能一步完成 ESLint autofix 与 Prettier write。
+- `bun run fix` 能一步完成 ESLint autofix 与 Prettier write。
 - pre-commit 只处理 staged 文件。
 - GitHub Actions 能在 PR 和 develop push 上通过。
 - 所有公开 package pack/publint/type exports 检查通过。

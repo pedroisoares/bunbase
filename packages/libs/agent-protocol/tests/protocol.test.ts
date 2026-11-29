@@ -110,7 +110,7 @@ const payload: RunPayload = {
         defaultBranch: 'main',
         branch: 'agent/PM-1',
         path: 'b',
-        initPrompt: 'Run pnpm install.',
+        initPrompt: 'Run bun install.',
       },
       { kind: 'directory', path: '/srv/data', name: 'data' },
     ],

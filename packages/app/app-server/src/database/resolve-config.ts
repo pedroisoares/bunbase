@@ -79,7 +79,7 @@ export class MissingDatabaseDriversError extends Error {
             .map((entry) => `"${entry.connection}" (${entry.packageName})`)
             .join(', ')} require drivers that are not installed.`;
     super(
-      `${subject} Add ${packages.length === 1 ? 'it' : 'them'} to the application's dependencies with "pnpm add ${packages.join(' ')}"; a deployment needs to be built again afterwards.`,
+      `${subject} Add ${packages.length === 1 ? 'it' : 'them'} to the application's dependencies with "bun add ${packages.join(' ')}"; a deployment needs to be built again afterwards.`,
     );
     if (
       missing.some(({ dialect }) =>

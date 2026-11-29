@@ -14,20 +14,20 @@ The Web UI provides a dashboard, product CRUD, order transactions, external CRM 
 From the repository root:
 
 ```bash
-pnpm db:playground
+bun run db:playground
 ```
 
 Open <http://127.0.0.1:3100>. Both databases are retained under `playground/tmp/` when the server stops.
 
 ```bash
 # Recreate and seed both databases before starting.
-pnpm db:playground --reset
+bun run db:playground --reset
 
 # Use a different address.
-pnpm db:playground --host 0.0.0.0 --port 3200
+bun run db:playground --host 0.0.0.0 --port 3200
 
 # Remove retained playground databases.
-pnpm db:playground clean
+bun run db:playground clean
 ```
 
 ## Database ownership

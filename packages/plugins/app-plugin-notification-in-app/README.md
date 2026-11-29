@@ -114,10 +114,10 @@ Server Route validation, stable pagination, Provider behavior, and real SQLite
 migration `up`/`down` coverage.
 
 ```bash
-pnpm --filter @nocobase/app-plugin-notification-in-app lint
-pnpm --filter @nocobase/app-plugin-notification-in-app typecheck
-pnpm --filter @nocobase/app-plugin-notification-in-app test
-pnpm --filter @nocobase/app-plugin-notification-in-app build
+bun run --filter @nocobase/app-plugin-notification-in-app lint
+bun run --filter @nocobase/app-plugin-notification-in-app typecheck
+bun run --filter @nocobase/app-plugin-notification-in-app test
+bun run --filter @nocobase/app-plugin-notification-in-app build
 ```
 
 ### Recipient validation

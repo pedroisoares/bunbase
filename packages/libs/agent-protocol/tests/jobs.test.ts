@@ -127,7 +127,7 @@ describe('jobs', () => {
     expect(
       BuildJobSpecSchema.safeParse({
         ...build,
-        command: { shell: 'pnpm build && tar czf out.tgz dist' },
+        command: { shell: 'bun run build && tar czf out.tgz dist' },
       }).success,
     ).toBe(true);
     expect(

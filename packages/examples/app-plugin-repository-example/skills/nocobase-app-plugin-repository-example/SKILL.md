@@ -12,11 +12,11 @@ This plugin owns thirteen isolated example collections, five authenticated list 
 The application must register `@nocobase/app-plugin-authentication` and this plugin on the Server, and this plugin's Client factory. It needs the normal `apiClientToken` and a working database. Apply application migrations and seeds before opening the pages. In this repository:
 
 ```bash
-pnpm nocobase plugin register repository-example --workspace-root . --app app-template-default
-pnpm --filter @nocobase/app-template-default exec nocobase db apply
+bun run nocobase plugin register repository-example --workspace-root . --app app-template-default
+bun --cwd=packages/templates/app-template-default run nocobase db apply
 ```
 
-`db apply` runs pending migrations and then seeds. Inside an installed application, run `pnpm nocobase db apply` from the application root.
+`db apply` runs pending migrations and then seeds. Inside an installed application, run `bun run nocobase db apply` from the application root.
 
 ## Public surfaces
 

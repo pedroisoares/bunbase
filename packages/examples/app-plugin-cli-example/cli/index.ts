@@ -23,7 +23,7 @@ const cliPlugin: AppCliPlugin = defineCliPlugin({
     'artifact:build': CliExampleArtifactBuild,
   },
   /**
-   * A plugin may also ask an application to run a command during `pnpm build` or `pnpm dev`, which is how a plugin
+   * A plugin may also ask an application to run a command during `bun run build` or `bun run dev`, which is how a plugin
    * that has to produce something before the application starts avoids writing that step into every application's
    * build script.
    *
@@ -33,7 +33,7 @@ const cliPlugin: AppCliPlugin = defineCliPlugin({
    *
    * The stage names say what exists when the hook runs. `beforeBuild` has an empty `dist`, `afterClientBuild` has
    * `dist/client`, `afterServerBuild` adds `dist/server`, and `afterBuild` sees the installed deployment tree.
-   * `beforeDev` is the only dev stage, because `pnpm dev` starts concurrent processes rather than finishing steps.
+   * `beforeDev` is the only dev stage, because `bun run dev` starts concurrent processes rather than finishing steps.
    */
   buildHooks: {
     beforeBuild: [

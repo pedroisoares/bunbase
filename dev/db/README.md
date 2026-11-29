@@ -5,11 +5,11 @@ Runnable examples, the commerce playground, and numeric benchmarks live here as 
 Run these commands from the repository root:
 
 ```sh
-pnpm db:example list
-pnpm db:example all --cleanup
-pnpm db:playground
-pnpm db:benchmark --databases=sqlite --rows=1000 --writes=2 --repeats=1 --warmups=0
-pnpm db:check
+bun run db:example list
+bun run db:example all --cleanup
+bun run db:playground
+bun run db:benchmark --databases=sqlite --rows=1000 --writes=2 --repeats=1 --warmups=0
+bun run db:check
 ```
 
 The root `lint`, `typecheck`, and `test` commands include these tools. Tests live under `tests/`. Commands run with `dev/db` as their working directory, so relative benchmark output paths and retained example databases stay here.

@@ -14,11 +14,11 @@
 #
 # From a prebuilt `dist/`, which works in the template's own directory too. Build it for the image's platform first:
 #
-#   pnpm build --target linux-x64
+#   bun run build --target linux-x64
 #   docker build --platform linux/amd64 --build-arg DIST=prebuilt -t my-app .
 #
 # On Bun instead of Node.js, in any of the forms above. The server then listens with Bun.serve; a prebuilt dist/ has to
-# be built for Bun too (pnpm build --target linux-x64 --runtime bun):
+# be built for Bun too (bun run build --target linux-x64 --runtime bun):
 #
 #   docker build --build-arg RUNTIME=bun -t my-app .
 #
@@ -32,41 +32,43 @@ ARG BUN_VERSION=1.4.4
 # `source` builds `dist/` inside the image; `prebuilt` takes the one in the build context.
 ARG DIST=source
 
-# The build runs on the builder's own architecture and cross-targets the image platform through `pnpm build --target`,
+# Bun for the builder's own platform, which installs the dependencies and runs the build's package scripts.
+FROM --platform=$BUILDPLATFORM oven/bun:${BUN_VERSION}-slim AS bun-build-binary
+
+# The build runs on the builder's own architecture and cross-targets the image platform through `bun run build --target`,
 # which fetches the matching native binaries. Building under emulation would compile every TypeScript package and the
 # client bundle there too, many times slower, while only the `.node` files actually differ between platforms.
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm AS dist-source
-ARG PNPM_VERSION=11.7.0
-RUN npm install --global pnpm@${PNPM_VERSION} \
-    && pnpm config set store-dir /pnpm/store
+COPY --from=bun-build-binary /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -s bun /usr/local/bin/bunx && bun --version
+ENV BUN_INSTALL_CACHE_DIR=/bun/cache
 
 # `.` in a generated application; the template's directory when building inside the nocobase3 repository.
 ARG APP_DIR=.
 WORKDIR /src
 # A local `dist/` is in the context for DIST=prebuilt; a source build replaces it, so it is not copied here.
 COPY --exclude=dist --exclude=packages/templates/*/dist . .
-RUN test -f pnpm-lock.yaml || { \
-      echo 'No pnpm-lock.yaml in the build context. Inside the nocobase3 repository, build from the repository root' \
+RUN test -f bun.lock || { \
+      echo 'No bun.lock in the build context. Inside the nocobase3 repository, build from the repository root' \
         'with -f <template>/Dockerfile --build-arg APP_DIR=<template>, or build dist/ first and pass' \
         '--build-arg DIST=prebuilt.' >&2; \
       exit 1; \
     }
-# Installs this application and the workspace packages it depends on, and nothing else in the repository. The
-# application is selected by its package name, which in a generated application is simply the root project.
-RUN --mount=type=cache,target=/pnpm/store \
-    pnpm install --frozen-lockfile --filter "$(node -p "require('./${APP_DIR}/package.json').name")..."
-# `pnpm build` typechecks and bundles the client before it builds the workspace packages the server needs, so on a
-# clean checkout their `dist` has to exist first. In a generated application nothing matches and this does nothing.
-RUN pnpm --filter "$(node -p "require('./${APP_DIR}/package.json').name")^..." build
+# Installs the workspace from its lockfile. In a generated application the workspace is the application and its
+# internal packages; inside the nocobase3 repository it is the whole repository, which the template's `workspace:`
+# dependencies resolve from.
+RUN --mount=type=cache,target=/bun/cache \
+    bun install --frozen-lockfile
 
 WORKDIR /src/${APP_DIR}
 ARG TARGETARCH
 # Only source builds consume this; prebuilt assets already contain their base URL.
 ARG CDN_BASE_URL
 ARG RUNTIME
-# The build itself runs on Node.js with pnpm either way; for Bun it fetches native binaries for the Node line Bun
-# presents rather than for this builder's Node.js.
-RUN --mount=type=cache,target=/pnpm/store \
+# The build itself runs its package scripts with Bun and its tools on Node.js either way; for Bun it fetches native
+# binaries for the Node line Bun presents rather than for this builder's Node.js. `bun run build` builds the workspace
+# packages the application depends on first, so their `dist` exists before the client is typechecked and bundled.
+RUN --mount=type=cache,target=/bun/cache \
     case "${TARGETARCH}" in \
       amd64) target=linux-x64 ;; \
       arm64) target=linux-arm64 ;; \
@@ -77,8 +79,7 @@ RUN --mount=type=cache,target=/pnpm/store \
       bun) runtime='--runtime bun' ;; \
       *) echo "Unsupported RUNTIME: ${RUNTIME}. Use node or bun." >&2; exit 1 ;; \
     esac \
-    && NOCOBASE_SKIP_WORKSPACE_DEPENDENCY_BUILD=1 \
-      pnpm build --target "${target}" ${runtime}
+    && bun run build --target "${target}" ${runtime}
 
 # A `dist/` built outside the image was built for whatever `--target` it was given, so it is checked against the
 # image before anything is copied: a darwin or musl binary would build a working image that fails only when the
@@ -97,7 +98,7 @@ const fail = (message) => {
   process.exit(1);
 };
 if (!fs.existsSync('dist/package.json') || !fs.existsSync('dist/node_modules')) {
-  fail('dist/ is not a complete production build. Run pnpm build --target <platform> first.');
+  fail('dist/ is not a complete production build. Run bun run build --target <platform> first.');
 }
 const target = JSON.parse(fs.readFileSync('dist/package.json', 'utf8')).nocobase?.buildTarget ?? {};
 const arch = { amd64: 'x64', arm64: 'arm64' }[process.env.TARGETARCH];
@@ -118,7 +119,7 @@ if (target.platform !== 'linux' || target.arch !== arch || target.libc !== 'glib
     `dist/ was built for ${JSON.stringify(target)}, but this image is linux/${arch} glibc with ` +
       (runtime === 'bun' ? 'Bun. ' : `Node ${nodeMajor}. `) +
       imageFix +
-      `To keep this image's platform, rebuild with pnpm build --target linux-${arch} ` +
+      `To keep this image's platform, rebuild with bun run build --target linux-${arch} ` +
       (runtime === 'bun' ? '--runtime bun.' : `--node-version ${nodeMajor}.`),
   );
 }

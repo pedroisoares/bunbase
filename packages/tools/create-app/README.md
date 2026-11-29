@@ -3,10 +3,10 @@
 Creates a NocoBase 3 application.
 
 ```bash
-pnpm create @nocobase/app crm
+bunx @nocobase/create-app crm
 ```
 
-`pnpm create @nocobase/app` resolves to the `@nocobase/create-app` package and runs it, forwarding every argument after the package name verbatim.
+`bunx @nocobase/create-app` resolves to the `@nocobase/create-app` package and runs it, forwarding every argument after the package name verbatim.
 
 Registry selection follows your npm/pnpm configuration. Set `NOCOBASE_REGISTRY` or `--nocobase-registry` to override the registry for **`@nocobase/*` only**. Precedence is `--nocobase-registry` > deprecated `--registry` > `NOCOBASE_REGISTRY` > existing package-manager configuration. Third-party templates and dependencies keep their configured registries. The deprecated `--registry` remains accepted with a migration warning (also included in JSON `warnings`). It retains the legacy template-download override, including third-party templates, and the generated `@nocobase` scope setting. Use `--nocobase-registry` or `NOCOBASE_REGISTRY` for NocoBase packages; configure npm/pnpm for third-party templates. If both flags are supplied, `--registry` is ignored.
 
@@ -40,7 +40,7 @@ For the same reason, `--template-tag` also defaults to `latest`.
 With no arguments, the command asks for the directory and nothing else:
 
 ```bash
-pnpm create @nocobase/app
+bunx @nocobase/create-app
 ```
 
 ## Flags
@@ -59,14 +59,14 @@ pnpm create @nocobase/app
 The open-source `default` and `examples` aliases select their respective template packages. The commercial `multi-app`, `sub-app` and `multi-portal` aliases enable capabilities in Enterprise. Use a registry account with access to Enterprise and its plugins. When the selected Enterprise channel predates a capability, create-app uses its original scenario package on the same channel.
 
 ```bash
-pnpm create @nocobase/app crm --template=default   # the default, can be omitted
-pnpm create @nocobase/app examples --template=examples
+bunx @nocobase/create-app crm --template=default   # the default, can be omitted
+bunx @nocobase/create-app examples --template=examples
 ```
 
 `--template-tag` decides which channel a named template is fetched from, `latest` by default:
 
 ```bash
-pnpm create @nocobase/app crm --template-tag=beta
+bunx @nocobase/create-app crm --template-tag=beta
 ```
 
 **Note that `beta` currently fetches the oldest version rather than the newest**, for the reason described above. Use it only when you specifically want that version.
@@ -74,8 +74,8 @@ pnpm create @nocobase/app crm --template-tag=beta
 Any other value is used as given, so a specific version or a local directory works as usual. `--template-tag` is ignored in that case: you have already said which version you want, and appending a channel would override the more specific request.
 
 ```bash
-pnpm create @nocobase/app crm --template=@nocobase/app-template-default@1.0.0-beta.24
-pnpm create @nocobase/app crm --template=./packages/templates/app-template-default
+bunx @nocobase/create-app crm --template=@nocobase/app-template-default@1.0.0-beta.24
+bunx @nocobase/create-app crm --template=./packages/templates/app-template-default
 ```
 
 For the commercial multi-portal template, first log in to the private registry with an account that can download it. Reuse an existing valid login; enter the registry token only at the login prompt, never in command arguments:
@@ -84,7 +84,7 @@ For the commercial multi-portal template, first log in to the private registry w
 pnpm login --registry=https://pkg-v3.nocobase.com/ --scope=@nocobase
 npm whoami --registry=https://pkg-v3.nocobase.com/
 npm view @nocobase/app-template-enterprise@beta version --registry=https://pkg-v3.nocobase.com/
-NOCOBASE_REGISTRY=https://pkg-v3.nocobase.com/ pnpm create @nocobase/app@beta crm --template=multi-portal --template-tag=beta
+NOCOBASE_REGISTRY=https://pkg-v3.nocobase.com/ bunx @nocobase/create-app@beta crm --template=multi-portal --template-tag=beta
 ```
 
 The alias follows `--template-tag` like Default and Examples. Registry selection follows your configured `@nocobase` scope, or an explicit `NOCOBASE_REGISTRY` / `--nocobase-registry` override; the alias does not change global npm configuration. The generated project records the selected registry for `@nocobase` packages without copying credentials. A successful login does not prove access to the template or that the selected channel has been released: verify the package with `npm view` before creating the project. If the installed create-app predates this alias, use `--template=@nocobase/app-template-multi-portal@beta` with the same registry instead. Do not substitute Default when the commercial package is unavailable.
@@ -94,10 +94,10 @@ The alias follows `--template-tag` like Default and Examples. Registry selection
 The `multi-app` alias enables Main hosting and application access in Enterprise. It creates one Main application. Select the authorized registry explicitly and verify that the selected template version is available:
 
 ```bash
-NOCOBASE_REGISTRY=https://pkg-v3.nocobase.com/ pnpm create @nocobase/app@beta platform --template multi-app --template-tag beta
+NOCOBASE_REGISTRY=https://pkg-v3.nocobase.com/ bunx @nocobase/create-app@beta platform --template multi-app --template-tag beta
 cd platform
-pnpm nocobase config init --dialect sqlite
-pnpm nocobase config check
+bun run nocobase config init --dialect sqlite
+bun run nocobase config check
 ```
 
 After creation, use the installed `nocobase-app-plugin-multi-app` Skill for multi-app development and deployment. Each create-app invocation creates one application.
@@ -108,15 +108,15 @@ The `sub-app` alias creates an independent Enterprise application with platform 
 
 ```bash
 npm view @nocobase/app-template-enterprise@beta version --registry=https://pkg-v3.nocobase.com/
-NOCOBASE_REGISTRY=https://pkg-v3.nocobase.com/ pnpm create @nocobase/app@beta child-app --template sub-app --template-tag beta
+NOCOBASE_REGISTRY=https://pkg-v3.nocobase.com/ bunx @nocobase/create-app@beta child-app --template sub-app --template-tag beta
 cd child-app
-pnpm nocobase config init --dialect sqlite
-pnpm nocobase deploy init
+bun run nocobase config init --dialect sqlite
+bun run nocobase deploy init
 ```
 
 Give each child its own database, separate from Main's. Do not substitute Default when the commercial package is unavailable.
 
-Dependencies are installed automatically; `--no-install` skips that. Generated `pnpm-workspace.yaml` defaults to `verifyDepsBeforeRun: false`, so `pnpm dev`, `pnpm build`, and `pnpm start` do not implicitly install dependencies. Run `pnpm install` explicitly after changing dependencies, or before starting an app created with `--no-install`. An explicit template setting is preserved. Existing applications can add `verifyDepsBeforeRun: false` to their own `pnpm-workspace.yaml`.
+Dependencies are installed automatically; `--no-install` skips that. Generated `pnpm-workspace.yaml` defaults to `verifyDepsBeforeRun: false`, so `bun run dev`, `bun run build`, and `bun run start` do not implicitly install dependencies. Run `bun install` explicitly after changing dependencies, or before starting an app created with `--no-install`. An explicit template setting is preserved. Existing applications can add `verifyDepsBeforeRun: false` to their own `pnpm-workspace.yaml`.
 
 ## What gets generated
 
@@ -127,17 +127,17 @@ The template is downloaded (`@nocobase/app-template-default@latest` by default) 
 - `.gitignore` is written when the template ships none, so the `config.yml` that `config init` later writes cannot be committed
 - `pnpm-workspace.yaml` gets its `allowBuilds` decisions (see below)
 - Dependencies are installed (skip with `--no-install`)
-- The application's own `pnpm nocobase skills sync` runs, copying skills from its direct `@nocobase/*` dependencies and registered plugins into `.agents/skills/`. This has to come after the install, because the sync resolves packages out of `node_modules`. A failure is only a warning; the generated application still runs, and the command can be re-run in the application directory at any time.
+- The application's own `bun run nocobase skills sync` runs, copying skills from its direct `@nocobase/*` dependencies and registered plugins into `.agents/skills/`. This has to come after the install, because the sync resolves packages out of `node_modules`. A failure is only a warning; the generated application still runs, and the command can be re-run in the application directory at any time.
 
 ## Configuring the application
 
-Creation stops at a project that can be configured, not at one that can run. The application has no `config.yml` yet, and `pnpm dev` and `pnpm start` refuse to run without one. Three commands of the application's own take it from there — `config init` writes the file, `config set` changes it, and `config check` checks it:
+Creation stops at a project that can be configured, not at one that can run. The application has no `config.yml` yet, and `bun run dev` and `bun run start` refuse to run without one. Three commands of the application's own take it from there — `config init` writes the file, `config set` changes it, and `config check` checks it:
 
 ```bash
 cd crm
-pnpm nocobase config init --dialect sqlite
-pnpm nocobase config check
-pnpm dev
+bun run nocobase config init --dialect sqlite
+bun run nocobase config check
+bun run dev
 ```
 
 `config init` writes `config.yml` from the template's `config.example.yml`, keeping its comments, and generates the first key of `secrets.keys`. It is part of the application rather than of this command, so it is also how an application is configured on a server. Run again on a configured application it leaves the file alone and reports it unchanged.
@@ -146,34 +146,34 @@ Default preinstalls SQLite, PostgreSQL, MySQL, SQL Server and Oracle in `devDepe
 
 ```bash
 cd crm
-pnpm nocobase config init --dialect postgres
-pnpm nocobase config set database.connections.main.host=db.internal database.connections.main.username=crm
-pnpm nocobase config set --from-env database.connections.main.password=CRM_DB_PASSWORD
-pnpm nocobase config check
+bun run nocobase config init --dialect postgres
+bun run nocobase config set database.connections.main.host=db.internal database.connections.main.username=crm
+bun run nocobase config set --from-env database.connections.main.password=CRM_DB_PASSWORD
+bun run nocobase config check
 ```
 
-A dialect whose driver is absent is reported with the `pnpm add` that supplies it, pinned to the range the installed runtime accepts, and nothing is written — so the command can simply be run again once the driver is there. It writes placeholder connection settings for anything but SQLite and lists them as `requiredSettings`; on a terminal it asks for them instead, reading the password without echo, and tries the connection before writing. Other connections are left exactly as the template declared them, including the Examples template's additional SQLite databases.
+A dialect whose driver is absent is reported with the `bun add` that supplies it, pinned to the range the installed runtime accepts, and nothing is written — so the command can simply be run again once the driver is there. It writes placeholder connection settings for anything but SQLite and lists them as `requiredSettings`; on a terminal it asks for them instead, reading the password without echo, and tries the connection before writing. Other connections are left exactly as the template declared them, including the Examples template's additional SQLite databases.
 
 `config set` keeps the file's comments, refuses a section the application does not know, and with `--from-env` reads a value from an environment variable so a secret never reaches the shell history. `config check` loads the configuration the way a start would and connects to every database but SQLite; it reports a driver that is missing, a secret that is missing or still the placeholder, a section nothing reads, and a `${NAME}` that would be used as literal text.
 
 ## Agent output
 
 ```bash
-pnpm create @nocobase/app crm --json
+bunx @nocobase/create-app crm --json
 ```
 
-JSON mode never prompts. It writes one final JSON document to stdout and progress to stderr, in the same envelope as `pnpm nocobase … --json`: `{ schemaVersion: 1, ok, command: "create-app", status, result | error, warnings }`. A success has `status: "success"` and a `result` with `directory`, `projectCreated`, `dependenciesInstalled`, `configured`, `nextCommands` and `message`. A failure has `status: "failure"` and an `error` with a `code`, a `message`, `suggestions`, and `details` naming the `stage` it stopped at, the `directory`, and whether the project was created and its dependencies installed. `--help --json` and `--version --json` return `result.help` and `result.version`.
+JSON mode never prompts. It writes one final JSON document to stdout and progress to stderr, in the same envelope as `bun run nocobase … --json`: `{ schemaVersion: 1, ok, command: "create-app", status, result | error, warnings }`. A success has `status: "success"` and a `result` with `directory`, `projectCreated`, `dependenciesInstalled`, `configured`, `nextCommands` and `message`. A failure has `status: "failure"` and an `error` with a `code`, a `message`, `suggestions`, and `details` naming the `stage` it stopped at, the `directory`, and whether the project was created and its dependencies installed. `--help --json` and `--version --json` return `result.help` and `result.version`.
 
 | `error.code`                 | `details.stage` | Meaning                                                                                |
 | ---------------------------- | --------------- | -------------------------------------------------------------------------------------- |
 | `INVALID_USAGE`              | `input`         | The arguments were not accepted; nothing was created.                                  |
 | `TEMPLATE_DOWNLOAD_FAILED`   | `download`      | The template could not be downloaded from the registry; nothing was created.           |
 | `SCAFFOLD_FAILED`            | `scaffold`      | The project could not be written, for example because the directory is already in use. |
-| `INSTALL_FAILED`             | `install`       | The project exists, but `pnpm install` failed; retry it inside the project.            |
+| `INSTALL_FAILED`             | `install`       | The project exists, but `bun install` failed; retry it inside the project.             |
 | `DRIVER_VERIFICATION_FAILED` | `verify`        | The database driver's native addon did not load, even after a rebuild.                 |
 | `NODE_UNSUPPORTED`           |                 | Node.js is older than 24; nothing ran.                                                 |
 
-`result.nextCommands` is the whole remaining procedure in order, so an agent can run it as written rather than reconstructing it from prose. For templates declaring SQLite in either dependency section it lists `pnpm nocobase config init --dialect sqlite`, `pnpm nocobase config check` and `pnpm dev`, preceded by `pnpm install` after `--no-install`. `config init --json` returns the rest the same way: `result.nextCommands`, and `result.requiredSettings` for a database whose connection still has to be filled in.
+`result.nextCommands` is the whole remaining procedure in order, so an agent can run it as written rather than reconstructing it from prose. For templates declaring SQLite in either dependency section it lists `bun run nocobase config init --dialect sqlite`, `bun run nocobase config check` and `bun run dev`, preceded by `bun install` after `--no-install`. `config init --json` returns the rest the same way: `result.nextCommands`, and `result.requiredSettings` for a database whose connection still has to be filled in.
 
 Success exits with 0, invalid input with 2, and operational failures with 1. An install failure preserves generated files, and its suggestion is the `pnpm --dir=<directory> install` that retries it in the existing directory from wherever it is run. `configured` is always `false`: creation writes no configuration, and nothing here verifies a database connection. The CLI never starts the application itself.
 
@@ -181,18 +181,18 @@ Success exits with 0, invalid input with 2, and operational failures with 1. An 
 
 pnpm 11 does not run a dependency's install script unless the package is listed under `allowBuilds` in `pnpm-workspace.yaml`. The `pnpm` field in `package.json` was removed in pnpm 11 and `.npmrc` has never carried build settings, so that file is the only entry point.
 
-Without it a native driver such as `oracledb` installs without compiling its addon, `pnpm install` still reports success, and the first query fails with a missing native module. The generated `allowBuilds` allows `oracledb`, so switching the application to Oracle later just works, and `esbuild`. `pg`, `mysql2`, and `tedious` are pure JavaScript and need no build permission.
+Without it a native driver such as `oracledb` installs without compiling its addon, `bun install` still reports success, and the first query fails with a missing native module. The generated `allowBuilds` allows `oracledb`, so switching the application to Oracle later just works, and `esbuild`. `pg`, `mysql2`, and `tedious` are pure JavaScript and need no build permission.
 
 `better-sqlite3`, which every template pulls in through `@nocobase/db-sqlite`, is recorded as `false`. It ships prebuilt binaries for Linux (glibc and musl), macOS and Windows on x64 and arm64, and loads them before looking for a compiled one, so its implicit `node-gyp rebuild` compiles nothing on those platforms — yet it still needs `make`, and fails the whole install on a machine without a C++ toolchain, such as a slim Node.js container. Skipping it loses nothing there.
 
-After installing, create-app loads `better-sqlite3` once to verify it. On a platform with no matching prebuilt binary that fails, and create-app stops with the remedy: install a C++ toolchain, set `better-sqlite3: true` under `allowBuilds`, and reinstall with `rm -rf node_modules && pnpm install`. `pnpm rebuild better-sqlite3` does not help — while `allowBuilds` skips the package, rebuild skips it too, and once pnpm has installed it with the build skipped, flipping the entry does not make a later rebuild or install run it either.
+After installing, create-app loads `better-sqlite3` once to verify it. On a platform with no matching prebuilt binary that fails, and create-app stops with the remedy: install a C++ toolchain, set `better-sqlite3: true` under `allowBuilds`, and reinstall with `rm -rf node_modules && bun install`. `pnpm rebuild better-sqlite3` does not help — while `allowBuilds` skips the package, rebuild skips it too, and once pnpm has installed it with the build skipped, flipping the entry does not make a later rebuild or install run it either.
 
 ## Development
 
 ```bash
 node ./bin/run.js crm            # runs the sources directly; Node 24 strips the types
-pnpm --filter @nocobase/create-app build
-pnpm --filter @nocobase/create-app check    # lint + format + typecheck + test + build
+bun run --filter @nocobase/create-app build
+bun run --filter @nocobase/create-app check    # lint + format + typecheck + test + build
 ```
 
 `bin/run.js` picks its mode automatically: it loads `src/` when `src/create.ts` is present, and `dist/` once the package is installed from a registry. A published install has to use `dist`, because Node refuses to strip types from a file under `node_modules`. Set `NOCOBASE_CREATE_APP_USE_DIST=1` to force the published shape from a source checkout.

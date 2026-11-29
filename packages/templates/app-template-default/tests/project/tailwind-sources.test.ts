@@ -50,8 +50,8 @@ describe('tailwind content sources', () => {
     }
   });
 
-  it('resolves past the symlinks pnpm installs dependencies as', () => {
-    // The bug this guards: a wildcard `@source` matches nothing through a pnpm symlink, so every path here must be a
+  it('resolves past the symlinks the isolated linker installs dependencies as', () => {
+    // The bug this guards: a wildcard `@source` matches nothing through a linker symlink, so every path here must be a
     // real one that exists. An empty list would mean the whole mechanism silently stopped working.
     expect(content.length).toBeGreaterThan(0);
     for (const file of content.slice(0, 20)) {
@@ -60,7 +60,7 @@ describe('tailwind content sources', () => {
     }
 
     // Every file must be its canonical path rather than a path that only reaches the file through a package symlink.
-    // pnpm's canonical store path legitimately contains a nested `node_modules/@nocobase` segment.
+    // The store path legitimately contains a nested `node_modules/@nocobase` segment.
     for (const file of content) {
       expect(file).toBe(realpathSync(file));
     }
@@ -70,7 +70,7 @@ describe('tailwind content sources', () => {
     // The original failure was invisible in this repository, where plugins expose TypeScript sources, and only showed
     // up in a generated application, where they ship `dist/client`. `dist` is a build artefact that a clean checkout
     // does not have, so rather than requiring one, this drives the configuration's own resolution over a fixture
-    // laid out the way pnpm lays out an installed package: a symlink into a store directory.
+    // laid out the way the isolated linker lays out an installed package: a symlink into a store directory.
     const store = mkdtempSync(path.join(tmpdir(), 'nb3-tailwind-'));
     try {
       const installed = path.join(

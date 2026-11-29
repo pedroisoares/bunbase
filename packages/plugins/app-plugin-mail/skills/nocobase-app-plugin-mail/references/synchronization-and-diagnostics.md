@@ -18,7 +18,7 @@ Before production deployment, measure representative and large mailboxes: messag
 
 1. With explicit production authorization, take and verify a restorable database backup and schedule the measured maintenance window.
 2. Stop application writes and all Mail/background sync workers, including other processes sharing the database; do not run the old version concurrently with backfill.
-3. Deploy the upgraded artifacts and run the application's migration command (`pnpm nocobase db apply` in a source application, or `node dist/cli/index.js db apply` in a deployment). This applies the schema and historical backfill together.
+3. Deploy the upgraded artifacts and run the application's migration command (`bun run nocobase db apply` in a source application, or `node dist/cli/index.js db apply` in a deployment). This applies the schema and historical backfill together.
 4. Verify successful migration completion, inspect non-sensitive skip counts, and check known historical From/To/Cc full-address and `@domain` queries, exclusions, totals and pagination. Verify original messages are intact before enabling traffic.
 5. Only then restart the upgraded application and sync workers and verify newly synchronized messages appear in participant queries.
 

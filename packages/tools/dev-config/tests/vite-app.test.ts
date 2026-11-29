@@ -32,7 +32,7 @@ describe('createAppViteConfig base', () => {
     expect(config.experimental?.renderBuiltUrl).toBeUndefined();
   });
 
-  it('serves development from the mount path pnpm dev passes', async () => {
+  it('serves development from the mount path bun run dev passes', async () => {
     vi.stubEnv('APP_BASE_PATH', 'crm/');
 
     const config = await resolveAppConfig({}, serveEnvironment);

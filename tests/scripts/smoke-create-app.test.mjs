@@ -27,8 +27,8 @@ const otherTarget =
     ? 'linux-arm64'
     : 'linux-x64';
 
-// Exercise the real shell lifecycle with HTTP servers and controlled pnpm outcomes, without downloading an app for
-// every failure case. The CI action separately runs the same script with published packages and the real pnpm.
+// Exercise the real shell lifecycle with HTTP servers and controlled package-manager outcomes, without downloading an app for
+// every failure case. The CI action separately runs the same script with published packages and the real Bun.
 // The application CLI's top-level commands, such as `build` and `info`: the files directly under its commands directory.
 // Every other id is `<topic> <command>`. Read rather than listed, so the fake below keeps up when one is added.
 const topLevelCommands = fs
@@ -40,13 +40,16 @@ const topLevelCommands = fs
   .filter((entry) => entry.endsWith('.ts'))
   .map((entry) => entry.slice(0, -'.ts'.length));
 
-const fakePnpm = `#!/usr/bin/env node
+const fakeBun = `#!/usr/bin/env node
 const fs = require('node:fs');
 const path = require('node:path');
+// \`bunx @nocobase/create-app@<version> <name>\` creates the application; \`bun run <script>\` runs one.
+if (path.basename(process.argv[1]) === 'bunx') process.argv.splice(2, 0, 'create');
+else if (process.argv[2] === 'run') process.argv.splice(2, 1);
 const http = require('node:http');
 const { execFileSync } = require('node:child_process');
-// \`pnpm nocobase <topic> <command>\` is recorded as \`<topic> <command>\`, and a top-level command such as
-// \`pnpm nocobase build\` as \`build\`: the ids the application CLI knows them by.
+// \`bun run nocobase <topic> <command>\` is recorded as \`<topic> <command>\`, and a top-level command such as
+// \`bun run nocobase build\` as \`build\`: the ids the application CLI knows them by.
 if (process.argv[2] === 'nocobase') {
   const words = ${JSON.stringify(topLevelCommands)}.includes(process.argv[3]) ? 1 : 2;
   process.argv.splice(2, 1 + words, process.argv.slice(3, 3 + words).join(' '));
@@ -56,7 +59,7 @@ const scenario = process.env.SMOKE_SCENARIO;
 const state = process.env.SMOKE_STATE;
 const basePath = process.env.SMOKE_BASE_PATH;
 if (command === 'config') {
-  console.log(process.env.PNPM_CONFIG_REGISTRY);
+  console.log(process.env.npm_config_registry);
 } else if (command === 'create') {
   fs.writeFileSync(path.join(state, 'create-called'), 'yes');
   fs.mkdirSync(path.join(process.argv[4], 'node_modules'), { recursive: true });
@@ -74,7 +77,7 @@ if (command === 'config') {
   fs.appendFileSync(path.join(state, 'commands'), command + '\\n');
   if (command === 'add') {
     // Installing a driver is what decides the dialect; the smoke script runs it only for a non-SQLite run.
-    fs.appendFileSync(path.join(state, 'added'), process.argv[3] + '\\n');
+    fs.appendFileSync(path.join(state, 'added'), process.argv.at(-1) + '\\n');
   } else if (command === 'config init') {
     if (scenario === 'config-init-fails') { console.log(JSON.stringify({ ok: false, reason: 'driver-missing' })); process.exit(1); }
     if (scenario === 'config-init-writes-nothing') { console.log(JSON.stringify({ ok: true })); }
@@ -219,8 +222,8 @@ async function runSmoke(t, scenario, basePath = '/main', extraArgs = []) {
   t.after(() => fs.rmSync(workdir, { recursive: true, force: true }));
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-script-bin-'));
   t.after(() => fs.rmSync(bin, { recursive: true, force: true }));
-  for (const tool of ['pnpm', 'npm']) {
-    fs.writeFileSync(path.join(bin, tool), fakePnpm, { mode: 0o755 });
+  for (const tool of ['bun', 'bunx', 'npm']) {
+    fs.writeFileSync(path.join(bin, tool), fakeBun, { mode: 0o755 });
   }
   const standaloneSource = path.join(bin, 'standalone.js');
   fs.writeFileSync(standaloneSource, fakeStandalone);
@@ -319,21 +322,21 @@ for (const basePath of ['', '/main', '/nested/app']) {
   });
 }
 
-test('the fake pnpm records application commands by the id the application CLI knows them by', async (t) => {
+test('the fake bun records application commands by the id the application CLI knows them by', async (t) => {
   const state = fs.realpathSync(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-fake-pnpm-')),
+    fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-fake-bun-')),
   );
   t.after(() => fs.rmSync(state, { recursive: true, force: true }));
   fs.mkdirSync(path.join(state, 'crm'));
-  const fake = path.join(state, 'pnpm');
-  fs.writeFileSync(fake, fakePnpm, { mode: 0o755 });
+  const fake = path.join(state, 'bun');
+  fs.writeFileSync(fake, fakeBun, { mode: 0o755 });
   const { spawnSync } = await import('node:child_process');
   const env = { ...process.env, SMOKE_STATE: state };
   delete env.NOCOBASE_STRICT_STARTUP;
   for (const argv of [
-    ['nocobase', 'config', 'check', '--json'],
-    ['nocobase', 'info', '--json'],
-    ['nocobase', 'plugin', 'register', 'audit-log'],
+    ['run', 'nocobase', 'config', 'check', '--json'],
+    ['run', 'nocobase', 'info', '--json'],
+    ['run', 'nocobase', 'plugin', 'register', 'audit-log'],
   ]) {
     // The id is recorded before the fake acts on it; what it then does with a command it has no branch for — it
     // refuses to start one without strict startup — does not matter here.
@@ -361,11 +364,15 @@ test('keeps waiting for production readiness when the progress log is unavailabl
 });
 
 for (const [scenario, commands, error] of [
-  ['dev-exits', ['dev'], 'pnpm dev exited'],
+  ['dev-exits', ['dev'], 'bun run dev exited'],
   ['job-load-fails', ['dev'], 'Job discovery failed'],
-  ['build-fails', ['dev', 'build'], 'pnpm build failed'],
-  ['start-exits', ['dev', 'build', 'start'], 'pnpm start exited'],
-  ['unhealthy', ['dev', 'build', 'start'], 'pnpm start did not become ready'],
+  ['build-fails', ['dev', 'build'], 'bun run build failed'],
+  ['start-exits', ['dev', 'build', 'start'], 'bun run start exited'],
+  [
+    'unhealthy',
+    ['dev', 'build', 'start'],
+    'bun run start did not become ready',
+  ],
   ['homepage-fails', ['dev', 'build', 'start'], 'did not serve its homepage'],
   [
     'archive-missing',
@@ -380,7 +387,7 @@ for (const [scenario, commands, error] of [
   [
     'deploy-config-check-fails',
     ['dev', 'build', 'start', 'deployed config check'],
-    'pnpm nocobase config check failed in the deployed archive',
+    'bun run nocobase config check failed in the deployed archive',
   ],
   [
     'standalone-exits',
@@ -416,7 +423,10 @@ test('stops before anything runs when the configuration check fails', async (t) 
   const result = await runSmoke(t, 'config-check-fails');
   assert.equal(result.code, 1, result.output);
   assert.deepEqual(result.commands, ['config init', 'config check']);
-  assert.match(result.output, /pnpm nocobase config check reported a problem/u);
+  assert.match(
+    result.output,
+    /bun run nocobase config check reported a problem/u,
+  );
 });
 
 test('stops before dev when NocoBase package Skills cannot be synchronized', async (t) => {
@@ -448,7 +458,7 @@ for (const project of ['all', 'node', 'client']) {
         ? []
         : ['--project', project, '--passWithNoTests=false'],
     );
-    assert.match(result.output, /pnpm test failed/u);
+    assert.match(result.output, /bun run test failed/u);
   });
 }
 
@@ -470,7 +480,7 @@ for (const project of ['node', 'client']) {
   });
 }
 
-test('skips pnpm test with project none and still runs every deployment check', async (t) => {
+test('skips bun run test with project none and still runs every deployment check', async (t) => {
   const result = await runSmoke(t, 'success', '/main', [
     '--test-project',
     'none',

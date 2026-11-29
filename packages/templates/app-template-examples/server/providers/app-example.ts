@@ -7,7 +7,7 @@ import {
 
 // `create-app` rewrites this literal to the generated application's own package name. Keeping it alone on one short
 // line means the rewrite cannot change how Prettier wraps the statements that use it: a shorter name would otherwise
-// let a wrapped call collapse onto one line, leaving the generated project failing its own `pnpm format:check`.
+// let a wrapped call collapse onto one line, leaving the generated project failing its own `bun run format:check`.
 const APP_PACKAGE_NAME = '@nocobase/app-template-examples';
 
 export interface AppExampleService {

@@ -69,7 +69,7 @@ const ptBR: LocaleResource<typeof enUS> = {
       'Não está configurado por completo neste aplicativo. Execute o comando de ativação novamente para corrigir.',
     requiresFirst: 'Ative antes: {{names}} (o comando de ativação já inclui)',
     unknown:
-      'Este aplicativo foi compilado antes de a compilação registrar quais plugins de linha de comando ele usa, então não é possível saber aqui se este está habilitado. Execute pnpm build novamente e reimplante.',
+      'Este aplicativo foi compilado antes de a compilação registrar quais plugins de linha de comando ele usa, então não é possível saber aqui se este está habilitado. Execute bun run build novamente e reimplante.',
   },
   actions: {
     commands: 'Comandos',
@@ -97,8 +97,8 @@ const ptBR: LocaleResource<typeof enUS> = {
     requires:
       '{{title}} depende de {{names}}, que também ainda não está ativado; o comando já inclui.',
     development:
-      'Desenvolvimento local: reinicie o pnpm dev depois de executar e recarregue esta página para vê-lo ativado.',
-    live: 'Aplicativo em produção: faça commit da alteração, execute pnpm build --tar e atualize com o instalador.',
+      'Desenvolvimento local: reinicie o bun run dev depois de executar e recarregue esta página para vê-lo ativado.',
+    live: 'Aplicativo em produção: faça commit da alteração, execute bun run build --tar e atualize com o instalador.',
     data: 'A primeira inicialização cria as tabelas dele. Se depois for desativado com plugin unregister, os dados são mantidos.',
   },
   dialog: {

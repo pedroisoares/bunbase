@@ -158,7 +158,7 @@ export async function main(root = path.resolve(import.meta.dirname, '..')) {
       }
     }
   } catch (error) {
-    // An unwritable or unusual working tree must not break `pnpm install`; the Skills are still readable where they
+    // An unwritable or unusual working tree must not break `bun install`; the Skills are still readable where they
     // are committed.
     console.warn(
       `[nocobase3] Could not link ${SKILLS_DIRECTORY} into ${AGENT_SKILLS_DIRECTORIES.join(' and ')}: ${error.message}`,

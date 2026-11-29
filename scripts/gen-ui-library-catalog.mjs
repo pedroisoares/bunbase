@@ -77,7 +77,7 @@ export function itemSection(item, examples) {
     item.description,
     '',
     `- Kind: ${kindOf(item)}`,
-    `- Install: \`yes n | pnpm exec shadcn add @nocobase/${item.name}\``,
+    `- Install: \`yes n | bun run shadcn add @nocobase/${item.name}\``,
     `- Installs to: ${locationOf(item)}`,
     `- Plugin dependencies: ${plugins.length ? plugins.map((name) => `\`${name}\``).join(', ') : 'none'}`,
   ];
@@ -88,7 +88,7 @@ export function itemSection(item, examples) {
     );
   if (example)
     lines.push(
-      `- Example: \`@nocobase/${example.name}\` (\`pnpm exec shadcn view @nocobase/${example.name}\`)`,
+      `- Example: \`@nocobase/${example.name}\` (\`bun run shadcn view @nocobase/${example.name}\`)`,
     );
   if (item.docs) lines.push(`- After installing: ${item.docs}`);
   return `${lines.join('\n')}\n`;

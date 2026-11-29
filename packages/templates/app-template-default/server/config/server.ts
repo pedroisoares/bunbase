@@ -16,7 +16,7 @@ const server: AppConfigFactory<NodeServerConfig> = defineAppConfig({
     APP_SERVER_PORT: envInteger('port', {
       description: 'The port the server listens on.',
     }),
-    // `pnpm dev` sets it to false: it prints its own ready banner and public URL.
+    // `bun run dev` sets it to false: it prints its own ready banner and public URL.
     APP_SERVER_START_LOG: envBoolean('startLog', {
       description: 'Whether the server logs its address once it is ready.',
     }),

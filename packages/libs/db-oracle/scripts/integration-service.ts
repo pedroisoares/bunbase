@@ -3,7 +3,7 @@ import type { DatabaseServiceOptions } from '@nocobase/db-testkit/integration-ru
 
 /**
  * The Compose service this dialect's tests run against. Shared by the
- * integration suite and by the repository's `pnpm test:db oracle`.
+ * integration suite and by the repository's `bun run test:db oracle`.
  */
 export const integrationService: DatabaseServiceOptions = {
   name: 'oracle',

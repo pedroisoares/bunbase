@@ -30,7 +30,7 @@ export const PluginSchema: z.ZodType<FoundationPluginView> = z
     packageName: z.string(),
     name: z.string().meta({
       description:
-        'The name `pnpm nocobase plugin` commands take: the short name of an official plugin, the package name otherwise.',
+        'The name `bun run nocobase plugin` commands take: the short name of an official plugin, the package name otherwise.',
     }),
     version: z.string().optional().meta({
       description: 'The installed version in the source project or deployment.',
@@ -56,7 +56,7 @@ export const PluginSchema: z.ZodType<FoundationPluginView> = z
         'inconsistent',
       ])
       .meta({
-        description: 'The state `pnpm nocobase plugin inspect` reports.',
+        description: 'The state `bun run nocobase plugin inspect` reports.',
       }),
     skillsOnly: z.boolean().meta({
       description:

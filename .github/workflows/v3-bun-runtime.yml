@@ -58,7 +58,7 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version-file: package.json
 
       # Install scripts and package.json scripts call `node`. The runner's preinstalled Node.js is older than the
       # Node.js 24 the CLI requires, so `node` resolves to Bun, which reports a Node.js 24+ compatible version.
@@ -96,7 +96,7 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version-file: package.json
 
       # The suites run on Node.js; the adapter's tests start their Bun processes with the `bun` on PATH.
       - name: Set up Node.js
@@ -140,7 +140,7 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version-file: package.json
 
       # The scripts are invoked as `node ./scripts/…`; with `bun --bun run` that `node` is Bun.
       - name: Run `node` as Bun

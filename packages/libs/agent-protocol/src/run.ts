@@ -141,7 +141,7 @@ export interface ToolPolicy {
   /** Regular expressions; a shell command matching one is refused even when allowed. */
   readonly deniedPatterns: readonly string[];
   /**
-   * Regular expressions for commands that download and run code (`npx -y`, `pnpm dlx`, `curl … | sh` and the like).
+   * Regular expressions for commands that download and run code (`npx -y`, `bunx`, `curl … | sh` and the like).
    * The runner refuses those in every mode unless one of these matches the command.
    */
   readonly allowedDownloads?: readonly string[];
@@ -219,7 +219,7 @@ export const WORKSPACE_NOTES_PLACEHOLDER = '{{runner.workspaceNotes}}';
 export const WORKSPACE_INIT_PLACEHOLDER = '{{runner.workspaceInit}}';
 
 /**
- * What the agent is to do in a working directory it was just given (`run pnpm install, then copy .env.example to
+ * What the agent is to do in a working directory it was just given (`run bun install, then copy .env.example to
  * .env`): plain text for the agent, delivered only when the runner prepared the directory fresh. Never run by the
  * runner.
  */

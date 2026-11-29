@@ -23,7 +23,7 @@ The template ships neither `client/components/session-expired-alert.tsx` nor `cl
 The template ships the standard `DataTable` and its companions plus the primitives its shell and compositions use. A document whose file imports another primitive or `DataTable` says so on its **Add first** line; run that command before your code imports one, then format the files it creates, as [section 1 of `shadcn.md`](shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest) describes. The whole feature needs:
 
 ```bash
-yes n | pnpm exec shadcn add alert alert-dialog badge card chart checkbox combobox empty field input-group radio-group select skeleton switch table textarea
+yes n | bun run shadcn add alert alert-dialog badge card chart checkbox combobox empty field input-group radio-group select skeleton switch table textarea
 ```
 
 `chart` installs `recharts`; move it to `devDependencies` ([section 1 of `shadcn.md`](shadcn.md#1-what-the-template-ships-and-how-to-add-the-rest)). `DataTable` is already shipped in `client/components/data-table/` and should be reused, as [section 1 of `table.md`](table.md#1-choosing-a-table-component) describes, with `@tanstack/react-table` in `devDependencies`.

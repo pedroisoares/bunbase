@@ -52,7 +52,7 @@ Both halves are required, and each fails differently on its own.
    `client/plugins.ts`.
 2. Add `apiKey()` to `plugins` in `server/config/auth.ts`, and `apiKeyClient()`
    to `plugins` in `client/config/auth.ts`.
-3. Run `pnpm nocobase db apply`.
+3. Run `bun run nocobase db apply`.
 
 Only step 1 leaves the `apikey` table created and no endpoints mounted. Only
 step 2 mounts endpoints against a table that does not exist, and every call

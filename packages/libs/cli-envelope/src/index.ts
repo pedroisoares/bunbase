@@ -1,7 +1,7 @@
 // The one document every NocoBase command-line tool prints under `--json`.
 //
-// `pnpm nocobase …` commands print it through `AppCommand`, and the tools that run before an application exists —
-// `pnpm create @nocobase/app`, `pnpm plugin:create` and app-installer — build it with the same functions, so a caller
+// `bun run nocobase …` commands print it through `AppCommand`, and the tools that run before an application exists —
+// `bunx @nocobase/create-app`, `bun run plugin:create` and app-installer — build it with the same functions, so a caller
 // learns one way to read all of them: check `ok`, then read `result` or `error`. The envelope carries a brand so that
 // `AppCommand.logJson` can refuse anything else; a second document on stdout is exactly what a machine reader cannot
 // recover from.

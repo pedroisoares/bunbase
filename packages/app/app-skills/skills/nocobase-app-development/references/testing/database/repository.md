@@ -144,15 +144,15 @@ The fixture defaults to `isolation: 'schema'`: it resets the databases and reapp
 From the application root:
 
 ```bash
-pnpm exec vitest run --config vitest.database.config.ts tests/database/notes.test.ts
+bun run vitest run --config vitest.database.config.ts tests/database/notes.test.ts
 ```
 
-Expect four passing cases. Run `pnpm exec vitest run --config vitest.database.config.ts` after adding the [migration test](migration.md) to run both files: four repository cases and one migration case.
+Expect four passing cases. Run `bun run vitest run --config vitest.database.config.ts` after adding the [migration test](migration.md) to run both files: four repository cases and one migration case.
 
 For an installed PostgreSQL driver with its test server configured, select it without changing the test code:
 
 ```bash
-NOCOBASE_TEST_DB_DIALECT=postgres pnpm exec vitest run --config vitest.database.config.ts
+NOCOBASE_TEST_DB_DIALECT=postgres bun run vitest run --config vitest.database.config.ts
 ```
 
 The PostgreSQL test driver reads `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DATABASE` (or their `PG*` equivalents). Use a test database server where the provisioner can create and drop isolated schemas. The test never imports a dialect driver or hardcodes an in-memory database. A successful SQLite run does not verify other dialects.

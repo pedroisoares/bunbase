@@ -4,7 +4,7 @@ This application-owned Examples feature demonstrates a four-step form, a private
 
 ## Run
 
-From the source workspace run `pnpm install`, then `pnpm --filter @nocobase/app-template-examples exec nocobase config init` and `pnpm --filter @nocobase/app-template-examples exec nocobase config check`. Configure a separate disposable database/storage. Start `pnpm --filter @nocobase/app-template-examples dev` and open the printed server `Local:` application URL with `/onboarding` appended. Start with `APP_SAMPLE_DATA=true` to load the Engineering, inactive and restricted department examples that have yet to run.
+From the source workspace run `bun install`, then `bun --cwd=packages/templates/app-template-examples run nocobase config init` and `bun --cwd=packages/templates/app-template-examples run nocobase config check`. Configure a separate disposable database/storage. Start `bun run --filter @nocobase/app-template-examples dev` and open the printed server `Local:` application URL with `/onboarding` appended. Start with `APP_SAMPLE_DATA=true` to load the Engineering, inactive and restricted department examples that have yet to run.
 
 An administrator explicitly assigns **Onboarding coordinator** to the users preparing cases, and **HR viewer** to users reading submitted cases, through Users → roles. Neither role is automatically assigned to all members. Roles include the page grant and their corresponding business action. A coordinator can read, save and submit only their own cases. A viewer can read only submitted cases, including the generated employee snapshot. Combined roles take the union of those read scopes; submission still requires ownership. Administrator capabilities do not bypass draft ownership. An authenticated user without either action receives 403; inaccessible cases return 404. No unscoped child or employee endpoint is exposed. Generic collection APIs grant no onboarding access.
 
@@ -27,13 +27,13 @@ Step changes add no requests, queries, writes, locks or transactions. Opening a 
 From the application directory:
 
 ```bash
-pnpm exec vitest run tests/client/onboarding.test.tsx tests/server/onboarding.test.ts tests/database/onboarding.test.ts tests/client/page-permission-titles.test.ts tests/server/authorization-assignment-safety.test.ts
-pnpm typecheck
-pnpm lint
-pnpm build
-pnpm exec playwright test tests/playwright/onboarding.test.ts
-pnpm nocobase app onboarding-reset --dry-run --json
-pnpm nocobase app onboarding-reset --force --json
+bun run vitest run tests/client/onboarding.test.tsx tests/server/onboarding.test.ts tests/database/onboarding.test.ts tests/client/page-permission-titles.test.ts tests/server/authorization-assignment-safety.test.ts
+bun run typecheck
+bun run lint
+bun run build
+bun run playwright test tests/playwright/onboarding.test.ts
+bun run nocobase app onboarding-reset --dry-run --json
+bun run nocobase app onboarding-reset --force --json
 ```
 
 The browser test takes an independent disposable application in `APP_URL` and synthetic administrator credentials in `E2E_USERNAME`/`E2E_PASSWORD`, passed through the environment. It uses native registration/login and explicit role assignment, saves real English screenshots to `E2E_EVIDENCE_DIR` (or Playwright's output directory) and never accesses a management instance. `E2E_BROWSER_PATH` selects an installed compatible browser. API/client tests start their own databases. Rollback tests inject failures after real document/employee inserts and assert unchanged parent, children, history and employee count. Concurrency tests assert business rows and history, including same-key recovery, different-key races and duplicate-email drafts.

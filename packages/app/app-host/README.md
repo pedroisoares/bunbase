@@ -5,8 +5,8 @@ Standalone runtime host for NocoBase apps.
 From the repository root:
 
 ```bash
-pnpm --filter @nocobase/app-host build
-APP_REVISIONS_DIR="$PWD/packages/app/app-host/fixtures/app-dist" pnpm --filter @nocobase/app-host start
+bun run --filter @nocobase/app-host build
+APP_REVISIONS_DIR="$PWD/packages/app/app-host/fixtures/app-dist" bun run --filter @nocobase/app-host start
 ```
 
 The workspace start scripts use `tsx` because internal package exports resolve

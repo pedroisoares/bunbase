@@ -74,7 +74,7 @@ export default defineAppConfig((_runtime) => ({
 }));
 ```
 
-Then run `pnpm nocobase db apply`.
+Then run `bun run nocobase db apply`.
 
 Registering the server plugin without `apiKey()` creates the table and mounts no endpoints; registering `apiKey()` without the server plugin mounts endpoints against a table that does not exist.
 
@@ -247,7 +247,7 @@ System settings › API keys answers on the same router and on `/api/systemApiKe
 ## Verification
 
 ```bash
-pnpm --filter @nocobase/app-plugin-api-keys check
+bun run --filter @nocobase/app-plugin-api-keys check
 ```
 
 ## Server extensions

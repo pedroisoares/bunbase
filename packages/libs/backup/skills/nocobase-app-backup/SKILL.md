@@ -11,13 +11,13 @@ Backups are unencrypted. Restrict access to the archive and to the directory use
 
 ## CLI
 
-In source use `pnpm nocobase`. In a built deployment use `node dist/cli/index.js` from the application directory or `node cli/index.js` from the deployment directory. Use `commands --json` on the installed CLI to confirm that it exposes the four backup commands.
+In source use `bun run nocobase`. In a built deployment use `node dist/cli/index.js` from the application directory or `node cli/index.js` from the deployment directory. Use `commands --json` on the installed CLI to confirm that it exposes the four backup commands.
 
 ```sh
-pnpm nocobase backup create --output ./backups/app.tar.gz --json
-pnpm nocobase backup inspect ./backups/app.tar.gz --json
-pnpm nocobase backup verify ./backups/app.tar.gz --sha256 "$BACKUP_SHA256" --json
-pnpm nocobase backup restore ./backups/app.tar.gz --sha256 "$BACKUP_SHA256" --json
+bun run nocobase backup create --output ./backups/app.tar.gz --json
+bun run nocobase backup inspect ./backups/app.tar.gz --json
+bun run nocobase backup verify ./backups/app.tar.gz --sha256 "$BACKUP_SHA256" --json
+bun run nocobase backup restore ./backups/app.tar.gz --sha256 "$BACKUP_SHA256" --json
 ```
 
 Create the output directory first. Keep the output directory separate from a disk root. The CLI checks the current target in `verify`. Use `verify --archive-only` to check integrity independently of the target. Use `--offline` on `create` to require a stopped application.
@@ -89,4 +89,4 @@ Switching runtime entry points over the same database does not reapply a migrati
 | Platform daily or manual backup | `@nocobase/backup@0.1.0-beta.0`, `@nocobase/app-server@5.0.0-beta.9` | Pending release PR and published packages.                            |
 | Tenant deployment rollback      | `@nocobase/app-cli@1.0.0-beta.38` in the tenant build                | Pending release PR and a tenant build that exposes all four commands. |
 
-Candidates come from `pnpm exec changeset status --since origin/v3` in the source workspace. For source integration, pin the verified framework commit and build consumers against that workspace. Confirm the actual versions in the release PR and deployment manifest when consuming published packages.
+Candidates come from `bun run changeset status --since origin/v3` in the source workspace. For source integration, pin the verified framework commit and build consumers against that workspace. Confirm the actual versions in the release PR and deployment manifest when consuming published packages.

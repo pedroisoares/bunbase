@@ -196,7 +196,7 @@ export const defaultProjectDetailLabels: ProjectDetailLabels = {
     pathHint: 'An absolute path on the runner.',
     label: 'Display name',
     initPrompt: 'Initialization prompt',
-    initPromptPlaceholder: 'Run pnpm install before starting.',
+    initPromptPlaceholder: 'Run bun install before starting.',
     initPromptHint: 'What an agent does first in a fresh checkout.',
     requestFailed: 'The request failed.',
     cancel: 'Cancel',

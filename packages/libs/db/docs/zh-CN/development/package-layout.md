@@ -74,7 +74,7 @@ dev/db/
 
 核心单元测试和共享集成测试可按源码职责继续分目录，但不要在文档中维护完整测试文件名清单。下表中的 `tests/unit/` 相对于 `packages/libs/db`，`tests/integration/` 相对于 `packages/libs/db-testkit`。
 
-核心包和共享 testkit 不声明具体 dialect 的依赖；真实 driver 的类型和运行时验证放在对应 dialect 包。`dev/db` 的依赖与命令由仓库根 `package.json` 管理，运行 `pnpm db:check` 检查开发入口。
+核心包和共享 testkit 不声明具体 dialect 的依赖；真实 driver 的类型和运行时验证放在对应 dialect 包。`dev/db` 的依赖与命令由仓库根 `package.json` 管理，运行 `bun run db:check` 检查开发入口。
 
 ## 修改与验证对应关系
 

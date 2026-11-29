@@ -28,13 +28,13 @@ If access or a compatible version is unavailable, leave one brief conversation n
 After creating the plugin and installing dependencies, run from the App root:
 
 ```bash
-pnpm nocobase plugin register @nocobase/app-plugin-audit-log --no-install --dry-run --json
-pnpm nocobase plugin register @nocobase/app-plugin-audit-log --no-install --json
+bun run nocobase plugin register @nocobase/app-plugin-audit-log --no-install --dry-run --json
+bun run nocobase plugin register @nocobase/app-plugin-audit-log --no-install --json
 ```
 
-Use the full package name, including a custom scope when applicable. Inspect the planned changes to `client/plugins.ts`, `server/plugins.ts` and `cli/plugins.ts`; only exported runtime entries are registered. Preserve existing entries and options. `--no-install` is appropriate because creation has already installed the workspace dependency; if generation used `--no-install`, run `pnpm install` first. Registration synchronizes shipped Skills by default.
+Use the full package name, including a custom scope when applicable. Inspect the planned changes to `client/plugins.ts`, `server/plugins.ts` and `cli/plugins.ts`; only exported runtime entries are registered. Preserve existing entries and options. `--no-install` is appropriate because creation has already installed the workspace dependency; if generation used `--no-install`, run `bun install` first. Registration synchronizes shipped Skills by default.
 
-Run the plugin’s `check`, then the target App’s relevant checks and `pnpm build`; verify the feature in the running App. A local plugin needs no npm publication to participate in App build and deployment.
+Run the plugin’s `check`, then the target App’s relevant checks and `bun run build`; verify the feature in the running App. A local plugin needs no npm publication to participate in App build and deployment.
 
 ## Runtime composition
 
@@ -59,7 +59,7 @@ Pass documented typed Client options in the App composition root when needed. Do
 ## Install without enabling
 
 ```bash
-pnpm nocobase plugin register @nocobase/app-plugin-audit-log --disabled --json
+bun run nocobase plugin register @nocobase/app-plugin-audit-log --disabled --json
 ```
 
 `--disabled` installs a development dependency without adding Client, Server, or CLI registrations. Skills still synchronize by default because they are integration knowledge, not runtime code; add `--no-skills` only when that is the intended result. For an active plugin use `plugin unregister` to remove its entries and retain its Skills.
@@ -69,8 +69,8 @@ pnpm nocobase plugin register @nocobase/app-plugin-audit-log --disabled --json
 From an installed App's root:
 
 ```bash
-pnpm nocobase plugin register audit-log --version 1.2.0 --json
-pnpm nocobase plugin update @nocobase/app-plugin-audit-log --json
+bun run nocobase plugin register audit-log --version 1.2.0 --json
+bun run nocobase plugin update @nocobase/app-plugin-audit-log --json
 ```
 
 Use the requested version; the number above is illustrative. Omit the plugin argument to `plugin update` only when upgrading all registered plugins is requested. Workspace plugins are normally updated through their workspace source and lockfile, not this registry workflow.
@@ -82,8 +82,8 @@ Synchronize Skills after a successful package upgrade. If installation fails, do
 Run in the target App directory, not the source workspace root:
 
 ```bash
-pnpm nocobase skills sync
-pnpm nocobase skills sync --package @nocobase/app-plugin-audit-log
+bun run nocobase skills sync
+bun run nocobase skills sync --package @nocobase/app-plugin-audit-log
 ```
 
 The plugin's top-level `skills/` is the maintained source. The App's `.agents/skills/` is generated, replaced on synchronization, and excluded from Git with the entire App `/.agents/` directory. Do not edit or commit those synchronized copies. See [Plugin Skills](plugin-skills.md) for discovery, ownership prefixes, conflict handling, and semantic validation.
@@ -93,15 +93,15 @@ The plugin's top-level `skills/` is the maintained source. The App's `.agents/sk
 Preview removing from a workspace App:
 
 ```bash
-pnpm nocobase plugin remove audit-log --workspace-root . --app app-template-default --dry-run --json
-pnpm nocobase plugin remove audit-log --workspace-root . --app app-template-default --json
+bun run nocobase plugin remove audit-log --workspace-root . --app app-template-default --dry-run --json
+bun run nocobase plugin remove audit-log --workspace-root . --app app-template-default --json
 ```
 
 An installed App uses the same commands from its root without `--app`. Removal cleans the target App dependency, applicable imports/entries in all three composition roots, owned synchronized Skills, and legacy management metadata. `--no-install` defers the package-manager phase. Review the plan for unrelated manually maintained source.
 
 Unregistering a plugin from an App does not delete its local package directory, migrate away persistent data, or delete editable UI copied into the App. Those are separate operations with their own requested scope.
 
-`pnpm plugin:remove audit-log` deletes a source-workspace plugin package. Run it only when source deletion is explicitly requested, all Apps and other consumers have removed their references, the target resolves to the intended package, and there are no user changes or integration assets that must be preserved. Do not equate disabling one App with authorization to delete the plugin. Report what was removed and its recovery path.
+`bun run plugin:remove audit-log` deletes a source-workspace plugin package. Run it only when source deletion is explicitly requested, all Apps and other consumers have removed their references, the target resolves to the intended package, and there are no user changes or integration assets that must be preserved. Do not equate disabling one App with authorization to delete the plugin. Report what was removed and its recovery path.
 
 ## JSON results and optional diagnostics
 
@@ -127,7 +127,7 @@ Lifecycle commands print the envelope every `nocobase` command uses under `--jso
 
 A `register --dry-run` for a plugin that is not installed yet answers `success-noop`, like every dry run, with `result.state: "requires-installation"`: the preview covers the install, but the wiring plan depends on the package's exports and needs the package first. Install it and rerun.
 
-For registration inconsistencies, use `pnpm nocobase plugin inspect audit-log --workspace-root . --app app-template-default --json`. Check `ok` and `status`, then `result.consistent`, `issues`, and `suggestions`. A successful inspection can have `ok: true` while reporting inconsistent state. It observes static facts and does not repair them.
+For registration inconsistencies, use `bun run nocobase plugin inspect audit-log --workspace-root . --app app-template-default --json`. Check `ok` and `status`, then `result.consistent`, `issues`, and `suggestions`. A successful inspection can have `ok: true` while reporting inconsistent state. It observes static facts and does not repair them.
 
 | Symptom                                       | Check and correction                                                        |
 | --------------------------------------------- | --------------------------------------------------------------------------- |

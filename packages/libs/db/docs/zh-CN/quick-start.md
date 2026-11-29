@@ -155,5 +155,5 @@ await db.destroy();
 仓库内的完整可运行示例位于 `dev/db/examples/managed-collection-lifecycle`，执行：
 
 ```bash
-pnpm db:example managed
+bun run db:example managed
 ```

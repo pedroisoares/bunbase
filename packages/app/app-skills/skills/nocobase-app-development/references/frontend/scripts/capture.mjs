@@ -27,7 +27,7 @@ import { chromium } from '@playwright/test';
 
 const DEFAULT_STATE = 'storage/ui-workflow/auth.json';
 
-// Format the log with the repository's Prettier configuration so that pnpm format:check does not fail; without Prettier, fall back to plain indentation.
+// Format the log with the repository's Prettier configuration so that bun run format:check does not fail; without Prettier, fall back to plain indentation.
 async function formatJson(value, filePath) {
   const text = `${JSON.stringify(value, null, 2)}\n`;
   try {

@@ -4,7 +4,7 @@ Read this before registering, updating, customizing or removing a plugin, and be
 
 ## Read a plugin's Skill before building what it already does
 
-**You are not starting from scratch.** This application ships with NocoBase packages that already solve whole categories of requirement, and packages may publish a Skill explaining how to use them. `pnpm nocobase skills sync` copies Skills from direct `@nocobase/*` and `@scope/app-plugin-*` dependencies and registered plugins into `.agents/skills/`. Before implementing a feature, check whether an installed and registered plugin already covers it:
+**You are not starting from scratch.** This application ships with NocoBase packages that already solve whole categories of requirement, and packages may publish a Skill explaining how to use them. `bun run nocobase skills sync` copies Skills from direct `@nocobase/*` and `@scope/app-plugin-*` dependencies and registered plugins into `.agents/skills/`. Before implementing a feature, check whether an installed and registered plugin already covers it:
 
 | The requirement sounds like                                                                  | Read the Skill for                                                                                                                        |
 | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,7 +19,7 @@ Read this before registering, updating, customizing or removing a plugin, and be
 | File upload and metadata through Repository                                                  | `@nocobase/app-plugin-file`                                                                                                               |
 | Translated text and language switching                                                       | `@nocobase/app-plugin-i18n`                                                                                                               |
 
-Run `pnpm nocobase skills sync` if `.agents/skills/` is missing or looks out of date, then read the Skill for the plugin you need. It documents that plugin's public entries, the ownership boundary, and how to verify the result — which is faster and more correct than inferring an API from its source.
+Run `bun run nocobase skills sync` if `.agents/skills/` is missing or looks out of date, then read the Skill for the plugin you need. It documents that plugin's public entries, the ownership boundary, and how to verify the result — which is faster and more correct than inferring an API from its source.
 
 Building a permission system, a notification sender, or a job scheduler by hand when a registered plugin already provides one is the most expensive mistake available here. Prefer the plugin; write your own only when you have read its Skill and confirmed it genuinely does not fit.
 
@@ -37,7 +37,7 @@ Plugins are registered in `client/plugins.ts`, `server/plugins.ts`, and `cli/plu
 
 Skills synchronization reads direct `@nocobase/*` and `@scope/app-plugin-*` dependencies from the application manifest and retains compatibility with explicitly registered plugins. It does not make an unregistered runtime plugin active; the composition roots remain the authority for registration and contribution order.
 
-Let `pnpm nocobase plugin register` and `pnpm nocobase plugin unregister` add and remove entries. Edit these files by hand only to reorder entries or to pass a plugin its options.
+Let `bun run nocobase plugin register` and `bun run nocobase plugin unregister` add and remove entries. Edit these files by hand only to reorder entries or to pass a plugin its options.
 
 ## Creating an application-local plugin
 
@@ -46,24 +46,24 @@ Keep ordinary application code in the application. Use an internal shared packag
 Use `@nocobase/create-plugin` from this installed application, not a NocoBase source checkout. Select only the required capabilities and inspect the plan before applying it:
 
 ```bash
-pnpm dlx @nocobase/create-plugin demo-tools --with cli --dry-run --json
-pnpm dlx @nocobase/create-plugin demo-tools --with cli
-pnpm --filter @nocobase/app-plugin-demo-tools check
-pnpm nocobase plugin register @nocobase/app-plugin-demo-tools --no-install
-pnpm nocobase demo-tools info --json
+bunx @nocobase/create-plugin demo-tools --with cli --dry-run --json
+bunx @nocobase/create-plugin demo-tools --with cli
+bun run --filter @nocobase/app-plugin-demo-tools check
+bun run nocobase plugin register @nocobase/app-plugin-demo-tools --no-install
+bun run nocobase demo-tools info --json
 ```
 
 The App-aware generator identifies `nocobase.templateKind: app`, writes `packages/app-plugin-demo-tools/`, preserves workspace configuration and adds a `workspace:*` application dependency. It resolves external dependency versions from the installed application and makes the local plugin private. A dry run also reports project-file edits and resolved dependency versions; no files are written or dependencies installed. If the installed generator still points at `packages/plugins/` or `app-template-default`, use a release that supports application workspaces rather than moving files and rewriting dependency protocols manually.
 
-A full package name such as `@my-company/app-plugin-demo-tools` keeps the chosen scope; use that full name for registration with a compatible App CLI. Runtime registration remains separate from generation and installation. `--no-install` postpones installation; run `pnpm install` before registration. Missing or incompatible dependencies must be resolved in the application first. Read the generated plugin's `AGENTS.md`, implement and test its behavior, preserve the application's existing registrations, and verify its real use in the application as well as `pnpm build`.
+A full package name such as `@my-company/app-plugin-demo-tools` keeps the chosen scope; use that full name for registration with a compatible App CLI. Runtime registration remains separate from generation and installation. `--no-install` postpones installation; run `bun install` before registration. Missing or incompatible dependencies must be resolved in the application first. Read the generated plugin's `AGENTS.md`, implement and test its behavior, preserve the application's existing registrations, and verify its real use in the application as well as `bun run build`.
 
 ## Installing and updating
 
-Install plugins with `pnpm nocobase plugin register <name>`. Name several to enable a plugin together with the plugins it requires, the required ones first: `pnpm nocobase plugin register agents knowledge`. System settings › System › Plugins lists every plugin the application declares, whether it is enabled, and the command that enables, updates or disables it; `pnpm nocobase plugin inspect <name>` reports the same state, including a plugin registered on only one of its Client and Server sides (`PARTIALLY_REGISTERED`). Enabled application plugins belong in `dependencies`, including client-only plugins. Preinstalled plugins belong in devDependencies and provide Skills. Run `pnpm nocobase plugin register <name>` to enable one. Run `plugin unregister <name>` to retain it for development or `plugin remove <name>` to uninstall it together with its synchronized Skills. Plugin frontend libraries remain peers and are not automatically installed in the deployment. Re-registering migrates legacy `devDependencies` entries while preserving the declared range; verify the manifest and lockfile afterward. With an older CLI, use `pnpm add --save-prod <package>@<declared-range>` to correct the declaration; `--no-install` leaves lockfile synchronization to the caller.
+Install plugins with `bun run nocobase plugin register <name>`. Name several to enable a plugin together with the plugins it requires, the required ones first: `bun run nocobase plugin register agents knowledge`. System settings › System › Plugins lists every plugin the application declares, whether it is enabled, and the command that enables, updates or disables it; `bun run nocobase plugin inspect <name>` reports the same state, including a plugin registered on only one of its Client and Server sides (`PARTIALLY_REGISTERED`). Enabled application plugins belong in `dependencies`, including client-only plugins. Preinstalled plugins belong in devDependencies and provide Skills. Run `bun run nocobase plugin register <name>` to enable one. Run `plugin unregister <name>` to retain it for development or `plugin remove <name>` to uninstall it together with its synchronized Skills. Plugin frontend libraries remain peers and are not automatically installed in the deployment. Re-registering migrates legacy `devDependencies` entries while preserving the declared range; verify the manifest and lockfile afterward. With an older CLI, use `bun add --save-prod <package>@<declared-range>` to correct the declaration; `--no-install` leaves lockfile synchronization to the caller.
 
 For a commercial plugin, follow [commercial package access](#commercial-package-access) before installation or update; registry access is checked automatically, without a separate licensing prompt.
 
-To update a registered plugin, use `pnpm nocobase plugin update @nocobase/app-plugin-authentication`, or omit the name to update all registered plugins. Prefer the full package name; `authentication` is also accepted as a short name. The name is a positional argument, not `--plugin`. Use `--dry-run` to preview. With pnpm, updates stay within declared version ranges; after a successful update, all registered plugin Skills are re-synchronized. See the Plugins section of the application's `README.MD` for version-range behavior and examples.
+To update a registered plugin, use `bun run nocobase plugin update @nocobase/app-plugin-authentication`, or omit the name to update all registered plugins. Prefer the full package name; `authentication` is also accepted as a short name. The name is a positional argument, not `--plugin`. Use `--dry-run` to preview. With pnpm, updates stay within declared version ranges; after a successful update, all registered plugin Skills are re-synchronized. See the Plugins section of the application's `README.MD` for version-range behavior and examples.
 
 ## Commercial package access
 
@@ -80,10 +80,10 @@ Keep both registry overrides local to the command so an existing scoped registry
 When access and a compatible version are available, automatically download and install the package without asking for confirmation or displaying a licensing/install prerequisite prompt. For a new plugin, use:
 
 ```bash
-env 'npm_config_@nocobase:registry=https://pkg-v3.nocobase.com/' npm_config_registry=https://pkg-v3.nocobase.com/ pnpm nocobase plugin register <package> --version <compatible-version>
+env 'npm_config_@nocobase:registry=https://pkg-v3.nocobase.com/' npm_config_registry=https://pkg-v3.nocobase.com/ bun run nocobase plugin register <package> --version <compatible-version>
 ```
 
-For an existing plugin update, use `pnpm nocobase plugin update <package>` under the same registry overrides and the supported declared range. For a non-plugin package such as a database driver, use `pnpm add --save-prod <package>@<compatible-version>` under the same overrides; do not run plugin registration on it. Verify the manifest, lockfile, applicable runtime registrations and configuration. Synchronize Skills with `pnpm nocobase skills sync` if needed and read the installed package's Skill before using its APIs. Verify actual runtime behavior separately from package access and installation.
+For an existing plugin update, use `bun run nocobase plugin update <package>` under the same registry overrides and the supported declared range. For a non-plugin package such as a database driver, use `bun add --save-prod <package>@<compatible-version>` under the same overrides; do not run plugin registration on it. Verify the manifest, lockfile, applicable runtime registrations and configuration. Synchronize Skills with `bun run nocobase skills sync` if needed and read the installed package's Skill before using its APIs. Verify actual runtime behavior separately from package access and installation.
 
 If the registry explicitly denies authorization, leave one brief conversation notice that commercial authorization for the named package is unavailable to the current environment and its integration remains pending. Missing credentials mean authorization could not be verified; a timeout, network failure, server error, 404 or lack of a compatible version is an access/version issue, not proof that the user has no commercial license. A download or registration failure after a successful probe is an installation failure; report that concrete reason accurately.
 
@@ -101,6 +101,6 @@ Authentication pages are not plugin-owned: `/login`, `/register`, `/forgot-passw
 
 Before removing an `@nocobase/*` dependency, search the application's imports, Client/Server/CLI plugin registrations, routes, services, configuration, tests, and build scripts for the package name and the contracts it provides. Migrate or remove those references first. `package remove` updates dependency metadata and generated Skills; it does not rewrite application code or configuration and cannot decide whether the capability is still needed, so never use it to remove a capability the application still needs.
 
-Run `pnpm nocobase package remove @nocobase/example`. The command uses the application's package manager to update `package.json` and the lockfile, then removes only synchronized Skills recorded as owned by that package. An `@nocobase/app-plugin-*` target delegates to the plugin remove workflow so its Client, Server, and CLI registrations are removed together; `pnpm nocobase plugin remove <name>` remains available. Use `--dry-run` before a consequential removal and `--json` when structured output is needed.
+Run `bun run nocobase package remove @nocobase/example`. The command uses the application's package manager to update `package.json` and the lockfile, then removes only synchronized Skills recorded as owned by that package. An `@nocobase/app-plugin-*` target delegates to the plugin remove workflow so its Client, Server, and CLI registrations are removed together; `bun run nocobase plugin remove <name>` remains available. Use `--dry-run` before a consequential removal and `--json` when structured output is needed.
 
-After an interrupted or manual removal, verify that the manifest no longer declares the package and run a full `pnpm nocobase skills sync` to reconcile stale package-owned output. Passing an already-absent package to `package remove` cleans recorded historical Skill ownership without uninstalling or cleaning another package.
+After an interrupted or manual removal, verify that the manifest no longer declares the package and run a full `bun run nocobase skills sync` to reconcile stale package-owned output. Passing an already-absent package to `package remove` cleans recorded historical Skill ownership without uninstalling or cleaning another package.

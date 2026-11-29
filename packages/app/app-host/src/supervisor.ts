@@ -743,7 +743,7 @@ export class AppHostSupervisor {
     if (!entrypoint) {
       this.status = 'failed';
       throw new Error(
-        'The app-host code is not compiled. Please run pnpm build first.',
+        'The app-host code is not compiled. Please run bun run build first.',
       );
     }
 
@@ -765,7 +765,7 @@ export class AppHostSupervisor {
     if (!tsxCli) {
       this.status = 'failed';
       throw new Error(
-        'The tsx runtime is not installed. Please run pnpm install first.',
+        'The tsx runtime is not installed. Please run bun install first.',
       );
     }
 

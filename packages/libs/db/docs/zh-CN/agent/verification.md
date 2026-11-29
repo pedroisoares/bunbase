@@ -25,23 +25,23 @@ description: 按数据库改动类型选择测试、类型检查、构建和多�
 ## 修改 `@nocobase/db` 本身
 
 ```bash
-pnpm --filter @nocobase/db lint
-pnpm --filter @nocobase/db typecheck
-pnpm --filter @nocobase/db test
-pnpm --filter @nocobase/db build
+bun run --filter @nocobase/db lint
+bun run --filter @nocobase/db typecheck
+bun run --filter @nocobase/db test
+bun run --filter @nocobase/db build
 ```
 
 也可以运行包内聚合检查：
 
 ```bash
-pnpm --filter @nocobase/db check
+bun run --filter @nocobase/db check
 ```
 
 数据库行为先运行 SQLite 集成测试。集成测试由 dialect package 拥有，
 `@nocobase/db` 本身没有集成测试脚本：
 
 ```bash
-pnpm --filter @nocobase/db-sqlite test:integration
+bun run --filter @nocobase/db-sqlite test:integration
 ```
 
 变更涉及方言差异时，再运行对应的 PostgreSQL、MySQL、Oracle 或 SQL Server 包。SQLite 通过不代表其他方言已经验证。
@@ -51,10 +51,10 @@ pnpm --filter @nocobase/db-sqlite test:integration
 按照仓库要求验证修改包和必要的直接消费者：
 
 ```bash
-pnpm --filter <package-name> lint
-pnpm --filter <package-name> typecheck
-pnpm --filter <package-name> test
-pnpm --filter <package-name> build
+bun run --filter <package-name> lint
+bun run --filter <package-name> typecheck
+bun run --filter <package-name> test
+bun run --filter <package-name> build
 ```
 
 Migration 测试必须在真实测试数据库执行 `up`；可逆时执行 `down`。不要只断言 Builder 返回值，要检查真实表、列、索引、约束和相应 Metadata。

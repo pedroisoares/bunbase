@@ -49,7 +49,7 @@ Regression coverage includes temporal validation at leap-year and year-range bou
 
 ## Validation notes
 
-Package-scoped lint, typecheck, unit tests, and build passed for `@nocobase/db`, all five OSS dialect packages, and `@nocobase/db-testkit`. The core unit suite passed 626 tests. The benchmark passed ESLint and `pnpm db:typecheck`; changed documentation passed formatting and local-link checks, and the changeset passed validation. An additional differential check compared 60,984 timestamp results and errors against the unchanged baseline, including leap years, invalid calendars, UTC and nonzero offsets, and fractional precision, with no differences.
+Package-scoped lint, typecheck, unit tests, and build passed for `@nocobase/db`, all five OSS dialect packages, and `@nocobase/db-testkit`. The core unit suite passed 626 tests. The benchmark passed ESLint and `bun run db:typecheck`; changed documentation passed formatting and local-link checks, and the changeset passed validation. An additional differential check compared 60,984 timestamp results and errors against the unchanged baseline, including leap years, invalid calendars, UTC and nonzero offsets, and fractional precision, with no differences.
 
 Full integration suites ran sequentially through their owning dialect packages. Skips are the suites' existing capability-dependent selections.
 
@@ -99,7 +99,7 @@ All three rounds preserve the fourteen non-metadata statements of the twelve-tab
 The following targeted PostgreSQL regression passed all 34 tests in four files, with no failures or skips:
 
 ```bash
-pnpm test:db postgres --filter @nocobase/app-plugin-agents -- tests/claim.test.ts tests/claim-admission.test.ts tests/claim-concurrency.test.ts tests/claim-secrets-safety.test.ts --maxWorkers=1 --no-file-parallelism
+bun run test:db postgres --filter @nocobase/app-plugin-agents -- tests/claim.test.ts tests/claim-admission.test.ts tests/claim-concurrency.test.ts tests/claim-secrets-safety.test.ts --maxWorkers=1 --no-file-parallelism
 ```
 
 Coverage includes duplicate prevention when four runners claim twelve runs concurrently, agent and runner capacity limits, assembly failure handling, admission rejection, and rollback of refused claims without retained run tokens or delivered inputs. The comment-chain burst completed 24 polls and six distinct claims in 1,057 ms, with 17 writing transactions and no sampled lock waits on run rows. Other lock-wait samples were present; the test does not require all database locking to disappear.

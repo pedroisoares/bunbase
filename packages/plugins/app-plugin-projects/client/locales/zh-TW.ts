@@ -654,7 +654,7 @@ const zhTW: LocaleResource<typeof enUS> = {
     initPrompt: '初始化提示',
     initPromptHint:
       '可選。Agent首次在此處執行任務時（在任務開始之前）將遵循簡單的指示。不是指令碼：它本身不執行任何內容。',
-    initPromptPlaceholder: '執行pnpm install，然後將.env.example複製到.env。',
+    initPromptPlaceholder: '執行bun install，然後將.env.example複製到.env。',
     initPromptTooLong: '初始化提示太長。',
     label: '標籤',
     newDescription: '該專案工作發生的地方。第一個是主工作目錄。',

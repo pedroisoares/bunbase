@@ -4,7 +4,7 @@ Read this before adding a package, deciding which directory a package belongs in
 
 ## Repository Layout
 
-Every published package lives under `packages/`, grouped into seven directories by what the package is. The grouping is a convention for readers: pnpm resolves packages by name, so which directory a package sits in changes nothing about how it is depended on or filtered.
+Every published package lives under `packages/`, grouped into seven directories by what the package is. The grouping is a convention for readers: the package manager resolves packages by name, so which directory a package sits in changes nothing about how it is depended on or filtered.
 
 | Directory             | What belongs here                                                                                                             |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -16,13 +16,13 @@ Every published package lives under `packages/`, grouped into seven directories 
 | `packages/apps/`      | Complete product applications this repository builds and deploys itself; none at present                                      |
 | `packages/tools/`     | Development and build tooling that never ships inside an application, such as `dev-config`, `create-app`, and `create-plugin` |
 
-`packages/README.md` describes each directory in more detail and is the place to look when a new package does not obviously belong to one of them. `pnpm plugin:create` scaffolds into `packages/plugins/`.
+`packages/README.md` describes each directory in more detail and is the place to look when a new package does not obviously belong to one of them. `bun run plugin:create` scaffolds into `packages/plugins/`.
 
-`docs/` and `ui-library/` are private workspace members outside `packages/`. The plugin Skill's private executable fixture is nested at `packages/app/app-skills/skills/nocobase-app-plugin-development/assets/testing-example/` and explicitly listed in `pnpm-workspace.yaml`; it is not a separately published package. Package discovery checks the `packages/<category>/<package>` level. The fixture's source and verifier ship as Skill resources, excluding generated output and installed dependencies.
+`docs/` and `ui-library/` are private workspace members outside `packages/`. The plugin Skill's private executable fixture is nested at `packages/app/app-skills/skills/nocobase-app-plugin-development/assets/testing-example/` and explicitly listed in the root `package.json` `workspaces`; it is not a separately published package. Package discovery checks the `packages/<category>/<package>` level. The fixture's source and verifier ship as Skill resources, excluding generated output and installed dependencies.
 
 ## Repository Skills
 
-Global entry Skills are committed under root `skills/`. Complete App guidance is maintained in `packages/app/app-skills/skills/` and published with `@nocobase/app-skills`. `pnpm install` runs `scripts/sync-skills.mjs`, which links root entry Skills into `.agents/skills/` and `.claude/skills/`, except that `nocobase-app-plugin-development` links directly to its complete package source. Both Agent directories are generated and ignored. The same-named root directory is only a migration bridge for old global installations; never link it as this repository's implementation guide. Source-only plugin conventions live in [plugin-development.md](plugin-development.md).
+Global entry Skills are committed under root `skills/`. Complete App guidance is maintained in `packages/app/app-skills/skills/` and published with `@nocobase/app-skills`. `bun install` runs `scripts/sync-skills.mjs`, which links root entry Skills into `.agents/skills/` and `.claude/skills/`, except that `nocobase-app-plugin-development` links directly to its complete package source. Both Agent directories are generated and ignored. The same-named root directory is only a migration bridge for old global installations; never link it as this repository's implementation guide. Source-only plugin conventions live in [plugin-development.md](plugin-development.md).
 
 Keep relative links within a Skill. Refer to optional repository files by paths from the repository root in code spans, because a Skill can be read through links or copied into an App. Apps do not require a NocoBase source checkout.
 

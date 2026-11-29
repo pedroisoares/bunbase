@@ -96,8 +96,9 @@ try {
     `Reasoning acceptance server PID: ${server.pid}; checkout: ${process.cwd()}`,
   );
   tests = spawn(
-    'pnpm',
+    'bun',
     [
+      'run',
       'test:e2e',
       'tests/playwright/online-agent.test.ts',
       ...process.argv.slice(2),

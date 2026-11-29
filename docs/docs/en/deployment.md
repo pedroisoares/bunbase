@@ -74,8 +74,8 @@ Make sure non-interactive SSH sessions can find node and pm2. The deployment acc
 **Local · application project root**
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm build --target linux-x64 --node-version 24 --tar
+bun install --frozen-lockfile
+bun run build --target linux-x64 --node-version 24 --tar
 ```
 
 The archive is written to storage/exports/dist.tar.gz. Supply the initial administrator password through the local INITIAL_ADMIN_PASSWORD environment variable, then install:
@@ -173,7 +173,7 @@ docker build --platform linux/amd64 \
 docker push registry.example.com/purchase:release-001
 ```
 
-The Dockerfile installs dependencies and builds the application; no prior pnpm build is needed. Keep Dockerfile.dockerignore alongside it to exclude configuration, secrets, and data. This example targets x64; use linux/arm64 for an ARM64 server.
+The Dockerfile installs dependencies and builds the application; no prior bun run build is needed. Keep Dockerfile.dockerignore alongside it to exclude configuration, secrets, and data. This example targets x64; use linux/arm64 for an ARM64 server.
 
 **Server · deployment account**
 
@@ -359,8 +359,8 @@ Run these commands from the local application project root. This example targets
 **Local · app project root · Bash**
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm build --target linux-x64 --node-version 24 --tar
+bun install --frozen-lockfile
+bun run build --target linux-x64 --node-version 24 --tar
 ```
 
 The deployment archive is generated at storage/exports/dist.tar.gz.
@@ -437,8 +437,8 @@ Rebuild and upload the archive, replacing <commit-sha> with the full commit SHA 
 **Local · app project root · Bash**
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm build --target linux-x64 --node-version 24 --tar
+bun install --frozen-lockfile
+bun run build --target linux-x64 --node-version 24 --tar
 
 nb-studio --profile studio release upload \
   --app purchase \

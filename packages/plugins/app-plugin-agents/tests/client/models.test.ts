@@ -25,7 +25,9 @@ describe('formatting', () => {
   });
 
   it('summarizes tool calls in one line', () => {
-    expect(toolSummary({ command: 'pnpm test\nmore' })).toBe('$ pnpm test');
+    expect(toolSummary({ command: 'bun run test\nmore' })).toBe(
+      '$ bun run test',
+    );
     expect(toolSummary({ command: ['bash', '-lc', 'ls -la'] })).toBe(
       '$ ls -la',
     );

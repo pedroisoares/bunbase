@@ -4,13 +4,13 @@
 
 The plugin has three entries, each listed in the App's matching composition root:
 
-| Root                | Import                                                    | Entry                                               |
-| ------------------- | --------------------------------------------------------- | --------------------------------------------------- |
-| `server/plugins.ts` | `import agents from '@nocobase/app-plugin-agents/server'` | `agents`                                            |
-| `client/plugins.ts` | `import agents from '@nocobase/app-plugin-agents/client'` | `agents()`                                          |
-| `cli/plugins.ts`    | `import agents from '@nocobase/app-plugin-agents/cli'`    | `agents` (adds `pnpm nocobase agents runner-token`) |
+| Root                | Import                                                    | Entry                                                  |
+| ------------------- | --------------------------------------------------------- | ------------------------------------------------------ |
+| `server/plugins.ts` | `import agents from '@nocobase/app-plugin-agents/server'` | `agents`                                               |
+| `client/plugins.ts` | `import agents from '@nocobase/app-plugin-agents/client'` | `agents()`                                             |
+| `cli/plugins.ts`    | `import agents from '@nocobase/app-plugin-agents/cli'`    | `agents` (adds `bun run nocobase agents runner-token`) |
 
-Register `@nocobase/app-plugin-authentication`, `@nocobase/app-plugin-authorization` and `@nocobase/app-plugin-file` before it; they are its peers, and chat attachments and the skill library store files through the file plugin and Drive. Run `pnpm nocobase db apply` after adding it: the plugin brings its own migrations. Run `pnpm nocobase skills sync` so this Skill reaches the App's `.agents/skills/`.
+Register `@nocobase/app-plugin-authentication`, `@nocobase/app-plugin-authorization` and `@nocobase/app-plugin-file` before it; they are its peers, and chat attachments and the skill library store files through the file plugin and Drive. Run `bun run nocobase db apply` after adding it: the plugin brings its own migrations. Run `bun run nocobase skills sync` so this Skill reaches the App's `.agents/skills/`.
 
 The App binds `agentsAccessToken` (`AgentsAccess.scopeOf(identity, key)`) from one of its own providers to say how far each caller's business actions reach (`BUSINESS_ACTIONS` in `@nocobase/app-plugin-agents/shared/access`). Unbound, every level is `none`, and only who manages agents (the `agents.agents` settings item) changes agents and skills. The README's "HTTP API" section lists the four settings items (`agents.agents`, `agents.runners`, `agents.prices`, `agents.services`) and what each allows.
 
@@ -18,7 +18,7 @@ Contributions (subjects, scopes, actions and the rest) go in a provider of the A
 
 ## The App's own CLI
 
-Agents call the App through the App's CLI. An App that wants one declares it under `nocobase.cli` in its `package.json` (`bin`, `displayName`, `envPrefix`, `auth.clientId`, `skills`, …) and adds `@nocobase/app-cli-client` to its `devDependencies`, plus `@nocobase/agent-runner` to pack the runner. `@nocobase/app-cli`'s README, section "The application's own CLI: `cli build` and `cli link`", lists every field. `pnpm nocobase cli link` makes `pnpm exec acme` run it during development. Its commands are the App's API routes that declare `x-cli` (`cliRoute()` in `describeRoute()`), served by `GET /api/cli/manifest`; a route a run may call lists `runToken` in its `security` and gives its `x-cli` an `action`. The README's "The CLI's commands" section has the details.
+Agents call the App through the App's CLI. An App that wants one declares it under `nocobase.cli` in its `package.json` (`bin`, `displayName`, `envPrefix`, `auth.clientId`, `skills`, …) and adds `@nocobase/app-cli-client` to its `devDependencies`, plus `@nocobase/agent-runner` to pack the runner. `@nocobase/app-cli`'s README, section "The application's own CLI: `cli build` and `cli link`", lists every field. `bun run nocobase cli link` makes `bun run acme` run it during development. Its commands are the App's API routes that declare `x-cli` (`cliRoute()` in `describeRoute()`), served by `GET /api/cli/manifest`; a route a run may call lists `runToken` in its `security` and gives its `x-cli` an `action`. The README's "The CLI's commands" section has the details.
 
 ## Configuration
 
@@ -44,7 +44,7 @@ agents:
 - `agents.cli.name` defaults to `agents.app.id`; set it to the App's `nocobase.cli.bin` so runs install and call the same CLI the App serves.
 - Moving `agents.skills.disk` does not copy what is stored: copy `skills/blobs/` across first.
 - Model services, for the App's own model calls, are not configured here; they are added on the Models page or through the API.
-- `secrets.keys` (the App's secrets service) must be set before variables or model service keys can be stored. `pnpm nocobase secrets rotate` reseals both stores.
+- `secrets.keys` (the App's secrets service) must be set before variables or model service keys can be stored. `bun run nocobase secrets rotate` reseals both stores.
 
 ## Pages and chat
 

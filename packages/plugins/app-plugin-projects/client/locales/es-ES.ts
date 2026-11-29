@@ -705,7 +705,7 @@ const esES: LocaleResource<typeof enUS> = {
     initPromptHint:
       'Opcional. Instrucciones sencillas que un Agent sigue la primera vez que trabaja aquí para una tarea, antes de comenzar. No es un script: no ejecuta nada por sí solo.',
     initPromptPlaceholder:
-      'Ejecute pnpm install, luego copie .env.example a .env.',
+      'Ejecute bun install, luego copie .env.example a .env.',
     initPromptTooLong: 'El mensaje de inicialización es demasiado largo.',
     label: 'Etiqueta',
     newDescription:

@@ -10,7 +10,7 @@ Record paths, ownership, whether entries are links or real directories, and cust
 
 ## Establish the replacement first
 
-Install the compatible target dependency set and run `pnpm nocobase skills sync` from the App root. Verify all of the following before removing any full global installation:
+Install the compatible target dependency set and run `bun run nocobase skills sync` from the App root. Verify all of the following before removing any full global installation:
 
 - The installed `@nocobase/app-skills` contains the full Skill and its linked references and resources.
 - `.agents/skills/nocobase-app-plugin-development/` matches that installed package, with ownership recorded for `@nocobase/app-skills`.
@@ -23,7 +23,7 @@ If the target does not ship the Skill, dependencies fail to install, or synchron
 
 Remove only the verified global installation and its discovery entries, using the original installer's scoped uninstall when it can target that exact Skill and the intended Agents. Inspect its help and scope before executing; do not run an unscoped remove-all operation. Otherwise unlink verified global symlinks without following them, and move real directories to the recorded backup location outside Skill discovery. Preserve a shared target needed by other entries. A global link into a source checkout or this App is only a link to remove, never permission to delete its target. Keep installer tracking consistent when supported.
 
-`postinstall` and `pnpm nocobase skills sync` do not remove global files. Do not implement this migration as an automatic install hook. If global cleanup is outside the authorized scope or an entry's ownership is unclear, finish independent App checks and report cleanup as pending rather than claiming that the conflict is resolved.
+`postinstall` and `bun run nocobase skills sync` do not remove global files. Do not implement this migration as an automatic install hook. If global cleanup is outside the authorized scope or an entry's ownership is unclear, finish independent App checks and report cleanup as pending rather than claiming that the conflict is resolved.
 
 ## Verify and hand over
 

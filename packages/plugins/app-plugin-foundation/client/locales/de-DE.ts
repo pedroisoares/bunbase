@@ -69,7 +69,7 @@ const deDE: LocaleResource<typeof enUS> = {
     requiresFirst:
       'Zuerst aktivieren: {{names}} (im Aktivierungsbefehl enthalten)',
     unknown:
-      'Diese Anwendung wurde gebaut, bevor der Build festhielt, welche Kommandozeilen-Plugins sie registriert. Ob dieses aktiviert ist, lässt sich hier nicht feststellen. Führen Sie pnpm build erneut aus und stellen Sie neu bereit.',
+      'Diese Anwendung wurde gebaut, bevor der Build festhielt, welche Kommandozeilen-Plugins sie registriert. Ob dieses aktiviert ist, lässt sich hier nicht feststellen. Führen Sie bun run build erneut aus und stellen Sie neu bereit.',
   },
   actions: {
     commands: 'Befehle',
@@ -97,8 +97,8 @@ const deDE: LocaleResource<typeof enUS> = {
     requires:
       '{{title}} hängt von {{names}} ab, das ebenfalls noch nicht aktiviert ist; der Befehl enthält es.',
     development:
-      'Lokale Entwicklung: Starten Sie danach pnpm dev neu und laden Sie diese Seite neu, um es aktiviert zu sehen.',
-    live: 'Live-Anwendung: Änderung committen, pnpm build --tar ausführen und mit dem Installer aktualisieren.',
+      'Lokale Entwicklung: Starten Sie danach bun run dev neu und laden Sie diese Seite neu, um es aktiviert zu sehen.',
+    live: 'Live-Anwendung: Änderung committen, bun run build --tar ausführen und mit dem Installer aktualisieren.',
     data: 'Beim ersten Start werden seine Tabellen angelegt. Wird es später mit plugin unregister deaktiviert, bleiben seine Daten erhalten.',
   },
   dialog: {

@@ -222,7 +222,7 @@ export class DeploymentCatalog {
   private async readAppPackage(
     rootDir: string,
   ): Promise<AppPackageJson | null> {
-    // A release uploaded from `pnpm build --tar` contains `dist/package.json`
+    // A release uploaded from `bun run build --tar` contains `dist/package.json`
     // because the archive keeps the deployable tree under its `dist/` folder.
     // Older releases put the manifest at the archive root, so keep that format
     // as the first choice and use the nested manifest only when needed.

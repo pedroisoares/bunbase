@@ -4,7 +4,6 @@
 
 # Rebuilt inside the image.
 **/node_modules
-**/.pnpm-store
 
 # Build output inside nocobase3: each workspace package's and the documentation sites'. Named by location rather than
 # as `**/dist`, which would also drop a source directory that happens to be called `dist` — app-cli's `dist` commands
@@ -39,6 +38,6 @@ ui-library/dist
 !packages/templates/*/dist
 !packages/templates/*/dist/**
 
-# Except the server settings `pnpm build` extracts from local .env files, which can include DB_PASSWORD.
+# Except the server settings `bun run build` extracts from local .env files, which can include DB_PASSWORD.
 dist/.env
 packages/templates/*/dist/.env
