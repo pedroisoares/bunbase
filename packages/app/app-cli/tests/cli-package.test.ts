@@ -30,10 +30,12 @@ import {
 } from '../src/lib/cli-brand.ts';
 import { linkCli } from '../src/lib/cli-link.ts';
 import {
+  bunCompileTarget,
   checkPackOptions,
   copySkills,
   launcherScript,
   nodeBinary,
+  standaloneEntry,
 } from '../src/lib/cli-pack.ts';
 
 const execFileAsync = promisify(execFile);
@@ -226,8 +228,26 @@ describe('a packaged CLI', () => {
       { ...ok, channel: '../x' },
       { ...ok, version: '1.0.0; rm -rf ~' },
       { ...ok, nodeVersion: 'latest' },
+      { ...ok, compile: true, runner: true },
     ])
       expect(() => checkPackOptions(bad)).toThrow(CommandError);
+    expect(() => checkPackOptions({ ...ok, compile: true })).not.toThrow();
+  });
+
+  it('compiles an executable from an entry that embeds the client package', () => {
+    const entry = standaloneEntry('demo', { version: '1.2.3' });
+    expect(entry).toContain(
+      "import { runAppCliPackage, useEmbeddedClientPackage } from '@nocobase/app-cli-client';",
+    );
+    expect(entry).toContain('manifest: {"version":"1.2.3"}');
+    expect(entry).toContain(
+      'root: path.join(import.meta.dirname, \'node_modules\', "@nocobase/app-cli-client")',
+    );
+    // The package root, with package.json and skills/, is the directory above bin/<bin>.
+    expect(entry).toContain(
+      "path.resolve(path.dirname(process.execPath), '..')",
+    );
+    expect(bunCompileTarget('linux-x64')).toBe('bun-linux-x64');
   });
 });
 

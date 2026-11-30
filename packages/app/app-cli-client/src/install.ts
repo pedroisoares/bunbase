@@ -202,6 +202,21 @@ export async function pruneVersions(
   return removed;
 }
 
+/**
+ * Whether the unpacked version in `dir` is a standalone executable (`nocobase cli build --compile`): its `bin/<bin>`
+ * carries its runtime, so it needs no Node, as `package.json`'s `nocobase.standalone` records.
+ */
+export function isStandaloneVersion(dir: string): boolean {
+  try {
+    const manifest = JSON.parse(
+      readFileSync(path.join(dir, 'package.json'), 'utf8'),
+    ) as { nocobase?: { standalone?: unknown } };
+    return typeof manifest.nocobase?.standalone === 'string';
+  } catch {
+    return false;
+  }
+}
+
 async function isExecutable(file: string): Promise<boolean> {
   try {
     await access(file, constants.X_OK);
@@ -558,7 +573,11 @@ export async function applyUpdate(
       const bytes = await client.download(update.url);
       await unpackTarball(bytes, update.sha256, dest);
     }
-    if (!existsSync(path.join(dest, 'bin', 'node'))) await pin();
+    if (
+      !existsSync(path.join(dest, 'bin', 'node')) &&
+      !isStandaloneVersion(dest)
+    )
+      await pin();
   }
   await activateVersion(installation, update.version);
   options.log?.(

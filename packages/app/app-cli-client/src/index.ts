@@ -8,6 +8,10 @@
 // `selfUpdate` and gets `<bin> update`; the installation layout is `@nocobase/app-cli-client/install`.
 export { runAppCli, type RunAppCliOptions } from './run.ts';
 export {
+  useEmbeddedClientPackage,
+  type ClientPackageManifest,
+} from './package-info.ts';
+export {
   appCliConfigOf,
   readAppCliPackage,
   runAppCliPackage,

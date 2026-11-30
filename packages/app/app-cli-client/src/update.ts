@@ -9,7 +9,6 @@
 //
 // The hint asks at most every `HINT_INTERVAL_MS` per server and remembers the answer in `<state dir>/cache/update.json`,
 // so a command waits for the network at most once in that time, and never longer than `HINT_TIMEOUT_MS`.
-import { readFileSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -24,6 +23,7 @@ import {
 import { restartAcpServices } from './acp-service.ts';
 import { appCliHome, type AppCliConfig, type AppCliSession } from './config.ts';
 import { currentSession } from './dynamic/session.ts';
+import { clientPackage } from './package-info.ts';
 import {
   applyUpdate,
   detectInstallation,
@@ -243,16 +243,6 @@ export async function updateCli(
   };
 }
 
-// src/update.ts and dist/update.js both sit one level below the package root.
-const OWN_VERSION: string = (
-  JSON.parse(
-    readFileSync(
-      path.resolve(import.meta.dirname, '..', 'package.json'),
-      'utf8',
-    ),
-  ) as { version: string }
-).version;
-
 /** The environment of the running CLI `config` describes; undefined when it does not update itself. */
 export function updateEnvironment(
   config: AppCliConfig,
@@ -261,7 +251,7 @@ export function updateEnvironment(
   if (own === undefined) return undefined;
   return {
     bin: config.bin,
-    running: config.version ?? OWN_VERSION,
+    running: config.version ?? clientPackage().manifest.version,
     installation: detectInstallation(own.packageRoot),
     ...(hasStudioSkill(config) ? { skills: skillsEnvironment(config) } : {}),
     ...(own.product === undefined ? {} : { product: own.product }),

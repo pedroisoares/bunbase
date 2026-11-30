@@ -2,13 +2,12 @@
 // code runs from `src/` (Node strips the types) and from the compiled `dist/`.
 import { Config, Errors, run, settings, type Command } from '@oclif/core';
 import type { Interfaces } from '@oclif/core';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 
 import { COMMANDS, defineCommands, STATIC_TOPICS } from './commands.ts';
 import { configureAppCli, type AppCliConfig } from './config.ts';
 import { setOriginalArgv } from './dynamic/index.ts';
 import { failureEnvelope } from './lib/envelope.ts';
+import { clientPackage } from './package-info.ts';
 import {
   extractGlobalFlags,
   globalFlags,
@@ -34,9 +33,6 @@ async function refuseLine(
   process.exitCode = failure.exit;
 }
 
-// src/run.ts and dist/run.js both sit one level below the package root.
-const PACKAGE_ROOT = path.resolve(import.meta.dirname, '..');
-
 export interface RunAppCliOptions {
   /** Static commands the application adds, by oclif id (`topic:name`). */
   readonly commands?: Readonly<Record<string, Command.Class>>;
@@ -53,9 +49,7 @@ function pjson(
   fromSource: boolean,
   topics: Readonly<Record<string, { description: string }>>,
 ): Interfaces.PJSON {
-  const manifest = JSON.parse(
-    readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8'),
-  ) as { version: string; description?: string };
+  const { manifest } = clientPackage();
   const extension = fromSource ? 'ts' : 'js';
   const root = fromSource ? './src' : './dist';
   const description = config.description ?? manifest.description;
@@ -100,7 +94,7 @@ export async function runAppCli(
   argv: string[] = process.argv.slice(2),
   options: RunAppCliOptions = {},
 ): Promise<void> {
-  const fromSource = import.meta.filename.endsWith('.ts');
+  const { root: packageRoot, fromSource } = clientPackage();
   configureAppCli(config);
   let line: string[];
   try {
@@ -131,7 +125,7 @@ export async function runAppCli(
   argv = line;
   try {
     const loaded = await Config.load({
-      root: PACKAGE_ROOT,
+      root: packageRoot,
       pjson: pjson(config, fromSource, options.topics ?? {}),
     });
     await run(argv, loaded);
