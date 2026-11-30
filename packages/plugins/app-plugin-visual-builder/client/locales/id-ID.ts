@@ -40,6 +40,100 @@ const idID: VisualBuilderResource = {
     empty: 'Belum ada tabel',
     emptyDescription:
       'Tabel yang dibuat di pembangun visual akan tercantum di sini. Tabel tersebut disimpan terpisah dari tabel yang didefinisikan oleh kode aplikasi.',
+    tableTitle: 'Judul',
+    tableName: 'Nama',
+    description: 'Deskripsi',
+    new: 'Tabel baru',
+    loadFailed: 'Tabel tidak dapat dimuat.',
+  },
+  table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: 'Dibuat pada',
+      updatedAt: 'Diubah pada',
+    },
+    physical: 'tabel basis data {{tableName}}',
+    edit: 'Ubah',
+    drop: 'Hapus tabel',
+    fields: 'Kolom',
+    addField: 'Tambah kolom',
+    system: 'Otomatis',
+    actions: 'Tindakan',
+    editField: 'Ubah {{title}}',
+    dropField: 'Hapus {{title}}',
+    loadFailed: 'Tabel ini tidak dapat dimuat. Mungkin sudah dihapus.',
+  },
+  fields: {
+    new: 'Kolom baru',
+    title: 'Judul',
+    kind: 'Jenis',
+    name: 'Nama',
+    nameHint:
+      'Diawali huruf kecil; hanya huruf dan angka. Tidak dapat diubah nanti.',
+    required: 'Wajib',
+    optionalWhenAdded:
+      'Kolom yang ditambahkan ke tabel yang sudah ada bersifat opsional, karena catatan yang sudah ada belum punya nilai untuknya.',
+    remove: 'Buang kolom',
+    choices: 'Pilihan',
+    choicesHint:
+      'Satu pilihan per baris. Pilihan bisa ditambah nanti, tetapi tidak pernah dihapus.',
+  },
+  kinds: {
+    text: 'Teks pendek',
+    longText: 'Teks panjang',
+    integer: 'Bilangan bulat',
+    decimal: 'Bilangan desimal',
+    boolean: 'Ya / tidak',
+    date: 'Tanggal',
+    datetime: 'Tanggal dan waktu',
+    choice: 'Pilihan',
+  },
+  create: {
+    title: 'Tabel baru',
+    description:
+      'Tabel dibuat di basis data begitu Anda mengonfirmasi. Anda bisa menambah kolom nanti.',
+    fields: 'Kolom',
+    systemFields:
+      'Setiap tabel juga mendapat id, tanggal dibuat, dan tanggal diubah yang terisi otomatis.',
+    addField: 'Tambah kolom lain',
+    submit: 'Buat tabel',
+  },
+  addField: {
+    title: 'Tambah kolom ke {{table}}',
+    submit: 'Tambah kolom',
+  },
+  edit: {
+    title: 'Ubah {{title}}',
+    choicesKept:
+      'Pertahankan semua pilihan yang ada; Anda hanya bisa menambah yang baru.',
+  },
+  drop: {
+    tableTitle: 'Hapus tabel {{title}}?',
+    fieldTitle: 'Hapus kolom {{title}}?',
+    tableWarning:
+      'Tabel dan semua catatannya dihapus dari basis data. Ini tidak dapat dibatalkan.',
+    fieldWarning:
+      'Kolom dan nilainya di setiap catatan dihapus dari basis data. Ini tidak dapat dibatalkan.',
+    records_one: '{{count}} catatan akan kehilangan data ini.',
+    records_other: '{{count}} catatan akan kehilangan data ini.',
+    typeName: 'Ketik {{name}} untuk mengonfirmasi',
+    confirm: 'Hapus permanen',
+  },
+  actions: {
+    cancel: 'Batal',
+    save: 'Simpan',
+  },
+  errors: {
+    TABLE_EXISTS: 'Sudah ada tabel dengan nama ini.',
+    FIELD_EXISTS: 'Tabel ini sudah punya kolom dengan nama ini.',
+    CHOICES_REMOVED:
+      'Pilihan yang ada tidak dapat dihapus karena mungkin dipakai catatan.',
+    CONFIRMATION_REQUIRED: 'Ketik nama yang persis untuk mengonfirmasi.',
+    INVALID_INPUT:
+      'Beberapa nilai tidak valid. Periksa nama, judul, dan pilihan.',
+    AUTHORIZATION_DENIED:
+      'Anda tidak memiliki «Pembangun visual · Kelola tabel».',
+    unknown: 'Terjadi kesalahan. Coba lagi.',
   },
 };
 

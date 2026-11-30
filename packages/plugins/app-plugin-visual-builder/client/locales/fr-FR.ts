@@ -40,6 +40,102 @@ const frFR: VisualBuilderResource = {
     empty: 'Aucune table pour l’instant',
     emptyDescription:
       'Les tables créées dans le constructeur visuel apparaîtront ici. Elles sont séparées des tables définies par le code de l’application.',
+    tableTitle: 'Titre',
+    tableName: 'Nom',
+    description: 'Description',
+    new: 'Nouvelle table',
+    loadFailed: 'Les tables n’ont pas pu être chargées.',
+  },
+  table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: 'Créé le',
+      updatedAt: 'Modifié le',
+    },
+    physical: 'table {{tableName}} de la base de données',
+    edit: 'Modifier',
+    drop: 'Supprimer la table',
+    fields: 'Champs',
+    addField: 'Ajouter un champ',
+    system: 'Automatique',
+    actions: 'Actions',
+    editField: 'Modifier {{title}}',
+    dropField: 'Supprimer {{title}}',
+    loadFailed:
+      'Cette table n’a pas pu être chargée. Elle a peut-être été supprimée.',
+  },
+  fields: {
+    new: 'Nouveau champ',
+    title: 'Titre',
+    kind: 'Type',
+    name: 'Nom',
+    nameHint:
+      'Commence par une lettre minuscule ; lettres et chiffres uniquement. Il ne peut pas être modifié ensuite.',
+    required: 'Obligatoire',
+    optionalWhenAdded:
+      'Un champ ajouté à une table existante est facultatif, car les enregistrements qu’elle contient déjà n’ont pas de valeur pour lui.',
+    remove: 'Retirer le champ',
+    choices: 'Choix',
+    choicesHint:
+      'Un choix par ligne. Des choix peuvent être ajoutés plus tard, jamais retirés.',
+  },
+  kinds: {
+    text: 'Texte court',
+    longText: 'Texte long',
+    integer: 'Nombre entier',
+    decimal: 'Nombre décimal',
+    boolean: 'Oui / non',
+    date: 'Date',
+    datetime: 'Date et heure',
+    choice: 'Choix',
+  },
+  create: {
+    title: 'Nouvelle table',
+    description:
+      'La table est créée dans la base de données dès que vous confirmez. Vous pourrez ajouter des champs ensuite.',
+    fields: 'Champs',
+    systemFields:
+      'Chaque table reçoit aussi un id, une date de création et une date de modification, remplis automatiquement.',
+    addField: 'Ajouter un autre champ',
+    submit: 'Créer la table',
+  },
+  addField: {
+    title: 'Ajouter un champ à {{table}}',
+    submit: 'Ajouter le champ',
+  },
+  edit: {
+    title: 'Modifier {{title}}',
+    choicesKept:
+      'Gardez tous les choix existants ; vous pouvez seulement en ajouter.',
+  },
+  drop: {
+    tableTitle: 'Supprimer la table {{title}} ?',
+    fieldTitle: 'Supprimer le champ {{title}} ?',
+    tableWarning:
+      'La table et tous ses enregistrements sont supprimés de la base de données. C’est irréversible.',
+    fieldWarning:
+      'Le champ et sa valeur dans chaque enregistrement sont supprimés de la base de données. C’est irréversible.',
+    records_one: '{{count}} enregistrement perdra ces données.',
+    records_other: '{{count}} enregistrements perdront ces données.',
+    records_many: '{{count}} enregistrements perdront ces données.',
+    typeName: 'Saisissez {{name}} pour confirmer',
+    confirm: 'Supprimer définitivement',
+  },
+  actions: {
+    cancel: 'Annuler',
+    save: 'Enregistrer',
+  },
+  errors: {
+    TABLE_EXISTS: 'Une table porte déjà ce nom.',
+    FIELD_EXISTS: 'Cette table a déjà un champ de ce nom.',
+    CHOICES_REMOVED:
+      'Les choix existants ne peuvent pas être retirés, car des enregistrements peuvent les utiliser.',
+    CONFIRMATION_REQUIRED: 'Saisissez le nom exact pour confirmer.',
+    INVALID_INPUT:
+      'Certaines valeurs ne sont pas valides. Vérifiez les noms, titres et choix.',
+    AUTHORIZATION_DENIED:
+      'Vous n’avez pas « Constructeur visuel · Gérer les tables ».',
+    unknown: 'Une erreur est survenue. Réessayez.',
   },
 };
 

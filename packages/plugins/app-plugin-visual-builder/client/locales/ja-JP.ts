@@ -39,6 +39,98 @@ const jaJP: VisualBuilderResource = {
     empty: 'テーブルはまだありません',
     emptyDescription:
       'ビジュアルビルダーで作成したテーブルがここに表示されます。アプリケーションのコードで定義されたテーブルとは分けて管理されます。',
+    tableTitle: 'タイトル',
+    tableName: '名前',
+    description: '説明',
+    new: '新しいテーブル',
+    loadFailed: 'テーブルを読み込めませんでした。',
+  },
+  table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: '作成日時',
+      updatedAt: '更新日時',
+    },
+    physical: 'データベースのテーブル {{tableName}}',
+    edit: '編集',
+    drop: 'テーブルを削除',
+    fields: 'フィールド',
+    addField: 'フィールドを追加',
+    system: '自動',
+    actions: '操作',
+    editField: '{{title}} を編集',
+    dropField: '{{title}} を削除',
+    loadFailed:
+      'このテーブルを読み込めませんでした。削除された可能性があります。',
+  },
+  fields: {
+    new: '新しいフィールド',
+    title: 'タイトル',
+    kind: '種類',
+    name: '名前',
+    nameHint: '小文字で始め、英字と数字のみ使えます。後から変更できません。',
+    required: '必須',
+    optionalWhenAdded:
+      '既存のテーブルに追加するフィールドは任意です。既存のレコードには値がないためです。',
+    remove: 'フィールドを外す',
+    choices: '選択肢',
+    choicesHint:
+      '1 行に 1 つずつ。選択肢は後から追加できますが、削除はできません。',
+  },
+  kinds: {
+    text: '短いテキスト',
+    longText: '長いテキスト',
+    integer: '整数',
+    decimal: '小数',
+    boolean: 'はい / いいえ',
+    date: '日付',
+    datetime: '日時',
+    choice: '選択',
+  },
+  create: {
+    title: '新しいテーブル',
+    description:
+      '確定するとすぐにデータベースにテーブルが作成されます。フィールドは後から追加できます。',
+    fields: 'フィールド',
+    systemFields: 'どのテーブルにも id、作成日時、更新日時が自動で入ります。',
+    addField: 'フィールドをもう 1 つ追加',
+    submit: 'テーブルを作成',
+  },
+  addField: {
+    title: '{{table}} にフィールドを追加',
+    submit: 'フィールドを追加',
+  },
+  edit: {
+    title: '{{title}} を編集',
+    choicesKept: '既存の選択肢はすべて残してください。追加のみ可能です。',
+  },
+  drop: {
+    tableTitle: 'テーブル {{title}} を削除しますか？',
+    fieldTitle: 'フィールド {{title}} を削除しますか？',
+    tableWarning:
+      'テーブルとそのすべてのレコードがデータベースから削除されます。元に戻せません。',
+    fieldWarning:
+      'フィールドと各レコードのその値がデータベースから削除されます。元に戻せません。',
+    records_one: '{{count}} 件のレコードがこのデータを失います。',
+    records_other: '{{count}} 件のレコードがこのデータを失います。',
+    typeName: '確認のため {{name}} と入力してください',
+    confirm: '完全に削除',
+  },
+  actions: {
+    cancel: 'キャンセル',
+    save: '保存',
+  },
+  errors: {
+    TABLE_EXISTS: '同じ名前のテーブルがすでにあります。',
+    FIELD_EXISTS: 'このテーブルには同じ名前のフィールドがすでにあります。',
+    CHOICES_REMOVED:
+      '既存の選択肢はレコードで使われている可能性があるため削除できません。',
+    CONFIRMATION_REQUIRED: '確認のため正確な名前を入力してください。',
+    INVALID_INPUT:
+      '無効な値があります。名前、タイトル、選択肢を確認してください。',
+    AUTHORIZATION_DENIED:
+      '「ビジュアルビルダー · テーブルを管理」の権限がありません。',
+    unknown: '問題が発生しました。もう一度お試しください。',
   },
 };
 

@@ -1,0 +1,172 @@
+/**
+ * The tables the visual builder owns, as the API and the pages see them. A builder table is a real database table
+ * created through the database builder, named with `BUILDER_TABLE_PREFIX` so that it never collides with a table the
+ * application's code and migrations own, and so that the builder never touches one of those. Its titles, descriptions
+ * and choice lists live in the collection metadata store, beside the table.
+ */
+
+/** The prefix of every builder table's name in the database. */
+export const BUILDER_TABLE_PREFIX = 'bb_';
+
+/** The prefix of every builder table's collection name, which the database names `bb_…` in snake case. */
+export const BUILDER_COLLECTION_PREFIX = 'bb';
+
+/**
+ * A table or field name, in camel case: letters and digits, starting with a lower case letter (`loanRequests`,
+ * `dueDate`). The database stores it in snake case (`bb_loan_requests`, `due_date`).
+ */
+export const NAME_PATTERN: RegExp = /^[a-z][a-zA-Z0-9]*$/;
+
+/** The longest table name, without the prefix; short enough for every supported database's identifiers. */
+export const MAX_TABLE_NAME_LENGTH = 40;
+
+/** The longest field name. */
+export const MAX_FIELD_NAME_LENGTH = 40;
+
+/** The longest title or description. */
+export const MAX_TITLE_LENGTH = 100;
+export const MAX_DESCRIPTION_LENGTH = 500;
+
+/** The most fields a table may be created with in one change, and the most choices a choice field may offer. */
+export const MAX_FIELDS = 100;
+export const MAX_CHOICES = 100;
+export const MAX_CHOICE_LENGTH = 64;
+
+/**
+ * The kinds of field the builder offers. Each maps to one portable database type:
+ *
+ * | Kind       | Stored as                                  |
+ * | ---------- | ------------------------------------------ |
+ * | `text`     | text of up to 255 characters               |
+ * | `longText` | text without a length limit                |
+ * | `integer`  | whole number                               |
+ * | `decimal`  | exact number with 2 decimal places         |
+ * | `boolean`  | yes or no                                  |
+ * | `date`     | date without time                          |
+ * | `datetime` | date and time, as an instant               |
+ * | `choice`   | one of a fixed list of choices (`choices`) |
+ */
+export const FIELD_KINDS = [
+  'text',
+  'longText',
+  'integer',
+  'decimal',
+  'boolean',
+  'date',
+  'datetime',
+  'choice',
+] as const;
+
+export type FieldKind = (typeof FIELD_KINDS)[number];
+
+/** The fields every builder table has, which the builder fills and nobody adds, changes or drops. */
+export const SYSTEM_FIELDS = ['id', 'createdAt', 'updatedAt'] as const;
+
+export type SystemFieldName = (typeof SYSTEM_FIELDS)[number];
+
+/** A field as a change describes it. */
+export interface FieldInput {
+  readonly name: string;
+  readonly kind: FieldKind;
+  readonly title: string;
+  readonly description?: string;
+  /** Whether a record must have a value. Only when the table is created; a field added later is optional. */
+  readonly required?: boolean;
+  /** The choices of a `choice` field, in the order they are offered. */
+  readonly choices?: readonly string[];
+}
+
+/** A change to the builder's tables, previewed with `POST /api/visualBuilder/previewChange` before it is made. */
+export type TableChange =
+  | {
+      readonly type: 'createTable';
+      readonly name: string;
+      readonly title: string;
+      readonly description?: string;
+      readonly fields: readonly FieldInput[];
+    }
+  | { readonly type: 'dropTable'; readonly table: string }
+  | {
+      readonly type: 'addField';
+      readonly table: string;
+      readonly field: FieldInput;
+    }
+  | {
+      readonly type: 'dropField';
+      readonly table: string;
+      readonly field: string;
+    };
+
+/** What a change would do, before it is made. */
+export interface ChangePreview {
+  /** Whether the change deletes data; a destructive change must be confirmed by name. */
+  readonly destructive: boolean;
+  /** How many records the dropped table holds, for `dropTable` and `dropField`. */
+  readonly affectedRecords?: number;
+  /** The SQL the database would run, when the database adapter can show it. */
+  readonly sql: readonly string[];
+  /** What the database builder warns about, such as a type a database stores differently. */
+  readonly warnings: readonly string[];
+}
+
+/** One builder table in a list. */
+export interface TableSummary {
+  /** The name without the prefix, as the API and the pages use it (`loanRequests`). */
+  readonly name: string;
+  /** The collection the table is, for the database layer and later data APIs (`bbLoanRequests`). */
+  readonly collection: string;
+  /** The table's name in the database (`bb_loan_requests`). */
+  readonly tableName: string;
+  readonly title: string;
+  readonly description?: string;
+}
+
+/** One field of a builder table. */
+export interface FieldView {
+  readonly name: string;
+  /** The builder kind; `system` for the fields every table has. */
+  readonly kind: FieldKind | 'system';
+  readonly title: string;
+  readonly description?: string;
+  readonly required: boolean;
+  readonly choices?: readonly string[];
+}
+
+/** One builder table with its fields. */
+export interface TableView extends TableSummary {
+  readonly fields: readonly FieldView[];
+}
+
+/** A change of a table's or a field's title or description, which changes no structure. */
+export interface TitlesPatch {
+  readonly title?: string;
+  readonly description?: string | null;
+}
+
+/** Whether `name` is a valid table name without the prefix. */
+export function isTableName(name: string): boolean {
+  return NAME_PATTERN.test(name) && name.length <= MAX_TABLE_NAME_LENGTH;
+}
+
+/** Whether `name` is a valid field name a person may add. */
+export function isFieldName(name: string): boolean {
+  return (
+    NAME_PATTERN.test(name) &&
+    name.length <= MAX_FIELD_NAME_LENGTH &&
+    !(SYSTEM_FIELDS as readonly string[]).includes(name)
+  );
+}
+
+/** The collection name of the builder table `name`: `loanRequests` is `bbLoanRequests`. */
+export function collectionNameOf(name: string): string {
+  return `${BUILDER_COLLECTION_PREFIX}${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+}
+
+/** The builder table name of a builder collection, or undefined for any other collection. */
+export function tableNameFromCollection(
+  collection: string,
+): string | undefined {
+  if (!/^bb[A-Z]/.test(collection)) return undefined;
+  const name = `${collection.charAt(2).toLowerCase()}${collection.slice(3)}`;
+  return isTableName(name) ? name : undefined;
+}

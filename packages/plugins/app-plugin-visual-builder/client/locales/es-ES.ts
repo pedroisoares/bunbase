@@ -39,6 +39,100 @@ const esES: VisualBuilderResource = {
     empty: 'Aún no hay tablas',
     emptyDescription:
       'Las tablas creadas en el constructor visual aparecerán aquí. Se guardan aparte de las tablas que define el código de la aplicación.',
+    tableTitle: 'Título',
+    tableName: 'Nombre',
+    description: 'Descripción',
+    new: 'Nueva tabla',
+    loadFailed: 'No se pudieron cargar las tablas.',
+  },
+  table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: 'Creado el',
+      updatedAt: 'Modificado el',
+    },
+    physical: 'tabla {{tableName}} de la base de datos',
+    edit: 'Editar',
+    drop: 'Eliminar tabla',
+    fields: 'Campos',
+    addField: 'Añadir campo',
+    system: 'Automático',
+    actions: 'Acciones',
+    editField: 'Editar {{title}}',
+    dropField: 'Eliminar {{title}}',
+    loadFailed: 'No se pudo cargar esta tabla. Puede que se haya eliminado.',
+  },
+  fields: {
+    new: 'Campo nuevo',
+    title: 'Título',
+    kind: 'Tipo',
+    name: 'Nombre',
+    nameHint:
+      'Empieza por una letra minúscula; solo letras y dígitos. No se puede cambiar después.',
+    required: 'Obligatorio',
+    optionalWhenAdded:
+      'Un campo añadido a una tabla existente es opcional, porque los registros que ya tiene no tienen valor para él.',
+    remove: 'Quitar campo',
+    choices: 'Opciones',
+    choicesHint:
+      'Una opción por línea. Se pueden añadir opciones más tarde, pero nunca quitarlas.',
+  },
+  kinds: {
+    text: 'Texto corto',
+    longText: 'Texto largo',
+    integer: 'Número entero',
+    decimal: 'Número decimal',
+    boolean: 'Sí / no',
+    date: 'Fecha',
+    datetime: 'Fecha y hora',
+    choice: 'Opción',
+  },
+  create: {
+    title: 'Nueva tabla',
+    description:
+      'La tabla se crea en la base de datos en cuanto confirmes. Puedes añadir campos más tarde.',
+    fields: 'Campos',
+    systemFields:
+      'Cada tabla recibe también un id, una fecha de creación y una de modificación, que se rellenan solas.',
+    addField: 'Añadir otro campo',
+    submit: 'Crear tabla',
+  },
+  addField: {
+    title: 'Añadir un campo a {{table}}',
+    submit: 'Añadir campo',
+  },
+  edit: {
+    title: 'Editar {{title}}',
+    choicesKept:
+      'Mantén todas las opciones existentes; solo puedes añadir nuevas.',
+  },
+  drop: {
+    tableTitle: '¿Eliminar la tabla {{title}}?',
+    fieldTitle: '¿Eliminar el campo {{title}}?',
+    tableWarning:
+      'La tabla y todos sus registros se eliminan de la base de datos. No se puede deshacer.',
+    fieldWarning:
+      'El campo y su valor en cada registro se eliminan de la base de datos. No se puede deshacer.',
+    records_one: '{{count}} registro perderá estos datos.',
+    records_other: '{{count}} registros perderán estos datos.',
+    records_many: '{{count}} registros perderán estos datos.',
+    typeName: 'Escribe {{name}} para confirmar',
+    confirm: 'Eliminar definitivamente',
+  },
+  actions: {
+    cancel: 'Cancelar',
+    save: 'Guardar',
+  },
+  errors: {
+    TABLE_EXISTS: 'Ya existe una tabla con este nombre.',
+    FIELD_EXISTS: 'Esta tabla ya tiene un campo con este nombre.',
+    CHOICES_REMOVED:
+      'Las opciones existentes no se pueden quitar, porque los registros pueden usarlas.',
+    CONFIRMATION_REQUIRED: 'Escribe el nombre exacto para confirmar.',
+    INVALID_INPUT:
+      'Algunos valores no son válidos. Revisa los nombres, títulos y opciones.',
+    AUTHORIZATION_DENIED: 'No tienes «Constructor visual · Gestionar tablas».',
+    unknown: 'Algo salió mal. Inténtalo de nuevo.',
   },
 };
 

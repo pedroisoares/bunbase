@@ -39,6 +39,98 @@ const enUS = {
     empty: 'No tables yet',
     emptyDescription:
       'Tables created in the visual builder will be listed here. They are kept apart from the tables the application’s code defines.',
+    tableTitle: 'Title',
+    tableName: 'Name',
+    description: 'Description',
+    new: 'New table',
+    loadFailed: 'The tables could not be loaded.',
+  },
+  table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: 'Created at',
+      updatedAt: 'Updated at',
+    },
+    physical: 'database table {{tableName}}',
+    edit: 'Edit',
+    drop: 'Delete table',
+    fields: 'Fields',
+    addField: 'Add field',
+    system: 'Automatic',
+    actions: 'Actions',
+    editField: 'Edit {{title}}',
+    dropField: 'Delete {{title}}',
+    loadFailed: 'This table could not be loaded. It may have been deleted.',
+  },
+  fields: {
+    new: 'New field',
+    title: 'Title',
+    kind: 'Type',
+    name: 'Name',
+    nameHint:
+      'Starts with a lowercase letter; letters and digits only. It cannot be changed later.',
+    required: 'Required',
+    optionalWhenAdded:
+      'A field added to an existing table is optional, because the records already in it have no value for it.',
+    remove: 'Remove field',
+    choices: 'Choices',
+    choicesHint:
+      'One choice per line. Choices can be added later but never removed.',
+  },
+  kinds: {
+    text: 'Short text',
+    longText: 'Long text',
+    integer: 'Whole number',
+    decimal: 'Decimal number',
+    boolean: 'Yes / no',
+    date: 'Date',
+    datetime: 'Date and time',
+    choice: 'Choice',
+  },
+  create: {
+    title: 'New table',
+    description:
+      'The table is created in the database as soon as you confirm. You can add fields later.',
+    fields: 'Fields',
+    systemFields:
+      'Every table also gets an id, a creation date and an update date, filled in automatically.',
+    addField: 'Add another field',
+    submit: 'Create table',
+  },
+  addField: {
+    title: 'Add a field to {{table}}',
+    submit: 'Add field',
+  },
+  edit: {
+    title: 'Edit {{title}}',
+    choicesKept: 'Keep every existing choice; you can only add new ones.',
+  },
+  drop: {
+    tableTitle: 'Delete the table {{title}}?',
+    fieldTitle: 'Delete the field {{title}}?',
+    tableWarning:
+      'The table and every record in it are deleted from the database. This cannot be undone.',
+    fieldWarning:
+      'The field and its value in every record are deleted from the database. This cannot be undone.',
+    records_one: '{{count}} record will lose this data.',
+    records_other: '{{count}} records will lose this data.',
+    typeName: 'Type {{name}} to confirm',
+    confirm: 'Delete permanently',
+  },
+  actions: {
+    cancel: 'Cancel',
+    save: 'Save',
+  },
+  errors: {
+    TABLE_EXISTS: 'A table with this name already exists.',
+    FIELD_EXISTS: 'This table already has a field with this name.',
+    CHOICES_REMOVED:
+      'Existing choices cannot be removed, because records may use them.',
+    CONFIRMATION_REQUIRED: 'Type the exact name to confirm.',
+    INVALID_INPUT:
+      'Some values are not valid. Check the names, titles and choices.',
+    AUTHORIZATION_DENIED: 'You do not have «Visual builder · Manage tables».',
+    unknown: 'Something went wrong. Try again.',
   },
 };
 
