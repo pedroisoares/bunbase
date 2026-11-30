@@ -254,8 +254,5 @@
     "@swc/core",
     "esbuild",
     "oracledb"
-  ],
-  "patchedDependencies": {
-    "vitest@4.1.10": "patches/vitest@4.1.10.patch"
-  }
+  ]
 }

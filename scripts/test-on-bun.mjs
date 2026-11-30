@@ -5,7 +5,7 @@
 //   bun scripts/test-on-bun.mjs [--filter <filter>]… [--concurrency <n>]
 //
 // The Node.js run (`bun run test`) stays the reference. This one keeps the packages that already pass on Bun from
-// regressing there. Vitest 4 only runs on Bun with the patch in patches/, see .agents/rules/bun-runtime.md.
+// regressing there. Vitest 4 needs zod inlined to run on Bun, see .agents/rules/bun-runtime.md.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';

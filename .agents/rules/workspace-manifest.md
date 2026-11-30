@@ -32,11 +32,9 @@ The remaining entries keep the AI stack on one Zod release per major version. `z
 
 ## Patched Dependencies
 
-`patchedDependencies` in the root `package.json` applies a patch from `patches/` to an exact dependency version on every install, and `bun.lock` records it. Make one with `bun patch <package>@<version>`, edit the copy under `node_modules`, then `bun patch --commit node_modules/<package>`; a version bump of that dependency needs the patch made again for the new version. Every patch is listed here with why it exists and when it goes.
+`patchedDependencies` in the root `package.json` applies a patch from `patches/` to an exact dependency version on every install, and `bun.lock` records it. Make one with `bun patch <package>@<version>`, edit the copy under `node_modules`, then `bun patch --commit node_modules/<package>`; a version bump of that dependency needs the patch made again for the new version.
 
-| Patch           | Why                                                                                                                                                                                                                                     | Remove when                                                                                        |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `vitest@4.1.10` | Bun answers `true` to `"__esModule" in` any ES module namespace object, so Vitest's interop dropped the named exports of a package whose default export is a namespace, such as zod; see [bun-runtime.md](bun-runtime.md#tests-on-bun). | The workspace moves to Vitest 5, which tests `__esModule` the same way, or Bun fixes the operator. |
+No dependency is patched at the moment. List every patch added later in a table here, with why it exists and when it goes.
 
 ## Install Scripts
 
