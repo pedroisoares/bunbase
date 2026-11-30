@@ -25,10 +25,12 @@ import {
   DialogTitle,
 } from './ui/dialog.js';
 
-function DeleteRecordDialog(props: {
+/** Asks before deleting a record, which cannot be undone. */
+export function DeleteRecordDialog(props: {
   readonly table: string;
   readonly record: BuilderRecord;
   readonly onClose: () => void;
+  readonly onDeleted?: () => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const action = useRecordAction(props.table);
@@ -56,7 +58,12 @@ function DeleteRecordDialog(props: {
             onClick={() =>
               action.mutate(
                 { type: 'delete', id: props.record.id },
-                { onSuccess: props.onClose },
+                {
+                  onSuccess: () => {
+                    props.onClose();
+                    props.onDeleted?.();
+                  },
+                },
               )
             }
           >

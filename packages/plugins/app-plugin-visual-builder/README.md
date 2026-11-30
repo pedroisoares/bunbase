@@ -2,7 +2,7 @@
 
 The visual builder: building systems through the interface, without code and without AI, for teams that have no access to AI models, paid or self-hosted. The AI assistant stays the default way to build a NocoBase 3 application; the visual builder is the fallback, and like the assistant it is reserved for the people an administrator trusts to design systems.
 
-It provides the permission, the entry page, a table manager on the database builder, and the records of each table behind a permission per table. Later versions add pages assembled from blocks and simple rules.
+It provides the permission, the entry page, a table manager on the database builder, the records of each table behind a permission per table, and pages assembled from blocks for the people who use a system. A later version adds simple rules.
 
 ## Register the plugin
 
@@ -50,9 +50,25 @@ The table page has a **Records** tab that lists the records, newest first, and a
 
 The `shared/data.ts` export carries the resource type, its actions, `tableAccess(table, action)` for a check, and the record types.
 
+## Pages
+
+A page shows one builder table to the people who use a system, through blocks shown from top to bottom:
+
+| Block     | Shows                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------- |
+| `table`   | The records, newest first, with the chosen fields as columns; a row is selected for a details block  |
+| `form`    | A form with the chosen fields that adds a record; it must offer every required field                 |
+| `details` | The chosen fields of the selected record, with edit (of those fields) and delete as the grants allow |
+
+A holder of `use` builds pages under System settings › Data › Visual builder: a new page starts on its table with a table block and a form block, and its editor at `visual-builder/pages/:page` adds, orders, titles and removes blocks and picks their fields. A form never offers `id`, `createdAt` or `updatedAt`; the other blocks may show them. Pages are stored in the `visualBuilderPages` collection, which the plugin's migration creates.
+
+People open pages under **Pages** in the application's menu (`/pages`, and a page at `/pages/:page`), behind the page grant `visual-builder-pages` (Page access in the role editor; `PAGES_PAGE_ID` in `shared/pages.ts`). The grant only opens the menu entry: a page is listed, and opens, only for someone who may `read` its table, and its form, edit and delete follow the same grants on the table as the records API. A page grants nothing, so the IT team builds pages and the administrator decides who uses each table.
+
+A page whose table loses a field keeps working with the fields left; a form that then misses a required field is refused by the records API until the page is fixed. A page whose table is dropped is no longer listed.
+
 ## Endpoints
 
-The builder routes require `use`; those marked _manage_ also require `manage`. `GET /api/visualBuilder/tables` also answers a holder of `authorization.permission-sets` `read`, so the role editor can list the tables. The data routes require only the named action on the table in the path.
+The builder routes require `use`; those marked _manage_ also require `manage`. `GET /api/visualBuilder/tables` also answers a holder of `authorization.permission-sets` `read`, so the role editor can list the tables. The data routes require only the named action on the table in the path, and the `pageViews` routes only a sign-in, answering what the caller may read.
 
 | Method and path                                                               | Returns                                                                                |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -73,8 +89,15 @@ The builder routes require `use`; those marked _manage_ also require `manage`. `
 | `GET /api/visualBuilder/data/{table}/records/{id}` (`read`)                   | The record.                                                                            |
 | `PATCH /api/visualBuilder/data/{table}/records/{id}` (`update`)               | The record, with the fields `values` names changed.                                    |
 | `DELETE /api/visualBuilder/data/{table}/records/{id}` (`delete`)              | 204.                                                                                   |
+| `GET /api/visualBuilder/pages`                                                | `{ data: Page[], meta: { total } }`, sorted by title.                                  |
+| `POST /api/visualBuilder/pages`                                               | 201 with the page, its blocks checked against its table.                               |
+| `GET /api/visualBuilder/pages/{page}`                                         | The page and its blocks.                                                               |
+| `PATCH /api/visualBuilder/pages/{page}`                                       | The page, with its new `title`, `description`, `table` or `blocks`.                    |
+| `DELETE /api/visualBuilder/pages/{page}`                                      | 204; the table and records stay.                                                       |
+| `GET /api/visualBuilder/pageViews`                                            | The pages whose table exists and the caller may `read`.                                |
+| `GET /api/visualBuilder/pageViews/{page}` (`read` on its table)               | `{ data: { page, table } }`, the table with the caller's `permissions`.                |
 
-Failures use the standard `/api` error body: 401 without a sign-in, 403 (`AUTHORIZATION_DENIED`) without the action, 404 (`TABLE_NOT_FOUND`, `FIELD_NOT_FOUND`, `RECORD_NOT_FOUND`), 409 (`TABLE_EXISTS`, `FIELD_EXISTS`), and 400 with the reason `INVALID_INPUT` (naming each refused value in `fieldViolations`), `CHOICES_REMOVED` or `CONFIRMATION_REQUIRED`. A data route checks the grant before anything else, so a caller without it gets 403 whether or not the table exists.
+Failures use the standard `/api` error body: 401 without a sign-in, 403 (`AUTHORIZATION_DENIED`) without the action, 404 (`TABLE_NOT_FOUND`, `FIELD_NOT_FOUND`, `RECORD_NOT_FOUND`, `PAGE_NOT_FOUND`), 409 (`TABLE_EXISTS`, `FIELD_EXISTS`, `PAGE_EXISTS`), and 400 with the reason `INVALID_INPUT` (naming each refused value in `fieldViolations`), `CHOICES_REMOVED` or `CONFIRMATION_REQUIRED`. A data route checks the grant before anything else, so a caller without it gets 403 whether or not the table exists.
 
 ## Verification
 

@@ -14,7 +14,7 @@ import serviceProviders from './service-provider.js';
 const visualBuilder: AppClientPluginFactory = defineClientPlugin({
   packageName: '@nocobase/app-plugin-visual-builder',
   locales,
-  routes: [routes],
+  routes,
   serviceProviders,
 });
 

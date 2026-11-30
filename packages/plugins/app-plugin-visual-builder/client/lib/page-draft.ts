@@ -1,0 +1,85 @@
+import {
+  showsSystemField,
+  type BlockKind,
+  type PageBlock,
+} from '../../shared/pages.js';
+import type { FieldView, TableView } from '../../shared/tables.js';
+
+/** The fields a block of `kind` may show: a form only the fields a person fills, the others every field. */
+export function blockFieldOptions(
+  kind: BlockKind,
+  table: TableView,
+): FieldView[] {
+  return table.fields.filter(
+    (field) => field.kind !== 'system' || showsSystemField(kind, field.name),
+  );
+}
+
+/** A new block of `kind` on `table`: every field it may show but the id and creation time. */
+export function newBlock(kind: BlockKind, table: TableView): PageBlock {
+  return {
+    kind,
+    fields: blockFieldOptions(kind, table)
+      .filter((field) => field.name !== 'id' && field.name !== 'createdAt')
+      .map((field) => field.name),
+  };
+}
+
+/** The blocks a new page starts with: the records as a table, and a form that adds one. */
+export function defaultBlocks(table: TableView): PageBlock[] {
+  return [newBlock('table', table), newBlock('form', table)];
+}
+
+/** `fields` with `name` shown or hidden, in the order the table lists its fields. */
+export function toggledField(
+  table: TableView,
+  fields: readonly string[],
+  name: string,
+  on: boolean,
+): string[] {
+  const chosen = new Set(fields);
+  if (on) chosen.add(name);
+  else chosen.delete(name);
+  return table.fields
+    .map((field) => field.name)
+    .filter((field) => chosen.has(field));
+}
+
+/** `blocks` with the block at `index` moved by `by` places, or unchanged at either end. */
+export function moved<T>(blocks: readonly T[], index: number, by: -1 | 1): T[] {
+  const target = index + by;
+  const next = [...blocks];
+  if (target < 0 || target >= next.length) return next;
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+}
+
+/** Whether `blocks` can be saved on `table`: each shows a field, and a form offers every required field. */
+export function blockProblems(
+  table: TableView,
+  blocks: readonly PageBlock[],
+): number[] {
+  return blocks.flatMap((block, index) =>
+    block.fields.length === 0 ||
+    (block.kind === 'form' &&
+      table.fields.some(
+        (field) =>
+          field.kind !== 'system' &&
+          field.required &&
+          !block.fields.includes(field.name),
+      ))
+      ? [index]
+      : [],
+  );
+}
+
+/** A key for each block that stays the same while the page shows it: its kind and fields, counted when repeated. */
+export function blockKeys(blocks: readonly PageBlock[]): string[] {
+  const seen = new Map<string, number>();
+  return blocks.map((block) => {
+    const base = `${block.kind}:${block.fields.join(',')}`;
+    const count = (seen.get(base) ?? 0) + 1;
+    seen.set(base, count);
+    return `${base}#${String(count)}`;
+  });
+}

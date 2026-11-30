@@ -2,6 +2,7 @@ import type { VisualBuilderResource } from './en-US.js';
 
 const zhCN: VisualBuilderResource = {
   nav: {
+    pages: '页面',
     visualBuilder: '可视化构建器',
     visualBuilderDescription: '无需代码或 AI，即可创建数据表、页面和规则。',
   },
@@ -125,6 +126,8 @@ const zhCN: VisualBuilderResource = {
     save: '保存',
   },
   errors: {
+    PAGE_EXISTS: '已存在同名页面。',
+    PAGE_NOT_FOUND: '此页面已不存在。',
     RECORD_NOT_FOUND: '该记录已不存在。',
     TABLE_EXISTS: '已存在同名的表。',
     FIELD_EXISTS: '该表已有同名字段。',
@@ -155,6 +158,76 @@ const zhCN: VisualBuilderResource = {
     previous: '上一页',
     next: '下一页',
     page: '第 {{page}} / {{pages}} 页',
+  },
+  pages: {
+    heading: '页面',
+    new: '新建页面',
+    empty: '暂无页面',
+    emptyDescription:
+      '页面通过区块向系统使用者展示一张数据表：记录列表、表单和记录详情。',
+    loadFailed: '无法加载页面。',
+    createTitle: '新建页面',
+    createDescription:
+      '选择页面要展示的数据表。页面初始包含该表的记录和一个新增记录的表单，之后可调整区块。',
+    pageTitle: '标题',
+    pageName: '名称',
+    nameHint: '驼峰命名，用于页面地址，创建后不可更改。',
+    table: '数据表',
+    chooseTable: '选择数据表',
+    noTables: '请先创建数据表：每个页面展示一张数据表。',
+    create: '创建页面',
+    showsTable: '展示 {{table}}',
+    open: '打开页面',
+    delete: '删除页面',
+    deleteTitle: '删除页面 {{title}}？',
+    deleteWarning: '页面将对所有人消失，其数据表和记录保持不变。',
+    saved: '页面已保存。',
+    tableMissing: '此页面展示的数据表已不存在。请删除页面或重新创建数据表。',
+  },
+  blocks: {
+    heading: '区块',
+    description:
+      '页面按从上到下的顺序显示区块。每个人能在其中做什么，取决于其角色对该数据表的权限。',
+    label: '区块 {{index}}：{{kind}}',
+    moveUp: '上移{{kind}}区块',
+    moveDown: '下移{{kind}}区块',
+    remove: '移除{{kind}}区块',
+    title: '区块标题',
+    titlePlaceholder: '无标题',
+    fields: '显示的字段',
+    required: '（必填）',
+    add: '添加区块：',
+    noFields: '请至少选择一个字段。',
+    missingRequired: '表单必须包含所有必填字段。',
+    kinds: {
+      table: '表格',
+      form: '表单',
+      details: '详情',
+    },
+    hints: {
+      table: '列出记录，可选中一行',
+      form: '新增一条记录',
+      details: '显示在表格中选中的记录',
+    },
+  },
+  openPages: {
+    title: '页面',
+    description: '团队为其系统搭建的页面。',
+    loadFailed: '无法加载页面。',
+    empty: '暂无可用页面',
+    emptyDescription:
+      '管理员为你的角色授予页面所展示数据表的访问权限后，页面会显示在这里。',
+    notFound: '此页面不存在。',
+    noAccess: '你的角色无法打开此页面',
+    noAccessDescription:
+      '管理员可在“角色和权限 › 某个角色 › 构建器数据表”中授予页面所展示数据表的访问权限。',
+    formTitle: '新记录',
+    formNoAccess: '你的角色不能在此新增记录。',
+    submit: '新增',
+    created: '已新增记录 {{id}}。',
+    detailsTitle: '详情',
+    selectRecord: '在表格中选择一行以查看详情。',
+    edit: '编辑',
   },
   roleTab: {
     title: '构建器数据表',

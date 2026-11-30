@@ -1,12 +1,15 @@
 import {
+  defineAppRoutes,
   defineSystemSettingsRoutes,
+  type AppClientAppRoutesContribution,
   SYSTEM_SETTINGS_CATEGORIES,
   type AppClientRoutePageDefinition,
   type AppClientSystemSettingsRoutesContribution,
 } from '@nocobase/app-client/plugins';
-import { Hammer } from 'lucide-react';
+import { Hammer, LayoutTemplate } from 'lucide-react';
 
 import { BUILDER_USE } from '../shared/access.js';
+import { PAGES_PAGE_ID } from '../shared/pages.js';
 
 /** Where the visual builder is mounted, below the System settings path. */
 export const VISUAL_BUILDER_PATH = '/visual-builder';
@@ -36,12 +39,53 @@ export const visualBuilderRoute: AppClientRoutePageDefinition = {
       presentation: { kind: 'child-page' },
       componentLoader: () => import('./pages/table-page.js'),
     },
+    {
+      name: 'visualBuilderPage',
+      path: 'pages/:page',
+      presentation: { kind: 'child-page' },
+      componentLoader: () => import('./pages/page-editor.js'),
+    },
   ],
 };
 
-const routes: AppClientSystemSettingsRoutesContribution =
+/** Where the application shows the builder's pages to the people who use them. */
+export const OPEN_PAGES_PATH = '/pages';
+
+/**
+ * «Pages» in the application's menu, behind the page grant `visual-builder-pages`: the builder's pages a person may
+ * open, each at `pages/:page`. Which pages are listed, and what a person may do on one, follows their grants on the
+ * page's table, so the grant opens the menu entry and nothing more. Route ids `:builderPages` and `:builderPage`.
+ */
+export const builderPagesRoute: AppClientRoutePageDefinition = {
+  name: 'builderPages',
+  path: OPEN_PAGES_PATH,
+  auth: 'required',
+  authz: { resource: { type: 'page', id: PAGES_PAGE_ID }, action: 'access' },
+  navigation: { title: 'nav.pages', icon: LayoutTemplate },
+  breadcrumb: { title: 'nav.pages' },
+  componentLoader: () => import('./pages/pages-index.js'),
+  children: [
+    {
+      name: 'builderPage',
+      path: ':page',
+      presentation: { kind: 'child-page' },
+      componentLoader: () => import('./pages/open-page.js'),
+    },
+  ],
+};
+
+const settingsRoutes: AppClientSystemSettingsRoutesContribution =
   defineSystemSettingsRoutes([
     { ...visualBuilderRoute, parent: SYSTEM_SETTINGS_CATEGORIES.data },
   ]);
+
+const appRoutes: AppClientAppRoutesContribution = defineAppRoutes([
+  builderPagesRoute,
+]);
+
+const routes: readonly [
+  AppClientSystemSettingsRoutesContribution,
+  AppClientAppRoutesContribution,
+] = [settingsRoutes, appRoutes];
 
 export default routes;

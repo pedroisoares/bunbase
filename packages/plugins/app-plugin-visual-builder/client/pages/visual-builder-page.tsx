@@ -1,10 +1,19 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { Check, ChevronRight, Database, Info, Minus, Plus } from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+  Database,
+  Info,
+  LayoutTemplate,
+  Minus,
+  Plus,
+} from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import { useTables, useVisualBuilderMe } from '../api.js';
+import { usePages, useTables, useVisualBuilderMe } from '../api.js';
+import { CreatePageDialog } from '../components/page-dialogs.js';
 import { CreateTableDialog } from '../components/table-dialogs.js';
 import { Button } from '../components/ui/button.js';
 
@@ -99,16 +108,75 @@ function TableList(): ReactElement {
   );
 }
 
+function PageList(): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const pages = usePages();
+  const tables = useTables();
+  if (pages.isError)
+    return (
+      <p role='alert' className='text-sm text-destructive'>
+        {t('pages.loadFailed')}
+      </p>
+    );
+  if (pages.isPending)
+    return (
+      <p role='status' className='text-sm text-muted-foreground'>
+        {t('page.loading')}
+      </p>
+    );
+  if (pages.data.length === 0)
+    return (
+      <div className='flex flex-col items-center gap-2 py-6 text-center'>
+        <LayoutTemplate aria-hidden className='size-6 text-muted-foreground' />
+        <p className='text-sm font-medium'>{t('pages.empty')}</p>
+        <p className='max-w-md text-sm text-muted-foreground'>
+          {t('pages.emptyDescription')}
+        </p>
+      </div>
+    );
+  const titles = new Map(
+    (tables.data ?? []).map((table) => [table.name, table.title]),
+  );
+  return (
+    <ul className='divide-y'>
+      {pages.data.map((page) => (
+        <li key={page.name}>
+          <Link
+            to={`pages/${encodeURIComponent(page.name)}`}
+            className='flex items-center gap-3 rounded-md px-1 py-3 hover:bg-muted/50'
+          >
+            <div className='min-w-0 flex-1'>
+              <p className='text-sm font-medium'>{page.title}</p>
+              <p className='truncate text-sm text-muted-foreground'>
+                <code className='text-xs'>{page.name}</code>
+                {' · '}
+                {t('pages.showsTable', {
+                  table: titles.get(page.table) ?? page.table,
+                })}
+              </p>
+            </div>
+            <ChevronRight
+              aria-hidden
+              className='size-4 shrink-0 text-muted-foreground'
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * System settings › Data › Visual builder: the entry to building systems without code or AI. It shows what the
- * signed-in person may do here and the tables the builder owns; with «Manage tables» it creates them. A table opens
- * over it at `tables/:table`.
+ * signed-in person may do here, the tables the builder owns (with «Manage tables» it creates them) and the pages it
+ * made for the people who use a system. A table opens over it at `tables/:table`, a page at `pages/:page`.
  */
 export default function VisualBuilderPage(): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const me = useVisualBuilderMe();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const [creatingPage, setCreatingPage] = useState(false);
   const manage = me.data?.manageTables === true;
 
   return (
@@ -140,6 +208,18 @@ export default function VisualBuilderPage(): ReactElement {
           }
         >
           <TableList />
+        </Card>
+
+        <Card
+          title={t('pages.heading')}
+          action={
+            <Button size='sm' onClick={() => setCreatingPage(true)}>
+              <Plus data-icon='inline-start' />
+              {t('pages.new')}
+            </Button>
+          }
+        >
+          <PageList />
         </Card>
 
         {me.isError ? (
@@ -177,6 +257,15 @@ export default function VisualBuilderPage(): ReactElement {
           onCreated={(table) => {
             setCreating(false);
             void navigate(`tables/${encodeURIComponent(table.name)}`);
+          }}
+        />
+      ) : null}
+      {creatingPage ? (
+        <CreatePageDialog
+          onClose={() => setCreatingPage(false)}
+          onCreated={(page) => {
+            setCreatingPage(false);
+            void navigate(`pages/${encodeURIComponent(page.name)}`);
           }}
         />
       ) : null}

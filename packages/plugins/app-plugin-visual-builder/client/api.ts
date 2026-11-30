@@ -17,6 +17,12 @@ import type {
   RecordValues,
 } from '../shared/data.js';
 import type {
+  OpenPageView,
+  PageInput,
+  PagePatch,
+  PageView,
+} from '../shared/pages.js';
+import type {
   ChangePreview,
   FieldInput,
   TableChange,
@@ -54,10 +60,14 @@ export function useTables(): UseQueryResult<readonly TableSummary[]> {
 }
 
 /** Reads `GET /api/visualBuilder/tables/{table}`. */
-export function useTable(name: string): UseQueryResult<TableView> {
+export function useTable(
+  name: string,
+  enabled = true,
+): UseQueryResult<TableView> {
   const api = useApiClient();
   return useQuery({
     queryKey: ['visualBuilder', 'tables', name],
+    enabled,
     queryFn: async () =>
       (
         await api.request<{ data: TableView }>({
@@ -243,6 +253,26 @@ export function useRecords(
   });
 }
 
+/** Reads `GET /api/visualBuilder/data/{table}/records/{id}`. */
+export function useRecord(
+  name: string,
+  id: number | undefined,
+): UseQueryResult<BuilderRecord> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...dataKey(name), 'records', 'one', id],
+    enabled: id !== undefined,
+    queryFn: async () =>
+      (
+        await api.request<{ data: BuilderRecord }>({
+          path: `${base}/data/${encodeURIComponent(name)}/records/${String(id)}`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
 export type RecordAction =
   | { readonly type: 'create'; readonly values: RecordValues }
   | {
@@ -290,5 +320,112 @@ export function useRecordAction(
       queryClient.invalidateQueries({
         queryKey: [...dataKey(table), 'records'],
       }),
+  });
+}
+
+const pagesKey = ['visualBuilder', 'pages'];
+
+/** Reads `GET /api/visualBuilder/pages`: every page the builder made. */
+export function usePages(): UseQueryResult<readonly PageView[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...pagesKey, 'all'],
+    queryFn: async () =>
+      (await api.request<{ data: PageView[] }>({ path: `${base}/pages` })).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/pages/{page}`. */
+export function usePage(name: string): UseQueryResult<PageView> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...pagesKey, 'all', name],
+    queryFn: async () =>
+      (
+        await api.request<{ data: PageView }>({
+          path: `${base}/pages/${encodeURIComponent(name)}`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type PageAction =
+  | { readonly type: 'create'; readonly page: PageInput }
+  | {
+      readonly type: 'update';
+      readonly name: string;
+      readonly patch: PagePatch;
+    }
+  | { readonly type: 'delete'; readonly name: string };
+
+/** Creates, changes or deletes a page, then refreshes the pages. */
+export function usePageAction(): UseMutationResult<
+  PageView | undefined,
+  Error,
+  PageAction
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: PageAction) => {
+      switch (action.type) {
+        case 'create':
+          return (
+            await api.request<{ data: PageView }>({
+              path: `${base}/pages`,
+              method: 'POST',
+              json: action.page,
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: PageView }>({
+              path: `${base}/pages/${encodeURIComponent(action.name)}`,
+              method: 'PATCH',
+              json: action.patch,
+            })
+          ).data;
+        case 'delete':
+          await api.request({
+            path: `${base}/pages/${encodeURIComponent(action.name)}`,
+            method: 'DELETE',
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: pagesKey }),
+  });
+}
+
+/** Reads `GET /api/visualBuilder/pageViews`: the pages the signed-in person may open. */
+export function usePageViews(): UseQueryResult<readonly PageView[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...pagesKey, 'views'],
+    queryFn: async () =>
+      (await api.request<{ data: PageView[] }>({ path: `${base}/pageViews` }))
+        .data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/pageViews/{page}`: a page to show, with its table and what the person may do. */
+export function usePageView(name: string): UseQueryResult<OpenPageView> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...pagesKey, 'views', name],
+    queryFn: async () =>
+      (
+        await api.request<{ data: OpenPageView }>({
+          path: `${base}/pageViews/${encodeURIComponent(name)}`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 }

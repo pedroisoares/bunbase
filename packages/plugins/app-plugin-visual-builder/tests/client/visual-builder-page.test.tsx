@@ -13,7 +13,8 @@ import {
   VISUAL_BUILDER_PACKAGE,
   type VisualBuilderMe,
 } from '../../shared/access.js';
-import type { TableSummary } from '../../shared/tables.js';
+import type { PageView } from '../../shared/pages.js';
+import type { FieldView, TableSummary } from '../../shared/tables.js';
 
 const loans: TableSummary = {
   name: 'loanRequests',
@@ -23,9 +24,26 @@ const loans: TableSummary = {
   description: 'Requests to borrow equipment',
 };
 
+const borrower: FieldView = {
+  name: 'borrower',
+  kind: 'text',
+  title: 'Borrower',
+  required: true,
+};
+
+const desk: PageView = {
+  name: 'loanDesk',
+  title: 'Loan desk',
+  table: 'loanRequests',
+  blocks: [{ kind: 'table', fields: ['borrower'] }],
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+};
+
 async function renderPage(options: {
   readonly me: VisualBuilderMe | Response;
   readonly tables?: readonly TableSummary[];
+  readonly pages?: readonly PageView[];
 }) {
   const calls: ApiCall[] = [];
   await renderWithApp(
@@ -51,6 +69,24 @@ async function renderPage(options: {
             { data: { ...loans, fields: [] } },
             { status: 201 },
           );
+        if (call.path === 'visualBuilder/pages' && call.method === 'GET')
+          return {
+            data: options.pages ?? [],
+            meta: { total: options.pages?.length ?? 0 },
+          };
+        if (call.path === 'visualBuilder/tables/loanRequests')
+          return { data: { ...loans, fields: [borrower] } };
+        if (call.path === 'visualBuilder/pages' && call.method === 'POST')
+          return Response.json(
+            {
+              data: {
+                ...(call.json as object),
+                createdAt: '2026-12-01T10:00:00.000Z',
+                updatedAt: '2026-12-01T10:00:00.000Z',
+              },
+            },
+            { status: 201 },
+          );
         throw new Error(`Unexpected ${call.method} ${call.path}`);
       }),
     },
@@ -60,6 +96,49 @@ async function renderPage(options: {
 }
 
 describe('visual builder page', () => {
+  it('lists the pages and creates one on a table with a holder of «Use»', async () => {
+    const { calls } = await renderPage({
+      me: { manageTables: false },
+      tables: [loans],
+      pages: [desk],
+    });
+
+    expect(
+      await screen.findByRole('link', {
+        name: /Loan desk.*shows Loan requests/,
+      }),
+    ).toHaveAttribute('href', expect.stringMatching(/pages\/loanDesk$/));
+
+    fireEvent.click(screen.getByRole('button', { name: 'New page' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Title'), {
+      target: { value: 'Front desk' },
+    });
+    expect(within(dialog).getByLabelText(/^Name/)).toHaveValue('frontDesk');
+    fireEvent.change(within(dialog).getByLabelText('Table'), {
+      target: { value: 'loanRequests' },
+    });
+    const create = within(dialog).getByRole('button', { name: 'Create page' });
+    await waitFor(() => expect(create).toBeEnabled());
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(
+        calls.find(
+          (call) =>
+            call.path === 'visualBuilder/pages' && call.method === 'POST',
+        )?.json,
+      ).toEqual({
+        name: 'frontDesk',
+        title: 'Front desk',
+        table: 'loanRequests',
+        blocks: [
+          { kind: 'table', fields: ['borrower'] },
+          { kind: 'form', fields: ['borrower'] },
+        ],
+      }),
+    );
+  });
+
   it('lists the builder’s tables but offers no changes without «Manage tables»', async () => {
     await renderPage({ me: { manageTables: false }, tables: [loans] });
 

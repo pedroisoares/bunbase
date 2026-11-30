@@ -2,6 +2,7 @@ import type { VisualBuilderResource } from './en-US.js';
 
 const idID: VisualBuilderResource = {
   nav: {
+    pages: 'Halaman',
     visualBuilder: 'Pembangun visual',
     visualBuilderDescription:
       'Buat tabel, halaman, dan aturan tanpa kode atau AI.',
@@ -134,6 +135,8 @@ const idID: VisualBuilderResource = {
     save: 'Simpan',
   },
   errors: {
+    PAGE_EXISTS: 'Halaman dengan nama ini sudah ada.',
+    PAGE_NOT_FOUND: 'Halaman ini sudah tidak ada.',
     RECORD_NOT_FOUND: 'Catatan ini sudah tidak ada.',
     TABLE_EXISTS: 'Sudah ada tabel dengan nama ini.',
     FIELD_EXISTS: 'Tabel ini sudah punya kolom dengan nama ini.',
@@ -168,6 +171,78 @@ const idID: VisualBuilderResource = {
     previous: 'Sebelumnya',
     next: 'Berikutnya',
     page: 'Halaman {{page}} dari {{pages}}',
+  },
+  pages: {
+    heading: 'Halaman',
+    new: 'Halaman baru',
+    empty: 'Belum ada halaman',
+    emptyDescription:
+      'Halaman menampilkan tabel kepada pengguna sistem melalui blok: tabel catatan, formulir, dan detail catatan.',
+    loadFailed: 'Halaman tidak dapat dimuat.',
+    createTitle: 'Halaman baru',
+    createDescription:
+      'Pilih tabel yang ditampilkan halaman. Halaman dimulai dengan catatan tabel dan formulir untuk menambahkannya; lalu sesuaikan bloknya.',
+    pageTitle: 'Judul',
+    pageName: 'Nama',
+    nameHint: 'Camel case, dipakai di alamat halaman; tidak berubah.',
+    table: 'Tabel',
+    chooseTable: 'Pilih tabel',
+    noTables: 'Buat tabel dulu: setiap halaman menampilkan satu tabel.',
+    create: 'Buat halaman',
+    showsTable: 'menampilkan {{table}}',
+    open: 'Buka halaman',
+    delete: 'Hapus halaman',
+    deleteTitle: 'Hapus halaman {{title}}?',
+    deleteWarning:
+      'Halaman hilang untuk semua orang. Tabel dan catatannya tetap ada.',
+    saved: 'Halaman disimpan.',
+    tableMissing:
+      'Tabel yang ditampilkan halaman ini sudah tidak ada. Hapus halaman atau buat ulang tabelnya.',
+  },
+  blocks: {
+    heading: 'Blok',
+    description:
+      'Halaman menampilkan bloknya dari atas ke bawah. Apa yang bisa dilakukan setiap orang mengikuti izin perannya pada tabel.',
+    label: 'Blok {{index}}: {{kind}}',
+    moveUp: 'Naikkan blok {{kind}}',
+    moveDown: 'Turunkan blok {{kind}}',
+    remove: 'Hapus blok {{kind}}',
+    title: 'Judul blok',
+    titlePlaceholder: 'Tanpa judul',
+    fields: 'Bidang yang ditampilkan',
+    required: '(wajib)',
+    add: 'Tambah blok:',
+    noFields: 'Pilih setidaknya satu bidang.',
+    missingRequired: 'Formulir harus menyediakan semua bidang wajib.',
+    kinds: {
+      table: 'Tabel',
+      form: 'Formulir',
+      details: 'Detail',
+    },
+    hints: {
+      table: 'Menampilkan catatan; satu baris dapat dipilih',
+      form: 'Menambahkan catatan',
+      details: 'Menampilkan catatan yang dipilih di tabel',
+    },
+  },
+  openPages: {
+    title: 'Halaman',
+    description: 'Halaman yang disiapkan tim Anda untuk sistemnya.',
+    loadFailed: 'Halaman tidak dapat dimuat.',
+    empty: 'Belum ada halaman untuk Anda',
+    emptyDescription:
+      'Halaman muncul di sini setelah administrator memberi peran Anda akses ke tabel yang ditampilkannya.',
+    notFound: 'Halaman ini tidak ada.',
+    noAccess: 'Peran Anda tidak dapat membuka halaman ini',
+    noAccessDescription:
+      'Administrator memberi akses ke tabel halaman di Peran dan izin › sebuah peran › Tabel builder.',
+    formTitle: 'Catatan baru',
+    formNoAccess: 'Peran Anda tidak dapat menambah catatan di sini.',
+    submit: 'Tambah',
+    created: 'Catatan {{id}} ditambahkan.',
+    detailsTitle: 'Detail',
+    selectRecord: 'Pilih baris di tabel untuk melihat detailnya.',
+    edit: 'Ubah',
   },
   roleTab: {
     title: 'Tabel pembangun',

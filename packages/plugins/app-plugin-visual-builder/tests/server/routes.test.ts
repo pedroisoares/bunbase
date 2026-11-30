@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import { authenticationToken } from '@nocobase/app-plugin-authentication';
 import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
@@ -173,6 +175,13 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderGetRecord',
       'visualBuilderUpdateRecord',
       'visualBuilderDeleteRecord',
+      'visualBuilderListPages',
+      'visualBuilderCreatePage',
+      'visualBuilderGetPage',
+      'visualBuilderUpdatePage',
+      'visualBuilderDeletePage',
+      'visualBuilderListPageViews',
+      'visualBuilderGetPageView',
     ]);
   });
 
@@ -181,7 +190,14 @@ describe('GET /api/visualBuilder/me', () => {
   });
 });
 
-const test = createDatabaseTest();
+const test = createDatabaseTest({
+  migrations: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+});
 
 const json = (body: unknown, method = 'POST') => ({
   method,
@@ -458,5 +474,107 @@ describe('/api/visualBuilder/data', () => {
     );
     as([]);
     expect((await router.request('/visualBuilder/tables')).status).toBe(403);
+  });
+});
+
+describe('/api/visualBuilder/pages and /pageViews', () => {
+  const desk = {
+    name: 'loanDesk',
+    title: 'Balcão',
+    table: 'loanRequests',
+    blocks: [
+      { kind: 'table', fields: ['borrower'] },
+      { kind: 'form', fields: ['borrower'] },
+    ],
+  };
+
+  test('lets a holder of «Use» build pages, and shows each page only to who may read its table', async ({
+    connection,
+  }) => {
+    let holds: readonly string[] = ['use', 'manage'];
+    const { router } = await application(
+      () => ({ signedIn: true, holds }),
+      connection,
+    );
+    for (const table of [loans, { ...loans, name: 'assets', title: 'Bens' }])
+      expect(
+        (await router.request('/visualBuilder/tables', json(table))).status,
+      ).toBe(201);
+
+    holds = ['use'];
+    const created = await router.request('/visualBuilder/pages', json(desk));
+    expect(created.status).toBe(201);
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/pages',
+          json({ ...desk, name: 'assetDesk', table: 'assets' }),
+        )
+      ).status,
+    ).toBe(201);
+    const refused = await router.request(
+      '/visualBuilder/pages',
+      json({
+        ...desk,
+        name: 'badDesk',
+        blocks: [{ kind: 'form', fields: [] }],
+      }),
+    );
+    expect(refused.status).toBe(400);
+    const patched = await router.request(
+      '/visualBuilder/pages/loanDesk',
+      json({ title: 'Balcão de empréstimos' }, 'PATCH'),
+    );
+    expect(await patched.json()).toEqual({
+      data: expect.objectContaining({ title: 'Balcão de empréstimos' }),
+    });
+
+    // Building pages grants nothing on the data, so the builder sees no page to open.
+    expect(
+      await (await router.request('/visualBuilder/pageViews')).json(),
+    ).toEqual({ data: [], meta: { total: 0 } });
+    expect(
+      (await router.request('/visualBuilder/pageViews/loanDesk')).status,
+    ).toBe(403);
+
+    holds = ['loanRequests.read', 'loanRequests.create'];
+    expect((await router.request('/visualBuilder/pages')).status).toBe(403);
+    const views = await router.request('/visualBuilder/pageViews');
+    expect(
+      ((await views.json()) as { data: { name: string }[] }).data.map(
+        ({ name }) => name,
+      ),
+    ).toEqual(['loanDesk']);
+    const open = await router.request('/visualBuilder/pageViews/loanDesk');
+    expect(await open.json()).toEqual({
+      data: {
+        page: expect.objectContaining({
+          name: 'loanDesk',
+          table: 'loanRequests',
+        }),
+        table: expect.objectContaining({
+          name: 'loanRequests',
+          permissions: { create: true, update: false, delete: false },
+        }),
+      },
+    });
+    expect(
+      (await router.request('/visualBuilder/pageViews/assetDesk')).status,
+    ).toBe(403);
+    expect(
+      (await router.request('/visualBuilder/pageViews/nothing')).status,
+    ).toBe(404);
+
+    holds = ['use'];
+    expect(
+      (
+        await router.request('/visualBuilder/pages/loanDesk', {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
+    expect((await router.request('/visualBuilder/pages/loanDesk')).status).toBe(
+      404,
+    );
   });
 });

@@ -2,6 +2,7 @@ import type { VisualBuilderResource } from './en-US.js';
 
 const zhTW: VisualBuilderResource = {
   nav: {
+    pages: '頁面',
     visualBuilder: '視覺化建構器',
     visualBuilderDescription: '無需程式碼或 AI，即可建立資料表、頁面和規則。',
   },
@@ -125,6 +126,8 @@ const zhTW: VisualBuilderResource = {
     save: '儲存',
   },
   errors: {
+    PAGE_EXISTS: '已存在同名頁面。',
+    PAGE_NOT_FOUND: '此頁面已不存在。',
     RECORD_NOT_FOUND: '這筆記錄已不存在。',
     TABLE_EXISTS: '已有同名的資料表。',
     FIELD_EXISTS: '此資料表已有同名欄位。',
@@ -155,6 +158,76 @@ const zhTW: VisualBuilderResource = {
     previous: '上一頁',
     next: '下一頁',
     page: '第 {{page}} / {{pages}} 頁',
+  },
+  pages: {
+    heading: '頁面',
+    new: '新增頁面',
+    empty: '尚無頁面',
+    emptyDescription:
+      '頁面透過區塊向系統使用者呈現一張資料表：記錄列表、表單與記錄詳情。',
+    loadFailed: '無法載入頁面。',
+    createTitle: '新增頁面',
+    createDescription:
+      '選擇頁面要呈現的資料表。頁面一開始包含該表的記錄與一個新增記錄的表單，之後可調整區塊。',
+    pageTitle: '標題',
+    pageName: '名稱',
+    nameHint: '駝峰命名，用於頁面網址，建立後不可變更。',
+    table: '資料表',
+    chooseTable: '選擇資料表',
+    noTables: '請先建立資料表：每個頁面呈現一張資料表。',
+    create: '建立頁面',
+    showsTable: '呈現 {{table}}',
+    open: '開啟頁面',
+    delete: '刪除頁面',
+    deleteTitle: '刪除頁面 {{title}}？',
+    deleteWarning: '頁面將對所有人消失，其資料表與記錄維持不變。',
+    saved: '頁面已儲存。',
+    tableMissing: '此頁面呈現的資料表已不存在。請刪除頁面或重新建立資料表。',
+  },
+  blocks: {
+    heading: '區塊',
+    description:
+      '頁面依由上而下的順序顯示區塊。每個人能在其中做什麼，取決於其角色對該資料表的權限。',
+    label: '區塊 {{index}}：{{kind}}',
+    moveUp: '上移{{kind}}區塊',
+    moveDown: '下移{{kind}}區塊',
+    remove: '移除{{kind}}區塊',
+    title: '區塊標題',
+    titlePlaceholder: '無標題',
+    fields: '顯示的欄位',
+    required: '（必填）',
+    add: '新增區塊：',
+    noFields: '請至少選擇一個欄位。',
+    missingRequired: '表單必須包含所有必填欄位。',
+    kinds: {
+      table: '表格',
+      form: '表單',
+      details: '詳情',
+    },
+    hints: {
+      table: '列出記錄，可選取一列',
+      form: '新增一筆記錄',
+      details: '顯示在表格中選取的記錄',
+    },
+  },
+  openPages: {
+    title: '頁面',
+    description: '團隊為其系統建置的頁面。',
+    loadFailed: '無法載入頁面。',
+    empty: '尚無可用頁面',
+    emptyDescription:
+      '管理員為你的角色授予頁面所呈現資料表的存取權限後，頁面會顯示在這裡。',
+    notFound: '此頁面不存在。',
+    noAccess: '你的角色無法開啟此頁面',
+    noAccessDescription:
+      '管理員可在「角色與權限 › 某個角色 › 建構器資料表」中授予頁面所呈現資料表的存取權限。',
+    formTitle: '新記錄',
+    formNoAccess: '你的角色不能在此新增記錄。',
+    submit: '新增',
+    created: '已新增記錄 {{id}}。',
+    detailsTitle: '詳情',
+    selectRecord: '在表格中選取一列以查看詳情。',
+    edit: '編輯',
   },
   roleTab: {
     title: '建構器資料表',

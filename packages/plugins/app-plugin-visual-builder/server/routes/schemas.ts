@@ -14,6 +14,7 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_FIELDS,
   MAX_TITLE_LENGTH,
+  NAME_PATTERN,
   isFieldName,
   isTableName,
   type ChangePreview,
@@ -24,6 +25,17 @@ import {
   type TableView,
   type TitlesPatch,
 } from '../../shared/tables.js';
+import {
+  BLOCK_KINDS,
+  MAX_BLOCKS,
+  MAX_BLOCK_FIELDS,
+  isPageName,
+  type OpenPageView,
+  type PageBlock,
+  type PageInput,
+  type PagePatch,
+  type PageView,
+} from '../../shared/pages.js';
 
 export const MeSchema: z.ZodType<VisualBuilderMe> = z
   .object({
@@ -286,3 +298,86 @@ export const RecordsMetaSchema: z.ZodType<{
     total: z.number().int(),
   })
   .meta({ ref: 'VisualBuilderRecordsMeta' });
+
+const PageName = z
+  .string()
+  .refine(isPageName, {
+    message:
+      'A page name is camel case: letters and digits, starting with a lower case letter, at most 40 characters.',
+  })
+  .meta({
+    description:
+      'The page name, in camel case, such as `loanDesk`; its address uses it and it does not change.',
+  });
+
+const BlockFieldName = z
+  .string()
+  .regex(NAME_PATTERN)
+  .meta({ description: 'A field of the page table, by name.' });
+
+export const PageBlockSchema: z.ZodType<PageBlock> = z
+  .strictObject({
+    kind: z.enum(BLOCK_KINDS).meta({
+      description:
+        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block.',
+    }),
+    title: Title.optional(),
+    fields: z
+      .array(BlockFieldName)
+      .min(1)
+      .max(MAX_BLOCK_FIELDS)
+      .refine((fields) => new Set(fields).size === fields.length, {
+        message: 'A block shows each field once.',
+      }),
+  })
+  .meta({ ref: 'VisualBuilderPageBlock' });
+
+const Blocks = z.array(PageBlockSchema).min(1).max(MAX_BLOCKS);
+
+export const PageInputSchema: z.ZodType<PageInput> = z
+  .strictObject({
+    name: PageName,
+    title: Title,
+    description: Description.optional(),
+    table: TableName,
+    blocks: Blocks,
+  })
+  .meta({ ref: 'VisualBuilderPageInput' });
+
+export const PagePatchSchema: z.ZodType<PagePatch> = z
+  .strictObject({
+    title: Title.optional(),
+    description: Description.nullable().optional(),
+    table: TableName.optional(),
+    blocks: Blocks.optional(),
+  })
+  .meta({ ref: 'VisualBuilderPagePatch' });
+
+export const PageViewSchema: z.ZodType<PageView> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    table: z
+      .string()
+      .meta({ description: 'The builder table the page shows.' }),
+    blocks: z.array(PageBlockSchema),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderPage' });
+
+export const OpenPageViewSchema: z.ZodType<OpenPageView> = z
+  .object({
+    page: PageViewSchema,
+    table: DataTableViewSchema,
+  })
+  .meta({
+    ref: 'VisualBuilderOpenPage',
+    description:
+      "A page with its table's fields and what the caller may do with the records beyond reading them.",
+  });
+
+export const PageParams: z.ZodType<{ page: string }> = z.strictObject({
+  page: PageName,
+});

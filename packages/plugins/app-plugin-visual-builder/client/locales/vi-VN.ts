@@ -2,6 +2,7 @@ import type { VisualBuilderResource } from './en-US.js';
 
 const viVN: VisualBuilderResource = {
   nav: {
+    pages: 'Trang',
     visualBuilder: 'Trình dựng trực quan',
     visualBuilderDescription:
       'Tạo bảng, trang và quy tắc mà không cần mã hay AI.',
@@ -132,6 +133,8 @@ const viVN: VisualBuilderResource = {
     save: 'Lưu',
   },
   errors: {
+    PAGE_EXISTS: 'Đã có trang với tên này.',
+    PAGE_NOT_FOUND: 'Trang này không còn tồn tại.',
     RECORD_NOT_FOUND: 'Bản ghi này không còn tồn tại.',
     TABLE_EXISTS: 'Đã có bảng trùng tên.',
     FIELD_EXISTS: 'Bảng này đã có trường trùng tên.',
@@ -165,6 +168,78 @@ const viVN: VisualBuilderResource = {
     previous: 'Trước',
     next: 'Sau',
     page: 'Trang {{page}} / {{pages}}',
+  },
+  pages: {
+    heading: 'Trang',
+    new: 'Trang mới',
+    empty: 'Chưa có trang nào',
+    emptyDescription:
+      'Một trang hiển thị một bảng cho người dùng hệ thống bằng các khối: bảng bản ghi, biểu mẫu và chi tiết của một bản ghi.',
+    loadFailed: 'Không tải được các trang.',
+    createTitle: 'Trang mới',
+    createDescription:
+      'Chọn bảng mà trang hiển thị. Trang bắt đầu với các bản ghi của bảng và một biểu mẫu để thêm; sau đó chỉnh các khối.',
+    pageTitle: 'Tiêu đề',
+    pageName: 'Tên',
+    nameHint: 'Dạng camelCase, dùng trong địa chỉ trang; không thay đổi.',
+    table: 'Bảng',
+    chooseTable: 'Chọn bảng',
+    noTables: 'Hãy tạo bảng trước: mỗi trang hiển thị một bảng.',
+    create: 'Tạo trang',
+    showsTable: 'hiển thị {{table}}',
+    open: 'Mở trang',
+    delete: 'Xóa trang',
+    deleteTitle: 'Xóa trang {{title}}?',
+    deleteWarning:
+      'Trang biến mất với mọi người. Bảng và bản ghi vẫn giữ nguyên.',
+    saved: 'Đã lưu trang.',
+    tableMissing:
+      'Bảng mà trang này hiển thị không còn tồn tại. Hãy xóa trang hoặc tạo lại bảng.',
+  },
+  blocks: {
+    heading: 'Khối',
+    description:
+      'Trang hiển thị các khối từ trên xuống dưới. Mỗi người làm được gì trong đó tùy theo quyền của vai trò trên bảng.',
+    label: 'Khối {{index}}: {{kind}}',
+    moveUp: 'Đưa khối {{kind}} lên',
+    moveDown: 'Đưa khối {{kind}} xuống',
+    remove: 'Bỏ khối {{kind}}',
+    title: 'Tiêu đề khối',
+    titlePlaceholder: 'Không có tiêu đề',
+    fields: 'Trường hiển thị',
+    required: '(bắt buộc)',
+    add: 'Thêm khối:',
+    noFields: 'Chọn ít nhất một trường.',
+    missingRequired: 'Biểu mẫu phải có mọi trường bắt buộc.',
+    kinds: {
+      table: 'Bảng',
+      form: 'Biểu mẫu',
+      details: 'Chi tiết',
+    },
+    hints: {
+      table: 'Liệt kê bản ghi; có thể chọn một dòng',
+      form: 'Thêm một bản ghi',
+      details: 'Hiển thị bản ghi được chọn trong bảng',
+    },
+  },
+  openPages: {
+    title: 'Trang',
+    description: 'Các trang nhóm của bạn đã thiết lập cho hệ thống.',
+    loadFailed: 'Không tải được các trang.',
+    empty: 'Chưa có trang nào cho bạn',
+    emptyDescription:
+      'Trang sẽ xuất hiện ở đây khi quản trị viên cấp cho vai trò của bạn quyền truy cập bảng mà trang hiển thị.',
+    notFound: 'Trang này không tồn tại.',
+    noAccess: 'Vai trò của bạn không mở được trang này',
+    noAccessDescription:
+      'Quản trị viên cấp quyền truy cập bảng của trang tại Vai trò và quyền › một vai trò › Bảng của trình dựng.',
+    formTitle: 'Bản ghi mới',
+    formNoAccess: 'Vai trò của bạn không thể thêm bản ghi ở đây.',
+    submit: 'Thêm',
+    created: 'Đã thêm bản ghi {{id}}.',
+    detailsTitle: 'Chi tiết',
+    selectRecord: 'Chọn một dòng trong bảng để xem chi tiết.',
+    edit: 'Sửa',
   },
   roleTab: {
     title: 'Bảng của trình dựng',

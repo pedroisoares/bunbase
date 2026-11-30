@@ -1,0 +1,218 @@
+/**
+ * The builder's pages, stored in `visualBuilderPages`. A page is checked against its table as it is when the page is
+ * saved: the table exists, every block names fields the table has (a form only fields a person fills), and a form
+ * offers every required field, so a record it sends can be accepted. The table may change later; a page then shows
+ * the fields that still exist, and the form block is refused by the records API until the page is fixed.
+ */
+import { ApiError } from '@nocobase/app-server/router';
+import type { DatabaseConnection } from '@nocobase/db';
+
+import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
+import {
+  showsSystemField,
+  type PageBlock,
+  type PageInput,
+  type PagePatch,
+  type PageView,
+} from '../../shared/pages.js';
+import type { TableView } from '../../shared/tables.js';
+import type { VisualBuilderTables } from '../tables/service.js';
+
+const domain = VISUAL_BUILDER_NAMESPACE;
+
+/** The collection the pages are stored in. */
+export const PAGES_COLLECTION = 'visualBuilderPages';
+
+interface Violation {
+  readonly field: string;
+  readonly description: string;
+}
+
+function pageNotFound(name: string): ApiError {
+  return new ApiError({
+    status: 'NOT_FOUND',
+    reason: 'PAGE_NOT_FOUND',
+    domain,
+    message: `The builder has no page "${name}".`,
+  });
+}
+
+function pageExists(name: string): ApiError {
+  return new ApiError({
+    status: 'ALREADY_EXISTS',
+    reason: 'PAGE_EXISTS',
+    domain,
+    message: `The builder already has a page "${name}".`,
+  });
+}
+
+function invalidPage(violations: readonly Violation[]): ApiError {
+  return new ApiError({
+    status: 'INVALID_ARGUMENT',
+    reason: 'INVALID_INPUT',
+    domain,
+    message: 'The page does not fit its table.',
+    fieldViolations: violations.map(({ field, description }) => ({
+      field,
+      description,
+    })),
+  });
+}
+
+function instant(value: unknown): string {
+  return value instanceof Date
+    ? value.toISOString()
+    : new Date(String(value)).toISOString();
+}
+
+function blocksOf(value: unknown): PageBlock[] {
+  const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value;
+  return Array.isArray(parsed) ? (parsed as PageBlock[]) : [];
+}
+
+/** Every reason the blocks do not fit `table`. */
+export function blockViolations(
+  table: TableView,
+  blocks: readonly PageBlock[],
+): Violation[] {
+  const fields = new Map(table.fields.map((field) => [field.name, field]));
+  const violations: Violation[] = [];
+  blocks.forEach((block, index) => {
+    const at = `blocks.${index}.fields`;
+    for (const name of block.fields) {
+      const field = fields.get(name);
+      if (!field)
+        violations.push({
+          field: at,
+          description: `The table has no field "${name}".`,
+        });
+      else if (field.kind === 'system' && !showsSystemField(block.kind, name))
+        violations.push({
+          field: at,
+          description: `A form cannot fill "${name}", which is filled automatically.`,
+        });
+    }
+    if (block.kind === 'form')
+      for (const field of table.fields)
+        if (
+          field.kind !== 'system' &&
+          field.required &&
+          !block.fields.includes(field.name)
+        )
+          violations.push({
+            field: at,
+            description: `A form must offer the required field "${field.name}".`,
+          });
+  });
+  return violations;
+}
+
+export class VisualBuilderPages {
+  public constructor(
+    private readonly tables: VisualBuilderTables,
+    private readonly connection: () => DatabaseConnection,
+  ) {}
+
+  /** Every page, by title. */
+  public async list(): Promise<PageView[]> {
+    const rows = await this.repository().findMany({});
+    return rows
+      .map((row) => this.view(row))
+      .sort((a, b) => a.title.localeCompare(b.title));
+  }
+
+  public async get(name: string): Promise<PageView> {
+    const row = await this.find(name);
+    if (!row) throw pageNotFound(name);
+    return this.view(row);
+  }
+
+  public async create(input: PageInput): Promise<PageView> {
+    if (await this.find(input.name)) throw pageExists(input.name);
+    await this.check(input.table, input.blocks);
+    const now = new Date();
+    const { record } = await this.repository().createOne({
+      values: {
+        name: input.name,
+        title: input.title,
+        description: input.description ?? null,
+        builderTable: input.table,
+        blocks: input.blocks,
+        createdAt: now,
+        updatedAt: now,
+      } as never,
+    });
+    return this.view(record);
+  }
+
+  /** Changes what `patch` names; the blocks are checked against the table the page will show. */
+  public async update(name: string, patch: PagePatch): Promise<PageView> {
+    const current = await this.get(name);
+    const table = patch.table ?? current.table;
+    const blocks = patch.blocks ?? current.blocks;
+    if (patch.table !== undefined || patch.blocks !== undefined)
+      await this.check(table, blocks);
+    const values: Record<string, unknown> = { updatedAt: new Date() };
+    if (patch.title !== undefined) values.title = patch.title;
+    if (patch.description !== undefined)
+      values.description = patch.description || null;
+    if (patch.table !== undefined) values.builderTable = patch.table;
+    if (patch.blocks !== undefined) values.blocks = patch.blocks;
+    const { record } = await this.repository().updateOne({
+      filter: { name } as never,
+      values: values as never,
+    });
+    return this.view(record);
+  }
+
+  public async delete(name: string): Promise<void> {
+    await this.get(name);
+    await this.repository().deleteOne({ filter: { name } as never });
+  }
+
+  private async check(
+    tableName: string,
+    blocks: readonly PageBlock[],
+  ): Promise<void> {
+    const table = await this.tables.get(tableName).catch((error: unknown) => {
+      if (error instanceof ApiError && error.reason === 'TABLE_NOT_FOUND')
+        throw invalidPage([
+          {
+            field: 'table',
+            description: `The builder has no table "${tableName}".`,
+          },
+        ]);
+      throw error;
+    });
+    const violations = blockViolations(table, blocks);
+    if (violations.length) throw invalidPage(violations);
+  }
+
+  private async find(
+    name: string,
+  ): Promise<Record<string, unknown> | undefined> {
+    return (
+      (await this.repository().findOne({ filter: { name } as never })) ??
+      undefined
+    );
+  }
+
+  private repository() {
+    return this.connection().repository(PAGES_COLLECTION);
+  }
+
+  private view(row: Record<string, unknown>): PageView {
+    const description = row.description;
+    return {
+      name: String(row.name),
+      title: String(row.title),
+      ...(typeof description === 'string' && description
+        ? { description }
+        : {}),
+      table: String(row.builderTable),
+      blocks: blocksOf(row.blocks),
+      createdAt: instant(row.createdAt),
+      updatedAt: instant(row.updatedAt),
+    };
+  }
+}

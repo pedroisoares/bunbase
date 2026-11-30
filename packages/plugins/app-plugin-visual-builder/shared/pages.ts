@@ -1,0 +1,78 @@
+/**
+ * The pages the visual builder makes for the people who use a system: each page shows one builder table through a
+ * list of blocks, and is opened under «Pages» in the application's menu. A page holds no data and grants nothing:
+ * what a person sees and may do on it is decided by their grants on its table (`visualBuilder.table`), so a page
+ * about a table the person may not read is not listed for them, and the buttons to add, change and delete follow the
+ * same grants as the records API.
+ *
+ * | Block     | Shows                                                                                  |
+ * | --------- | -------------------------------------------------------------------------------------- |
+ * | `table`   | The records, newest first, with the chosen fields as columns; a row can be selected    |
+ * | `form`    | A form with the chosen fields that adds a record (with `create` on the table)          |
+ * | `details` | The chosen fields of the row selected in a table block, with edit and delete buttons   |
+ */
+import type { DataTableView } from './data.js';
+import { NAME_PATTERN, SYSTEM_FIELDS } from './tables.js';
+
+/** The page grant of «Pages» in the application's menu, listed under Page access in the role editor. */
+export const PAGES_PAGE_ID = 'visual-builder-pages';
+
+/** The longest page name. */
+export const MAX_PAGE_NAME_LENGTH = 40;
+
+/** The most blocks a page holds, and the most fields a block shows. */
+export const MAX_BLOCKS = 10;
+export const MAX_BLOCK_FIELDS = 100;
+
+export const BLOCK_KINDS = ['table', 'form', 'details'] as const;
+
+export type BlockKind = (typeof BLOCK_KINDS)[number];
+
+export interface PageBlock {
+  readonly kind: BlockKind;
+  /** A heading over the block; without it the block has none. */
+  readonly title?: string;
+  /** The fields the block shows, in order, by name. */
+  readonly fields: readonly string[];
+}
+
+/** A page as the builder creates it. */
+export interface PageInput {
+  /** The page's name, in camel case, which its address uses and which does not change. */
+  readonly name: string;
+  readonly title: string;
+  readonly description?: string;
+  /** The builder table the page shows, without the prefix. */
+  readonly table: string;
+  readonly blocks: readonly PageBlock[];
+}
+
+/** A change to a page: anything but its name. */
+export interface PagePatch {
+  readonly title?: string;
+  readonly description?: string | null;
+  readonly table?: string;
+  readonly blocks?: readonly PageBlock[];
+}
+
+/** A page as the API answers it. */
+export interface PageView extends PageInput {
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** A page as someone who uses it opens it: the page and its table, with what they may do with the records. */
+export interface OpenPageView {
+  readonly page: PageView;
+  readonly table: DataTableView;
+}
+
+/** Whether `name` is a valid page name. */
+export function isPageName(name: string): boolean {
+  return NAME_PATTERN.test(name) && name.length <= MAX_PAGE_NAME_LENGTH;
+}
+
+/** Whether a block of `kind` may show `name`, a field every table has: a table or details block may, a form never. */
+export function showsSystemField(kind: BlockKind, name: string): boolean {
+  return kind !== 'form' && (SYSTEM_FIELDS as readonly string[]).includes(name);
+}

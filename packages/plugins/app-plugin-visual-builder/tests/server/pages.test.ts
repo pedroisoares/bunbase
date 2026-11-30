@@ -1,0 +1,147 @@
+import path from 'node:path';
+
+import { ApiError } from '@nocobase/app-server/router';
+import { createDatabaseTest } from '@nocobase/app-testing/server';
+import type { DatabaseConnection } from '@nocobase/db';
+import { expect } from 'vitest';
+
+import { VisualBuilderPages } from '../../server/pages/service.js';
+import { VisualBuilderTables } from '../../server/tables/service.js';
+
+const test = createDatabaseTest({
+  migrations: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+});
+
+async function refusal(promise: Promise<unknown>): Promise<string[]> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof ApiError)
+      return [
+        error.reason,
+        ...(error.fieldViolations ?? []).map(
+          ({ field, description }) => `${field}: ${description}`,
+        ),
+      ];
+    throw error;
+  }
+  return [];
+}
+
+async function setup(connection: DatabaseConnection) {
+  const tables = new VisualBuilderTables(() => connection);
+  const pages = new VisualBuilderPages(tables, () => connection);
+  await tables.apply({
+    type: 'createTable',
+    name: 'loanRequests',
+    title: 'Empréstimos',
+    fields: [
+      { name: 'borrower', kind: 'text', title: 'Quem', required: true },
+      { name: 'notes', kind: 'longText', title: 'Notas' },
+    ],
+  });
+  return { tables, pages };
+}
+
+test('creates, lists, changes and deletes a page', async ({ connection }) => {
+  const { pages } = await setup(connection);
+  const created = await pages.create({
+    name: 'loanDesk',
+    title: 'Balcão',
+    table: 'loanRequests',
+    blocks: [
+      { kind: 'table', fields: ['borrower', 'updatedAt'] },
+      { kind: 'form', title: 'Pedir', fields: ['borrower', 'notes'] },
+      { kind: 'details', fields: ['id', 'borrower', 'notes'] },
+    ],
+  });
+  expect(created).toMatchObject({
+    name: 'loanDesk',
+    title: 'Balcão',
+    table: 'loanRequests',
+    blocks: [
+      { kind: 'table', fields: ['borrower', 'updatedAt'] },
+      { kind: 'form', title: 'Pedir', fields: ['borrower', 'notes'] },
+      { kind: 'details', fields: ['id', 'borrower', 'notes'] },
+    ],
+  });
+  expect(created).not.toHaveProperty('description');
+  expect(Date.parse(created.createdAt)).not.toBeNaN();
+
+  expect(await refusal(pages.create({ ...created }))).toEqual(['PAGE_EXISTS']);
+
+  const changed = await pages.update('loanDesk', {
+    description: 'Pedidos de equipamento',
+    blocks: [{ kind: 'table', fields: ['borrower'] }],
+  });
+  expect(changed).toMatchObject({
+    title: 'Balcão',
+    description: 'Pedidos de equipamento',
+    blocks: [{ kind: 'table', fields: ['borrower'] }],
+  });
+  expect(
+    (await pages.update('loanDesk', { description: null })).description,
+  ).toBeUndefined();
+
+  expect((await pages.list()).map(({ name }) => name)).toEqual(['loanDesk']);
+  await pages.delete('loanDesk');
+  expect(await pages.list()).toEqual([]);
+  expect(await refusal(pages.get('loanDesk'))).toEqual(['PAGE_NOT_FOUND']);
+  expect(await refusal(pages.delete('loanDesk'))).toEqual(['PAGE_NOT_FOUND']);
+});
+
+test('refuses blocks that do not fit the table', async ({ connection }) => {
+  const { pages } = await setup(connection);
+  const page = { name: 'loanDesk', title: 'Balcão', table: 'loanRequests' };
+
+  expect(
+    await refusal(
+      pages.create({
+        ...page,
+        table: 'nothing',
+        blocks: [{ kind: 'table', fields: ['borrower'] }],
+      }),
+    ),
+  ).toEqual(['INVALID_INPUT', 'table: The builder has no table "nothing".']);
+
+  expect(
+    await refusal(
+      pages.create({
+        ...page,
+        blocks: [
+          { kind: 'table', fields: ['borrower', 'missing'] },
+          { kind: 'form', fields: ['notes', 'createdAt'] },
+        ],
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'blocks.0.fields: The table has no field "missing".',
+    'blocks.1.fields: A form cannot fill "createdAt", which is filled automatically.',
+    'blocks.1.fields: A form must offer the required field "borrower".',
+  ]);
+
+  await pages.create({
+    ...page,
+    blocks: [{ kind: 'table', fields: ['borrower'] }],
+  });
+  expect(
+    await refusal(
+      pages.update('loanDesk', {
+        blocks: [{ kind: 'form', fields: ['notes'] }],
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'blocks.0.fields: A form must offer the required field "borrower".',
+  ]);
+  // A change of titles alone does not check the blocks again.
+  expect((await pages.update('loanDesk', { title: 'Outro' })).title).toBe(
+    'Outro',
+  );
+});
