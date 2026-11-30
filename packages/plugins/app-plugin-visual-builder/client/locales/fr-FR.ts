@@ -47,6 +47,11 @@ const frFR: VisualBuilderResource = {
     loadFailed: 'Les tables n’ont pas pu être chargées.',
   },
   table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: 'Créé le',
+      updatedAt: 'Modifié le',
+    },
     physical: 'table {{tableName}} de la base de données',
     edit: 'Modifier',
     drop: 'Supprimer la table',

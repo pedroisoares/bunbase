@@ -45,6 +45,11 @@ const zhTW: VisualBuilderResource = {
     loadFailed: '無法載入資料表。',
   },
   table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: '建立時間',
+      updatedAt: '更新時間',
+    },
     physical: '資料庫表 {{tableName}}',
     edit: '編輯',
     drop: '刪除資料表',

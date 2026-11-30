@@ -47,6 +47,11 @@ const idID: VisualBuilderResource = {
     loadFailed: 'Tabel tidak dapat dimuat.',
   },
   table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: 'Dibuat pada',
+      updatedAt: 'Diubah pada',
+    },
     physical: 'tabel basis data {{tableName}}',
     edit: 'Ubah',
     drop: 'Hapus tabel',

@@ -46,6 +46,11 @@ const esES: VisualBuilderResource = {
     loadFailed: 'No se pudieron cargar las tablas.',
   },
   table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: 'Creado el',
+      updatedAt: 'Modificado el',
+    },
     physical: 'tabla {{tableName}} de la base de datos',
     edit: 'Editar',
     drop: 'Eliminar tabla',

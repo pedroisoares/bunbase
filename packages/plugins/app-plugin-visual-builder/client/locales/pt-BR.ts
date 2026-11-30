@@ -47,6 +47,11 @@ const ptBR: VisualBuilderResource = {
     loadFailed: 'Não foi possível carregar as tabelas.',
   },
   table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: 'Criado em',
+      updatedAt: 'Alterado em',
+    },
     physical: 'tabela {{tableName}} no banco',
     edit: 'Editar',
     drop: 'Excluir tabela',

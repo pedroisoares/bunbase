@@ -32,7 +32,9 @@ function FieldRow(props: {
   return (
     <tr className='border-b last:border-0'>
       <td className='py-2 pr-3 align-top'>
-        <p className='font-medium'>{field.title}</p>
+        <p className='font-medium'>
+          {system ? t(`table.systemTitles.${field.name}`) : field.title}
+        </p>
         {field.description ? (
           <p className='text-muted-foreground'>{field.description}</p>
         ) : null}

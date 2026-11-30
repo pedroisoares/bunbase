@@ -46,6 +46,11 @@ const enUS = {
     loadFailed: 'The tables could not be loaded.',
   },
   table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: 'Created at',
+      updatedAt: 'Updated at',
+    },
     physical: 'database table {{tableName}}',
     edit: 'Edit',
     drop: 'Delete table',

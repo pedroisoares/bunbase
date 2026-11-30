@@ -46,6 +46,11 @@ const viVN: VisualBuilderResource = {
     loadFailed: 'Không thể tải các bảng.',
   },
   table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: 'Ngày tạo',
+      updatedAt: 'Ngày cập nhật',
+    },
     physical: 'bảng {{tableName}} trong cơ sở dữ liệu',
     edit: 'Sửa',
     drop: 'Xóa bảng',

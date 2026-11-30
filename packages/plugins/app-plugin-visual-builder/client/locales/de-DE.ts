@@ -47,6 +47,11 @@ const deDE: VisualBuilderResource = {
     loadFailed: 'Die Tabellen konnten nicht geladen werden.',
   },
   table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: 'Erstellt am',
+      updatedAt: 'Geändert am',
+    },
     physical: 'Datenbanktabelle {{tableName}}',
     edit: 'Bearbeiten',
     drop: 'Tabelle löschen',

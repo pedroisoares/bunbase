@@ -45,6 +45,11 @@ const zhCN: VisualBuilderResource = {
     loadFailed: '无法加载数据表。',
   },
   table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: '创建时间',
+      updatedAt: '更新时间',
+    },
     physical: '数据库表 {{tableName}}',
     edit: '编辑',
     drop: '删除表',

@@ -46,6 +46,11 @@ const jaJP: VisualBuilderResource = {
     loadFailed: 'テーブルを読み込めませんでした。',
   },
   table: {
+    systemTitles: {
+      id: 'ID',
+      createdAt: '作成日時',
+      updatedAt: '更新日時',
+    },
     physical: 'データベースのテーブル {{tableName}}',
     edit: '編集',
     drop: 'テーブルを削除',
