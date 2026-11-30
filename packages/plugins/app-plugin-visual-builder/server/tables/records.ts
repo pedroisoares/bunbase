@@ -58,7 +58,10 @@ function isRealDate(value: string): boolean {
 }
 
 /** Why `value` does not fit `field`, or undefined when it does; `null` is judged by the caller. */
-function problemOf(field: FieldView, value: RecordValue): string | undefined {
+export function problemOf(
+  field: FieldView,
+  value: RecordValue,
+): string | undefined {
   switch (field.kind) {
     case 'text':
       return typeof value === 'string' && value.length <= 255

@@ -3,6 +3,8 @@ import {
   authorizationToken,
   type AuthorizationEnv,
 } from '@nocobase/app-plugin-authorization';
+import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
+import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import {
   apiErrorHandler,
@@ -32,7 +34,15 @@ import {
   type TableDataAction,
 } from '../../shared/data.js';
 import type { OpenPageView } from '../../shared/pages.js';
+import { RULE_KIND, type RecipientOptions } from '../../shared/rules.js';
 import { VisualBuilderPages } from '../pages/service.js';
+import { createRecipientDirectory } from '../rules/directory.js';
+import {
+  VisualBuilderRuleRunner,
+  type RecordChange,
+  type RuleNotifier,
+} from '../rules/runner.js';
+import { VisualBuilderRules } from '../rules/service.js';
 import { VisualBuilderRecords } from '../tables/records.js';
 import { VisualBuilderTables } from '../tables/service.js';
 import {
@@ -55,6 +65,12 @@ import {
   PageParams,
   PagePatchSchema,
   PageViewSchema,
+  RecipientOptionsSchema,
+  RecipientsQuery,
+  RuleInputSchema,
+  RuleParams,
+  RulePatchSchema,
+  RuleViewSchema,
   TableChangeSchema,
   TableParams,
   TablePatchSchema,
@@ -96,6 +112,43 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     const tables = new VisualBuilderTables(connection);
     const records = new VisualBuilderRecords(tables, connection);
     const pages = new VisualBuilderPages(tables, connection);
+    const directory = () =>
+      createRecipientDirectory(
+        authorization,
+        container.has(userManagementServiceToken)
+          ? container.resolve(userManagementServiceToken)
+          : undefined,
+      );
+    const rules = new VisualBuilderRules(tables, pages, directory, connection);
+    const notifier = (): RuleNotifier | undefined => {
+      if (!container.has(notificationServiceToken)) return undefined;
+      const service = container.resolve(notificationServiceToken);
+      return async (notification) => {
+        await service.notify(RULE_KIND, notification);
+      };
+    };
+    const runner = new VisualBuilderRuleRunner(
+      rules,
+      pages,
+      directory,
+      notifier,
+    );
+    /** Fires the table's rules for a change already saved; a failure is logged, never answered. */
+    const fire = async (
+      authz: AuthorizationEnv['Variables']['authz'],
+      change: Omit<RecordChange, 'table' | 'actor'> & { table: string },
+    ): Promise<void> => {
+      try {
+        const principal = authz.identity.principal;
+        await runner.fire({
+          ...change,
+          table: await tables.get(change.table),
+          ...(principal?.type === 'user' ? { actor: principal.id } : {}),
+        });
+      } catch (error: unknown) {
+        console.error('Visual builder rules could not notify.', error);
+      }
+    };
     const router = new Hono();
     const routes = new Hono<AuthorizationEnv>();
 
@@ -491,6 +544,11 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           table,
           context.req.valid('json').values,
         );
+        await fire(context.get('authz'), {
+          table,
+          event: 'created',
+          after: data,
+        });
         return context.json({ data }, 201);
       },
     );
@@ -534,13 +592,19 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('json', RecordValuesSchema),
       async (context) => {
         const { table, id } = context.req.valid('param');
-        return context.json({
-          data: await records.update(
-            table,
-            id,
-            context.req.valid('json').values,
-          ),
+        const before = await records.get(table, id);
+        const data = await records.update(
+          table,
+          id,
+          context.req.valid('json').values,
+        );
+        await fire(context.get('authz'), {
+          table,
+          event: 'updated',
+          before,
+          after: data,
         });
+        return context.json({ data });
       },
     );
 
@@ -561,7 +625,9 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('param', RecordParams),
       async (context) => {
         const { table, id } = context.req.valid('param');
+        const before = await records.get(table, id);
         await records.delete(table, id);
+        await fire(context.get('authz'), { table, event: 'deleted', before });
         return context.body(null, 204);
       },
     );
@@ -727,6 +793,144 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         const data: OpenPageView = {
           page,
           table: await dataView(authz, page.table),
+        };
+        return context.json({ data });
+      },
+    );
+
+    routes.get(
+      '/rules',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'List the builder rules',
+        operationId: 'visualBuilderListRules',
+        description: `Lists the rules the visual builder made, by title. ${USE_NOTE}`,
+        responses: {
+          200: listResponse(RuleViewSchema, TablesMetaSchema),
+          ...apiErrorResponses,
+        },
+      }),
+      async (context) => {
+        const data = await rules.list();
+        return context.json({ data, meta: { total: data.length } });
+      },
+    );
+
+    routes.post(
+      '/rules',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Create a builder rule',
+        operationId: 'visualBuilderCreateRule',
+        description: `Creates a rule that notifies roles and people when a record of a builder table is created, changed or deleted, optionally only when a field holds a value. Only those who may read the table are notified, never the person who made the change. ${USE_NOTE}`,
+        responses: {
+          201: dataResponse(RuleViewSchema),
+          ...apiErrorResponses,
+          409: apiErrorResponse(409),
+        },
+      }),
+      apiValidator('json', RuleInputSchema),
+      async (context) =>
+        context.json(
+          { data: await rules.create(context.req.valid('json')) },
+          201,
+        ),
+    );
+
+    routes.get(
+      '/rules/:rule',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Read a builder rule',
+        operationId: 'visualBuilderGetRule',
+        description: `Reads a rule. ${USE_NOTE}`,
+        responses: {
+          200: dataResponse(RuleViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RuleParams),
+      async (context) =>
+        context.json({
+          data: await rules.get(context.req.valid('param').rule),
+        }),
+    );
+
+    routes.patch(
+      '/rules/:rule',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Update a builder rule',
+        operationId: 'visualBuilderUpdateRule',
+        description: `Changes what the request names of a rule, or switches it on or off; its name does not change. The rule as it will be is checked against its table. ${USE_NOTE}`,
+        responses: {
+          200: dataResponse(RuleViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RuleParams),
+      apiValidator('json', RulePatchSchema),
+      async (context) =>
+        context.json({
+          data: await rules.update(
+            context.req.valid('param').rule,
+            context.req.valid('json'),
+          ),
+        }),
+    );
+
+    routes.delete(
+      '/rules/:rule',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Delete a builder rule',
+        operationId: 'visualBuilderDeleteRule',
+        description: `Deletes a rule; it notifies no one again. ${USE_NOTE}`,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RuleParams),
+      async (context) => {
+        await rules.delete(context.req.valid('param').rule);
+        return context.body(null, 204);
+      },
+    );
+
+    routes.get(
+      '/recipients',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'List whom a builder rule may notify',
+        operationId: 'visualBuilderListRecipients',
+        description: `Answers every role, and the people whose name, user name or email matches \`search\` together with those \`ids\` names, for choosing whom a rule notifies. ${USE_NOTE}`,
+        responses: {
+          200: dataResponse(RecipientOptionsSchema),
+          ...apiErrorResponses,
+        },
+      }),
+      apiValidator('query', RecipientsQuery),
+      async (context) => {
+        const { search, ids } = context.req.valid('query');
+        const people = directory();
+        const named = ids
+          ? await people.users(ids.split(',').filter(Boolean))
+          : [];
+        const found = search ? await people.searchUsers(search) : [];
+        const seen = new Set(named.map(({ id }) => id));
+        const data: RecipientOptions = {
+          roles: await people.roles(),
+          users: [...named, ...found.filter(({ id }) => !seen.has(id))],
         };
         return context.json({ data });
       },

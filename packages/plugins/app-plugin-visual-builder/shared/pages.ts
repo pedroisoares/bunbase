@@ -17,6 +17,9 @@ import { NAME_PATTERN, SYSTEM_FIELDS } from './tables.js';
 /** The page grant of «Pages» in the application's menu, listed under Page access in the role editor. */
 export const PAGES_PAGE_ID = 'visual-builder-pages';
 
+/** Where the application shows the builder's pages to the people who use them; a page opens at `/pages/{name}`. */
+export const OPEN_PAGES_PATH = '/pages';
+
 /** The longest page name. */
 export const MAX_PAGE_NAME_LENGTH = 40;
 

@@ -36,6 +36,8 @@ export function errorKey(error: unknown): string {
     case 'RECORD_NOT_FOUND':
     case 'PAGE_EXISTS':
     case 'PAGE_NOT_FOUND':
+    case 'RULE_EXISTS':
+    case 'RULE_NOT_FOUND':
       return `errors.${reason}`;
     default:
       return 'errors.unknown';

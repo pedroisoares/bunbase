@@ -1,9 +1,11 @@
 import type { AppPluginProviderConstructor } from '@nocobase/app-server/plugins';
 
 import { VisualBuilderAuthorizationProvider } from './authorization.js';
+import { VisualBuilderRulesProvider } from './rules.js';
 
 export const serviceProviders: readonly AppPluginProviderConstructor[] = [
   VisualBuilderAuthorizationProvider,
+  VisualBuilderRulesProvider,
 ];
 
 export default serviceProviders;

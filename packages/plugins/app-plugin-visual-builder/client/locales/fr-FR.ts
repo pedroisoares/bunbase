@@ -139,6 +139,8 @@ const frFR: VisualBuilderResource = {
   errors: {
     PAGE_EXISTS: 'Une page porte déjà ce nom.',
     PAGE_NOT_FOUND: "Cette page n'existe plus.",
+    RULE_EXISTS: 'Une règle porte déjà ce nom.',
+    RULE_NOT_FOUND: "Cette règle n'existe plus.",
     RECORD_NOT_FOUND: 'Cet enregistrement n’existe plus.',
     TABLE_EXISTS: 'Une table porte déjà ce nom.',
     FIELD_EXISTS: 'Cette table a déjà un champ de ce nom.',
@@ -202,6 +204,80 @@ const frFR: VisualBuilderResource = {
     saved: 'Page enregistrée.',
     tableMissing:
       "La table que montre cette page n'existe plus. Supprimez la page ou recréez la table.",
+  },
+  rules: {
+    heading: 'Règles',
+    new: 'Nouvelle règle',
+    empty: "Aucune règle pour l'instant",
+    emptyDescription:
+      "Une règle prévient des personnes quand un enregistrement d'une table est créé, modifié ou supprimé, par exemple « quand une demande est approuvée, prévenir l'équipe des prêts ».",
+    loadFailed: "Les règles n'ont pas pu être chargées.",
+    createTitle: 'Nouvelle règle',
+    editTitle: 'Modifier la règle {{title}}',
+    createDescription:
+      "Seules les personnes qui peuvent voir les enregistrements de la table la reçoivent, jamais l'auteur du changement. Chacun choisit le push et l'e-mail pour les règles dans ses préférences de notification.",
+    ruleTitle: 'Titre',
+    ruleName: 'Nom',
+    when: 'Quand',
+    table: 'Table',
+    event: 'Un enregistrement est',
+    events: {
+      created: 'créé',
+      updated: 'modifié',
+      deleted: 'supprimé',
+    },
+    summary: {
+      created: 'Quand un enregistrement de {{table}} est créé',
+      updated: 'Quand un enregistrement de {{table}} est modifié',
+      deleted: 'Quand un enregistrement de {{table}} est supprimé',
+    },
+    onlyWhen: 'Seulement quand un champ a une valeur',
+    conditionField: 'Champ',
+    chooseField: 'Choisir un champ',
+    conditionValue: 'Valeur',
+    becomesHint:
+      "Une modification prévient quand l'enregistrement prend cette valeur, pas à chaque modification suivante tant qu'il la garde.",
+    recipients: 'Prévenir',
+    recipientsHint:
+      'Un rôle atteint toutes les personnes à qui il est attribué. Celles qui ne peuvent pas voir les enregistrements de la table sont exclues.',
+    roles: 'Rôles',
+    people: 'Personnes',
+    searchPeople: 'Chercher des personnes par nom ou e-mail',
+    noPeople: 'Personne ne correspond.',
+    removePerson: 'Retirer {{name}}',
+    message: 'Message',
+    messageHint:
+      "Écrivez {{example}} pour afficher une valeur de l'enregistrement, ou cliquez sur un champ ci-dessous pour l'ajouter.",
+    messageTitle: 'Titre de la notification',
+    messageBody: 'Texte (facultatif)',
+    insertField: 'Ajouter un champ :',
+    page: 'Page ouverte par la notification',
+    noPage: 'Aucune page',
+    enabled: 'Règle activée',
+    off: 'Désactivée',
+    create: 'Créer la règle',
+    save: 'Enregistrer la règle',
+    delete: 'Supprimer la règle',
+    confirmDelete: 'Supprimer définitivement',
+    deleteWarning:
+      'La règle est supprimée et ne prévient plus personne. Cliquez à nouveau pour confirmer.',
+  },
+  ruleKind: {
+    contributor: 'Constructeur visuel',
+    category: 'Règles',
+    name: 'Règle',
+    trigger:
+      'Une règle du constructeur visuel se déclenche : un enregistrement de sa table est créé, modifié ou supprimé et remplit sa condition.',
+    recipients:
+      "Les rôles et les personnes nommés par la règle qui peuvent voir la table ; jamais l'auteur du changement.",
+    businessRule:
+      "Envoyée une fois par changement. Une règle de modification avec condition se déclenche quand l'enregistrement vient la remplir.",
+    languagePolicy:
+      "Rédigée par l'auteur de la règle, dans la langue où il l'a écrite.",
+    variables: {
+      title: "Le titre de la règle, avec les valeurs de l'enregistrement",
+      body: "Le texte de la règle, avec les valeurs de l'enregistrement",
+    },
   },
   blocks: {
     heading: 'Blocs',

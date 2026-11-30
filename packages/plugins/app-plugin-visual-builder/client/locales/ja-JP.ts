@@ -134,6 +134,8 @@ const jaJP: VisualBuilderResource = {
   errors: {
     PAGE_EXISTS: 'この名前のページは既にあります。',
     PAGE_NOT_FOUND: 'このページはもうありません。',
+    RULE_EXISTS: 'この名前のルールはすでにあります。',
+    RULE_NOT_FOUND: 'このルールはもうありません。',
     RECORD_NOT_FOUND: 'このレコードはもう存在しません。',
     TABLE_EXISTS: '同じ名前のテーブルがすでにあります。',
     FIELD_EXISTS: 'このテーブルには同じ名前のフィールドがすでにあります。',
@@ -195,6 +197,79 @@ const jaJP: VisualBuilderResource = {
     saved: 'ページを保存しました。',
     tableMissing:
       'このページが表示するテーブルはもうありません。ページを削除するか、テーブルを作り直してください。',
+  },
+  rules: {
+    heading: 'ルール',
+    new: '新しいルール',
+    empty: 'ルールはまだありません',
+    emptyDescription:
+      'ルールは、テーブルのレコードが作成・変更・削除されたときに人に通知します。例:「申請が承認されたら貸出チームに通知する」。',
+    loadFailed: 'ルールを読み込めませんでした。',
+    createTitle: '新しいルール',
+    editTitle: 'ルール {{title}} を編集',
+    createDescription:
+      '通知を受け取るのはテーブルのレコードを閲覧できる人だけで、変更した本人には届きません。ルールのプッシュとメールは各自が通知設定で選びます。',
+    ruleTitle: 'タイトル',
+    ruleName: '名前',
+    when: 'タイミング',
+    table: 'テーブル',
+    event: 'レコードが',
+    events: {
+      created: '作成されたとき',
+      updated: '変更されたとき',
+      deleted: '削除されたとき',
+    },
+    summary: {
+      created: '{{table}} のレコードが作成されたとき',
+      updated: '{{table}} のレコードが変更されたとき',
+      deleted: '{{table}} のレコードが削除されたとき',
+    },
+    onlyWhen: 'フィールドが特定の値のときだけ',
+    conditionField: 'フィールド',
+    chooseField: 'フィールドを選択',
+    conditionValue: '値',
+    becomesHint:
+      '変更では、レコードがこの値になったときに通知し、その値のままの後続の変更では通知しません。',
+    recipients: '通知先',
+    recipientsHint:
+      'ロールは割り当てられた全員に届きます。テーブルのレコードを閲覧できない人は除かれます。',
+    roles: 'ロール',
+    people: 'ユーザー',
+    searchPeople: '名前またはメールでユーザーを検索',
+    noPeople: '該当する人はいません。',
+    removePerson: '{{name}} を外す',
+    message: 'メッセージ',
+    messageHint:
+      '{{example}} と書くとレコードの値を表示します。下のフィールドをクリックして追加することもできます。',
+    messageTitle: '通知のタイトル',
+    messageBody: '本文(任意)',
+    insertField: 'フィールドを追加:',
+    page: '通知が開くページ',
+    noPage: 'ページなし',
+    enabled: 'ルールを有効にする',
+    off: '無効',
+    create: 'ルールを作成',
+    save: 'ルールを保存',
+    delete: 'ルールを削除',
+    confirmDelete: '完全に削除',
+    deleteWarning:
+      'ルールは削除され、今後だれにも通知しません。確認のためもう一度クリックしてください。',
+  },
+  ruleKind: {
+    contributor: 'ビジュアルビルダー',
+    category: 'ルール',
+    name: 'ルール',
+    trigger:
+      'ビジュアルビルダーのルールが発動したとき:テーブルのレコードが作成・変更・削除され、条件を満たした場合。',
+    recipients:
+      'ルールが指定したロールと人のうち、テーブルを閲覧できる人。変更した本人は含みません。',
+    businessRule:
+      '変更ごとに1回送信。条件付きの変更ルールは、レコードが条件を満たすようになったときに発動します。',
+    languagePolicy: 'ルールの作成者が書いた言語のまま送られます。',
+    variables: {
+      title: 'レコードの値を入れたルールのタイトル',
+      body: 'レコードの値を入れたルールの本文',
+    },
   },
   blocks: {
     heading: 'ブロック',

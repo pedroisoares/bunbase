@@ -14,6 +14,7 @@ import {
   type VisualBuilderMe,
 } from '../../shared/access.js';
 import type { PageView } from '../../shared/pages.js';
+import type { RuleView } from '../../shared/rules.js';
 import type { FieldView, TableSummary } from '../../shared/tables.js';
 
 const loans: TableSummary = {
@@ -31,6 +32,27 @@ const borrower: FieldView = {
   required: true,
 };
 
+const status: FieldView = {
+  name: 'status',
+  kind: 'choice',
+  title: 'Status',
+  required: false,
+  choices: ['Requested', 'Approved'],
+};
+
+const approved: RuleView = {
+  name: 'approvedLoans',
+  title: 'Approved loans',
+  table: 'loanRequests',
+  event: 'updated',
+  condition: { field: 'status', equals: 'Approved' },
+  recipients: { roles: ['loans'], users: [] },
+  message: { title: 'Approved: {{borrower}}' },
+  enabled: false,
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+};
+
 const desk: PageView = {
   name: 'loanDesk',
   title: 'Loan desk',
@@ -44,6 +66,7 @@ async function renderPage(options: {
   readonly me: VisualBuilderMe | Response;
   readonly tables?: readonly TableSummary[];
   readonly pages?: readonly PageView[];
+  readonly rules?: readonly RuleView[];
 }) {
   const calls: ApiCall[] = [];
   await renderWithApp(
@@ -75,7 +98,36 @@ async function renderPage(options: {
             meta: { total: options.pages?.length ?? 0 },
           };
         if (call.path === 'visualBuilder/tables/loanRequests')
-          return { data: { ...loans, fields: [borrower] } };
+          return { data: { ...loans, fields: [borrower, status] } };
+        if (call.path === 'visualBuilder/rules' && call.method === 'GET')
+          return {
+            data: options.rules ?? [],
+            meta: { total: options.rules?.length ?? 0 },
+          };
+        if (call.path === 'visualBuilder/recipients')
+          return {
+            data: {
+              roles: [
+                { id: 'loans', title: 'Loan team', detail: 'loans' },
+                { id: 'root', title: 'Root', detail: 'root' },
+              ],
+              users:
+                call.query?.search === 'ana'
+                  ? [{ id: 'u-ana', title: 'Ana', detail: 'ana@example.com' }]
+                  : [],
+            },
+          };
+        if (call.path === 'visualBuilder/rules' && call.method === 'POST')
+          return Response.json(
+            {
+              data: {
+                ...(call.json as object),
+                createdAt: '2026-12-01T10:00:00.000Z',
+                updatedAt: '2026-12-01T10:00:00.000Z',
+              },
+            },
+            { status: 201 },
+          );
         if (call.path === 'visualBuilder/pages' && call.method === 'POST')
           return Response.json(
             {
@@ -132,8 +184,8 @@ describe('visual builder page', () => {
         title: 'Front desk',
         table: 'loanRequests',
         blocks: [
-          { kind: 'table', fields: ['borrower'] },
-          { kind: 'form', fields: ['borrower'] },
+          { kind: 'table', fields: ['borrower', 'status'] },
+          { kind: 'form', fields: ['borrower', 'status'] },
         ],
       }),
     );
@@ -192,6 +244,91 @@ describe('visual builder page', () => {
           },
         }),
       ),
+    );
+  });
+
+  it('lists the rules and creates one that notifies a role and a person', async () => {
+    const { calls } = await renderPage({
+      me: { manageTables: false },
+      tables: [loans],
+      pages: [desk],
+      rules: [approved],
+    });
+
+    const listed = await screen.findByRole('button', {
+      name: /Approved loans.*When a record of Loan requests is changed.*Off/,
+    });
+    expect(listed).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'New rule' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Title'), {
+      target: { value: 'Approved request' },
+    });
+    expect(within(dialog).getByLabelText('Name')).toHaveValue(
+      'approvedRequest',
+    );
+    fireEvent.change(within(dialog).getByLabelText('Table'), {
+      target: { value: 'loanRequests' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('A record is'), {
+      target: { value: 'updated' },
+    });
+    const only = within(dialog).getByLabelText('Only when a field has a value');
+    await waitFor(() => expect(only).toBeEnabled());
+    fireEvent.click(only);
+    fireEvent.change(within(dialog).getByLabelText('Field'), {
+      target: { value: 'status' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Value'), {
+      target: { value: 'Approved' },
+    });
+    expect(
+      within(dialog).getByText(/when the record comes to have this value/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(await within(dialog).findByLabelText('Loan team'));
+    fireEvent.change(
+      within(dialog).getByLabelText('Search people by name or email'),
+      { target: { value: 'ana' } },
+    );
+    fireEvent.click(await within(dialog).findByRole('button', { name: /Ana/ }));
+    expect(
+      within(dialog).getByRole('button', { name: 'Remove Ana' }),
+    ).toBeInTheDocument();
+
+    const title = within(dialog).getByLabelText('Notification title');
+    fireEvent.focus(title);
+    fireEvent.change(title, { target: { value: 'Approved: ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Borrower' }));
+    expect(title).toHaveValue('Approved: {{borrower}}');
+    fireEvent.change(
+      within(dialog).getByLabelText('Page the notification opens'),
+      {
+        target: { value: 'loanDesk' },
+      },
+    );
+
+    const create = within(dialog).getByRole('button', { name: 'Create rule' });
+    await waitFor(() => expect(create).toBeEnabled());
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(
+        calls.find(
+          (call) =>
+            call.path === 'visualBuilder/rules' && call.method === 'POST',
+        )?.json,
+      ).toEqual({
+        name: 'approvedRequest',
+        title: 'Approved request',
+        table: 'loanRequests',
+        event: 'updated',
+        condition: { field: 'status', equals: 'Approved' },
+        recipients: { roles: ['loans'], users: ['u-ana'] },
+        message: { title: 'Approved: {{borrower}}' },
+        page: 'loanDesk',
+        enabled: true,
+      }),
     );
   });
 

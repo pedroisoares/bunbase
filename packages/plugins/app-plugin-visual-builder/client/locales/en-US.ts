@@ -135,6 +135,8 @@ const enUS = {
   errors: {
     PAGE_EXISTS: 'A page with this name already exists.',
     PAGE_NOT_FOUND: 'This page no longer exists.',
+    RULE_EXISTS: 'A rule with this name already exists.',
+    RULE_NOT_FOUND: 'This rule no longer exists.',
     RECORD_NOT_FOUND: 'This record no longer exists.',
     TABLE_EXISTS: 'A table with this name already exists.',
     FIELD_EXISTS: 'This table already has a field with this name.',
@@ -195,6 +197,80 @@ const enUS = {
     saved: 'Page saved.',
     tableMissing:
       'The table this page shows no longer exists. Delete the page, or create the table again.',
+  },
+  rules: {
+    heading: 'Rules',
+    new: 'New rule',
+    empty: 'No rules yet',
+    emptyDescription:
+      'A rule notifies people when a record of a table is created, changed or deleted, for example «when a request is approved, notify the loans team».',
+    loadFailed: 'The rules could not be loaded.',
+    createTitle: 'New rule',
+    editTitle: 'Edit the rule {{title}}',
+    createDescription:
+      "Only the people who may see the table's records receive it, and never the person who made the change. Each person chooses push and email for rules in their notification settings.",
+    ruleTitle: 'Title',
+    ruleName: 'Name',
+    when: 'When',
+    table: 'Table',
+    event: 'A record is',
+    events: {
+      created: 'created',
+      updated: 'changed',
+      deleted: 'deleted',
+    },
+    summary: {
+      created: 'When a record of {{table}} is created',
+      updated: 'When a record of {{table}} is changed',
+      deleted: 'When a record of {{table}} is deleted',
+    },
+    onlyWhen: 'Only when a field has a value',
+    conditionField: 'Field',
+    chooseField: 'Choose a field',
+    conditionValue: 'Value',
+    becomesHint:
+      'A change notifies when the record comes to have this value, not on every later change while it keeps it.',
+    recipients: 'Notify',
+    recipientsHint:
+      "Roles reach everyone the role is assigned to. Whoever may not see the table's records is left out.",
+    roles: 'Roles',
+    people: 'People',
+    searchPeople: 'Search people by name or email',
+    noPeople: 'No one matches.',
+    removePerson: 'Remove {{name}}',
+    message: 'Message',
+    messageHint:
+      'Write {{example}} to show a value of the record, or click a field below to add it.',
+    messageTitle: 'Notification title',
+    messageBody: 'Text (optional)',
+    insertField: 'Add a field:',
+    page: 'Page the notification opens',
+    noPage: 'No page',
+    enabled: 'Rule switched on',
+    off: 'Off',
+    create: 'Create rule',
+    save: 'Save rule',
+    delete: 'Delete rule',
+    confirmDelete: 'Delete for good',
+    deleteWarning:
+      'The rule is deleted and notifies no one again. Click again to confirm.',
+  },
+  ruleKind: {
+    contributor: 'Visual builder',
+    category: 'Rules',
+    name: 'Rule',
+    trigger:
+      'A rule of the visual builder fires: a record of its table is created, changed or deleted, and meets its condition.',
+    recipients:
+      'The roles and people the rule names who may read the table; never the person who made the change.',
+    businessRule:
+      'Sent once per change. A change rule with a condition fires when the record comes to meet it.',
+    languagePolicy:
+      'Worded by whoever made the rule, in the language they wrote it in.',
+    variables: {
+      title: "The rule's title, with the record's values",
+      body: "The rule's text, with the record's values",
+    },
   },
   blocks: {
     heading: 'Blocks',

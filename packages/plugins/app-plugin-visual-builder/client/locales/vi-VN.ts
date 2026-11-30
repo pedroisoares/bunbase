@@ -135,6 +135,8 @@ const viVN: VisualBuilderResource = {
   errors: {
     PAGE_EXISTS: 'Đã có trang với tên này.',
     PAGE_NOT_FOUND: 'Trang này không còn tồn tại.',
+    RULE_EXISTS: 'Đã có quy tắc với tên này.',
+    RULE_NOT_FOUND: 'Quy tắc này không còn tồn tại.',
     RECORD_NOT_FOUND: 'Bản ghi này không còn tồn tại.',
     TABLE_EXISTS: 'Đã có bảng trùng tên.',
     FIELD_EXISTS: 'Bảng này đã có trường trùng tên.',
@@ -195,6 +197,79 @@ const viVN: VisualBuilderResource = {
     saved: 'Đã lưu trang.',
     tableMissing:
       'Bảng mà trang này hiển thị không còn tồn tại. Hãy xóa trang hoặc tạo lại bảng.',
+  },
+  rules: {
+    heading: 'Quy tắc',
+    new: 'Quy tắc mới',
+    empty: 'Chưa có quy tắc nào',
+    emptyDescription:
+      'Quy tắc thông báo cho mọi người khi một bản ghi của bảng được tạo, thay đổi hoặc xóa, ví dụ «khi yêu cầu được duyệt, báo cho nhóm cho mượn».',
+    loadFailed: 'Không thể tải các quy tắc.',
+    createTitle: 'Quy tắc mới',
+    editTitle: 'Sửa quy tắc {{title}}',
+    createDescription:
+      'Chỉ những người được xem bản ghi của bảng mới nhận được, và không bao giờ là người thực hiện thay đổi. Mỗi người chọn push và email cho quy tắc trong cài đặt thông báo của mình.',
+    ruleTitle: 'Tiêu đề',
+    ruleName: 'Tên',
+    when: 'Khi nào',
+    table: 'Bảng',
+    event: 'Một bản ghi được',
+    events: {
+      created: 'tạo',
+      updated: 'thay đổi',
+      deleted: 'xóa',
+    },
+    summary: {
+      created: 'Khi một bản ghi của {{table}} được tạo',
+      updated: 'Khi một bản ghi của {{table}} thay đổi',
+      deleted: 'Khi một bản ghi của {{table}} bị xóa',
+    },
+    onlyWhen: 'Chỉ khi một trường có giá trị',
+    conditionField: 'Trường',
+    chooseField: 'Chọn trường',
+    conditionValue: 'Giá trị',
+    becomesHint:
+      'Một thay đổi sẽ thông báo khi bản ghi bắt đầu có giá trị này, không phải ở mỗi thay đổi sau đó khi nó vẫn giữ giá trị.',
+    recipients: 'Thông báo cho',
+    recipientsHint:
+      'Vai trò đến với tất cả những người được gán vai trò đó. Ai không được xem bản ghi của bảng sẽ bị bỏ qua.',
+    roles: 'Vai trò',
+    people: 'Người',
+    searchPeople: 'Tìm người theo tên hoặc email',
+    noPeople: 'Không có ai phù hợp.',
+    removePerson: 'Bỏ {{name}}',
+    message: 'Tin nhắn',
+    messageHint:
+      'Viết {{example}} để hiển thị một giá trị của bản ghi, hoặc bấm vào một trường bên dưới để thêm.',
+    messageTitle: 'Tiêu đề thông báo',
+    messageBody: 'Nội dung (không bắt buộc)',
+    insertField: 'Thêm trường:',
+    page: 'Trang mà thông báo mở',
+    noPage: 'Không có trang',
+    enabled: 'Bật quy tắc',
+    off: 'Tắt',
+    create: 'Tạo quy tắc',
+    save: 'Lưu quy tắc',
+    delete: 'Xóa quy tắc',
+    confirmDelete: 'Xóa vĩnh viễn',
+    deleteWarning:
+      'Quy tắc bị xóa và không thông báo cho ai nữa. Bấm lần nữa để xác nhận.',
+  },
+  ruleKind: {
+    contributor: 'Trình dựng trực quan',
+    category: 'Quy tắc',
+    name: 'Quy tắc',
+    trigger:
+      'Một quy tắc của trình dựng trực quan được kích hoạt: bản ghi của bảng được tạo, thay đổi hoặc xóa và thỏa điều kiện.',
+    recipients:
+      'Các vai trò và người mà quy tắc nêu tên và được xem bảng; không bao giờ là người thực hiện thay đổi.',
+    businessRule:
+      'Gửi một lần cho mỗi thay đổi. Quy tắc thay đổi có điều kiện kích hoạt khi bản ghi bắt đầu thỏa điều kiện.',
+    languagePolicy: 'Do người tạo quy tắc viết, bằng ngôn ngữ họ đã dùng.',
+    variables: {
+      title: 'Tiêu đề quy tắc, với các giá trị của bản ghi',
+      body: 'Nội dung quy tắc, với các giá trị của bản ghi',
+    },
   },
   blocks: {
     heading: 'Khối',

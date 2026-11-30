@@ -9,7 +9,7 @@ import {
 import { Hammer, LayoutTemplate } from 'lucide-react';
 
 import { BUILDER_USE } from '../shared/access.js';
-import { PAGES_PAGE_ID } from '../shared/pages.js';
+import { OPEN_PAGES_PATH, PAGES_PAGE_ID } from '../shared/pages.js';
 
 /** Where the visual builder is mounted, below the System settings path. */
 export const VISUAL_BUILDER_PATH = '/visual-builder';
@@ -48,8 +48,7 @@ export const visualBuilderRoute: AppClientRoutePageDefinition = {
   ],
 };
 
-/** Where the application shows the builder's pages to the people who use them. */
-export const OPEN_PAGES_PATH = '/pages';
+export { OPEN_PAGES_PATH };
 
 /**
  * «Pages» in the application's menu, behind the page grant `visual-builder-pages`: the builder's pages a person may

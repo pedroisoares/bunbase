@@ -36,6 +36,21 @@ import {
   type PagePatch,
   type PageView,
 } from '../../shared/pages.js';
+import {
+  MAX_MESSAGE_BODY_LENGTH,
+  MAX_MESSAGE_TITLE_LENGTH,
+  MAX_RECIPIENTS,
+  RULE_EVENTS,
+  isRuleName,
+  type RecipientOption,
+  type RecipientOptions,
+  type RuleCondition,
+  type RuleInput,
+  type RuleMessage,
+  type RulePatch,
+  type RuleRecipients,
+  type RuleView,
+} from '../../shared/rules.js';
 
 export const MeSchema: z.ZodType<VisualBuilderMe> = z
   .object({
@@ -381,3 +396,151 @@ export const OpenPageViewSchema: z.ZodType<OpenPageView> = z
 export const PageParams: z.ZodType<{ page: string }> = z.strictObject({
   page: PageName,
 });
+
+const RuleName = z
+  .string()
+  .refine(isRuleName, {
+    message:
+      'A rule name is camel case: letters and digits, starting with a lower case letter, at most 40 characters.',
+  })
+  .meta({
+    description:
+      'The rule name, in camel case, such as `notifyNewLoans`; it does not change.',
+  });
+
+const RuleEventSchema = z.enum(RULE_EVENTS).meta({
+  description:
+    'When the rule fires: a record of the table is `created`, `updated` or `deleted`.',
+});
+
+export const RuleConditionSchema: z.ZodType<RuleCondition> = z
+  .strictObject({
+    field: BlockFieldName.meta({
+      description:
+        'A text, choice, number, yes or no, or date field of the rule table.',
+    }),
+    equals: z.union([z.string().max(255), z.number(), z.boolean()]).meta({
+      description:
+        'The value the field holds: text and choices as text, numbers, `true` or `false`, dates as `YYYY-MM-DD`.',
+    }),
+  })
+  .meta({
+    ref: 'VisualBuilderRuleCondition',
+    description:
+      'Fires the rule only when the field holds the value; a change fires when the record comes to hold it.',
+  });
+
+const Ids = z
+  .array(z.string().min(1).max(100))
+  .max(MAX_RECIPIENTS)
+  .refine((ids) => new Set(ids).size === ids.length, {
+    message: 'Each one is named once.',
+  });
+
+export const RuleRecipientsSchema: z.ZodType<RuleRecipients> = z
+  .strictObject({
+    roles: Ids.meta({
+      description:
+        'Roles (permission set keys): every person each is assigned to.',
+    }),
+    users: Ids.meta({ description: 'People, by user id.' }),
+  })
+  .meta({
+    ref: 'VisualBuilderRuleRecipients',
+    description:
+      'Who the rule notifies; only those who may read the table receive it, and never the person who made the change.',
+  });
+
+export const RuleMessageSchema: z.ZodType<RuleMessage> = z
+  .strictObject({
+    title: z.string().trim().min(1).max(MAX_MESSAGE_TITLE_LENGTH),
+    body: z.string().trim().max(MAX_MESSAGE_BODY_LENGTH).optional(),
+  })
+  .meta({
+    ref: 'VisualBuilderRuleMessage',
+    description:
+      'What the notification says. `{{field}}` is replaced by the record’s value of that field.',
+  });
+
+const RulePage = PageName.meta({
+  description:
+    'A builder page of the same table that the notification opens; without it the notification opens nothing.',
+});
+
+export const RuleInputSchema: z.ZodType<RuleInput> = z
+  .strictObject({
+    name: RuleName,
+    title: Title,
+    table: TableName,
+    event: RuleEventSchema,
+    condition: RuleConditionSchema.optional(),
+    recipients: RuleRecipientsSchema,
+    message: RuleMessageSchema,
+    page: RulePage.optional(),
+    enabled: z.boolean().default(true),
+  })
+  .meta({ ref: 'VisualBuilderRuleInput' });
+
+export const RulePatchSchema: z.ZodType<RulePatch> = z
+  .strictObject({
+    title: Title.optional(),
+    table: TableName.optional(),
+    event: RuleEventSchema.optional(),
+    condition: RuleConditionSchema.nullable().optional(),
+    recipients: RuleRecipientsSchema.optional(),
+    message: RuleMessageSchema.optional(),
+    page: RulePage.nullable().optional(),
+    enabled: z.boolean().optional(),
+  })
+  .meta({ ref: 'VisualBuilderRulePatch' });
+
+export const RuleViewSchema: z.ZodType<RuleView> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    table: z
+      .string()
+      .meta({ description: 'The builder table the rule watches.' }),
+    event: z.enum(RULE_EVENTS),
+    condition: RuleConditionSchema.optional(),
+    recipients: RuleRecipientsSchema,
+    message: RuleMessageSchema,
+    page: z.string().optional(),
+    enabled: z.boolean(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderRule' });
+
+export const RuleParams: z.ZodType<{ rule: string }> = z.strictObject({
+  rule: RuleName,
+});
+
+const RecipientOptionSchema: z.ZodType<RecipientOption> = z
+  .object({
+    id: z.string(),
+    title: z.union([z.string(), z.object({ key: z.string(), ns: z.string() })]),
+    detail: z.string().optional(),
+  })
+  .meta({ ref: 'VisualBuilderRecipientOption' });
+
+export const RecipientOptionsSchema: z.ZodType<RecipientOptions> = z
+  .object({
+    roles: z.array(RecipientOptionSchema),
+    users: z.array(RecipientOptionSchema),
+  })
+  .meta({ ref: 'VisualBuilderRecipientOptions' });
+
+export const RecipientsQuery: z.ZodType<{ search?: string; ids?: string }> =
+  z.strictObject({
+    search: z.string().trim().max(100).optional().meta({
+      description: 'Offers the people whose name, user name or email matches.',
+    }),
+    ids: z
+      .string()
+      .max(MAX_RECIPIENTS * 101)
+      .optional()
+      .meta({
+        description: 'User ids, separated by commas, to answer as people too.',
+      }),
+  });

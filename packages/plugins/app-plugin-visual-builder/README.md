@@ -2,7 +2,7 @@
 
 The visual builder: building systems through the interface, without code and without AI, for teams that have no access to AI models, paid or self-hosted. The AI assistant stays the default way to build a NocoBase 3 application; the visual builder is the fallback, and like the assistant it is reserved for the people an administrator trusts to design systems.
 
-It provides the permission, the entry page, a table manager on the database builder, the records of each table behind a permission per table, and pages assembled from blocks for the people who use a system. A later version adds simple rules.
+It provides the permission, the entry page, a table manager on the database builder, the records of each table behind a permission per table, pages assembled from blocks for the people who use a system, and simple rules that notify people when records change.
 
 ## Register the plugin
 
@@ -14,7 +14,7 @@ visualBuilder;
 visualBuilder();
 ```
 
-Register Authentication and Authorization before it on both runtimes; the routes resolve both. Both application templates register it.
+Register Authentication and Authorization before it on both runtimes; the routes resolve both. Rules send through Notification, and find people through Users; without Notification rules are kept and send nothing, and without Users a rule can notify roles only. Both application templates register it.
 
 ## Access
 
@@ -66,6 +66,14 @@ People open pages under **Pages** in the application's menu (`/pages`, and a pag
 
 A page whose table loses a field keeps working with the fields left; a form that then misses a required field is refused by the records API until the page is fixed. A page whose table is dropped is no longer listed.
 
+## Rules
+
+A rule notifies people when a record of a builder table is `created`, `updated` or `deleted`, optionally only when one field holds a value (a text, choice, number, yes or no, or date field). For a change, a rule with a condition fires when the record comes to meet it: the record before the change did not, the record after it does («when Status becomes Approved»), and later changes while it still does send nothing. A rule without a condition fires on every change.
+
+A rule notifies the members of the roles it names (the people a permission set is assigned to directly) and the people it names, once each. Only those who may `read` the table receive it, checked as they would be when signed in, because the message shows record values; the person who made the change never does. The message has a title and an optional text in which `{{field}}` is replaced by the record's value (`{{id}}` too); yes or no is written ✓ or ✗ and an instant as `YYYY-MM-DD HH:mm UTC`. A rule may name a page of the same table, which the notification opens. A rule can be switched off.
+
+Rules send through the notification plugin as the kind `visualBuilder.rule` (in-app required, push on, email off by default, as each person chooses), listed in the notification settings. They fire after the record routes have saved the change, so a failure to notify is logged and never fails the change. A holder of `use` builds rules under System settings › Data › Visual builder; rules are stored in the `visualBuilderRules` collection, which the plugin's second migration creates. A rule is checked against its table when saved; a rule whose condition field is later dropped never fires, and a placeholder whose field is dropped is left empty.
+
 ## Endpoints
 
 The builder routes require `use`; those marked _manage_ also require `manage`. `GET /api/visualBuilder/tables` also answers a holder of `authorization.permission-sets` `read`, so the role editor can list the tables. The data routes require only the named action on the table in the path, and the `pageViews` routes only a sign-in, answering what the caller may read.
@@ -96,8 +104,14 @@ The builder routes require `use`; those marked _manage_ also require `manage`. `
 | `DELETE /api/visualBuilder/pages/{page}`                                      | 204; the table and records stay.                                                       |
 | `GET /api/visualBuilder/pageViews`                                            | The pages whose table exists and the caller may `read`.                                |
 | `GET /api/visualBuilder/pageViews/{page}` (`read` on its table)               | `{ data: { page, table } }`, the table with the caller's `permissions`.                |
+| `GET /api/visualBuilder/rules`                                                | `{ data: Rule[], meta: { total } }`, sorted by title.                                  |
+| `POST /api/visualBuilder/rules`                                               | 201 with the rule, checked against its table.                                          |
+| `GET /api/visualBuilder/rules/{rule}`                                         | The rule.                                                                              |
+| `PATCH /api/visualBuilder/rules/{rule}`                                       | The rule, changed as the request names; `null` clears `condition` or `page`.           |
+| `DELETE /api/visualBuilder/rules/{rule}`                                      | 204.                                                                                   |
+| `GET /api/visualBuilder/recipients?search=&ids=`                              | `{ data: { roles, users } }`: every role, and the people matching or named.            |
 
-Failures use the standard `/api` error body: 401 without a sign-in, 403 (`AUTHORIZATION_DENIED`) without the action, 404 (`TABLE_NOT_FOUND`, `FIELD_NOT_FOUND`, `RECORD_NOT_FOUND`, `PAGE_NOT_FOUND`), 409 (`TABLE_EXISTS`, `FIELD_EXISTS`, `PAGE_EXISTS`), and 400 with the reason `INVALID_INPUT` (naming each refused value in `fieldViolations`), `CHOICES_REMOVED` or `CONFIRMATION_REQUIRED`. A data route checks the grant before anything else, so a caller without it gets 403 whether or not the table exists.
+Failures use the standard `/api` error body: 401 without a sign-in, 403 (`AUTHORIZATION_DENIED`) without the action, 404 (`TABLE_NOT_FOUND`, `FIELD_NOT_FOUND`, `RECORD_NOT_FOUND`, `PAGE_NOT_FOUND`, `RULE_NOT_FOUND`), 409 (`TABLE_EXISTS`, `FIELD_EXISTS`, `PAGE_EXISTS`, `RULE_EXISTS`), and 400 with the reason `INVALID_INPUT` (naming each refused value in `fieldViolations`), `CHOICES_REMOVED` or `CONFIRMATION_REQUIRED`. A data route checks the grant before anything else, so a caller without it gets 403 whether or not the table exists.
 
 ## Verification
 
