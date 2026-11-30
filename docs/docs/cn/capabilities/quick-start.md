@@ -24,7 +24,7 @@ npx skills@latest add nocobase/skills-v3 --skill '*' -g
 在用于存放项目的目录中运行下面这条命令，从 npm 的 beta 渠道获取创建工具和默认应用模板，并安装依赖：
 
 ```bash
-PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 bunx @nocobase/create-app@beta northstar-logistics --template-tag=beta
+bunx @nocobase/create-app@beta northstar-logistics --template-tag=beta
 ```
 
 进入新建的应用目录，初始化配置并启动。本例使用 SQLite，无需另外准备数据库服务：

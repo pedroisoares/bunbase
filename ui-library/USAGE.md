@@ -67,7 +67,7 @@ The same item's imports resolve the application's sources when installed into an
 
 ## Inside this repository
 
-Do not run `shadcn add` in a template or a package of this repository. shadcn installs each dependency with `bun add <name>@<range>`, and pnpm resolves a range from the npm registry rather than linking the workspace package: it replaces `workspace:^` with a published version and installs a second copy of the package beside the workspace one.
+Do not run `shadcn add` in a template or a package of this repository. shadcn installs each dependency with `bun add <name>@<range>`, and Bun resolves a range from the npm registry rather than linking the workspace package: it replaces `workspace:^` with a published version and installs a second copy of the package beside the workspace one.
 
 Copy the item from its source instead:
 
@@ -93,7 +93,7 @@ To remove an item, delete a block's directory, or a component's files, and the i
 | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Unknown registry "@nocobase"`                                                                       | `components.json` has no `registries` entry for `@nocobase`; add it as shown in [Before you start](#before-you-start).                                                       |
 | `Unexpected token '<', "<!doctype "... is not valid JSON`                                            | No item has that name, so the host answered with the site's HTML page. Check the name with `npx shadcn@latest search @nocobase`.                                             |
-| `ERR_PNPM_FETCH_404` for an `@nocobase/*` dependency                                                 | Confirm the package name and requested version exist on public npm, then run the command again; shadcn installs dependencies before it writes files, so nothing was written. |
+| `404` (`GET ... - 404`) for an `@nocobase/*` dependency                                              | Confirm the package name and requested version exist on public npm, then run the command again; shadcn installs dependencies before it writes files, so nothing was written. |
 | `TS2307: Cannot find module '#components/ui/button'` in a plugin                                     | The owning package is missing an `imports` mapping; see [Add an item to a plugin](#add-an-item-to-a-plugin).                                                                 |
 | `TS2835: Relative import paths need explicit file extensions` in an installed item                   | The copy predates the `.js` rule or has been edited since; add the extension.                                                                                                |
 | A plugin works in this repository, but an application reports `Could not resolve` one of its imports | The import is declared in `devDependencies`, which the installing application never receives. Declare it as a peer.                                                          |
