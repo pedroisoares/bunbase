@@ -54,6 +54,17 @@ Behaviour that differs from `node:http` and that the adapter accounts for:
 
 The suites run on Node.js, so `packages/app/app-server/tests/bun-server.test.ts` starts `tests/fixtures/bun-app-server.ts` in a Bun process and tests it over the network; without a `bun` on `PATH` it is skipped.
 
+## PostgreSQL on Bun
+
+PostgreSQL connections use `pg` on both runtimes. `APP_POSTGRES_DRIVER=bun` switches them to Bun's built-in driver, `Bun.SQL`, which is experimental; `APP_POSTGRES_DRIVER=bun` on Node.js is an error. `packages/libs/db-postgres/src/bun-sql.ts` is a `pg`-compatible client that Knex's `pg` dialect receives as its driver, so the dialect, the pool and the SQL are unchanged:
+
+- **One connection per client.** Knex keeps its own pool and holds session state (the search path, an open transaction) on a connection, so each client is a `Bun.SQL` with `max: 1`, with `Bun.SQL`'s idle and lifetime timeouts off; `pg_backend_pid()` gives `processID` for Knex's `cancelQuery`.
+- **Unprepared statements.** Statements go out unprepared (`prepare: false`), as `pg` sends them. A prepared `Bun.SQL` statement encodes a parameter by the type the server describes, so the JSON string Knex binds to a `jsonb` column would be stored as a JSON string rather than parsed.
+- **Results and errors.** Results take `pg`'s shape (`command`, `rowCount`, `rows`, `fields`, an array of them for a query with several statements, `rowMode: 'array'`), and errors carry the SQLSTATE in `code`, with Bun's own code in `bunCode`. The value types match `pg`'s defaults: `int8` and `numeric` as strings, `json` and `jsonb` parsed, `bytea` as a Buffer.
+- **Streaming.** `pg-query-stream` needs a `pg` connection, so `.stream()` declares a `WITH HOLD` cursor and fetches it in batches.
+
+`backup`'s PostgreSQL export and the knowledge plugin's pgvector backend open their own `pg` connections and keep doing so. `.github/workflows/v3-bun-db-integration.yml` runs the PostgreSQL suite on both drivers, and `bun scripts/smoke-bun-runtime.mjs --dialect postgres` with `APP_POSTGRES_DRIVER=bun` starts an application on it.
+
 ## Production on Bun
 
 - **Build.** `bun run build --target <platform> --runtime bun` (or `nocobase build`, `nocobase dist retarget`) fetches native binaries for the Node.js line Bun presents (Node 26, ABI 147 for Bun 1.4) and records `runtime: bun` in `dist/package.json`'s `nocobase.buildTarget`. A `--target current` build takes the runtime running it, so a build run on Bun records Bun with its `bunVersion`. Bun loads Node-API addons, which is what better-sqlite3, sqlite-vec and the other drivers ship; an addon built against V8's own API may not load.

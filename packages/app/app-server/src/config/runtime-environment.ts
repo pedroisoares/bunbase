@@ -29,4 +29,9 @@ export const RUNTIME_ENVIRONMENT_VARIABLES: readonly RuntimeEnvironmentVariable[
       name: 'NOCOBASE_STRICT_STARTUP',
       description: 'Set to true to exit the process as soon as startup fails.',
     },
+    {
+      name: 'APP_POSTGRES_DRIVER',
+      description:
+        'The driver PostgreSQL connections use: pg (the default) or bun (Bun.SQL, experimental, Bun only).',
+    },
   ];

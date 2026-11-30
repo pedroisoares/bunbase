@@ -31,13 +31,19 @@ concurrency:
 
 jobs:
   integration:
-    name: ${{ matrix.dialect }} integration suite on Bun
+    name: ${{ matrix.dialect }} integration suite on Bun${{ matrix.driver == 'bun' && ' (Bun.SQL)' || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         dialect: [sqlite, postgres, mysql, mssql, oracle]
+        driver: [default]
+        # PostgreSQL runs a second time on Bun.SQL, the experimental driver APP_POSTGRES_DRIVER=bun selects. The entry
+        # changes a matrix value, so it adds a job rather than merging into the postgres one.
+        include:
+          - dialect: postgres
+            driver: bun
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
@@ -63,4 +69,5 @@ jobs:
         working-directory: packages/libs/db-${{ matrix.dialect }}
         env:
           NOCOBASE_TEST_RUNTIME: bun
+          APP_POSTGRES_DRIVER: ${{ matrix.driver == 'bun' && 'bun' || '' }}
         run: bun --bun run test:integration

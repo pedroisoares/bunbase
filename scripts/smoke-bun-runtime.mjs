@@ -75,7 +75,7 @@ function step(title) {
 }
 
 function nocobase(...args) {
-  const result = spawnSync(process.execPath, ['nocobase', ...args], {
+  const result = spawnSync(process.execPath, ['--bun', 'nocobase', ...args], {
     cwd: appDir,
     stdio: 'inherit',
   });

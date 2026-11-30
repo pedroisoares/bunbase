@@ -4,11 +4,22 @@ import type {
   DatabaseDriverDefinition,
 } from '@nocobase/db';
 import { rawRows } from '@nocobase/db';
+import {
+  BunPgClient,
+  bunPgDriver,
+  resolvePostgresNativeDriver,
+} from './bun-sql.js';
 import { PostgresSchemaInspector } from './inspectors/postgres.js';
 import { compilePostgresJsonCondition } from './json.js';
 
 import type { PostgresConnectionConfig } from './config.js';
 export type { PostgresConnectionConfig } from './config.js';
+export {
+  BunPgClient,
+  POSTGRES_DRIVER_ENV,
+  resolvePostgresNativeDriver,
+} from './bun-sql.js';
+export type { PostgresNativeDriver } from './bun-sql.js';
 
 const require = createRequire(import.meta.url);
 const Pg: unknown = require('pg') as unknown;
@@ -103,9 +114,10 @@ export const postgresDriver: DatabaseDriverDefinition<
   }),
   createKnexClient: (_config, baseClient) => {
     if (!baseClient) return 'pg';
+    const driver = resolvePostgresNativeDriver();
     class PostgresClientWithQueryStream extends baseClient {
       _driver(): unknown {
-        return Pg;
+        return driver === 'bun' ? bunPgDriver : Pg;
       }
 
       _stream(
@@ -119,13 +131,20 @@ export const postgresDriver: DatabaseDriverDefinition<
         if (!obj.sql) throw new Error('The query is empty');
         const sql = obj.sql;
         return new Promise((resolve, reject) => {
-          const queryStream = connection.query(
-            new PgQueryStream(
-              sql,
-              obj.bindings,
-              options as PgQueryStreamConfig,
-            ),
-          );
+          const queryStream =
+            connection instanceof BunPgClient
+              ? connection.stream(
+                  sql,
+                  obj.bindings,
+                  options as PgQueryStreamConfig,
+                )
+              : connection.query(
+                  new PgQueryStream(
+                    sql,
+                    obj.bindings,
+                    options as PgQueryStreamConfig,
+                  ),
+                );
           queryStream.on('error', (error) => {
             reject(error instanceof Error ? error : new Error(String(error)));
             stream.emit('error', error);
