@@ -199,6 +199,9 @@ export class BunSqliteDatabase {
     // better-sqlite3 waits up to 5 s for a lock another connection holds; bun:sqlite fails at once by default.
     const timeout = options.timeout ?? 5000;
     this.#db.exec(`PRAGMA busy_timeout = ${Math.max(0, Math.trunc(timeout))}`);
+    // better-sqlite3 is compiled with SQLITE_DEFAULT_FOREIGN_KEYS=1, so its connections enforce foreign keys (and their
+    // ON DELETE actions) from the start; bun:sqlite's start with them off.
+    this.#db.exec('PRAGMA foreign_keys = ON');
   }
 
   get open(): boolean {

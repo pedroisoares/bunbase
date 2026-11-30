@@ -74,7 +74,7 @@ describe.runIf(onBun)('bun:sqlite with the better-sqlite3 API', () => {
     expect(db.prepare('select id, name from items').raw().all()).toEqual([
       [1, 'a'],
     ]);
-    expect(db.pragma('foreign_keys', { simple: true })).toBe(0);
+    expect(db.pragma('foreign_keys', { simple: true })).toBe(1);
     db.close();
     expect(db.open).toBe(false);
   });
@@ -97,6 +97,21 @@ describe.runIf(onBun)('bun:sqlite with the better-sqlite3 API', () => {
         .get(),
     ).toEqual({ value: 'ab' });
     expect(db.pragma('busy_timeout', { simple: true })).toBe(5000);
+    db.close();
+  });
+
+  it('enforces foreign keys from the start, as better-sqlite3 does', () => {
+    const db = new BunSqliteDatabase(':memory:');
+    expect(db.pragma('foreign_keys', { simple: true })).toBe(1);
+    db.exec(
+      'create table parent (id integer primary key); create table child (id integer primary key, parent integer references parent (id) on delete set null)',
+    );
+    db.prepare('insert into parent (id) values (1)').run();
+    db.prepare('insert into child (id, parent) values (1, 1)').run();
+    db.prepare('delete from parent where id = 1').run();
+    expect(db.prepare('select parent from child').get()).toEqual({
+      parent: null,
+    });
     db.close();
   });
 
