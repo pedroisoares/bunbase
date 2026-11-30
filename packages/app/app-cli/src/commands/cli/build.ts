@@ -23,13 +23,16 @@ export default class CliBuild extends AppCommand {
 
 The agents plugin serves them from storage/runners/dist (agents.dist.dir) to its install script, to runners and to the CLI's own update. Workspace packages the tarball needs are built and vendored; other dependencies are installed from the registry with npm. Node.js for each platform is downloaded from nodejs.org and checked against its SHASUMS256.txt; --host-node uses this machine's Node.js for its own platform instead.
 
---universal packs one more tarball, <product>-v<version>-${UNIVERSAL_TARGET}.tar.gz, that carries no Node.js and runs on the machine's own Node.js 24 or newer on every platform; alone (without --targets) it packs only that one. The application serves it to every platform that has no tarball of its own.`;
+--universal packs one more tarball, <product>-v<version>-${UNIVERSAL_TARGET}.tar.gz, that carries no Node.js and runs on the machine's own Node.js 24 or newer on every platform; alone (without --targets) it packs only that one. The application serves it to every platform that has no tarball of its own.
+
+--compile makes each platform's bin/<bin> one standalone executable with Bun (bun build --compile --target=bun-<platform>), which embeds the Bun runtime and every module, instead of a Node.js binary, a launcher and node_modules: the tarball holds the executable, package.json and the skills. It needs Bun on PATH, which downloads the runtime of each other platform once, and is not available with --runner.`;
 
   static override examples: Command.Example[] = [
     '<%= config.bin %> <%= command.id %>',
     '<%= config.bin %> <%= command.id %> --runner',
     '<%= config.bin %> <%= command.id %> --out /tmp/dist --targets darwin-arm64 --host-node',
     '<%= config.bin %> <%= command.id %> --universal',
+    '<%= config.bin %> <%= command.id %> --compile --targets linux-x64,darwin-arm64',
   ];
 
   static override flags: {
@@ -43,6 +46,7 @@ The agents plugin serves them from storage/runners/dist (agents.dist.dir) to its
     'host-node': Interfaces.BooleanFlag<boolean>;
     'skip-build': Interfaces.BooleanFlag<boolean>;
     'keep-staging': Interfaces.BooleanFlag<boolean>;
+    compile: Interfaces.BooleanFlag<boolean>;
   } = {
     runner: Flags.boolean({
       default: false,
@@ -84,6 +88,11 @@ The agents plugin serves them from storage/runners/dist (agents.dist.dir) to its
       default: false,
       description: 'Keep the staging directory, and print where it is.',
     }),
+    compile: Flags.boolean({
+      default: false,
+      description:
+        "Make each platform's command one standalone executable with Bun (bun build --compile) instead of bundling Node.js and node_modules. Needs Bun; not with --runner.",
+    }),
   };
 
   public async run(): Promise<CliPackResult> {
@@ -104,11 +113,12 @@ The agents plugin serves them from storage/runners/dist (agents.dist.dir) to its
       hostNode: flags['host-node'],
       skipBuild: flags['skip-build'],
       keepStaging: flags['keep-staging'],
+      compile: flags.compile,
       log: (line) => process.stderr.write(`${line}\n`),
     });
     this.log(
       [
-        `Packed ${result.product} ${result.version} (${result.channel}, ${result.node === 'system' ? "the machine's Node.js" : `Node.js ${result.node}`}) into ${result.dir}:`,
+        `Packed ${result.product} ${result.version} (${result.channel}, ${result.node === 'system' ? "the machine's Node.js" : result.node.startsWith('bun-') ? `executables compiled with Bun ${result.node.slice(4)}` : `Node.js ${result.node}`}) into ${result.dir}:`,
         ...Object.entries(result.targets).map(
           ([target, packed]) =>
             `  ${target}  ${packed.file}  ${packed.size} bytes  sha256 ${packed.sha256}`,

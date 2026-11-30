@@ -45,6 +45,7 @@ import {
   updateEnvironment,
   type CliUpdateResult,
 } from './update.ts';
+import { isStandaloneExecutable } from './package-info.ts';
 
 export function acpCommands(app: AppCliConfig): Record<string, Command.Class> {
   const placeFlags = {
@@ -511,6 +512,8 @@ function selfCommand(root: string): string[] {
           file.slice(installation.versionDir.length),
         )
       : file;
+  // A standalone executable is its own runtime and entry; its argv[1] names the embedded entry, not a file.
+  if (isStandaloneExecutable()) return [throughCurrent(process.execPath)];
   return [
     throughCurrent(process.execPath),
     ...process.execArgv,
