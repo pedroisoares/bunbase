@@ -38,6 +38,9 @@ concurrency:
 jobs:
   check:
     name: V2 workflow entries
+    # The entries dispatch implementations on `main`, which only the upstream repository has; a fork without that
+    # branch has nothing to compare them with.
+    if: github.repository == 'nocobase/nocobase'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
