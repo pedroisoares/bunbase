@@ -2,6 +2,8 @@ import path from 'node:path';
 
 import { authenticationToken } from '@nocobase/app-plugin-authentication';
 import { authorizationToken } from '@nocobase/app-plugin-authorization';
+import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
+import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import {
   ApiError,
@@ -37,12 +39,28 @@ interface Access {
   readonly action: string;
 }
 
+/** The rest of the application, for rules: who holds each role, what each person may do, and their accounts. */
+interface Directory {
+  readonly roles: Readonly<Record<string, readonly string[]>>;
+  /** Per user id, what they hold, as `Identity.holds`. */
+  readonly people: Readonly<Record<string, readonly string[]>>;
+}
+
+/** The user every signed-in request is made by. */
+const ME = 'u-me';
+
 async function application(
   identity: () => Identity,
   connection?: DatabaseConnection,
+  directory: Directory = { roles: {}, people: {} },
 ) {
   const required = vi.fn();
   const checked = vi.fn();
+  const notified = vi.fn((kind: string, input: unknown) => {
+    void kind;
+    void input;
+    return Promise.resolve({});
+  });
   const container = new ServiceContainer();
   container.singleton(authenticationToken, () => ({
     required:
@@ -57,8 +75,7 @@ async function application(
         return undefined;
       },
   }));
-  const holds = ({ resource, action }: Access) => {
-    const who = identity();
+  const holdsAs = (who: Identity, { resource, action }: Access) => {
     if (!who.signedIn) return false;
     if (resource.type === 'visualBuilder.table')
       return (
@@ -69,7 +86,30 @@ async function application(
       return who.holds.includes(`permissionSets.${action}`);
     return who.holds.includes(action);
   };
+  const holds = (access: Access) => holdsAs(identity(), access);
   container.singleton(authorizationToken, () => ({
+    permissionSets: {
+      list: () =>
+        Promise.resolve(
+          Object.keys(directory.roles).map((key) => ({ key, title: key })),
+        ),
+      listAssignments: (key: string) =>
+        Promise.resolve(
+          (directory.roles[key] ?? []).map((id) => ({
+            subject: { type: 'user', id },
+          })),
+        ),
+    },
+    subjects: { resolveFor: () => Promise.resolve([]) },
+    for: ({ principal }: { principal: { id: string } }) => ({
+      can: (access: Access) =>
+        Promise.resolve(
+          holdsAs(
+            { signedIn: true, holds: directory.people[principal.id] ?? [] },
+            access,
+          ),
+        ),
+    }),
     middleware:
       () =>
       async (
@@ -77,6 +117,7 @@ async function application(
         next: () => Promise<void>,
       ) => {
         context.set('authz', {
+          identity: { principal: { type: 'user', id: ME } },
           require: (access: Access) => {
             required(access);
             if (!holds(access))
@@ -100,8 +141,37 @@ async function application(
     if (!connection) throw new Error('This test has no database.');
     return { connection: () => connection } as never;
   });
+  container.singleton(userManagementServiceToken, () => {
+    const user = (id: string) => ({
+      id,
+      name: id.replace(/^u-/, ''),
+      email: `${id}@example.com`,
+    });
+    const known = () => [ME, ...Object.keys(directory.people)];
+    return {
+      get: (id: string) =>
+        known().includes(id)
+          ? Promise.resolve(user(id))
+          : Promise.reject(new Error('No such user.')),
+      list: ({ search }: { search?: string }) =>
+        Promise.resolve({
+          items: known()
+            .filter((id) => !search || id.includes(search))
+            .map(user),
+        }),
+    } as never;
+  });
+  container.singleton(
+    notificationServiceToken,
+    () => ({ notify: notified }) as never,
+  );
   const app = { container } as unknown as AppPluginApplication;
-  return { router: await apiRoutes.createRouter(app), required, checked };
+  return {
+    router: await apiRoutes.createRouter(app),
+    required,
+    checked,
+    notified,
+  };
 }
 
 describe('GET /api/visualBuilder/me', () => {
@@ -182,6 +252,12 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderDeletePage',
       'visualBuilderListPageViews',
       'visualBuilderGetPageView',
+      'visualBuilderListRules',
+      'visualBuilderCreateRule',
+      'visualBuilderGetRule',
+      'visualBuilderUpdateRule',
+      'visualBuilderDeleteRule',
+      'visualBuilderListRecipients',
     ]);
   });
 
@@ -575,6 +651,174 @@ describe('/api/visualBuilder/pages and /pageViews', () => {
     ).toBe(204);
     expect((await router.request('/visualBuilder/pages/loanDesk')).status).toBe(
       404,
+    );
+  });
+});
+
+describe('/api/visualBuilder/rules', () => {
+  const loanDesk = {
+    name: 'loanDesk',
+    title: 'Balcão',
+    table: 'loanRequests',
+    blocks: [{ kind: 'table', fields: ['borrower', 'status'] }],
+  };
+  const withStatus = {
+    ...loans,
+    fields: [
+      ...loans.fields,
+      {
+        name: 'status',
+        kind: 'choice',
+        title: 'Situação',
+        choices: ['Pedido', 'Aprovado'],
+      },
+    ],
+  };
+
+  test('notifies the roles and people a rule names who may read the table, never the actor', async ({
+    connection,
+  }) => {
+    let holds: readonly string[] = ['use', 'manage'];
+    const { router, notified } = await application(
+      () => ({ signedIn: true, holds }),
+      connection,
+      {
+        roles: { loans: ['u-ana', 'u-bia', ME], visitors: ['u-caio'] },
+        people: {
+          'u-ana': ['loanRequests.read'],
+          'u-bia': [],
+          'u-caio': ['*.read'],
+          'u-dani': ['loanRequests.read'],
+        },
+      },
+    );
+    expect(
+      (await router.request('/visualBuilder/tables', json(withStatus))).status,
+    ).toBe(201);
+    holds = ['use'];
+    expect(
+      (await router.request('/visualBuilder/pages', json(loanDesk))).status,
+    ).toBe(201);
+
+    const recipients = await router.request(
+      '/visualBuilder/recipients?search=dan&ids=u-ana',
+    );
+    expect(await recipients.json()).toEqual({
+      data: {
+        roles: [
+          { id: 'loans', title: 'loans', detail: 'loans' },
+          { id: 'visitors', title: 'visitors', detail: 'visitors' },
+        ],
+        users: [
+          { id: 'u-ana', title: 'ana', detail: 'u-ana@example.com' },
+          { id: 'u-dani', title: 'dani', detail: 'u-dani@example.com' },
+        ],
+      },
+    });
+
+    const rule = {
+      name: 'approvedLoans',
+      title: 'Empréstimo aprovado',
+      table: 'loanRequests',
+      event: 'updated',
+      condition: { field: 'status', equals: 'Aprovado' },
+      recipients: { roles: ['loans', 'visitors'], users: ['u-dani'] },
+      message: { title: 'Aprovado: {{borrower}}', body: 'Pedido {{id}}' },
+      page: 'loanDesk',
+    };
+    const refused = await router.request(
+      '/visualBuilder/rules',
+      json({
+        ...rule,
+        name: 'badRule',
+        condition: { field: 'status', equals: 'Talvez' },
+        recipients: { roles: ['nobody'], users: [] },
+        message: { title: '{{nickname}}' },
+      }),
+    );
+    expect(refused.status).toBe(400);
+    expect(
+      (
+        (await refused.json()) as {
+          error: { fieldViolations: { field: string }[] };
+        }
+      ).error.fieldViolations.map(({ field }) => field),
+    ).toEqual(['condition.equals', 'message.title', 'recipients.roles']);
+    const created = await router.request('/visualBuilder/rules', json(rule));
+    expect(created.status).toBe(201);
+    expect(await created.json()).toEqual({
+      data: expect.objectContaining({ ...rule, enabled: true }),
+    });
+
+    holds = ['loanRequests.create', 'loanRequests.update'];
+    const record = (
+      (await (
+        await router.request(
+          '/visualBuilder/data/loanRequests/records',
+          json({ values: { borrower: 'Ana', status: 'Pedido' } }),
+        )
+      ).json()) as { data: { id: number } }
+    ).data;
+    // Created, not approved: the rule watches changes.
+    expect(notified).not.toHaveBeenCalled();
+
+    const path = `/visualBuilder/data/loanRequests/records/${record.id}`;
+    expect(
+      (
+        await router.request(
+          path,
+          json({ values: { status: 'Aprovado' } }, 'PATCH'),
+        )
+      ).status,
+    ).toBe(200);
+    expect(notified).toHaveBeenCalledTimes(1);
+    expect(notified).toHaveBeenCalledWith('visualBuilder.rule', {
+      to: ['u-dani', 'u-ana', 'u-caio'],
+      data: { title: 'Aprovado: Ana', body: `Pedido ${record.id}` },
+      target: { type: 'route', path: '/pages/loanDesk' },
+      source: {
+        type: 'visualBuilder.record',
+        referenceId: `loanRequests:${record.id}`,
+      },
+      idempotencyKey: expect.stringMatching(
+        new RegExp(
+          `^visualBuilder:approvedLoans:loanRequests:${record.id}:updated:\\d+$`,
+        ),
+      ),
+    });
+
+    // Still approved: no new notification.
+    await router.request(
+      path,
+      json({ values: { borrower: 'Ana B.' } }, 'PATCH'),
+    );
+    expect(notified).toHaveBeenCalledTimes(1);
+
+    holds = ['use'];
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/rules/approvedLoans',
+          json({ enabled: false, condition: null }, 'PATCH'),
+        )
+      ).status,
+    ).toBe(200);
+    holds = ['loanRequests.update'];
+    await router.request(path, json({ values: { borrower: 'Ana' } }, 'PATCH'));
+    expect(notified).toHaveBeenCalledTimes(1);
+
+    holds = ['loanRequests.update'];
+    expect((await router.request('/visualBuilder/rules')).status).toBe(403);
+    holds = ['use'];
+    expect(
+      (
+        await router.request('/visualBuilder/rules/approvedLoans', {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
+    expect(await (await router.request('/visualBuilder/rules')).json()).toEqual(
+      { data: [], meta: { total: 0 } },
     );
   });
 });

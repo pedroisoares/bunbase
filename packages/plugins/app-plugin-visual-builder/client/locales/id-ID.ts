@@ -137,6 +137,8 @@ const idID: VisualBuilderResource = {
   errors: {
     PAGE_EXISTS: 'Halaman dengan nama ini sudah ada.',
     PAGE_NOT_FOUND: 'Halaman ini sudah tidak ada.',
+    RULE_EXISTS: 'Aturan dengan nama ini sudah ada.',
+    RULE_NOT_FOUND: 'Aturan ini sudah tidak ada.',
     RECORD_NOT_FOUND: 'Catatan ini sudah tidak ada.',
     TABLE_EXISTS: 'Sudah ada tabel dengan nama ini.',
     FIELD_EXISTS: 'Tabel ini sudah punya kolom dengan nama ini.',
@@ -198,6 +200,80 @@ const idID: VisualBuilderResource = {
     saved: 'Halaman disimpan.',
     tableMissing:
       'Tabel yang ditampilkan halaman ini sudah tidak ada. Hapus halaman atau buat ulang tabelnya.',
+  },
+  rules: {
+    heading: 'Aturan',
+    new: 'Aturan baru',
+    empty: 'Belum ada aturan',
+    emptyDescription:
+      'Aturan memberi tahu orang saat catatan sebuah tabel dibuat, diubah, atau dihapus, misalnya «saat permintaan disetujui, beri tahu tim peminjaman».',
+    loadFailed: 'Aturan tidak dapat dimuat.',
+    createTitle: 'Aturan baru',
+    editTitle: 'Ubah aturan {{title}}',
+    createDescription:
+      'Hanya orang yang boleh melihat catatan tabel yang menerimanya, dan tidak pernah orang yang membuat perubahan. Setiap orang memilih push dan email untuk aturan di pengaturan notifikasinya.',
+    ruleTitle: 'Judul',
+    ruleName: 'Nama',
+    when: 'Kapan',
+    table: 'Tabel',
+    event: 'Sebuah catatan',
+    events: {
+      created: 'dibuat',
+      updated: 'diubah',
+      deleted: 'dihapus',
+    },
+    summary: {
+      created: 'Saat catatan {{table}} dibuat',
+      updated: 'Saat catatan {{table}} diubah',
+      deleted: 'Saat catatan {{table}} dihapus',
+    },
+    onlyWhen: 'Hanya saat sebuah bidang bernilai tertentu',
+    conditionField: 'Bidang',
+    chooseField: 'Pilih bidang',
+    conditionValue: 'Nilai',
+    becomesHint:
+      'Perubahan memberi tahu saat catatan mulai memiliki nilai ini, bukan pada setiap perubahan berikutnya selama nilai itu tetap.',
+    recipients: 'Beri tahu',
+    recipientsHint:
+      'Peran menjangkau semua orang yang diberi peran itu. Orang yang tidak boleh melihat catatan tabel tidak disertakan.',
+    roles: 'Peran',
+    people: 'Orang',
+    searchPeople: 'Cari orang berdasarkan nama atau email',
+    noPeople: 'Tidak ada yang cocok.',
+    removePerson: 'Hapus {{name}}',
+    message: 'Pesan',
+    messageHint:
+      'Tulis {{example}} untuk menampilkan nilai catatan, atau klik bidang di bawah untuk menambahkannya.',
+    messageTitle: 'Judul notifikasi',
+    messageBody: 'Teks (opsional)',
+    insertField: 'Tambahkan bidang:',
+    page: 'Halaman yang dibuka notifikasi',
+    noPage: 'Tanpa halaman',
+    enabled: 'Aturan aktif',
+    off: 'Nonaktif',
+    create: 'Buat aturan',
+    save: 'Simpan aturan',
+    delete: 'Hapus aturan',
+    confirmDelete: 'Hapus permanen',
+    deleteWarning:
+      'Aturan dihapus dan tidak memberi tahu siapa pun lagi. Klik lagi untuk mengonfirmasi.',
+  },
+  ruleKind: {
+    contributor: 'Pembangun visual',
+    category: 'Aturan',
+    name: 'Aturan',
+    trigger:
+      'Aturan pembangun visual terpicu: catatan tabelnya dibuat, diubah, atau dihapus dan memenuhi syaratnya.',
+    recipients:
+      'Peran dan orang yang disebut aturan yang boleh melihat tabel; tidak pernah orang yang membuat perubahan.',
+    businessRule:
+      'Dikirim sekali per perubahan. Aturan perubahan dengan syarat terpicu saat catatan mulai memenuhinya.',
+    languagePolicy:
+      'Ditulis oleh pembuat aturan, dalam bahasa yang ia gunakan.',
+    variables: {
+      title: 'Judul aturan, dengan nilai catatan',
+      body: 'Teks aturan, dengan nilai catatan',
+    },
   },
   blocks: {
     heading: 'Blok',

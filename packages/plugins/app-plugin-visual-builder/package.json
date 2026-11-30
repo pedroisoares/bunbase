@@ -53,6 +53,10 @@
     "./shared/pages": {
       "types": "./shared/pages.ts",
       "import": "./shared/pages.ts"
+    },
+    "./shared/rules": {
+      "types": "./shared/rules.ts",
+      "import": "./shared/rules.ts"
     }
   },
   "imports": {
@@ -112,6 +116,10 @@
       "./shared/pages": {
         "types": "./dist/shared/pages.d.ts",
         "import": "./dist/shared/pages.js"
+      },
+      "./shared/rules": {
+        "types": "./dist/shared/rules.d.ts",
+        "import": "./dist/shared/rules.js"
       }
     },
     "imports": {
@@ -141,6 +149,8 @@
     "@nocobase/app-client": "workspace:^",
     "@nocobase/app-plugin-authentication": "workspace:^",
     "@nocobase/app-plugin-authorization": "workspace:^",
+    "@nocobase/app-plugin-notification": "workspace:^",
+    "@nocobase/app-plugin-users": "workspace:^",
     "@nocobase/app-server": "workspace:^",
     "@nocobase/db": "workspace:^",
     "@nocobase/i18n": "workspace:^",

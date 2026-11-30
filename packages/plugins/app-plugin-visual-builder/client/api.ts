@@ -23,6 +23,12 @@ import type {
   PageView,
 } from '../shared/pages.js';
 import type {
+  RecipientOptions,
+  RuleInput,
+  RulePatch,
+  RuleView,
+} from '../shared/rules.js';
+import type {
   ChangePreview,
   FieldInput,
   TableChange,
@@ -427,5 +433,91 @@ export function usePageView(name: string): UseQueryResult<OpenPageView> {
       ).data,
     retry: false,
     refetchOnWindowFocus: false,
+  });
+}
+
+const rulesKey = ['visualBuilder', 'rules'] as const;
+
+/** Reads `GET /api/visualBuilder/rules`. */
+export function useRules(): UseQueryResult<readonly RuleView[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: rulesKey,
+    queryFn: async () =>
+      (await api.request<{ data: RuleView[] }>({ path: `${base}/rules` })).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type RuleAction =
+  | { readonly type: 'create'; readonly rule: RuleInput }
+  | {
+      readonly type: 'update';
+      readonly name: string;
+      readonly patch: RulePatch;
+    }
+  | { readonly type: 'delete'; readonly name: string };
+
+/** Creates, changes or deletes a rule, then refreshes the rules. */
+export function useRuleAction(): UseMutationResult<
+  RuleView | undefined,
+  Error,
+  RuleAction
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: RuleAction) => {
+      switch (action.type) {
+        case 'create':
+          return (
+            await api.request<{ data: RuleView }>({
+              path: `${base}/rules`,
+              method: 'POST',
+              json: action.rule,
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: RuleView }>({
+              path: `${base}/rules/${encodeURIComponent(action.name)}`,
+              method: 'PATCH',
+              json: action.patch,
+            })
+          ).data;
+        case 'delete':
+          await api.request({
+            path: `${base}/rules/${encodeURIComponent(action.name)}`,
+            method: 'DELETE',
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: rulesKey }),
+  });
+}
+
+/** Reads `GET /api/visualBuilder/recipients`: every role, and the people matching `search` or named in `ids`. */
+export function useRecipients(
+  search: string,
+  ids: readonly string[],
+): UseQueryResult<RecipientOptions> {
+  const api = useApiClient();
+  const query: Record<string, string> = {};
+  if (search) query.search = search;
+  if (ids.length) query.ids = ids.join(',');
+  return useQuery({
+    queryKey: ['visualBuilder', 'recipients', search, ...ids],
+    queryFn: async () =>
+      (
+        await api.request<{ data: RecipientOptions }>({
+          path: `${base}/recipients`,
+          query,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+    placeholderData: (previous) => previous,
   });
 }

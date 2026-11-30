@@ -23,3 +23,29 @@ describeMigration('202612010010_visual_builder_create_pages', {
     await expectCollection('visualBuilderPages').not.toExist();
   },
 });
+
+describeMigration('202612010020_visual_builder_create_rules', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderRules').toExist();
+    await expectCollection('visualBuilderRules').toHaveField('recipients', {
+      type: 'json',
+      nullable: false,
+    });
+    await expectCollection('visualBuilderRules').toHaveField('condition', {
+      type: 'json',
+      nullable: true,
+    });
+    await expectCollection('visualBuilderRules').toHaveField('enabled', {
+      type: 'boolean',
+    });
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderRules').not.toExist();
+  },
+});

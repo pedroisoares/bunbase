@@ -2,6 +2,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import {
   Check,
   ChevronRight,
+  BellRing,
   Database,
   Info,
   LayoutTemplate,
@@ -12,8 +13,11 @@ import { useState, type ReactElement, type ReactNode } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import { usePages, useTables, useVisualBuilderMe } from '../api.js';
+import type { RuleView } from '../../shared/rules.js';
+import { usePages, useRules, useTables, useVisualBuilderMe } from '../api.js';
 import { CreatePageDialog } from '../components/page-dialogs.js';
+import { RuleDialog } from '../components/rule-dialog.js';
+import { Badge } from '../components/ui/badge.js';
 import { CreateTableDialog } from '../components/table-dialogs.js';
 import { Button } from '../components/ui/button.js';
 
@@ -166,10 +170,72 @@ function PageList(): ReactElement {
   );
 }
 
+function RuleList(props: {
+  readonly onOpen: (rule: RuleView) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const rules = useRules();
+  const tables = useTables();
+  if (rules.isError)
+    return (
+      <p role='alert' className='text-sm text-destructive'>
+        {t('rules.loadFailed')}
+      </p>
+    );
+  if (rules.isPending)
+    return (
+      <p role='status' className='text-sm text-muted-foreground'>
+        {t('page.loading')}
+      </p>
+    );
+  if (rules.data.length === 0)
+    return (
+      <div className='flex flex-col items-center gap-2 py-6 text-center'>
+        <BellRing aria-hidden className='size-6 text-muted-foreground' />
+        <p className='text-sm font-medium'>{t('rules.empty')}</p>
+        <p className='max-w-md text-sm text-muted-foreground'>
+          {t('rules.emptyDescription')}
+        </p>
+      </div>
+    );
+  const titles = new Map(
+    (tables.data ?? []).map((table) => [table.name, table.title]),
+  );
+  return (
+    <ul className='divide-y'>
+      {rules.data.map((rule) => (
+        <li key={rule.name}>
+          <button
+            type='button'
+            onClick={() => props.onOpen(rule)}
+            className='flex w-full items-center gap-3 rounded-md px-1 py-3 text-left hover:bg-muted/50'
+          >
+            <div className='min-w-0 flex-1'>
+              <p className='text-sm font-medium'>{rule.title}</p>
+              <p className='truncate text-sm text-muted-foreground'>
+                {t(`rules.summary.${rule.event}`, {
+                  table: titles.get(rule.table) ?? rule.table,
+                })}
+              </p>
+            </div>
+            {rule.enabled ? null : (
+              <Badge variant='outline'>{t('rules.off')}</Badge>
+            )}
+            <ChevronRight
+              aria-hidden
+              className='size-4 shrink-0 text-muted-foreground'
+            />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * System settings › Data › Visual builder: the entry to building systems without code or AI. It shows what the
  * signed-in person may do here, the tables the builder owns (with «Manage tables» it creates them) and the pages it
- * made for the people who use a system. A table opens over it at `tables/:table`, a page at `pages/:page`.
+ * made for the people who use a system, and the rules that notify people when records change. A table opens over it at `tables/:table`, a page at `pages/:page`.
  */
 export default function VisualBuilderPage(): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -177,6 +243,7 @@ export default function VisualBuilderPage(): ReactElement {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   const [creatingPage, setCreatingPage] = useState(false);
+  const [rule, setRule] = useState<RuleView | 'new' | undefined>();
   const manage = me.data?.manageTables === true;
 
   return (
@@ -220,6 +287,18 @@ export default function VisualBuilderPage(): ReactElement {
           }
         >
           <PageList />
+        </Card>
+
+        <Card
+          title={t('rules.heading')}
+          action={
+            <Button size='sm' onClick={() => setRule('new')}>
+              <Plus data-icon='inline-start' />
+              {t('rules.new')}
+            </Button>
+          }
+        >
+          <RuleList onOpen={setRule} />
         </Card>
 
         {me.isError ? (
@@ -267,6 +346,13 @@ export default function VisualBuilderPage(): ReactElement {
             setCreatingPage(false);
             void navigate(`pages/${encodeURIComponent(page.name)}`);
           }}
+        />
+      ) : null}
+      {rule ? (
+        <RuleDialog
+          key={rule === 'new' ? 'new' : rule.name}
+          {...(rule === 'new' ? {} : { rule })}
+          onClose={() => setRule(undefined)}
         />
       ) : null}
       <Outlet />

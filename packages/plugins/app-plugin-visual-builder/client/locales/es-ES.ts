@@ -137,6 +137,8 @@ const esES: VisualBuilderResource = {
   errors: {
     PAGE_EXISTS: 'Ya existe una página con este nombre.',
     PAGE_NOT_FOUND: 'Esta página ya no existe.',
+    RULE_EXISTS: 'Ya existe una regla con este nombre.',
+    RULE_NOT_FOUND: 'Esta regla ya no existe.',
     RECORD_NOT_FOUND: 'Este registro ya no existe.',
     TABLE_EXISTS: 'Ya existe una tabla con este nombre.',
     FIELD_EXISTS: 'Esta tabla ya tiene un campo con este nombre.',
@@ -198,6 +200,80 @@ const esES: VisualBuilderResource = {
     saved: 'Página guardada.',
     tableMissing:
       'La tabla que muestra esta página ya no existe. Elimina la página o vuelve a crear la tabla.',
+  },
+  rules: {
+    heading: 'Reglas',
+    new: 'Nueva regla',
+    empty: 'Aún no hay reglas',
+    emptyDescription:
+      'Una regla avisa a personas cuando se crea, cambia o elimina un registro de una tabla, por ejemplo «cuando se apruebe una solicitud, avisa al equipo de préstamos».',
+    loadFailed: 'No se pudieron cargar las reglas.',
+    createTitle: 'Nueva regla',
+    editTitle: 'Editar la regla {{title}}',
+    createDescription:
+      'Solo lo reciben quienes pueden ver los registros de la tabla, y nunca quien hizo el cambio. Cada persona elige push y correo para las reglas en sus preferencias de notificación.',
+    ruleTitle: 'Título',
+    ruleName: 'Nombre',
+    when: 'Cuándo',
+    table: 'Tabla',
+    event: 'Un registro se ha',
+    events: {
+      created: 'creado',
+      updated: 'cambiado',
+      deleted: 'eliminado',
+    },
+    summary: {
+      created: 'Cuando se crea un registro de {{table}}',
+      updated: 'Cuando cambia un registro de {{table}}',
+      deleted: 'Cuando se elimina un registro de {{table}}',
+    },
+    onlyWhen: 'Solo cuando un campo tenga un valor',
+    conditionField: 'Campo',
+    chooseField: 'Elige un campo',
+    conditionValue: 'Valor',
+    becomesHint:
+      'Un cambio avisa cuando el registro pasa a tener este valor, no en cada cambio posterior mientras lo mantiene.',
+    recipients: 'Avisar',
+    recipientsHint:
+      'Un rol llega a todas las personas a las que está asignado. Quien no puede ver los registros de la tabla queda fuera.',
+    roles: 'Roles',
+    people: 'Personas',
+    searchPeople: 'Buscar personas por nombre o correo',
+    noPeople: 'Nadie coincide.',
+    removePerson: 'Quitar a {{name}}',
+    message: 'Mensaje',
+    messageHint:
+      'Escribe {{example}} para mostrar un valor del registro, o pulsa un campo abajo para añadirlo.',
+    messageTitle: 'Título de la notificación',
+    messageBody: 'Texto (opcional)',
+    insertField: 'Añadir un campo:',
+    page: 'Página que abre la notificación',
+    noPage: 'Ninguna página',
+    enabled: 'Regla activada',
+    off: 'Desactivada',
+    create: 'Crear regla',
+    save: 'Guardar regla',
+    delete: 'Eliminar regla',
+    confirmDelete: 'Eliminar definitivamente',
+    deleteWarning:
+      'La regla se elimina y no avisa a nadie más. Pulsa de nuevo para confirmar.',
+  },
+  ruleKind: {
+    contributor: 'Constructor visual',
+    category: 'Reglas',
+    name: 'Regla',
+    trigger:
+      'Se activa una regla del constructor visual: se crea, cambia o elimina un registro de su tabla y cumple su condición.',
+    recipients:
+      'Los roles y las personas que nombra la regla y pueden ver la tabla; nunca quien hizo el cambio.',
+    businessRule:
+      'Se envía una vez por cambio. Una regla de cambio con condición se activa cuando el registro pasa a cumplirla.',
+    languagePolicy:
+      'Redactada por quien creó la regla, en el idioma en que la escribió.',
+    variables: {
+      title: 'El título de la regla, con los valores del registro',
+      body: 'El texto de la regla, con los valores del registro',
+    },
   },
   blocks: {
     heading: 'Bloques',

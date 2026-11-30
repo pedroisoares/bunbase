@@ -139,6 +139,8 @@ const ptBR: VisualBuilderResource = {
   errors: {
     PAGE_EXISTS: 'Já existe uma página com este nome.',
     PAGE_NOT_FOUND: 'Esta página não existe mais.',
+    RULE_EXISTS: 'Já existe uma regra com este nome.',
+    RULE_NOT_FOUND: 'Esta regra não existe mais.',
     RECORD_NOT_FOUND: 'Este registro não existe mais.',
     TABLE_EXISTS: 'Já existe uma tabela com esse nome.',
     FIELD_EXISTS: 'Esta tabela já tem um campo com esse nome.',
@@ -200,6 +202,80 @@ const ptBR: VisualBuilderResource = {
     saved: 'Página salva.',
     tableMissing:
       'A tabela que esta página mostra não existe mais. Exclua a página ou crie a tabela de novo.',
+  },
+  rules: {
+    heading: 'Regras',
+    new: 'Nova regra',
+    empty: 'Nenhuma regra ainda',
+    emptyDescription:
+      'Uma regra avisa pessoas quando um registro de uma tabela é criado, alterado ou excluído, por exemplo «quando uma solicitação for aprovada, avise a equipe de empréstimos».',
+    loadFailed: 'Não foi possível carregar as regras.',
+    createTitle: 'Nova regra',
+    editTitle: 'Editar a regra {{title}}',
+    createDescription:
+      'Só recebe quem pode ver os registros da tabela, e nunca quem fez a mudança. Cada pessoa escolhe push e e-mail para as regras nas suas preferências de notificação.',
+    ruleTitle: 'Título',
+    ruleName: 'Nome',
+    when: 'Quando',
+    table: 'Tabela',
+    event: 'Um registro é',
+    events: {
+      created: 'criado',
+      updated: 'alterado',
+      deleted: 'excluído',
+    },
+    summary: {
+      created: 'Quando um registro de {{table}} é criado',
+      updated: 'Quando um registro de {{table}} é alterado',
+      deleted: 'Quando um registro de {{table}} é excluído',
+    },
+    onlyWhen: 'Só quando um campo tiver um valor',
+    conditionField: 'Campo',
+    chooseField: 'Escolha um campo',
+    conditionValue: 'Valor',
+    becomesHint:
+      'Uma alteração avisa quando o registro passa a ter esse valor, e não a cada alteração seguinte enquanto ele o mantém.',
+    recipients: 'Avisar',
+    recipientsHint:
+      'Um papel alcança todos a quem ele está atribuído. Quem não pode ver os registros da tabela fica de fora.',
+    roles: 'Papéis',
+    people: 'Pessoas',
+    searchPeople: 'Buscar pessoas por nome ou e-mail',
+    noPeople: 'Ninguém encontrado.',
+    removePerson: 'Remover {{name}}',
+    message: 'Mensagem',
+    messageHint:
+      'Escreva {{example}} para mostrar um valor do registro, ou clique num campo abaixo para incluí-lo.',
+    messageTitle: 'Título da notificação',
+    messageBody: 'Texto (opcional)',
+    insertField: 'Incluir um campo:',
+    page: 'Página que a notificação abre',
+    noPage: 'Nenhuma página',
+    enabled: 'Regra ligada',
+    off: 'Desligada',
+    create: 'Criar regra',
+    save: 'Salvar regra',
+    delete: 'Excluir regra',
+    confirmDelete: 'Excluir de vez',
+    deleteWarning:
+      'A regra é excluída e não avisa mais ninguém. Clique de novo para confirmar.',
+  },
+  ruleKind: {
+    contributor: 'Construtor visual',
+    category: 'Regras',
+    name: 'Regra',
+    trigger:
+      'Uma regra do construtor visual dispara: um registro da sua tabela é criado, alterado ou excluído e atende à condição.',
+    recipients:
+      'Os papéis e as pessoas que a regra nomeia e que podem ver a tabela; nunca quem fez a mudança.',
+    businessRule:
+      'Enviada uma vez por mudança. Uma regra de alteração com condição dispara quando o registro passa a atendê-la.',
+    languagePolicy:
+      'Escrita por quem criou a regra, no idioma em que foi escrita.',
+    variables: {
+      title: 'O título da regra, com os valores do registro',
+      body: 'O texto da regra, com os valores do registro',
+    },
   },
   blocks: {
     heading: 'Blocos',

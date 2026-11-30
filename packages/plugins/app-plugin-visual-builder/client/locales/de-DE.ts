@@ -138,6 +138,8 @@ const deDE: VisualBuilderResource = {
   errors: {
     PAGE_EXISTS: 'Eine Seite mit diesem Namen gibt es bereits.',
     PAGE_NOT_FOUND: 'Diese Seite gibt es nicht mehr.',
+    RULE_EXISTS: 'Eine Regel mit diesem Namen gibt es schon.',
+    RULE_NOT_FOUND: 'Diese Regel gibt es nicht mehr.',
     RECORD_NOT_FOUND: 'Dieser Datensatz existiert nicht mehr.',
     TABLE_EXISTS: 'Eine Tabelle mit diesem Namen gibt es bereits.',
     FIELD_EXISTS: 'Diese Tabelle hat bereits ein Feld mit diesem Namen.',
@@ -199,6 +201,80 @@ const deDE: VisualBuilderResource = {
     saved: 'Seite gespeichert.',
     tableMissing:
       'Die Tabelle dieser Seite gibt es nicht mehr. Löschen Sie die Seite oder legen Sie die Tabelle neu an.',
+  },
+  rules: {
+    heading: 'Regeln',
+    new: 'Neue Regel',
+    empty: 'Noch keine Regeln',
+    emptyDescription:
+      'Eine Regel benachrichtigt Personen, wenn ein Datensatz einer Tabelle angelegt, geändert oder gelöscht wird, zum Beispiel „wenn eine Anfrage genehmigt wird, das Ausleihteam benachrichtigen“.',
+    loadFailed: 'Die Regeln konnten nicht geladen werden.',
+    createTitle: 'Neue Regel',
+    editTitle: 'Regel {{title}} bearbeiten',
+    createDescription:
+      'Nur wer die Datensätze der Tabelle sehen darf, erhält sie, und nie die Person, die die Änderung gemacht hat. Push und E-Mail für Regeln wählt jede Person in ihren Benachrichtigungseinstellungen.',
+    ruleTitle: 'Titel',
+    ruleName: 'Name',
+    when: 'Wann',
+    table: 'Tabelle',
+    event: 'Ein Datensatz wird',
+    events: {
+      created: 'angelegt',
+      updated: 'geändert',
+      deleted: 'gelöscht',
+    },
+    summary: {
+      created: 'Wenn ein Datensatz in {{table}} angelegt wird',
+      updated: 'Wenn ein Datensatz in {{table}} geändert wird',
+      deleted: 'Wenn ein Datensatz in {{table}} gelöscht wird',
+    },
+    onlyWhen: 'Nur wenn ein Feld einen Wert hat',
+    conditionField: 'Feld',
+    chooseField: 'Feld wählen',
+    conditionValue: 'Wert',
+    becomesHint:
+      'Eine Änderung benachrichtigt, wenn der Datensatz diesen Wert annimmt, nicht bei jeder weiteren Änderung, solange er ihn behält.',
+    recipients: 'Benachrichtigen',
+    recipientsHint:
+      'Eine Rolle erreicht alle, denen sie zugewiesen ist. Wer die Datensätze der Tabelle nicht sehen darf, wird ausgelassen.',
+    roles: 'Rollen',
+    people: 'Personen',
+    searchPeople: 'Personen nach Name oder E-Mail suchen',
+    noPeople: 'Niemand gefunden.',
+    removePerson: '{{name}} entfernen',
+    message: 'Nachricht',
+    messageHint:
+      'Schreiben Sie {{example}}, um einen Wert des Datensatzes zu zeigen, oder klicken Sie unten auf ein Feld, um es einzufügen.',
+    messageTitle: 'Titel der Benachrichtigung',
+    messageBody: 'Text (optional)',
+    insertField: 'Feld einfügen:',
+    page: 'Seite, die die Benachrichtigung öffnet',
+    noPage: 'Keine Seite',
+    enabled: 'Regel eingeschaltet',
+    off: 'Aus',
+    create: 'Regel anlegen',
+    save: 'Regel speichern',
+    delete: 'Regel löschen',
+    confirmDelete: 'Endgültig löschen',
+    deleteWarning:
+      'Die Regel wird gelöscht und benachrichtigt niemanden mehr. Zum Bestätigen erneut klicken.',
+  },
+  ruleKind: {
+    contributor: 'Visueller Baukasten',
+    category: 'Regeln',
+    name: 'Regel',
+    trigger:
+      'Eine Regel des visuellen Baukastens greift: Ein Datensatz ihrer Tabelle wird angelegt, geändert oder gelöscht und erfüllt ihre Bedingung.',
+    recipients:
+      'Die Rollen und Personen der Regel, die die Tabelle sehen dürfen; nie die Person, die die Änderung gemacht hat.',
+    businessRule:
+      'Einmal pro Änderung gesendet. Eine Änderungsregel mit Bedingung greift, wenn der Datensatz sie zu erfüllen beginnt.',
+    languagePolicy:
+      'Formuliert von der Person, die die Regel angelegt hat, in der Sprache, in der sie sie geschrieben hat.',
+    variables: {
+      title: 'Der Titel der Regel mit den Werten des Datensatzes',
+      body: 'Der Text der Regel mit den Werten des Datensatzes',
+    },
   },
   blocks: {
     heading: 'Blöcke',
