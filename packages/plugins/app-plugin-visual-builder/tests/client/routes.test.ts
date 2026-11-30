@@ -24,9 +24,9 @@ function pluginRoutes(): AppClientRegisteredRoute[] {
 }
 
 describe('visual builder routes', () => {
-  it('registers only the builder page in System settings behind «Visual builder · Use»', () => {
+  it('registers the builder page in System settings and its table page, both behind «Visual builder · Use»', () => {
     const routes = pluginRoutes();
-    expect(routes).toHaveLength(1);
+    expect(routes).toHaveLength(2);
     expect(routes[0]).toMatchObject({
       id: `${VISUAL_BUILDER_PACKAGE}:visualBuilder`,
       path: '/settings/visual-builder',
@@ -34,6 +34,12 @@ describe('visual builder routes', () => {
       authz: BUILDER_USE,
       navigation: { title: 'nav.visualBuilder' },
     });
+    expect(routes[1]).toMatchObject({
+      id: `${VISUAL_BUILDER_PACKAGE}:visualBuilderTable`,
+      path: '/settings/visual-builder/tables/:table',
+      presentation: { kind: 'child-page' },
+    });
+    expect(routes[1]!.navigation).toBeUndefined();
   });
 
   it('lets an application replace the page by its route id', async () => {

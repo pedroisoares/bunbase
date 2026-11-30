@@ -12,9 +12,9 @@ import { BUILDER_USE } from '../shared/access.js';
 export const VISUAL_BUILDER_PATH = '/visual-builder';
 
 /**
- * System settings › Data › Visual builder, behind «Visual builder · Use». Its route id is
- * `@nocobase/app-plugin-visual-builder:visualBuilder`, so an application replaces the page with
- * `routeComponentOverrides: { visualBuilder }`.
+ * System settings › Data › Visual builder, behind «Visual builder · Use», with a table opening over it at
+ * `tables/:table`. Their route ids are `@nocobase/app-plugin-visual-builder:visualBuilder` and
+ * `:visualBuilderTable`, so an application replaces a page with `routeComponentOverrides`.
  */
 export const visualBuilderRoute: AppClientRoutePageDefinition = {
   name: 'visualBuilder',
@@ -29,6 +29,14 @@ export const visualBuilderRoute: AppClientRoutePageDefinition = {
   },
   breadcrumb: { title: 'nav.visualBuilder' },
   componentLoader: () => import('./pages/visual-builder-page.js'),
+  children: [
+    {
+      name: 'visualBuilderTable',
+      path: 'tables/:table',
+      presentation: { kind: 'child-page' },
+      componentLoader: () => import('./pages/table-page.js'),
+    },
+  ],
 };
 
 const routes: AppClientSystemSettingsRoutesContribution =

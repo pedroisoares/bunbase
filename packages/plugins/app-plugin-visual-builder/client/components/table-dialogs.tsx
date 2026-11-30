@@ -1,0 +1,311 @@
+import { useTranslation } from '@nocobase/i18n/client';
+import { Plus } from 'lucide-react';
+import { useState, type ReactElement } from 'react';
+
+import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import {
+  isTableName,
+  type FieldView,
+  type TableView,
+} from '../../shared/tables.js';
+import { useTableAction } from '../api.js';
+import { errorKey, suggestName } from '../lib/names.js';
+import {
+  emptyField,
+  fieldInputOf,
+  isFieldReady,
+  type FieldDraft,
+} from '../lib/field-draft.js';
+import { FieldEditor } from './field-editor.js';
+import { Button } from './ui/button.js';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog.js';
+import { Input } from './ui/input.js';
+
+function ErrorLine(props: { readonly error: unknown }): ReactElement | null {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  return props.error ? (
+    <p role='alert' className='text-sm text-destructive'>
+      {t(errorKey(props.error))}
+    </p>
+  ) : null;
+}
+
+/** Creates a table: its title, name, description and first fields. */
+export function CreateTableDialog(props: {
+  readonly onClose: () => void;
+  readonly onCreated: (table: TableView) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const action = useTableAction();
+  const [title, setTitle] = useState('');
+  const [name, setName] = useState('');
+  const [nameEdited, setNameEdited] = useState(false);
+  const [description, setDescription] = useState('');
+  const [fields, setFields] = useState<FieldDraft[]>(() => [emptyField()]);
+  const names = fields.map((field) => field.name);
+  const ready =
+    title.trim() !== '' &&
+    isTableName(name) &&
+    fields.every(isFieldReady) &&
+    new Set(names).size === names.length;
+
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+      <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-2xl'>
+        <DialogHeader>
+          <DialogTitle>{t('create.title')}</DialogTitle>
+          <DialogDescription>{t('create.description')}</DialogDescription>
+        </DialogHeader>
+        <div className='grid gap-3 sm:grid-cols-2'>
+          <label className='grid gap-1 text-sm'>
+            {t('tables.tableTitle')}
+            <Input
+              value={title}
+              maxLength={100}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                if (!nameEdited) setName(suggestName(event.target.value));
+              }}
+            />
+          </label>
+          <label className='grid gap-1 text-sm'>
+            {t('tables.tableName')}
+            <Input
+              value={name}
+              maxLength={40}
+              aria-invalid={(name !== '' && !isTableName(name)) || undefined}
+              onChange={(event) => {
+                setName(event.target.value);
+                setNameEdited(true);
+              }}
+            />
+            <span className='text-xs text-muted-foreground'>
+              {t('fields.nameHint')}
+            </span>
+          </label>
+          <label className='grid gap-1 text-sm sm:col-span-2'>
+            {t('tables.description')}
+            <Input
+              value={description}
+              maxLength={500}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </label>
+        </div>
+        <div className='space-y-2'>
+          <h3 className='text-sm font-semibold'>{t('create.fields')}</h3>
+          <p className='text-xs text-muted-foreground'>
+            {t('create.systemFields')}
+          </p>
+          {fields.map((field, index) => (
+            <FieldEditor
+              key={field.key}
+              draft={field}
+              allowRequired
+              onChange={(draft) =>
+                setFields(
+                  fields.map((item, at) => (at === index ? draft : item)),
+                )
+              }
+              onRemove={
+                fields.length > 1
+                  ? () => setFields(fields.filter((_, at) => at !== index))
+                  : undefined
+              }
+            />
+          ))}
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            onClick={() => setFields([...fields, emptyField()])}
+          >
+            <Plus />
+            {t('create.addField')}
+          </Button>
+        </div>
+        <ErrorLine error={action.error} />
+        <DialogFooter>
+          <Button variant='outline' onClick={props.onClose}>
+            {t('actions.cancel')}
+          </Button>
+          <Button
+            disabled={!ready || action.isPending}
+            onClick={() =>
+              action.mutate(
+                {
+                  type: 'createTable',
+                  change: {
+                    type: 'createTable',
+                    name,
+                    title: title.trim(),
+                    ...(description.trim()
+                      ? { description: description.trim() }
+                      : {}),
+                    fields: fields.map(fieldInputOf),
+                  },
+                },
+                { onSuccess: (table) => table && props.onCreated(table) },
+              )
+            }
+          >
+            {t('create.submit')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Adds one field to an existing table; it is always optional. */
+export function AddFieldDialog(props: {
+  readonly table: TableView;
+  readonly onClose: () => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const action = useTableAction();
+  const [draft, setDraft] = useState<FieldDraft>(emptyField);
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+      <DialogContent className='sm:max-w-2xl'>
+        <DialogHeader>
+          <DialogTitle>
+            {t('addField.title', { table: props.table.title })}
+          </DialogTitle>
+        </DialogHeader>
+        <FieldEditor draft={draft} onChange={setDraft} allowRequired={false} />
+        <ErrorLine error={action.error} />
+        <DialogFooter>
+          <Button variant='outline' onClick={props.onClose}>
+            {t('actions.cancel')}
+          </Button>
+          <Button
+            disabled={!isFieldReady(draft) || action.isPending}
+            onClick={() =>
+              action.mutate(
+                {
+                  type: 'addField',
+                  table: props.table.name,
+                  field: fieldInputOf(draft),
+                },
+                { onSuccess: props.onClose },
+              )
+            }
+          >
+            {t('addField.submit')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Edits a table's or a field's title and description, and a choice field's choices (added, never removed). */
+export function EditDialog(props: {
+  readonly table: TableView;
+  readonly field?: FieldView;
+  readonly onClose: () => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const action = useTableAction();
+  const subject = props.field ?? props.table;
+  const [title, setTitle] = useState(subject.title);
+  const [description, setDescription] = useState(subject.description ?? '');
+  const [choices, setChoices] = useState(
+    (props.field?.choices ?? []).join('\n'),
+  );
+  const choiceList = choices
+    .split('\n')
+    .map((choice) => choice.trim())
+    .filter(Boolean);
+  const kept = (props.field?.choices ?? []).every((choice) =>
+    choiceList.includes(choice),
+  );
+  const ready = title.trim() !== '' && (props.field?.kind !== 'choice' || kept);
+
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('edit.title', { title: subject.title })}</DialogTitle>
+        </DialogHeader>
+        <label className='grid gap-1 text-sm'>
+          {t('fields.title')}
+          <Input
+            value={title}
+            maxLength={100}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </label>
+        <label className='grid gap-1 text-sm'>
+          {t('tables.description')}
+          <Input
+            value={description}
+            maxLength={500}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </label>
+        {props.field?.kind === 'choice' ? (
+          <label className='grid gap-1 text-sm'>
+            {t('fields.choices')}
+            <textarea
+              rows={4}
+              className='w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+              value={choices}
+              onChange={(e) => setChoices(e.target.value)}
+            />
+            <span
+              className={
+                kept
+                  ? 'text-xs text-muted-foreground'
+                  : 'text-xs text-destructive'
+              }
+            >
+              {t('edit.choicesKept')}
+            </span>
+          </label>
+        ) : null}
+        <ErrorLine error={action.error} />
+        <DialogFooter>
+          <Button variant='outline' onClick={props.onClose}>
+            {t('actions.cancel')}
+          </Button>
+          <Button
+            disabled={!ready || action.isPending}
+            onClick={() => {
+              const patch = {
+                title: title.trim(),
+                description: description.trim() || null,
+              };
+              action.mutate(
+                props.field
+                  ? {
+                      type: 'updateField',
+                      table: props.table.name,
+                      field: props.field.name,
+                      patch: {
+                        ...patch,
+                        ...(props.field.kind === 'choice'
+                          ? { choices: choiceList }
+                          : {}),
+                      },
+                    }
+                  : { type: 'updateTable', table: props.table.name, patch },
+                { onSuccess: props.onClose },
+              );
+            }}
+          >
+            {t('actions.save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

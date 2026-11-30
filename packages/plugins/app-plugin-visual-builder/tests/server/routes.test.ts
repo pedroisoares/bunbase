@@ -7,6 +7,8 @@ import {
   findUndeclaredApiRoutes,
   generateApiDocument,
 } from '@nocobase/app-server/router';
+import { createDatabaseTest } from '@nocobase/app-testing/server';
+import { databaseManagerToken, type DatabaseConnection } from '@nocobase/db';
 import { ServiceContainer } from '@nocobase/service-provider';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -21,7 +23,10 @@ type Identity =
   | { readonly signedIn: false }
   | { readonly signedIn: true; readonly holds: readonly StudioAction[] };
 
-async function application(identity: () => Identity) {
+async function application(
+  identity: () => Identity,
+  connection?: DatabaseConnection,
+) {
   const required = vi.fn();
   const checked = vi.fn();
   const container = new ServiceContainer();
@@ -69,6 +74,10 @@ async function application(identity: () => Identity) {
         await next();
       },
   }));
+  container.singleton(databaseManagerToken, () => {
+    if (!connection) throw new Error('This test has no database.');
+    return { connection: () => connection } as never;
+  });
   const app = { container } as unknown as AppPluginApplication;
   return { router: await apiRoutes.createRouter(app), required, checked };
 }
@@ -121,11 +130,161 @@ describe('GET /api/visualBuilder/me', () => {
     });
     expect(findApiDocumentSchemaProblems(document)).toEqual([]);
     expect(
-      Object.values(document.paths ?? {}).map((item) => item?.get?.operationId),
-    ).toEqual(['visualBuilderGetMe']);
+      Object.values(document.paths ?? {}).flatMap((item) =>
+        (['get', 'post', 'patch', 'delete'] as const).flatMap((method) =>
+          item?.[method]?.operationId ? [item[method].operationId] : [],
+        ),
+      ),
+    ).toEqual([
+      'visualBuilderGetMe',
+      'visualBuilderPreviewChange',
+      'visualBuilderListTables',
+      'visualBuilderCreateTable',
+      'visualBuilderGetTable',
+      'visualBuilderUpdateTable',
+      'visualBuilderDeleteTable',
+      'visualBuilderCreateField',
+      'visualBuilderUpdateField',
+      'visualBuilderDeleteField',
+    ]);
   });
 
   it('contributes only the builder API', () => {
     expect(routes).toEqual([apiRoutes]);
+  });
+});
+
+const test = createDatabaseTest();
+
+const json = (body: unknown, method = 'POST') => ({
+  method,
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+const loans = {
+  name: 'loanRequests',
+  title: 'Empréstimos',
+  fields: [
+    { name: 'borrower', kind: 'text', title: 'Quem pegou', required: true },
+  ],
+};
+
+describe('/api/visualBuilder/tables', () => {
+  test('lets a holder of «Use» read the tables and only a holder of «Manage tables» change them', async ({
+    connection,
+  }) => {
+    let holds: StudioAction[] = ['use', 'manage'];
+    const { router } = await application(
+      () => ({ signedIn: true, holds }),
+      connection,
+    );
+
+    const created = await router.request('/visualBuilder/tables', json(loans));
+    expect(created.status).toBe(201);
+    expect(await created.json()).toMatchObject({
+      data: { name: 'loanRequests', tableName: 'bb_loan_requests' },
+    });
+
+    holds = ['use'];
+    const list = await router.request('/visualBuilder/tables');
+    expect(await list.json()).toMatchObject({
+      data: [{ name: 'loanRequests', title: 'Empréstimos' }],
+      meta: { total: 1 },
+    });
+    expect(
+      (await router.request('/visualBuilder/tables/loanRequests')).status,
+    ).toBe(200);
+    for (const [path, init] of [
+      ['/visualBuilder/tables', json({ ...loans, name: 'other' })],
+      [
+        '/visualBuilder/previewChange',
+        json({ type: 'dropTable', table: 'loanRequests' }),
+      ],
+      ['/visualBuilder/tables/loanRequests', json({ title: 'X' }, 'PATCH')],
+      [
+        '/visualBuilder/tables/loanRequests?confirm=loanRequests',
+        { method: 'DELETE' },
+      ],
+      [
+        '/visualBuilder/tables/loanRequests/fields',
+        json({ name: 'notes', kind: 'longText', title: 'Notas' }),
+      ],
+      [
+        '/visualBuilder/tables/loanRequests/fields/borrower',
+        json({ title: 'X' }, 'PATCH'),
+      ],
+      [
+        '/visualBuilder/tables/loanRequests/fields/borrower?confirm=borrower',
+        { method: 'DELETE' },
+      ],
+    ] as const) {
+      expect(
+        (await router.request(path, init)).status,
+        `${init.method} ${path}`,
+      ).toBe(403);
+    }
+
+    holds = [];
+    expect((await router.request('/visualBuilder/tables')).status).toBe(403);
+  });
+
+  test('previews a drop, refuses it unconfirmed, and drops it confirmed', async ({
+    connection,
+  }) => {
+    const { router } = await application(
+      () => ({ signedIn: true, holds: ['use', 'manage'] }),
+      connection,
+    );
+    await router.request('/visualBuilder/tables', json(loans));
+
+    const preview = await router.request(
+      '/visualBuilder/previewChange',
+      json({ type: 'dropTable', table: 'loanRequests' }),
+    );
+    expect(await preview.json()).toMatchObject({
+      data: { destructive: true, affectedRecords: 0 },
+    });
+
+    const refused = await router.request('/visualBuilder/tables/loanRequests', {
+      method: 'DELETE',
+    });
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({
+      error: { reason: 'CONFIRMATION_REQUIRED', domain: 'visualBuilder' },
+    });
+
+    const dropped = await router.request(
+      '/visualBuilder/tables/loanRequests?confirm=loanRequests',
+      { method: 'DELETE' },
+    );
+    expect(dropped.status).toBe(204);
+    expect(
+      (await router.request('/visualBuilder/tables/loanRequests')).status,
+    ).toBe(404);
+  });
+
+  test('refuses invalid names and choice fields without choices', async ({
+    connection,
+  }) => {
+    const { router } = await application(
+      () => ({ signedIn: true, holds: ['use', 'manage'] }),
+      connection,
+    );
+    for (const body of [
+      { ...loans, name: 'Loan_requests' },
+      { ...loans, fields: [{ name: 'id', kind: 'text', title: 'Id' }] },
+      {
+        ...loans,
+        fields: [{ name: 'status', kind: 'choice', title: 'Status' }],
+      },
+      {
+        ...loans,
+        fields: [{ name: 'size', kind: 'text', title: 'S', choices: ['a'] }],
+      },
+    ])
+      expect(
+        (await router.request('/visualBuilder/tables', json(body))).status,
+      ).toBe(400);
   });
 });

@@ -41,7 +41,11 @@
       "types": "./client/routes.ts",
       "import": "./client/routes.ts"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./shared/tables": {
+      "types": "./shared/tables.ts",
+      "import": "./shared/tables.ts"
+    }
   },
   "imports": {
     "#components/*": {
@@ -88,7 +92,11 @@
         "types": "./dist/client/routes.d.ts",
         "import": "./dist/client/routes.js"
       },
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./shared/tables": {
+        "types": "./dist/shared/tables.d.ts",
+        "import": "./dist/shared/tables.js"
+      }
     },
     "imports": {
       "#components/*": "./dist/client/components/*.js",
@@ -113,15 +121,20 @@
     "zod": "catalog:"
   },
   "peerDependencies": {
+    "@base-ui/react": "catalog:",
     "@nocobase/app-client": "workspace:^",
     "@nocobase/app-plugin-authentication": "workspace:^",
     "@nocobase/app-plugin-authorization": "workspace:^",
     "@nocobase/app-server": "workspace:^",
+    "@nocobase/db": "workspace:^",
     "@nocobase/i18n": "workspace:^",
     "@nocobase/service-provider": "workspace:^",
     "@tanstack/react-query": "catalog:",
+    "class-variance-authority": "catalog:",
+    "cn": "catalog:",
     "lucide-react": "catalog:",
-    "react": "^19.0.0"
+    "react": "^19.0.0",
+    "react-router": "catalog:"
   },
   "devDependencies": {
     "@nocobase/app-testing": "workspace:*",
@@ -135,7 +148,6 @@
     "jsdom": "catalog:",
     "prettier": "catalog:",
     "react-dom": "catalog:",
-    "react-router": "catalog:",
     "shadcn": "catalog:",
     "tailwindcss": "catalog:",
     "tw-animate-css": "catalog:",
