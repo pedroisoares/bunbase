@@ -142,6 +142,27 @@ test('does not ask for a declaration for a Vite virtual module', async () => {
   }
 });
 
+test('does not ask for a declaration for a module built into Bun', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'runtime-deps-test-'));
+  try {
+    await mkdir(path.join(root, 'src'));
+    await writeFile(
+      path.join(root, 'src', 'index.ts'),
+      `const { Database } = require('bun:sqlite');\nimport { serve } from 'bun:test';`,
+    );
+    assert.deepEqual(
+      await findViolations(
+        root,
+        { name: 'fixture', files: ['src'] },
+        new Set(),
+      ),
+      [],
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('treats the declared Skill examples as source material while checking other assets and scripts', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'runtime-deps-test-'));
   try {
