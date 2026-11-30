@@ -2,6 +2,7 @@ import type { VisualBuilderResource } from './en-US.js';
 
 const deDE: VisualBuilderResource = {
   nav: {
+    pages: 'Seiten',
     visualBuilder: 'Visueller Builder',
     visualBuilderDescription:
       'Tabellen, Seiten und Regeln ohne Code und ohne KI erstellen.',
@@ -135,6 +136,8 @@ const deDE: VisualBuilderResource = {
     save: 'Speichern',
   },
   errors: {
+    PAGE_EXISTS: 'Eine Seite mit diesem Namen gibt es bereits.',
+    PAGE_NOT_FOUND: 'Diese Seite gibt es nicht mehr.',
     RECORD_NOT_FOUND: 'Dieser Datensatz existiert nicht mehr.',
     TABLE_EXISTS: 'Eine Tabelle mit diesem Namen gibt es bereits.',
     FIELD_EXISTS: 'Diese Tabelle hat bereits ein Feld mit diesem Namen.',
@@ -169,6 +172,79 @@ const deDE: VisualBuilderResource = {
     previous: 'Zurück',
     next: 'Weiter',
     page: 'Seite {{page}} von {{pages}}',
+  },
+  pages: {
+    heading: 'Seiten',
+    new: 'Neue Seite',
+    empty: 'Noch keine Seiten',
+    emptyDescription:
+      'Eine Seite zeigt den Nutzern des Systems eine Tabelle in Blöcken: eine Tabelle der Datensätze, ein Formular und die Details eines Datensatzes.',
+    loadFailed: 'Die Seiten konnten nicht geladen werden.',
+    createTitle: 'Neue Seite',
+    createDescription:
+      'Wählen Sie die Tabelle, die die Seite zeigt. Sie beginnt mit den Datensätzen der Tabelle und einem Formular zum Hinzufügen; passen Sie danach die Blöcke an.',
+    pageTitle: 'Titel',
+    pageName: 'Name',
+    nameHint: 'In camelCase, Teil der Seitenadresse; er ändert sich nicht.',
+    table: 'Tabelle',
+    chooseTable: 'Tabelle wählen',
+    noTables: 'Legen Sie zuerst eine Tabelle an: Jede Seite zeigt eine.',
+    create: 'Seite anlegen',
+    showsTable: 'zeigt {{table}}',
+    open: 'Seite öffnen',
+    delete: 'Seite löschen',
+    deleteTitle: 'Seite {{title}} löschen?',
+    deleteWarning:
+      'Die Seite verschwindet für alle. Tabelle und Datensätze bleiben unverändert.',
+    saved: 'Seite gespeichert.',
+    tableMissing:
+      'Die Tabelle dieser Seite gibt es nicht mehr. Löschen Sie die Seite oder legen Sie die Tabelle neu an.',
+  },
+  blocks: {
+    heading: 'Blöcke',
+    description:
+      'Die Seite zeigt ihre Blöcke von oben nach unten. Was jemand darin tun kann, folgt den Rechten seiner Rolle an der Tabelle.',
+    label: 'Block {{index}}: {{kind}}',
+    moveUp: 'Block {{kind}} nach oben',
+    moveDown: 'Block {{kind}} nach unten',
+    remove: 'Block {{kind}} entfernen',
+    title: 'Überschrift',
+    titlePlaceholder: 'Ohne Überschrift',
+    fields: 'Angezeigte Felder',
+    required: '(Pflicht)',
+    add: 'Block hinzufügen:',
+    noFields: 'Wählen Sie mindestens ein Feld.',
+    missingRequired: 'Ein Formular muss alle Pflichtfelder anbieten.',
+    kinds: {
+      table: 'Tabelle',
+      form: 'Formular',
+      details: 'Details',
+    },
+    hints: {
+      table: 'Listet die Datensätze; eine Zeile kann ausgewählt werden',
+      form: 'Fügt einen Datensatz hinzu',
+      details: 'Zeigt den in der Tabelle ausgewählten Datensatz',
+    },
+  },
+  openPages: {
+    title: 'Seiten',
+    description: 'Die Seiten, die Ihr Team für seine Systeme eingerichtet hat.',
+    loadFailed: 'Die Seiten konnten nicht geladen werden.',
+    empty: 'Noch keine Seiten für Sie',
+    emptyDescription:
+      'Seiten erscheinen hier, sobald ein Administrator Ihrer Rolle Zugriff auf die Tabelle gibt, die sie zeigen.',
+    notFound: 'Diese Seite gibt es nicht.',
+    noAccess: 'Ihre Rolle kann diese Seite nicht öffnen',
+    noAccessDescription:
+      'Ein Administrator gibt Zugriff auf die Tabelle der Seite unter Rollen und Berechtigungen › eine Rolle › Builder-Tabellen.',
+    formTitle: 'Neuer Datensatz',
+    formNoAccess: 'Ihre Rolle kann hier keine Datensätze hinzufügen.',
+    submit: 'Hinzufügen',
+    created: 'Datensatz {{id}} hinzugefügt.',
+    detailsTitle: 'Details',
+    selectRecord:
+      'Wählen Sie eine Zeile der Tabelle, um ihre Details zu sehen.',
+    edit: 'Bearbeiten',
   },
   roleTab: {
     title: 'Builder-Tabellen',

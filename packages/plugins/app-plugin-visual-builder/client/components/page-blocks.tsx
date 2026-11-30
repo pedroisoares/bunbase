@@ -1,0 +1,385 @@
+import { useTranslation } from '@nocobase/i18n/client';
+import { Pencil, Trash2 } from 'lucide-react';
+import { useState, type ReactElement, type ReactNode } from 'react';
+
+import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import type { BuilderRecord, DataTableView } from '../../shared/data.js';
+import type { PageBlock } from '../../shared/pages.js';
+import type { FieldView } from '../../shared/tables.js';
+import {
+  RECORDS_PAGE_SIZE,
+  useRecord,
+  useRecordAction,
+  useRecords,
+} from '../api.js';
+import { errorKey, violatedFields } from '../lib/names.js';
+import { useRecordFormat } from '../lib/record-format.js';
+import {
+  chosenFields,
+  inputsOf,
+  recordValuesOf,
+} from '../lib/record-values.js';
+import { FieldControl, RecordDialog } from './record-dialog.js';
+import { DeleteRecordDialog } from './records-panel.js';
+import { Button } from './ui/button.js';
+
+/** The fields of `block` the table still has, in the block's order. */
+function shownFields(
+  table: DataTableView,
+  block: PageBlock,
+): readonly FieldView[] {
+  const byName = new Map(table.fields.map((field) => [field.name, field]));
+  return block.fields.flatMap((name) => byName.get(name) ?? []);
+}
+
+function useFormat() {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  return useRecordFormat({ yes: t('records.yes'), no: t('records.no') });
+}
+
+function useFieldTitle(): (field: FieldView) => string {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  return (field) =>
+    field.kind === 'system'
+      ? t(`table.systemTitles.${field.name}`)
+      : field.title;
+}
+
+/** A block's card, with its heading when it has a title. */
+export function BlockCard(props: {
+  readonly title?: string;
+  readonly action?: ReactNode;
+  readonly children: ReactNode;
+}): ReactElement {
+  return (
+    <section className='rounded-lg border bg-card p-4 text-card-foreground sm:p-6'>
+      {props.title || props.action ? (
+        <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
+          {props.title ? (
+            <h2 className='text-base font-semibold'>{props.title}</h2>
+          ) : (
+            <span />
+          )}
+          {props.action}
+        </div>
+      ) : null}
+      {props.children}
+    </section>
+  );
+}
+
+/** The records, newest first, with the block's fields as columns; a row is selected for a details block. */
+export function TableBlock(props: {
+  readonly table: DataTableView;
+  readonly block: PageBlock;
+  readonly selectable: boolean;
+  readonly selected?: number;
+  readonly onSelect: (id: number) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const [page, setPage] = useState(1);
+  const records = useRecords(props.table.name, page);
+  const format = useFormat();
+  const title = useFieldTitle();
+  const columns = shownFields(props.table, props.block);
+  const total = records.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / RECORDS_PAGE_SIZE));
+
+  return (
+    <BlockCard
+      title={props.block.title}
+      action={
+        records.isSuccess ? (
+          <span className='text-sm text-muted-foreground'>
+            {t('records.count', { count: total })}
+          </span>
+        ) : undefined
+      }
+    >
+      {records.isError ? (
+        <p role='alert' className='text-sm text-destructive'>
+          {t('records.loadFailed')}
+        </p>
+      ) : records.isPending ? (
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('page.loading')}
+        </p>
+      ) : records.data.records.length === 0 ? (
+        <p className='py-6 text-center text-sm text-muted-foreground'>
+          {t('records.empty')}
+        </p>
+      ) : (
+        <div className='overflow-x-auto'>
+          <table className='w-full text-sm'>
+            <thead>
+              <tr className='border-b text-left text-muted-foreground'>
+                {columns.map((field) => (
+                  <th key={field.name} className='py-2 pr-3 font-medium'>
+                    {title(field)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {records.data.records.map((record) => {
+                const selected = props.selected === record.id;
+                return (
+                  <tr
+                    key={record.id}
+                    aria-selected={props.selectable ? selected : undefined}
+                    tabIndex={props.selectable ? 0 : undefined}
+                    className={
+                      props.selectable
+                        ? selected
+                          ? 'cursor-pointer border-b bg-primary/10 last:border-0'
+                          : 'cursor-pointer border-b last:border-0 hover:bg-muted/50'
+                        : 'border-b last:border-0'
+                    }
+                    onClick={
+                      props.selectable
+                        ? () => props.onSelect(record.id)
+                        : undefined
+                    }
+                    onKeyDown={
+                      props.selectable
+                        ? (event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              props.onSelect(record.id);
+                            }
+                          }
+                        : undefined
+                    }
+                  >
+                    {columns.map((field) => (
+                      <td key={field.name} className='py-2 pr-3 align-top'>
+                        {format(field, record[field.name])}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {pages > 1 ? (
+        <div className='mt-3 flex items-center justify-end gap-2 text-sm'>
+          <Button
+            variant='outline'
+            size='sm'
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+          >
+            {t('records.previous')}
+          </Button>
+          <span>{t('records.page', { page, pages })}</span>
+          <Button
+            variant='outline'
+            size='sm'
+            disabled={page >= pages}
+            onClick={() => setPage(page + 1)}
+          >
+            {t('records.next')}
+          </Button>
+        </div>
+      ) : null}
+    </BlockCard>
+  );
+}
+
+/** A form with the block's fields that adds a record, for people who may create records in the table. */
+export function FormBlock(props: {
+  readonly table: DataTableView;
+  readonly block: PageBlock;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const action = useRecordAction(props.table.name);
+  const fields = chosenFields(props.table, props.block.fields);
+  const [inputs, setInputs] = useState(() => inputsOf(fields));
+  const [touched, setTouched] = useState(false);
+  const [created, setCreated] = useState<number>();
+  const { values, invalid } = recordValuesOf(fields, inputs);
+  const refused = violatedFields(action.error);
+  const shown = new Set([...(touched ? invalid : []), ...refused]);
+
+  if (!props.table.permissions.create)
+    return (
+      <BlockCard title={props.block.title}>
+        <p className='text-sm text-muted-foreground'>
+          {t('openPages.formNoAccess')}
+        </p>
+      </BlockCard>
+    );
+
+  const submit = () => {
+    setTouched(true);
+    setCreated(undefined);
+    if (invalid.length) return;
+    action.mutate(
+      { type: 'create', values },
+      {
+        onSuccess: (record) => {
+          setInputs(inputsOf(fields));
+          setTouched(false);
+          setCreated(record?.id);
+        },
+      },
+    );
+  };
+
+  return (
+    <BlockCard title={props.block.title ?? t('openPages.formTitle')}>
+      <form
+        className='grid gap-3'
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <div className='grid gap-3 sm:grid-cols-2'>
+          {fields.map((field) => (
+            <FieldControl
+              key={field.name}
+              field={field}
+              value={inputs[field.name] ?? ''}
+              invalid={shown.has(field.name)}
+              onChange={(value) => {
+                setInputs({ ...inputs, [field.name]: value });
+                setCreated(undefined);
+              }}
+            />
+          ))}
+        </div>
+        {shown.size ? (
+          <p role='alert' className='text-sm text-destructive'>
+            {t('records.invalid', {
+              fields: fields
+                .filter((field) => shown.has(field.name))
+                .map((field) => field.title)
+                .join(', '),
+            })}
+          </p>
+        ) : action.isError ? (
+          <p role='alert' className='text-sm text-destructive'>
+            {t(errorKey(action.error))}
+          </p>
+        ) : created !== undefined ? (
+          <p role='status' className='text-sm text-primary'>
+            {t('openPages.created', { id: created })}
+          </p>
+        ) : null}
+        <div className='flex justify-end'>
+          <Button type='submit' disabled={action.isPending}>
+            {t('openPages.submit')}
+          </Button>
+        </div>
+      </form>
+    </BlockCard>
+  );
+}
+
+/** The block's fields of the record selected in a table block, with edit and delete as the person's grants allow. */
+export function DetailsBlock(props: {
+  readonly table: DataTableView;
+  readonly block: PageBlock;
+  readonly selected?: number;
+  readonly onDeleted: () => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const record = useRecord(props.table.name, props.selected);
+  const format = useFormat();
+  const title = useFieldTitle();
+  const [open, setOpen] = useState<'edit' | 'delete'>();
+  const { permissions } = props.table;
+  const fields = shownFields(props.table, props.block);
+  const editable = props.block.fields.filter((name) =>
+    props.table.fields.some(
+      (field) => field.name === name && field.kind !== 'system',
+    ),
+  );
+
+  let body: ReactNode;
+  if (props.selected === undefined)
+    body = (
+      <p className='text-sm text-muted-foreground'>
+        {t('openPages.selectRecord')}
+      </p>
+    );
+  else if (record.isError)
+    body = (
+      <p role='alert' className='text-sm text-destructive'>
+        {t(errorKey(record.error))}
+      </p>
+    );
+  else if (record.isPending)
+    body = (
+      <p role='status' className='text-sm text-muted-foreground'>
+        {t('page.loading')}
+      </p>
+    );
+  else
+    body = (
+      <dl className='grid gap-x-6 gap-y-3 sm:grid-cols-2'>
+        {fields.map((field) => (
+          <div key={field.name} className='min-w-0'>
+            <dt className='text-xs text-muted-foreground'>{title(field)}</dt>
+            <dd className='text-sm break-words whitespace-pre-wrap'>
+              {format(field, record.data[field.name])}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+
+  const current: BuilderRecord | undefined = record.data;
+  return (
+    <BlockCard
+      title={props.block.title ?? t('openPages.detailsTitle')}
+      action={
+        current ? (
+          <div className='flex gap-1'>
+            {permissions.update && editable.length ? (
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={() => setOpen('edit')}
+              >
+                <Pencil data-icon='inline-start' />
+                {t('openPages.edit')}
+              </Button>
+            ) : null}
+            {permissions.delete ? (
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={() => setOpen('delete')}
+              >
+                <Trash2 data-icon='inline-start' />
+                {t('records.delete')}
+              </Button>
+            ) : null}
+          </div>
+        ) : undefined
+      }
+    >
+      {body}
+      {open === 'edit' && current ? (
+        <RecordDialog
+          table={props.table}
+          record={current}
+          fields={editable}
+          onClose={() => setOpen(undefined)}
+        />
+      ) : null}
+      {open === 'delete' && current ? (
+        <DeleteRecordDialog
+          table={props.table.name}
+          record={current}
+          onClose={() => setOpen(undefined)}
+          onDeleted={props.onDeleted}
+        />
+      ) : null}
+    </BlockCard>
+  );
+}

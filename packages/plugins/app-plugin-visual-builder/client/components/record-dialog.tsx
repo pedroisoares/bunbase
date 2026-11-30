@@ -7,7 +7,7 @@ import type { FieldView, TableView } from '../../shared/tables.js';
 import { useRecordAction } from '../api.js';
 import { errorKey, violatedFields } from '../lib/names.js';
 import {
-  editableFields,
+  chosenFields,
   inputsOf,
   recordValuesOf,
   type InputValue,
@@ -25,7 +25,8 @@ import { Input } from './ui/input.js';
 const CONTROL_CLASS =
   'w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30';
 
-function FieldControl(props: {
+/** The control for one field, by its kind, with its label and description. */
+export function FieldControl(props: {
   readonly field: FieldView;
   readonly value: InputValue;
   readonly invalid: boolean;
@@ -134,20 +135,22 @@ function FieldControl(props: {
   );
 }
 
-/** Creates a record, or changes `record`, with a control for each field of the table. */
+/**
+ * Creates a record, or changes `record`, with a control for each field of the table, or for the fields `fields`
+ * names; a change then leaves the other fields as they are.
+ */
 export function RecordDialog(props: {
   readonly table: TableView;
   readonly record?: BuilderRecord;
+  readonly fields?: readonly string[];
   readonly onClose: () => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const action = useRecordAction(props.table.name);
-  const fields = editableFields(props.table.fields);
-  const [inputs, setInputs] = useState(() =>
-    inputsOf(props.table.fields, props.record),
-  );
+  const fields = chosenFields(props.table, props.fields);
+  const [inputs, setInputs] = useState(() => inputsOf(fields, props.record));
   const [touched, setTouched] = useState(false);
-  const { values, invalid } = recordValuesOf(props.table.fields, inputs);
+  const { values, invalid } = recordValuesOf(fields, inputs);
   const refused = violatedFields(action.error);
   const shown = new Set([...(touched ? invalid : []), ...refused]);
 

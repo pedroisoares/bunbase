@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import plugin from '../../client/plugin.js';
 import { BUILDER_USE, VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import { PAGES_PAGE_ID } from '../../shared/pages.js';
 
 function flatten(
   routes: readonly AppClientRegisteredRoute[],
@@ -24,22 +25,61 @@ function pluginRoutes(): AppClientRegisteredRoute[] {
 }
 
 describe('visual builder routes', () => {
-  it('registers the builder page in System settings and its table page, both behind «Visual builder · Use»', () => {
+  it('registers the builder page in System settings with its table and page editors, all behind «Visual builder · Use»', () => {
     const routes = pluginRoutes();
-    expect(routes).toHaveLength(2);
-    expect(routes[0]).toMatchObject({
+    expect(routes.map(({ name }) => name).sort()).toEqual([
+      'builderPage',
+      'builderPages',
+      'visualBuilder',
+      'visualBuilderPage',
+      'visualBuilderTable',
+    ]);
+    const [builder, table, editor] = [
+      'visualBuilder',
+      'visualBuilderTable',
+      'visualBuilderPage',
+    ].map((name) => routes.find((route) => route.name === name));
+    expect(builder).toMatchObject({
       id: `${VISUAL_BUILDER_PACKAGE}:visualBuilder`,
       path: '/settings/visual-builder',
       auth: 'required',
       authz: BUILDER_USE,
       navigation: { title: 'nav.visualBuilder' },
     });
-    expect(routes[1]).toMatchObject({
+    expect(table).toMatchObject({
       id: `${VISUAL_BUILDER_PACKAGE}:visualBuilderTable`,
       path: '/settings/visual-builder/tables/:table',
       presentation: { kind: 'child-page' },
     });
-    expect(routes[1]!.navigation).toBeUndefined();
+    expect(table!.navigation).toBeUndefined();
+    expect(editor).toMatchObject({
+      id: `${VISUAL_BUILDER_PACKAGE}:visualBuilderPage`,
+      path: '/settings/visual-builder/pages/:page',
+      authz: BUILDER_USE,
+    });
+  });
+
+  it('shows the builder pages in the application menu behind their own page grant', () => {
+    const routes = pluginRoutes();
+    const [index, page] = ['builderPages', 'builderPage'].map((name) =>
+      routes.find((route) => route.name === name),
+    );
+    expect(index).toMatchObject({
+      id: `${VISUAL_BUILDER_PACKAGE}:builderPages`,
+      path: '/pages',
+      auth: 'required',
+      authz: {
+        resource: { type: 'page', id: PAGES_PAGE_ID },
+        action: 'access',
+      },
+      navigation: { title: 'nav.pages' },
+    });
+    expect(page).toMatchObject({
+      id: `${VISUAL_BUILDER_PACKAGE}:builderPage`,
+      path: '/pages/:page',
+      presentation: { kind: 'child-page' },
+      authz: index!.authz,
+    });
   });
 
   it('lets an application replace the page by its route id', async () => {

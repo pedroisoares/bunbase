@@ -13,6 +13,9 @@ const visualBuilderPlugin: AppServerPlugin = defineServerPlugin({
   packageName: '@nocobase/app-plugin-visual-builder',
   serviceProviders,
   routes,
+  database: {
+    migrations: './database/migrations',
+  },
 });
 
 export default visualBuilderPlugin;

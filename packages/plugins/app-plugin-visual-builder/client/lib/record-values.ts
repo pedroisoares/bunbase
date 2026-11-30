@@ -1,5 +1,5 @@
 import type { BuilderRecord, RecordValue } from '../../shared/data.js';
-import type { FieldView } from '../../shared/tables.js';
+import type { FieldView, TableView } from '../../shared/tables.js';
 
 /** What a form control holds for a field: text for most kinds, a flag for yes or no. */
 export type InputValue = string | boolean;
@@ -94,4 +94,15 @@ export function inputsOf(
       inputOf(field, record?.[field.name]),
     ]),
   );
+}
+
+/** The table's fields a person fills, or only `names` in that order when given. */
+export function chosenFields(
+  table: TableView,
+  names?: readonly string[],
+): FieldView[] {
+  const fields = editableFields(table.fields);
+  if (!names) return fields;
+  const byName = new Map(fields.map((field) => [field.name, field]));
+  return names.flatMap((name) => byName.get(name) ?? []);
 }

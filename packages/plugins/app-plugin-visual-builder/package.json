@@ -49,6 +49,10 @@
     "./shared/data": {
       "types": "./shared/data.ts",
       "import": "./shared/data.ts"
+    },
+    "./shared/pages": {
+      "types": "./shared/pages.ts",
+      "import": "./shared/pages.ts"
     }
   },
   "imports": {
@@ -104,6 +108,10 @@
       "./shared/data": {
         "types": "./dist/shared/data.d.ts",
         "import": "./dist/shared/data.js"
+      },
+      "./shared/pages": {
+        "types": "./dist/shared/pages.d.ts",
+        "import": "./dist/shared/pages.js"
       }
     },
     "imports": {
@@ -114,7 +122,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && nocobase-db-manifests",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests",
     "lint": "eslint . --max-warnings 0",

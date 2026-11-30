@@ -2,6 +2,7 @@ import type { VisualBuilderResource } from './en-US.js';
 
 const jaJP: VisualBuilderResource = {
   nav: {
+    pages: 'ページ',
     visualBuilder: 'ビジュアルビルダー',
     visualBuilderDescription:
       'コードも AI も使わずに、テーブル、ページ、ルールを作成します。',
@@ -131,6 +132,8 @@ const jaJP: VisualBuilderResource = {
     save: '保存',
   },
   errors: {
+    PAGE_EXISTS: 'この名前のページは既にあります。',
+    PAGE_NOT_FOUND: 'このページはもうありません。',
     RECORD_NOT_FOUND: 'このレコードはもう存在しません。',
     TABLE_EXISTS: '同じ名前のテーブルがすでにあります。',
     FIELD_EXISTS: 'このテーブルには同じ名前のフィールドがすでにあります。',
@@ -164,6 +167,79 @@ const jaJP: VisualBuilderResource = {
     previous: '前へ',
     next: '次へ',
     page: '{{page}} / {{pages}} ページ',
+  },
+  pages: {
+    heading: 'ページ',
+    new: '新しいページ',
+    empty: 'まだページがありません',
+    emptyDescription:
+      'ページは、システムを使う人にテーブルをブロックで見せます。レコードの一覧、フォーム、レコードの詳細です。',
+    loadFailed: 'ページを読み込めませんでした。',
+    createTitle: '新しいページ',
+    createDescription:
+      'ページが表示するテーブルを選びます。テーブルのレコードと追加用のフォームから始まり、そのあとブロックを調整します。',
+    pageTitle: 'タイトル',
+    pageName: '名前',
+    nameHint: 'キャメルケースで、ページのアドレスに使われ、変更できません。',
+    table: 'テーブル',
+    chooseTable: 'テーブルを選択',
+    noTables:
+      '先にテーブルを作成してください。各ページは 1 つのテーブルを表示します。',
+    create: 'ページを作成',
+    showsTable: '{{table}} を表示',
+    open: 'ページを開く',
+    delete: 'ページを削除',
+    deleteTitle: 'ページ {{title}} を削除しますか?',
+    deleteWarning:
+      'ページは全員から見えなくなります。テーブルとレコードはそのまま残ります。',
+    saved: 'ページを保存しました。',
+    tableMissing:
+      'このページが表示するテーブルはもうありません。ページを削除するか、テーブルを作り直してください。',
+  },
+  blocks: {
+    heading: 'ブロック',
+    description:
+      'ページはブロックを上から順に表示します。各自ができることは、テーブルに対するロールの権限に従います。',
+    label: 'ブロック {{index}}: {{kind}}',
+    moveUp: '{{kind}} ブロックを上へ',
+    moveDown: '{{kind}} ブロックを下へ',
+    remove: '{{kind}} ブロックを削除',
+    title: '見出し',
+    titlePlaceholder: '見出しなし',
+    fields: '表示するフィールド',
+    required: '(必須)',
+    add: 'ブロックを追加:',
+    noFields: '少なくとも 1 つのフィールドを選んでください。',
+    missingRequired: 'フォームにはすべての必須フィールドが必要です。',
+    kinds: {
+      table: 'テーブル',
+      form: 'フォーム',
+      details: '詳細',
+    },
+    hints: {
+      table: 'レコードを一覧表示し、行を選択できます',
+      form: 'レコードを追加します',
+      details: 'テーブルで選択したレコードを表示します',
+    },
+  },
+  openPages: {
+    title: 'ページ',
+    description: 'チームがシステム用に用意したページです。',
+    loadFailed: 'ページを読み込めませんでした。',
+    empty: '利用できるページはまだありません',
+    emptyDescription:
+      '管理者があなたのロールに、ページが表示するテーブルへのアクセスを付与すると、ここに表示されます。',
+    notFound: 'このページは存在しません。',
+    noAccess: 'あなたのロールではこのページを開けません',
+    noAccessDescription:
+      '管理者は、ロールと権限 › ロール › ビルダーのテーブル で、ページが表示するテーブルへのアクセスを付与します。',
+    formTitle: '新しいレコード',
+    formNoAccess: 'あなたのロールではここにレコードを追加できません。',
+    submit: '追加',
+    created: 'レコード {{id}} を追加しました。',
+    detailsTitle: '詳細',
+    selectRecord: 'テーブルの行を選ぶと詳細が表示されます。',
+    edit: '編集',
   },
   roleTab: {
     title: 'ビルダーのテーブル',

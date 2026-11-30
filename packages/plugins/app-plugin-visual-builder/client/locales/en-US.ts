@@ -2,6 +2,7 @@ import type { LocaleResource } from '@nocobase/i18n';
 
 const enUS = {
   nav: {
+    pages: 'Pages',
     visualBuilder: 'Visual builder',
     visualBuilderDescription:
       'Build tables, pages and rules without code or AI.',
@@ -132,6 +133,8 @@ const enUS = {
     save: 'Save',
   },
   errors: {
+    PAGE_EXISTS: 'A page with this name already exists.',
+    PAGE_NOT_FOUND: 'This page no longer exists.',
     RECORD_NOT_FOUND: 'This record no longer exists.',
     TABLE_EXISTS: 'A table with this name already exists.',
     FIELD_EXISTS: 'This table already has a field with this name.',
@@ -165,6 +168,78 @@ const enUS = {
     previous: 'Previous',
     next: 'Next',
     page: 'Page {{page}} of {{pages}}',
+  },
+  pages: {
+    heading: 'Pages',
+    new: 'New page',
+    empty: 'No pages yet',
+    emptyDescription:
+      'A page shows a table to the people who use the system, through blocks: a table of records, a form and the details of a record.',
+    loadFailed: 'The pages could not be loaded.',
+    createTitle: 'New page',
+    createDescription:
+      "Choose the table the page shows. It starts with the table's records and a form that adds one; change its blocks next.",
+    pageTitle: 'Title',
+    pageName: 'Name',
+    nameHint: 'Camel case, used in the page address; it does not change.',
+    table: 'Table',
+    chooseTable: 'Choose a table',
+    noTables: 'Create a table first: every page shows one.',
+    create: 'Create page',
+    showsTable: 'shows {{table}}',
+    open: 'Open page',
+    delete: 'Delete page',
+    deleteTitle: 'Delete the page {{title}}?',
+    deleteWarning:
+      'The page goes away for everyone. Its table and records stay as they are.',
+    saved: 'Page saved.',
+    tableMissing:
+      'The table this page shows no longer exists. Delete the page, or create the table again.',
+  },
+  blocks: {
+    heading: 'Blocks',
+    description:
+      "The page shows its blocks from top to bottom. What each person can do in them follows their role's grants on the table.",
+    label: 'Block {{index}}: {{kind}}',
+    moveUp: 'Move the {{kind}} block up',
+    moveDown: 'Move the {{kind}} block down',
+    remove: 'Remove the {{kind}} block',
+    title: 'Heading',
+    titlePlaceholder: 'No heading',
+    fields: 'Fields shown',
+    required: '(required)',
+    add: 'Add a block:',
+    noFields: 'Choose at least one field.',
+    missingRequired: 'A form must offer every required field.',
+    kinds: {
+      table: 'Table',
+      form: 'Form',
+      details: 'Details',
+    },
+    hints: {
+      table: 'Lists the records; a row can be selected',
+      form: 'Adds a record',
+      details: 'Shows the record selected in the table',
+    },
+  },
+  openPages: {
+    title: 'Pages',
+    description: 'The pages your team set up for its systems.',
+    loadFailed: 'The pages could not be loaded.',
+    empty: 'No pages for you yet',
+    emptyDescription:
+      'Pages appear here once an administrator gives your role access to the table they show.',
+    notFound: 'This page does not exist.',
+    noAccess: 'Your role cannot open this page',
+    noAccessDescription:
+      'An administrator gives access to the table the page shows in Roles and permissions › a role › Builder tables.',
+    formTitle: 'New record',
+    formNoAccess: 'Your role cannot add records here.',
+    submit: 'Add',
+    created: 'Record {{id}} added.',
+    detailsTitle: 'Details',
+    selectRecord: 'Select a row in the table to see its details.',
+    edit: 'Edit',
   },
   roleTab: {
     title: 'Builder tables',

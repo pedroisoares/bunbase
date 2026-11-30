@@ -2,6 +2,7 @@ import type { VisualBuilderResource } from './en-US.js';
 
 const ptBR: VisualBuilderResource = {
   nav: {
+    pages: 'Páginas',
     visualBuilder: 'Construtor visual',
     visualBuilderDescription:
       'Crie tabelas, páginas e regras sem código e sem IA.',
@@ -136,6 +137,8 @@ const ptBR: VisualBuilderResource = {
     save: 'Salvar',
   },
   errors: {
+    PAGE_EXISTS: 'Já existe uma página com este nome.',
+    PAGE_NOT_FOUND: 'Esta página não existe mais.',
     RECORD_NOT_FOUND: 'Este registro não existe mais.',
     TABLE_EXISTS: 'Já existe uma tabela com esse nome.',
     FIELD_EXISTS: 'Esta tabela já tem um campo com esse nome.',
@@ -170,6 +173,78 @@ const ptBR: VisualBuilderResource = {
     previous: 'Anterior',
     next: 'Próxima',
     page: 'Página {{page}} de {{pages}}',
+  },
+  pages: {
+    heading: 'Páginas',
+    new: 'Nova página',
+    empty: 'Nenhuma página ainda',
+    emptyDescription:
+      'Uma página mostra uma tabela para quem usa o sistema, por meio de blocos: uma tabela de registros, um formulário e os detalhes de um registro.',
+    loadFailed: 'Não foi possível carregar as páginas.',
+    createTitle: 'Nova página',
+    createDescription:
+      'Escolha a tabela que a página mostra. Ela começa com os registros da tabela e um formulário para incluir um; depois ajuste os blocos.',
+    pageTitle: 'Título',
+    pageName: 'Nome',
+    nameHint: 'Em camel case, usado no endereço da página; não muda depois.',
+    table: 'Tabela',
+    chooseTable: 'Escolha uma tabela',
+    noTables: 'Crie uma tabela antes: toda página mostra uma.',
+    create: 'Criar página',
+    showsTable: 'mostra {{table}}',
+    open: 'Abrir página',
+    delete: 'Excluir página',
+    deleteTitle: 'Excluir a página {{title}}?',
+    deleteWarning:
+      'A página some para todos. A tabela e os registros continuam como estão.',
+    saved: 'Página salva.',
+    tableMissing:
+      'A tabela que esta página mostra não existe mais. Exclua a página ou crie a tabela de novo.',
+  },
+  blocks: {
+    heading: 'Blocos',
+    description:
+      'A página mostra os blocos de cima para baixo. O que cada pessoa pode fazer neles segue as permissões do papel dela na tabela.',
+    label: 'Bloco {{index}}: {{kind}}',
+    moveUp: 'Subir o bloco {{kind}}',
+    moveDown: 'Descer o bloco {{kind}}',
+    remove: 'Remover o bloco {{kind}}',
+    title: 'Título do bloco',
+    titlePlaceholder: 'Sem título',
+    fields: 'Campos mostrados',
+    required: '(obrigatório)',
+    add: 'Adicionar bloco:',
+    noFields: 'Escolha pelo menos um campo.',
+    missingRequired: 'Um formulário precisa ter todos os campos obrigatórios.',
+    kinds: {
+      table: 'Tabela',
+      form: 'Formulário',
+      details: 'Detalhes',
+    },
+    hints: {
+      table: 'Lista os registros; dá para selecionar uma linha',
+      form: 'Inclui um registro',
+      details: 'Mostra o registro selecionado na tabela',
+    },
+  },
+  openPages: {
+    title: 'Páginas',
+    description: 'As páginas que a sua equipe montou para os sistemas.',
+    loadFailed: 'Não foi possível carregar as páginas.',
+    empty: 'Nenhuma página para você ainda',
+    emptyDescription:
+      'As páginas aparecem aqui quando um administrador libera para o seu papel a tabela que elas mostram.',
+    notFound: 'Esta página não existe.',
+    noAccess: 'Seu papel não pode abrir esta página',
+    noAccessDescription:
+      'Um administrador libera a tabela que a página mostra em Papéis e permissões › um papel › Tabelas do construtor.',
+    formTitle: 'Novo registro',
+    formNoAccess: 'Seu papel não pode incluir registros aqui.',
+    submit: 'Incluir',
+    created: 'Registro {{id}} incluído.',
+    detailsTitle: 'Detalhes',
+    selectRecord: 'Selecione uma linha da tabela para ver os detalhes.',
+    edit: 'Editar',
   },
   roleTab: {
     title: 'Tabelas do construtor',

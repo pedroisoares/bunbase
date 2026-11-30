@@ -2,6 +2,7 @@ import type { VisualBuilderResource } from './en-US.js';
 
 const frFR: VisualBuilderResource = {
   nav: {
+    pages: 'Pages',
     visualBuilder: 'Constructeur visuel',
     visualBuilderDescription:
       'Créez des tables, des pages et des règles sans code ni IA.',
@@ -136,6 +137,8 @@ const frFR: VisualBuilderResource = {
     save: 'Enregistrer',
   },
   errors: {
+    PAGE_EXISTS: 'Une page porte déjà ce nom.',
+    PAGE_NOT_FOUND: "Cette page n'existe plus.",
     RECORD_NOT_FOUND: 'Cet enregistrement n’existe plus.',
     TABLE_EXISTS: 'Une table porte déjà ce nom.',
     FIELD_EXISTS: 'Cette table a déjà un champ de ce nom.',
@@ -171,6 +174,80 @@ const frFR: VisualBuilderResource = {
     previous: 'Précédent',
     next: 'Suivant',
     page: 'Page {{page}} sur {{pages}}',
+  },
+  pages: {
+    heading: 'Pages',
+    new: 'Nouvelle page',
+    empty: 'Aucune page pour le moment',
+    emptyDescription:
+      "Une page montre une table aux personnes qui utilisent le système, à l'aide de blocs : une table d'enregistrements, un formulaire et le détail d'un enregistrement.",
+    loadFailed: "Les pages n'ont pas pu être chargées.",
+    createTitle: 'Nouvelle page',
+    createDescription:
+      'Choisissez la table que montre la page. Elle commence avec les enregistrements de la table et un formulaire pour en ajouter un ; ajustez ensuite ses blocs.',
+    pageTitle: 'Titre',
+    pageName: 'Nom',
+    nameHint:
+      "En camel case, utilisé dans l'adresse de la page ; il ne change pas.",
+    table: 'Table',
+    chooseTable: 'Choisir une table',
+    noTables: "Créez d'abord une table : chaque page en montre une.",
+    create: 'Créer la page',
+    showsTable: 'montre {{table}}',
+    open: 'Ouvrir la page',
+    delete: 'Supprimer la page',
+    deleteTitle: 'Supprimer la page {{title}} ?',
+    deleteWarning:
+      'La page disparaît pour tout le monde. Sa table et ses enregistrements restent tels quels.',
+    saved: 'Page enregistrée.',
+    tableMissing:
+      "La table que montre cette page n'existe plus. Supprimez la page ou recréez la table.",
+  },
+  blocks: {
+    heading: 'Blocs',
+    description:
+      'La page affiche ses blocs de haut en bas. Ce que chacun peut y faire suit les droits de son rôle sur la table.',
+    label: 'Bloc {{index}} : {{kind}}',
+    moveUp: 'Monter le bloc {{kind}}',
+    moveDown: 'Descendre le bloc {{kind}}',
+    remove: 'Retirer le bloc {{kind}}',
+    title: 'Titre du bloc',
+    titlePlaceholder: 'Sans titre',
+    fields: 'Champs affichés',
+    required: '(obligatoire)',
+    add: 'Ajouter un bloc :',
+    noFields: 'Choisissez au moins un champ.',
+    missingRequired:
+      'Un formulaire doit proposer tous les champs obligatoires.',
+    kinds: {
+      table: 'Table',
+      form: 'Formulaire',
+      details: 'Détails',
+    },
+    hints: {
+      table: 'Liste les enregistrements ; une ligne peut être sélectionnée',
+      form: 'Ajoute un enregistrement',
+      details: "Montre l'enregistrement sélectionné dans la table",
+    },
+  },
+  openPages: {
+    title: 'Pages',
+    description: 'Les pages que votre équipe a préparées pour ses systèmes.',
+    loadFailed: "Les pages n'ont pas pu être chargées.",
+    empty: "Aucune page pour vous pour l'instant",
+    emptyDescription:
+      "Les pages apparaissent ici lorsqu'un administrateur donne à votre rôle l'accès à la table qu'elles montrent.",
+    notFound: "Cette page n'existe pas.",
+    noAccess: 'Votre rôle ne peut pas ouvrir cette page',
+    noAccessDescription:
+      "Un administrateur donne l'accès à la table que montre la page dans Rôles et permissions › un rôle › Tables du constructeur.",
+    formTitle: 'Nouvel enregistrement',
+    formNoAccess: "Votre rôle ne peut pas ajouter d'enregistrements ici.",
+    submit: 'Ajouter',
+    created: 'Enregistrement {{id}} ajouté.',
+    detailsTitle: 'Détails',
+    selectRecord: 'Sélectionnez une ligne de la table pour voir son détail.',
+    edit: 'Modifier',
   },
   roleTab: {
     title: 'Tables du constructeur',

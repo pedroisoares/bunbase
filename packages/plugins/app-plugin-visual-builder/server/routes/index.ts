@@ -31,6 +31,8 @@ import {
   type DataTableView,
   type TableDataAction,
 } from '../../shared/data.js';
+import type { OpenPageView } from '../../shared/pages.js';
+import { VisualBuilderPages } from '../pages/service.js';
 import { VisualBuilderRecords } from '../tables/records.js';
 import { VisualBuilderTables } from '../tables/service.js';
 import {
@@ -48,6 +50,11 @@ import {
   FieldParams,
   FieldPatchSchema,
   MeSchema,
+  OpenPageViewSchema,
+  PageInputSchema,
+  PageParams,
+  PagePatchSchema,
+  PageViewSchema,
   TableChangeSchema,
   TableParams,
   TablePatchSchema,
@@ -88,6 +95,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       container.resolve(databaseManagerToken).connection();
     const tables = new VisualBuilderTables(connection);
     const records = new VisualBuilderRecords(tables, connection);
+    const pages = new VisualBuilderPages(tables, connection);
     const router = new Hono();
     const routes = new Hono<AuthorizationEnv>();
 
@@ -151,6 +159,19 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       400: apiErrorResponse(400),
       404: apiErrorResponse(404),
     };
+
+    /** The table with what the caller may do with its records beyond reading them. */
+    const dataView = async (
+      authz: AuthorizationEnv['Variables']['authz'],
+      table: string,
+    ): Promise<DataTableView> => ({
+      ...(await tables.get(table)),
+      permissions: {
+        create: await authz.can(tableAccess(table, 'create')),
+        update: await authz.can(tableAccess(table, 'update')),
+        delete: await authz.can(tableAccess(table, 'delete')),
+      },
+    });
 
     routes.onError((error, context) => apiErrorHandler(error, context));
 
@@ -415,17 +436,9 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('param', TableParams),
       async (context) => {
         const { table } = context.req.valid('param');
-        const authz = context.get('authz');
-        const view = await tables.get(table);
-        const result: DataTableView = {
-          ...view,
-          permissions: {
-            create: await authz.can(tableAccess(table, 'create')),
-            update: await authz.can(tableAccess(table, 'update')),
-            delete: await authz.can(tableAccess(table, 'delete')),
-          },
-        };
-        return context.json({ data: result });
+        return context.json({
+          data: await dataView(context.get('authz'), table),
+        });
       },
     );
 
@@ -550,6 +563,172 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         const { table, id } = context.req.valid('param');
         await records.delete(table, id);
         return context.body(null, 204);
+      },
+    );
+
+    routes.get(
+      '/pages',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'List the builder pages',
+        operationId: 'visualBuilderListPages',
+        description: `Lists the pages the visual builder made, by title. ${USE_NOTE}`,
+        responses: {
+          200: listResponse(PageViewSchema, TablesMetaSchema),
+          ...apiErrorResponses,
+        },
+      }),
+      async (context) => {
+        const data = await pages.list();
+        return context.json({ data, meta: { total: data.length } });
+      },
+    );
+
+    routes.post(
+      '/pages',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Create a builder page',
+        operationId: 'visualBuilderCreatePage',
+        description: `Creates a page that shows a builder table through blocks. Every block names fields the table has, and a form block offers every required field. A page grants nothing: who may open it and what they may do is decided by their grants on its table. ${USE_NOTE}`,
+        responses: {
+          201: dataResponse(PageViewSchema),
+          ...apiErrorResponses,
+          409: apiErrorResponse(409),
+        },
+      }),
+      apiValidator('json', PageInputSchema),
+      async (context) =>
+        context.json(
+          { data: await pages.create(context.req.valid('json')) },
+          201,
+        ),
+    );
+
+    routes.get(
+      '/pages/:page',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Read a builder page',
+        operationId: 'visualBuilderGetPage',
+        description: `Reads a page with its blocks. ${USE_NOTE}`,
+        responses: {
+          200: dataResponse(PageViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', PageParams),
+      async (context) =>
+        context.json({
+          data: await pages.get(context.req.valid('param').page),
+        }),
+    );
+
+    routes.patch(
+      '/pages/:page',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Update a builder page',
+        operationId: 'visualBuilderUpdatePage',
+        description: `Changes a page's titles, table or blocks; its name does not change. The blocks are checked against the table the page will show. ${USE_NOTE}`,
+        responses: {
+          200: dataResponse(PageViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', PageParams),
+      apiValidator('json', PagePatchSchema),
+      async (context) =>
+        context.json({
+          data: await pages.update(
+            context.req.valid('param').page,
+            context.req.valid('json'),
+          ),
+        }),
+    );
+
+    routes.delete(
+      '/pages/:page',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Delete a builder page',
+        operationId: 'visualBuilderDeletePage',
+        description: `Deletes a page. Its table and records stay as they are. ${USE_NOTE}`,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', PageParams),
+      async (context) => {
+        await pages.delete(context.req.valid('param').page);
+        return context.body(null, 204);
+      },
+    );
+
+    routes.get(
+      '/pageViews',
+      authentication.required(),
+      authorization.middleware(),
+      describeRoute({
+        tags,
+        summary: 'List the builder pages the caller may open',
+        operationId: 'visualBuilderListPageViews',
+        description:
+          'Lists, by title, the builder pages whose table exists and the signed-in person may read (`read` on the table as a `visualBuilder.table` resource). Anyone signed in may ask; the list holds only what they may open.',
+        responses: {
+          200: listResponse(PageViewSchema, TablesMetaSchema),
+          ...apiErrorResponses,
+        },
+      }),
+      async (context) => {
+        const authz = context.get('authz');
+        const existing = new Set((await tables.list()).map(({ name }) => name));
+        const data = [];
+        for (const page of await pages.list())
+          if (
+            existing.has(page.table) &&
+            (await authz.can(tableAccess(page.table, 'read')))
+          )
+            data.push(page);
+        return context.json({ data, meta: { total: data.length } });
+      },
+    );
+
+    routes.get(
+      '/pageViews/:page',
+      authentication.required(),
+      authorization.middleware(),
+      describeRoute({
+        tags,
+        summary: 'Open a builder page',
+        operationId: 'visualBuilderGetPageView',
+        description:
+          "Reads a page to show it: its blocks, its table's fields and what the caller may do with the records beyond reading them. Requires `read` on the page's table as a `visualBuilder.table` resource.",
+        responses: {
+          200: dataResponse(OpenPageViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', PageParams),
+      async (context) => {
+        const authz = context.get('authz');
+        const page = await pages.get(context.req.valid('param').page);
+        await authz.require(tableAccess(page.table, 'read'));
+        const data: OpenPageView = {
+          page,
+          table: await dataView(authz, page.table),
+        };
+        return context.json({ data });
       },
     );
 
