@@ -84,6 +84,9 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         ...(authz.identity.keyScope
           ? { keyScope: authz.identity.keyScope }
           : {}),
+        ...(auth.credential?.type === ONLINE_AGENT_CREDENTIAL
+          ? { delegated: true }
+          : {}),
         run: run
           ? {
               id: run.id,

@@ -1863,6 +1863,7 @@ const idID: LocaleResource<typeof enUS> = {
     },
     settings: {
       agents: {
+        chat: 'Asisten AI',
         agents: 'Agen',
         runners: 'Lingkungan runtime',
         prices: 'Harga model',
@@ -1873,6 +1874,7 @@ const idID: LocaleResource<typeof enUS> = {
     actions: {
       read: 'Lihat',
       manage: 'Kelola',
+      use: 'Gunakan',
     },
     humanOnly: {
       servicesManage:

@@ -50,6 +50,7 @@ import type {
   OnlineAgentSandboxProvider,
   OnlineAgentSandboxSkillCatalog,
 } from '../server/online/sandbox/types.js';
+import { registerSettings } from '../server/providers/authorization.js';
 import { apiRoutes } from '../server/routes/index.js';
 import { agentsToken } from '../server/tokens.js';
 import { AgentsProvider } from '../server/providers/agents.js';
@@ -154,6 +155,17 @@ async function fixture(
     database: h.database,
     connection: h.database.connection(),
   });
+  // The people here use the AI assistant (`agents.chat` `use`), which no one holds by default.
+  registerSettings(authorization);
+  await authorization.permissionSets.create({
+    key: 'ai-users',
+    grants: [
+      {
+        resource: { type: 'settings', id: 'agents.chat' },
+        actions: [{ action: 'use' }],
+      },
+    ],
+  });
   const users = createUserAdministrationService({
     auth,
     connection: h.database.connection(),
@@ -182,6 +194,10 @@ async function fixture(
       .join('; ');
     const credentials = await auth.getSession(new Headers({ cookie }));
     expect(credentials?.user.id).toBe(user.id);
+    await authorization.permissionSets.assign({
+      subject: { type: 'user', id: user.id },
+      permissionSet: 'ai-users',
+    });
     return {
       cookie,
       context: {

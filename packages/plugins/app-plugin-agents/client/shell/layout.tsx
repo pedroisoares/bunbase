@@ -7,6 +7,7 @@
  */
 import type { AppClientLayoutExtensionDefinition } from '@nocobase/app-client/plugins';
 import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
+import { useCan } from '@nocobase/app-plugin-authorization/client';
 import { withNamespace } from '@nocobase/i18n/client';
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -22,7 +23,7 @@ import {
 } from 'react';
 
 import { PageDraftStoreContext, PageDraftStore } from '../chat/page-draft.js';
-import { ACCESS_NAMESPACE } from '../../shared/access.js';
+import { ACCESS_NAMESPACE, CHAT_USE } from '../../shared/access.js';
 import { AIFormRegistryProvider } from '../chat/ai-form.js';
 import { CHAT_PANEL_STORAGE_KEY } from '../chat/panel-state.js';
 import { useChatPages } from '../chat/chat-pages.js';
@@ -50,6 +51,12 @@ function IdentityChat({
 }>): ReactElement | null {
   const [pageDrafts] = useState(() => new PageDraftStore());
   const { detail } = useChatPages(options.chatPath);
+  // Model calls cost money: the ✦ button, the panel, "Ask Agent" and the shortcut are there only for who may use the
+  // assistant (`agents.chat` `use`); everyone else sees none of them, and the API refuses them too.
+  const mayUse = useCan({
+    resource: { type: 'settings', id: CHAT_USE.item },
+    action: CHAT_USE.action,
+  }).can;
   const [ready, setReady] = useState(false);
   useLayoutEffect(() => {
     // The panel's stored state and the cache are not per person: clear them before the provider reads them.
@@ -76,6 +83,7 @@ function IdentityChat({
   return (
     <AIFormRegistryProvider>
       <ChatProvider
+        available={mayUse}
         memoryScope={userId}
         conversationPath={
           // Without a conversation page, links to one would land on the application's fallback.
@@ -84,7 +92,9 @@ function IdentityChat({
             : undefined
         }
       >
-        {options.panel && options.panel.defaultOpen ? <OpenOnce /> : null}
+        {mayUse && options.panel && options.panel.defaultOpen ? (
+          <OpenOnce />
+        ) : null}
         <PageDraftStoreContext.Provider value={pageDrafts}>
           {children}
         </PageDraftStoreContext.Provider>

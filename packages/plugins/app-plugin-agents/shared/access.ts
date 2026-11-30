@@ -3,8 +3,12 @@
  * application that assembles the plugin keeps the roles, and composes these declarations with its other plugins' into
  * one role catalog. The plugin's System settings pages (Agent, Model services, Runtimes, Skills, Usage) stand behind
  * reading the item of the same name, and their API checks the same item; the conversation panel, the conversation page
- * and the personal Agent page need only a signed-in person.
+ * and the personal Agent page stand behind `agents.chat` `use`.
  *
+ * - `agents.chat` `use` is using the AI assistant at all: the ✦ button, the panel, the conversation pages, the personal
+ *   Agent page, the chat API and adding a personal runner. Model calls cost money, so it is granted to the people who
+ *   build and run the application (and to whoever an administrator trusts with it), never to every member by default.
+ *   An unrestricted identity (root) always holds it.
  * - `agents.agents` covers agents and every run; reading lets someone see them (and every runner, to pick where an
  *   agent runs), managing lets them change agents (including who may chat with each) and cancel or retry any run.
  *   Without it, a person still sees and cancels the runs they started.
@@ -34,10 +38,12 @@ export function accessText(key: string): {
 }
 
 /**
- * The settings items in the order the permission workspace lists them, each the authorization of the System settings
- * page of the same name: Agent, Model services, Runtimes, Skills and Usage.
+ * The settings items in the order the permission workspace lists them: using the AI assistant (`agents.chat`), then
+ * each the authorization of the System settings page of the same name: Agent, Model services, Runtimes, Skills and
+ * Usage.
  */
 export const SETTINGS_ACTIONS = {
+  'agents.chat': ['use'],
   'agents.agents': ['read', 'manage'],
   'agents.services': ['read', 'manage'],
   'agents.runners': ['read', 'manage'],
@@ -47,7 +53,10 @@ export const SETTINGS_ACTIONS = {
 
 export type SettingsItem = keyof typeof SETTINGS_ACTIONS;
 
-export type SettingsAction = 'read' | 'manage';
+export type SettingsAction = 'read' | 'manage' | 'use';
+
+/** The settings item and action that allow using the AI assistant (`agents.chat` `use`). */
+export const CHAT_USE = { item: 'agents.chat', action: 'use' } as const;
 
 /**
  * Business actions, each reaching every record, none, or the records related to a set of users (`Scope`). The

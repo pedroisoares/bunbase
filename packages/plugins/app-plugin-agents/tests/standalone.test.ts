@@ -88,8 +88,9 @@ it('runs a conversation on a runner with nothing but authentication, authorizati
     if (!user) throw new ProtocolError('UNAUTHORIZED', 'Sign in first.');
     context.set('caller', {
       userId: user,
-      can: (_item: SettingsItem, _action: SettingsAction) =>
-        Promise.resolve(user === 'admin'),
+      // Everyone here uses the AI assistant (`agents.chat` `use`); only the admin holds the rest.
+      can: (item: SettingsItem, _action: SettingsAction) =>
+        Promise.resolve(item === 'agents.chat' || user === 'admin'),
     });
     await nextHandler();
   };

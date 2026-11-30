@@ -27,6 +27,7 @@ import {
 } from '@nocobase/app-client/plugins';
 import { Bot } from 'lucide-react';
 
+import { CHAT_USE } from '../shared/access.js';
 import { AgentHeaderButton } from './launchers/agent-header-button.js';
 import locales from './locales/index.js';
 import { agentsSettingsRoutes } from './routes.js';
@@ -40,13 +41,19 @@ import { agentsUi, type AgentsUi } from './ui-registry.js';
 
 export type { AgentsClientOptions } from './shell/options.js';
 
+/** Using the AI assistant (`agents.chat` `use`): the conversation pages and the personal Agent page stand behind it. */
+const CHAT_AUTHZ = {
+  resource: { type: 'settings', id: CHAT_USE.item },
+  action: CHAT_USE.action,
+} as const;
+
 /** `/chat/:conversationId`: one conversation as a page; the API checks the owner (or a share) on every read. */
 function chatRoute(chatPath: string): AppClientRoutePageDefinition {
   return {
     name: 'agentChat',
     path: `${chatPath}/:conversationId`,
     auth: 'required',
-    authz: 'skip',
+    authz: CHAT_AUTHZ,
     componentLoader: async () => {
       const [{ default: Page }, { withAgents }] = await Promise.all([
         import('./pages/chat/index.js'),
@@ -57,11 +64,12 @@ function chatRoute(chatPath: string): AppClientRoutePageDefinition {
   };
 }
 
-/** Personal settings › Account › Agent: open to every signed-in person, about themselves. */
+/** Personal settings › Account › Agent: open to every person who may use the AI assistant, about themselves. */
 const preferencesRoutes = definePersonalSettingsRoutes([
   {
     name: 'agentPreferences',
     path: '/agent',
+    authz: CHAT_AUTHZ,
     parent: PERSONAL_SETTINGS_CATEGORIES.account,
     navigation: { title: 'me.navigation', icon: Bot, order: 400 },
     breadcrumb: { title: 'me.navigation' },
@@ -89,7 +97,7 @@ const factory = defineClientPlugin<AgentsClientOptions>({
             name: 'agentConversations',
             path: chatPath,
             auth: 'required',
-            authz: 'skip',
+            authz: CHAT_AUTHZ,
             breadcrumb: { title: 'myConversations' },
             componentLoader: async () => {
               const [{ default: Page }, { withAgents }] = await Promise.all([

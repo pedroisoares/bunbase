@@ -207,6 +207,11 @@ export interface AdminCaller {
   scope(key: BusinessKey): Promise<Scope>;
   /** Who the caller is to an agent that limits who may chat with it (`mayChat`), read once per request. */
   chatAudience(): Promise<ChatAudience>;
+  /**
+   * Set when an OnlineAgent execution's credential authenticated the request: the execution acts for the person who
+   * started it, so it is not asked again whether that person may use the assistant (`agents.chat` `use`).
+   */
+  readonly delegated?: boolean;
   /** Set when a run's token authenticated the request: the subject the run works on. */
   readonly run?: {
     readonly id: string;

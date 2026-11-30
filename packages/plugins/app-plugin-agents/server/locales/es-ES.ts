@@ -27,6 +27,7 @@ const esES: LocaleResource<typeof enUS> = {
     },
     settings: {
       agents: {
+        chat: 'Asistente de IA',
         agents: 'Agentes',
         runners: 'Entornos de ejecución',
         prices: 'Precios de los modelos',
@@ -37,6 +38,7 @@ const esES: LocaleResource<typeof enUS> = {
     actions: {
       read: 'Ver',
       manage: 'Administrar',
+      use: 'Usar',
     },
     humanOnly: {
       servicesManage:

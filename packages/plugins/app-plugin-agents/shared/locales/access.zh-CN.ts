@@ -23,6 +23,7 @@ const accessZhCN: AccessLocale = {
     },
     settings: {
       agents: {
+        chat: 'AI 助手',
         agents: 'Agent',
         services: '模型服务',
         runners: '运行环境',
@@ -30,7 +31,7 @@ const accessZhCN: AccessLocale = {
         prices: '用量',
       },
     },
-    actions: { read: '查看', manage: '管理' },
+    actions: { read: '查看', manage: '管理', use: '使用' },
     humanOnly: {
       servicesManage: '管理模型服务会写入服务商密钥，只能由人操作。',
     },

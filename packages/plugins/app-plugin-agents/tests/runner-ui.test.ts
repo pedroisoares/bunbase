@@ -33,7 +33,8 @@ const guard: MiddlewareHandler<AdminEnv> = async (context, next) => {
   const id = context.req.header('x-test-user') ?? 'alice';
   context.set('caller', {
     userId: id,
-    can: async () => false,
+    // Uses the AI assistant (`agents.chat` `use`), and holds nothing else.
+    can: async (item: string) => item === 'agents.chat',
     scope: async () => 'none',
     chatAudience: async () => 'all' as const,
     onlineContext: actor(id),

@@ -25,6 +25,7 @@ const koKR: LocaleResource<typeof enUS> = {
     },
     settings: {
       agents: {
+        chat: 'AI 어시스턴트',
         agents: 'Agent',
         runners: '실행 환경',
         prices: '모델 가격',
@@ -35,6 +36,7 @@ const koKR: LocaleResource<typeof enUS> = {
     actions: {
       read: '보기',
       manage: '관리',
+      use: '사용',
     },
     humanOnly: {
       servicesManage:

@@ -1,6 +1,9 @@
 /**
  * The chat API, mounted at `/api/agents` (`CHAT_ROUTES` in `shared/conversations`). Every route is behind the guard (a
- * signed-in person and their authorization context). Only its owner writes a conversation. Named recipients read
+ * signed-in person and their authorization context), and every one but the team's chat settings also needs using the
+ * assistant (`agents.chat` `use`): model calls cost money, so a person without it is refused (403) before anything is
+ * read or started. A run's token and an OnlineAgent execution's credential act for who started them and pass. Only its
+ * owner writes a conversation. Named recipients read
  * bounded snapshots; everyone else receives 404. Changing the team's default chat agent needs `agents.agents` manage.
  * An agent may limit who chats with it to roles (`Agent.chatRoles`): it is left out of `chatAgents`, and creating a
  * conversation with it, sending to it, switching to it or making it one's default answers 403 to anyone else.
@@ -28,6 +31,7 @@ import { REASONING_LEVELS } from '../../shared/models.js';
 import { cleanTitle } from '../core/conversations/titles.js';
 import { jsonSafe } from '../online/agent/messages/json.js';
 import { bodyLimit } from 'hono/body-limit';
+import { every } from 'hono/combine';
 import { z } from 'zod';
 
 import {
@@ -49,6 +53,7 @@ import {
 import { RUN_SELF_ACTION } from '../core/callers/index.js';
 import { findAgent } from '../core/agents/index.js';
 import { findConversation } from '../core/conversations/conversation.store.js';
+import { CHAT_USE } from '../../shared/access.js';
 import { mayChat } from '../../shared/agents.js';
 import { forbidden, invalid } from '../kernel/errors.js';
 import {
@@ -315,17 +320,34 @@ const noAttachment = apiErrorResponse(
 );
 
 /**
- * `guard` authenticates the request and sets `caller`; the route contribution passes the real one, tests a fake.
- * `personOrRun` also takes a run token (setting `caller.run`), for reading a conversation's files; `guard` by default.
+ * `person` authenticates the request and sets `caller`; the route contribution passes the real one, tests a fake.
+ * `personOrRunBase` also takes a run token (setting `caller.run`), for reading a conversation's files; `person` by
+ * default. Each route adds using the assistant (`agents.chat` `use`) to them, except the team's chat settings.
  */
 export function createChatRoutes(
   services: Agents,
-  guard: MiddlewareHandler<AdminEnv>,
-  personOrRun: MiddlewareHandler<AdminEnv> = guard,
-  personOrOnlineAgent: MiddlewareHandler<AdminEnv> = guard,
+  person: MiddlewareHandler<AdminEnv>,
+  personOrRunBase: MiddlewareHandler<AdminEnv> = person,
+  personOrOnlineAgentBase: MiddlewareHandler<AdminEnv> = person,
 ): Hono<AdminEnv> {
   const router = domainRouter<AdminEnv>();
   const { conversations, chat } = services;
+  // Using the assistant (`agents.chat` `use`), after the guard that sets `caller`.
+  const mayUse: MiddlewareHandler<AdminEnv> = async (context, next) => {
+    const who = context.get('caller');
+    if (
+      !who.run &&
+      !who.delegated &&
+      !(await who.can(CHAT_USE.item, CHAT_USE.action))
+    )
+      throw forbidden(
+        `Using the AI assistant needs ${CHAT_USE.item} ${CHAT_USE.action} permission.`,
+      );
+    await next();
+  };
+  const guard = every(person, mayUse);
+  const personOrRun = every(personOrRunBase, mayUse);
+  const personOrOnlineAgent = every(personOrOnlineAgentBase, mayUse);
   const me = (context: Context<AdminEnv>) => context.get('caller').userId;
   const trusted = (context: Context<AdminEnv>) => {
     const value = context.get('caller').onlineContext;
@@ -1590,7 +1612,8 @@ export function createChatRoutes(
   );
   router.get(
     '/chatSettings',
-    guard,
+    // The team's settings, read by the Agent settings page too: a signed-in person, as before.
+    person,
     describeRoute({
       tags,
       summary: "Get the team's chat settings",
@@ -1605,7 +1628,7 @@ export function createChatRoutes(
   );
   router.patch(
     '/chatSettings',
-    guard,
+    person,
     async (context, next) => {
       if (!(await context.get('caller').can('agents.agents', 'manage')))
         throw forbidden('This needs agents.agents manage permission.');

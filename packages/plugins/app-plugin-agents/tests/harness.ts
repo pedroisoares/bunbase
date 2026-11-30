@@ -197,6 +197,8 @@ export interface RequestOptions {
   /** For the people's routes: who asks, and which settings actions they hold (`agents.agents/read`). */
   readonly user?: string;
   readonly can?: readonly string[];
+  /** Without using the AI assistant (`agents.chat/use`), which every person here holds unless this is false. */
+  readonly chat?: false;
   /** For the people's routes: the levels of business actions (`agents.agents/edit=related`). */
   readonly scope?: readonly string[];
   readonly headers?: Readonly<Record<string, string>>;
@@ -470,7 +472,9 @@ export async function createHarness(
       can: (item: SettingsItem, action: SettingsAction) =>
         Promise.resolve(
           grants.includes(`${item}/${action}`) ||
-            (action === 'read' && grants.includes(`${item}/manage`)),
+            (action === 'read' && grants.includes(`${item}/manage`)) ||
+            (item === 'agents.chat' &&
+              context.req.header('x-test-chat') !== 'no'),
         ),
       scope: (key: BusinessKey) => {
         const level = levels.get(key) ?? 'none';
@@ -524,7 +528,9 @@ export async function createHarness(
       can: (item, action) =>
         Promise.resolve(
           grants.includes(`${item}/${action}`) ||
-            (action === 'read' && grants.includes(`${item}/manage`)),
+            (action === 'read' && grants.includes(`${item}/manage`)) ||
+            (item === 'agents.chat' &&
+              context.req.header('x-test-chat') !== 'no'),
         ),
     });
     await next();
@@ -578,6 +584,7 @@ export async function createHarness(
     if (options.runToken) headers[HEADERS.runToken] = options.runToken;
     if (options.user) headers['x-test-user'] = options.user;
     if (options.can) headers['x-test-can'] = options.can.join(',');
+    if (options.chat === false) headers['x-test-chat'] = 'no';
     if (options.scope) headers['x-test-scope'] = options.scope.join(',');
     const response = await app.request(url, {
       method,
