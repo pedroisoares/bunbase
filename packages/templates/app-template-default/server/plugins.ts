@@ -21,6 +21,7 @@ import {
 import scheduler from '@nocobase/app-plugin-scheduler/server';
 import file from '@nocobase/app-plugin-file/server';
 import mail from '@nocobase/app-plugin-mail/server';
+import visualBuilder from '@nocobase/app-plugin-visual-builder/server';
 
 const serverPlugins: AppServerPlugins = defineServerPlugins([
   concurrency,
@@ -42,6 +43,7 @@ const serverPlugins: AppServerPlugins = defineServerPlugins([
   mail,
   agents,
   foundation,
+  visualBuilder,
 ]);
 
 export default serverPlugins;

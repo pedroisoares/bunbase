@@ -36,6 +36,7 @@ import apiKeys from '@nocobase/app-plugin-api-keys/client';
 import agents from '@nocobase/app-plugin-agents/client';
 import foundation from '@nocobase/app-plugin-foundation/client';
 import knowledge from '@nocobase/app-plugin-knowledge/client';
+import visualBuilder from '@nocobase/app-plugin-visual-builder/client';
 import { FormProposalRenderer } from '#components/online-agent/form-proposal-card';
 import { EXAMPLES_FORM_TOOL } from '../shared/ai-form-fill.js';
 
@@ -89,6 +90,8 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   agents(),
   foundation(),
   knowledge({ routes: false }),
+  // System settings › Data › Visual builder, for the people granted «Visual builder · Use» only.
+  visualBuilder(),
 ]);
 
 export default clientPlugins;
