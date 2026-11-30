@@ -22,7 +22,7 @@ BunBase là một bản fork cộng đồng của [NocoBase](https://github.com/
 
 ## Trạng thái
 
-Hỗ trợ Bun đang được phát triển tích cực. Node.js 24+ vẫn là runtime tham chiếu: các bước kiểm tra chất lượng, bộ kiểm thử và việc triển khai vẫn chạy trên đó, và Bun là trình quản lý gói, với `bun.lock` là lockfile duy nhất. Trên Bun 1.4+, việc cài đặt workspace, CLI (`config`, `db`, `dev`, `build`, `start`) và máy chủ ứng dụng đều được hỗ trợ và có smoke test bao phủ. Việc chạy các bộ kiểm thử Vitest trên Bun hiện chưa được hỗ trợ. Chi tiết có tại [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md).
+Hỗ trợ Bun đang được phát triển tích cực. Bun 1.4+ là trình quản lý gói, với `bun.lock` là lockfile duy nhất, và chạy toàn bộ stack: cài đặt workspace, CLI (`config`, `db`, `dev`, `build`, `start`), các công cụ phát triển, máy chủ ứng dụng trên `Bun.serve` và các bản triển khai production (Docker, pm2). CI kiểm tra điều này ở mỗi thay đổi bằng smoke test, các bộ kiểm thử của các gói chạy bằng Vitest trên Bun (trừ một vài gói được liệt kê) và bộ kiểm thử tích hợp của từng dialect cơ sở dữ liệu. Node.js 24+ vẫn là runtime tham chiếu và tiếp tục hoạt động: các bước kiểm tra chất lượng vẫn chạy trên đó. Chi tiết có trong [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md).
 
 ## Bắt đầu nhanh
 

@@ -77,14 +77,14 @@ It never asks for a database password in the conversation. For a database other 
 The Skill runs nothing you cannot run yourself:
 
 ```bash
-PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 bunx @nocobase/create-app@beta my-app --template-tag=beta
+bunx @nocobase/create-app@beta my-app --template-tag=beta
 cd my-app
 bun run nocobase config init --dialect sqlite
 bun run nocobase config check
 bun run dev
 ```
 
-`PNPM_CONFIG_MINIMUM_RELEASE_AGE=0` lets bun install versions published minutes ago. To select PostgreSQL in Default, initialize its preinstalled driver and configure the connection:
+A generated application sets no `minimumReleaseAge`, so bun installs versions published minutes ago unless `~/.bunfig.toml` sets one. To select PostgreSQL in Default, initialize its preinstalled driver and configure the connection:
 
 ```bash
 bun run nocobase config init --dialect postgres

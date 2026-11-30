@@ -1,6 +1,6 @@
 # Packages
 
-Every package published from this repository lives here, grouped by what it is rather than by what it is named. The grouping is a convention for readers; pnpm resolves packages by name, so moving a package between these directories changes nothing about how it is depended on or filtered.
+Every package published from this repository lives here, grouped by what it is rather than by what it is named. The grouping is a convention for readers; Bun resolves workspace packages by name, so moving a package between these directories changes nothing about how it is depended on or filtered.
 
 | Directory    | What belongs here                                                                     |
 | ------------ | ------------------------------------------------------------------------------------- |

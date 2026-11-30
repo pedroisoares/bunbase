@@ -22,7 +22,7 @@ BunBase は [NocoBase](https://github.com/nocobase/nocobase) のコミュニテ�
 
 ## ステータス
 
-Bun 対応は活発に開発中です。基準となるランタイムは引き続き Node.js 24+ で、品質チェック、テストスイート、デプロイはこれで実行され、パッケージマネージャーは Bun で、ロックファイルは `bun.lock` のみです。Bun 1.4+ では、ワークスペースのインストール、CLI（`config`、`db`、`dev`、`build`、`start`）、アプリケーションサーバーがサポートされ、スモークテストで確認されています。Bun 上での Vitest スイートの実行はまだサポートされていません。詳細は [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md) を参照してください。
+Bun 対応は活発に開発中です。Bun 1.4+ がパッケージマネージャーで、`bun.lock` が唯一のロックファイルです。ワークスペースのインストール、CLI（`config`、`db`、`dev`、`build`、`start`）、開発ツール、`Bun.serve` 上のアプリケーションサーバー、本番デプロイ（Docker、pm2）まで、スタック全体が Bun で動作します。CI は変更のたびに、スモークテスト、Bun 上の Vitest によるパッケージのテストスイート（一覧にある一部のパッケージを除く）、各データベース方言の統合テストスイートで確認しています。基準となるランタイムは引き続き Node.js 24+ で、これまでどおり動作します。品質チェックは Node.js 上で実行されます。詳細は [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md) を参照してください。
 
 ## クイックスタート
 

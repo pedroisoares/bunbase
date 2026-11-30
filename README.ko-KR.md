@@ -22,7 +22,7 @@ BunBase는 [NocoBase](https://github.com/nocobase/nocobase)의 커뮤니티 포�
 
 ## 상태
 
-Bun 지원은 활발히 개발 중입니다. 기준 런타임은 여전히 Node.js 24+이며, 품질 검사, 테스트 스위트, 배포는 계속 Node.js에서 실행되고 패키지 매니저는 Bun이며 잠금 파일은 `bun.lock` 하나뿐입니다. Bun 1.4+에서는 워크스페이스 설치, CLI(`config`, `db`, `dev`, `build`, `start`), 애플리케이션 서버가 지원되며 스모크 테스트로 검증됩니다. Bun에서 Vitest 스위트를 실행하는 것은 아직 지원되지 않습니다. 자세한 내용은 [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md)를 참고하세요.
+Bun 지원은 활발히 개발 중입니다. Bun 1.4+가 패키지 매니저이며 `bun.lock`이 유일한 잠금 파일이고, 워크스페이스 설치, CLI(`config`, `db`, `dev`, `build`, `start`), 개발 도구, `Bun.serve` 기반 애플리케이션 서버, 프로덕션 배포(Docker, pm2)까지 전체 스택을 실행합니다. CI는 변경마다 스모크 테스트, Bun에서 Vitest로 실행하는 패키지 테스트 스위트(목록에 있는 일부 패키지 제외), 모든 데이터베이스 방언의 통합 테스트 스위트로 이를 확인합니다. Node.js 24+는 여전히 기준 런타임이며 계속 동작합니다. 품질 검사는 여전히 Node.js에서 실행됩니다. 자세한 내용은 [.agents/rules/bun-runtime.md](./.agents/rules/bun-runtime.md)에 있습니다.
 
 ## 빠른 시작
 
