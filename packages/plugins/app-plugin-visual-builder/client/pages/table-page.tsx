@@ -8,6 +8,7 @@ import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
 import { useTable, useVisualBuilderMe } from '../api.js';
 import { DropDialog } from '../components/drop-dialog.js';
+import { RecordsPanel } from '../components/records-panel.js';
 import { AddFieldDialog, EditDialog } from '../components/table-dialogs.js';
 import { Badge } from '../components/ui/badge.js';
 import { Button } from '../components/ui/button.js';
@@ -91,6 +92,7 @@ function TableDetail(props: {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open>();
+  const [view, setView] = useState<'fields' | 'records'>('fields');
   const { table, manage } = props;
   const close = () => setOpen(undefined);
 
@@ -134,42 +136,79 @@ function TableDetail(props: {
         ) : null}
       </header>
 
-      <section className='rounded-lg border bg-card p-4 text-card-foreground sm:p-6'>
-        <div className='flex items-center justify-between gap-2'>
-          <h2 className='text-base font-semibold'>{t('table.fields')}</h2>
-          {manage ? (
-            <Button size='sm' onClick={() => setOpen({ kind: 'addField' })}>
-              <Plus data-icon='inline-start' />
-              {t('table.addField')}
-            </Button>
-          ) : null}
-        </div>
-        <div className='mt-3 overflow-x-auto'>
-          <table className='w-full text-sm'>
-            <thead>
-              <tr className='border-b text-left text-muted-foreground'>
-                <th className='py-2 pr-3 font-medium'>{t('fields.title')}</th>
-                <th className='py-2 pr-3 font-medium'>{t('fields.name')}</th>
-                <th className='py-2 pr-3 font-medium'>{t('fields.kind')}</th>
-                <th className='py-2'>
-                  <span className='sr-only'>{t('table.actions')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {table.fields.map((field) => (
-                <FieldRow
-                  key={field.name}
-                  field={field}
-                  manage={manage}
-                  onEdit={() => setOpen({ kind: 'editField', field })}
-                  onDrop={() => setOpen({ kind: 'dropField', field })}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <div role='tablist' className='flex gap-1 border-b'>
+        {(['fields', 'records'] as const).map((tab) => (
+          <button
+            key={tab}
+            type='button'
+            role='tab'
+            id={`table-tab-${tab}`}
+            aria-selected={view === tab}
+            aria-controls={`table-panel-${tab}`}
+            className={
+              view === tab
+                ? '-mb-px border-b-2 border-primary px-3 py-2 text-sm font-medium'
+                : '-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground'
+            }
+            onClick={() => setView(tab)}
+          >
+            {t(`table.tabs.${tab}`)}
+          </button>
+        ))}
+      </div>
+
+      {view === 'records' ? (
+        <section
+          role='tabpanel'
+          id='table-panel-records'
+          aria-labelledby='table-tab-records'
+          className='rounded-lg border bg-card p-4 text-card-foreground sm:p-6'
+        >
+          <RecordsPanel table={table.name} />
+        </section>
+      ) : (
+        <section
+          role='tabpanel'
+          id='table-panel-fields'
+          aria-labelledby='table-tab-fields'
+          className='rounded-lg border bg-card p-4 text-card-foreground sm:p-6'
+        >
+          <div className='flex items-center justify-between gap-2'>
+            <h2 className='text-base font-semibold'>{t('table.fields')}</h2>
+            {manage ? (
+              <Button size='sm' onClick={() => setOpen({ kind: 'addField' })}>
+                <Plus data-icon='inline-start' />
+                {t('table.addField')}
+              </Button>
+            ) : null}
+          </div>
+          <div className='mt-3 overflow-x-auto'>
+            <table className='w-full text-sm'>
+              <thead>
+                <tr className='border-b text-left text-muted-foreground'>
+                  <th className='py-2 pr-3 font-medium'>{t('fields.title')}</th>
+                  <th className='py-2 pr-3 font-medium'>{t('fields.name')}</th>
+                  <th className='py-2 pr-3 font-medium'>{t('fields.kind')}</th>
+                  <th className='py-2'>
+                    <span className='sr-only'>{t('table.actions')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {table.fields.map((field) => (
+                  <FieldRow
+                    key={field.name}
+                    field={field}
+                    manage={manage}
+                    onEdit={() => setOpen({ kind: 'editField', field })}
+                    onDrop={() => setOpen({ kind: 'dropField', field })}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {open?.kind === 'editTable' ? (
         <EditDialog table={table} onClose={close} />

@@ -7,6 +7,12 @@ const deDE: VisualBuilderResource = {
       'Tabellen, Seiten und Regeln ohne Code und ohne KI erstellen.',
   },
   access: {
+    tableActions: {
+      read: 'Anzeigen',
+      create: 'Erstellen',
+      update: 'Bearbeiten',
+      delete: 'Löschen',
+    },
     section: 'Visueller Builder',
     settings: {
       studio: 'Visueller Builder',
@@ -47,6 +53,10 @@ const deDE: VisualBuilderResource = {
     loadFailed: 'Die Tabellen konnten nicht geladen werden.',
   },
   table: {
+    tabs: {
+      fields: 'Felder',
+      records: 'Datensätze',
+    },
     systemTitles: {
       id: 'ID',
       createdAt: 'Erstellt am',
@@ -125,6 +135,7 @@ const deDE: VisualBuilderResource = {
     save: 'Speichern',
   },
   errors: {
+    RECORD_NOT_FOUND: 'Dieser Datensatz existiert nicht mehr.',
     TABLE_EXISTS: 'Eine Tabelle mit diesem Namen gibt es bereits.',
     FIELD_EXISTS: 'Diese Tabelle hat bereits ein Feld mit diesem Namen.',
     CHOICES_REMOVED:
@@ -135,6 +146,38 @@ const deDE: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Ihnen fehlt «Visueller Builder · Tabellen verwalten».',
     unknown: 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
+  },
+  records: {
+    none: '— Keiner —',
+    editTitle: 'Datensatz {{id}} bearbeiten',
+    newTitle: 'Neuer Datensatz in {{table}}',
+    invalid: 'Prüfen Sie diese Felder: {{fields}}.',
+    deleteTitle: 'Datensatz {{id}} löschen',
+    deleteWarning:
+      'Der Datensatz wird aus der Datenbank gelöscht. Das lässt sich nicht rückgängig machen.',
+    delete: 'Löschen',
+    yes: 'Ja',
+    no: 'Nein',
+    noAccess: 'Ihre Rolle kann diese Datensätze nicht sehen',
+    noAccessDescription:
+      'Eine Tabelle zu bauen gibt keinen Zugriff auf ihre Daten. Eine Administratorin oder ein Administrator gewährt ihn pro Tabelle unter Rollen und Berechtigungen › eine Rolle › Builder-Tabellen.',
+    loadFailed: 'Die Datensätze konnten nicht geladen werden.',
+    count_one: '{{count}} Datensatz',
+    count_other: '{{count}} Datensätze',
+    new: 'Neuer Datensatz',
+    empty: 'Noch keine Datensätze.',
+    previous: 'Zurück',
+    next: 'Weiter',
+    page: 'Seite {{page}} von {{pages}}',
+  },
+  roleTab: {
+    title: 'Builder-Tabellen',
+    description:
+      'Was diese Rolle mit den Datensätzen der im visuellen Builder gebauten Tabellen tun darf. Das Bauen von Tabellen wird separat unter Visueller Builder gewährt.',
+    everyTable: 'Alle Tabellen',
+    everyTableHint: 'Auch später erstellte Tabellen.',
+    droppedTable: '{{name}} (gelöschte Tabelle)',
+    table: 'Tabelle',
   },
 };
 

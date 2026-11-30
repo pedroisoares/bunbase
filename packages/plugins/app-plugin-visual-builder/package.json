@@ -45,6 +45,10 @@
     "./shared/tables": {
       "types": "./shared/tables.ts",
       "import": "./shared/tables.ts"
+    },
+    "./shared/data": {
+      "types": "./shared/data.ts",
+      "import": "./shared/data.ts"
     }
   },
   "imports": {
@@ -96,6 +100,10 @@
       "./shared/tables": {
         "types": "./dist/shared/tables.d.ts",
         "import": "./dist/shared/tables.js"
+      },
+      "./shared/data": {
+        "types": "./dist/shared/data.d.ts",
+        "import": "./dist/shared/data.js"
       }
     },
     "imports": {

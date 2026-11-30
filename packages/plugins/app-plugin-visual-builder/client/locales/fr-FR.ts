@@ -7,6 +7,12 @@ const frFR: VisualBuilderResource = {
       'Créez des tables, des pages et des règles sans code ni IA.',
   },
   access: {
+    tableActions: {
+      read: 'Voir',
+      create: 'Créer',
+      update: 'Modifier',
+      delete: 'Supprimer',
+    },
     section: 'Constructeur visuel',
     settings: {
       studio: 'Constructeur visuel',
@@ -47,6 +53,10 @@ const frFR: VisualBuilderResource = {
     loadFailed: 'Les tables n’ont pas pu être chargées.',
   },
   table: {
+    tabs: {
+      fields: 'Champs',
+      records: 'Enregistrements',
+    },
     systemTitles: {
       id: 'ID',
       createdAt: 'Créé le',
@@ -126,6 +136,7 @@ const frFR: VisualBuilderResource = {
     save: 'Enregistrer',
   },
   errors: {
+    RECORD_NOT_FOUND: 'Cet enregistrement n’existe plus.',
     TABLE_EXISTS: 'Une table porte déjà ce nom.',
     FIELD_EXISTS: 'Cette table a déjà un champ de ce nom.',
     CHOICES_REMOVED:
@@ -136,6 +147,39 @@ const frFR: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Vous n’avez pas « Constructeur visuel · Gérer les tables ».',
     unknown: 'Une erreur est survenue. Réessayez.',
+  },
+  records: {
+    none: '— Aucun —',
+    editTitle: 'Modifier l’enregistrement {{id}}',
+    newTitle: 'Nouvel enregistrement dans {{table}}',
+    invalid: 'Vérifiez ces champs : {{fields}}.',
+    deleteTitle: 'Supprimer l’enregistrement {{id}}',
+    deleteWarning:
+      'L’enregistrement est supprimé de la base de données. C’est irréversible.',
+    delete: 'Supprimer',
+    yes: 'Oui',
+    no: 'Non',
+    noAccess: 'Votre rôle ne peut pas voir ces enregistrements',
+    noAccessDescription:
+      'Construire une table ne donne pas accès à ses données. Un administrateur l’accorde table par table dans Rôles et permissions › un rôle › Tables du constructeur.',
+    loadFailed: 'Les enregistrements n’ont pas pu être chargés.',
+    count_one: '{{count}} enregistrement',
+    count_other: '{{count}} enregistrements',
+    count_many: '{{count}} enregistrements',
+    new: 'Nouvel enregistrement',
+    empty: 'Aucun enregistrement pour l’instant.',
+    previous: 'Précédent',
+    next: 'Suivant',
+    page: 'Page {{page}} sur {{pages}}',
+  },
+  roleTab: {
+    title: 'Tables du constructeur',
+    description:
+      'Ce que ce rôle peut faire avec les enregistrements des tables créées dans le constructeur visuel. Construire des tables s’accorde à part, sous Constructeur visuel.',
+    everyTable: 'Toutes les tables',
+    everyTableHint: 'Y compris les tables créées plus tard.',
+    droppedTable: '{{name}} (table supprimée)',
+    table: 'Table',
   },
 };
 

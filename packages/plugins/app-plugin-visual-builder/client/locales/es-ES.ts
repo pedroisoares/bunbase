@@ -6,6 +6,12 @@ const esES: VisualBuilderResource = {
     visualBuilderDescription: 'Crea tablas, páginas y reglas sin código ni IA.',
   },
   access: {
+    tableActions: {
+      read: 'Ver',
+      create: 'Crear',
+      update: 'Editar',
+      delete: 'Eliminar',
+    },
     section: 'Constructor visual',
     settings: {
       studio: 'Constructor visual',
@@ -46,6 +52,10 @@ const esES: VisualBuilderResource = {
     loadFailed: 'No se pudieron cargar las tablas.',
   },
   table: {
+    tabs: {
+      fields: 'Campos',
+      records: 'Registros',
+    },
     systemTitles: {
       id: 'ID',
       createdAt: 'Creado el',
@@ -124,6 +134,7 @@ const esES: VisualBuilderResource = {
     save: 'Guardar',
   },
   errors: {
+    RECORD_NOT_FOUND: 'Este registro ya no existe.',
     TABLE_EXISTS: 'Ya existe una tabla con este nombre.',
     FIELD_EXISTS: 'Esta tabla ya tiene un campo con este nombre.',
     CHOICES_REMOVED:
@@ -133,6 +144,39 @@ const esES: VisualBuilderResource = {
       'Algunos valores no son válidos. Revisa los nombres, títulos y opciones.',
     AUTHORIZATION_DENIED: 'No tienes «Constructor visual · Gestionar tablas».',
     unknown: 'Algo salió mal. Inténtalo de nuevo.',
+  },
+  records: {
+    none: '— Ninguno —',
+    editTitle: 'Editar el registro {{id}}',
+    newTitle: 'Nuevo registro en {{table}}',
+    invalid: 'Revisa estos campos: {{fields}}.',
+    deleteTitle: 'Eliminar el registro {{id}}',
+    deleteWarning:
+      'El registro se elimina de la base de datos. No se puede deshacer.',
+    delete: 'Eliminar',
+    yes: 'Sí',
+    no: 'No',
+    noAccess: 'Tu rol no puede ver estos registros',
+    noAccessDescription:
+      'Construir una tabla no da acceso a sus datos. Un administrador lo concede tabla por tabla en Roles y permisos › un rol › Tablas del constructor.',
+    loadFailed: 'No se pudieron cargar los registros.',
+    count_one: '{{count}} registro',
+    count_other: '{{count}} registros',
+    count_many: '{{count}} registros',
+    new: 'Nuevo registro',
+    empty: 'Todavía no hay registros.',
+    previous: 'Anterior',
+    next: 'Siguiente',
+    page: 'Página {{page}} de {{pages}}',
+  },
+  roleTab: {
+    title: 'Tablas del constructor',
+    description:
+      'Lo que este rol puede hacer con los registros de las tablas creadas en el constructor visual. Construir tablas se concede aparte, en Constructor visual.',
+    everyTable: 'Todas las tablas',
+    everyTableHint: 'Incluye las tablas creadas después.',
+    droppedTable: '{{name}} (tabla eliminada)',
+    table: 'Tabla',
   },
 };
 

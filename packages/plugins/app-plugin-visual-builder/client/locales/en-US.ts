@@ -7,6 +7,12 @@ const enUS = {
       'Build tables, pages and rules without code or AI.',
   },
   access: {
+    tableActions: {
+      read: 'View',
+      create: 'Create',
+      update: 'Edit',
+      delete: 'Delete',
+    },
     section: 'Visual builder',
     settings: {
       studio: 'Visual builder',
@@ -46,6 +52,10 @@ const enUS = {
     loadFailed: 'The tables could not be loaded.',
   },
   table: {
+    tabs: {
+      fields: 'Fields',
+      records: 'Records',
+    },
     systemTitles: {
       id: 'ID',
       createdAt: 'Created at',
@@ -122,6 +132,7 @@ const enUS = {
     save: 'Save',
   },
   errors: {
+    RECORD_NOT_FOUND: 'This record no longer exists.',
     TABLE_EXISTS: 'A table with this name already exists.',
     FIELD_EXISTS: 'This table already has a field with this name.',
     CHOICES_REMOVED:
@@ -131,6 +142,38 @@ const enUS = {
       'Some values are not valid. Check the names, titles and choices.',
     AUTHORIZATION_DENIED: 'You do not have «Visual builder · Manage tables».',
     unknown: 'Something went wrong. Try again.',
+  },
+  records: {
+    none: '— None —',
+    editTitle: 'Edit record {{id}}',
+    newTitle: 'New record in {{table}}',
+    invalid: 'Check these fields: {{fields}}.',
+    deleteTitle: 'Delete record {{id}}',
+    deleteWarning:
+      'The record is deleted from the database. This cannot be undone.',
+    delete: 'Delete',
+    yes: 'Yes',
+    no: 'No',
+    noAccess: 'Your role cannot see these records',
+    noAccessDescription:
+      'Building a table does not grant access to its data. An administrator grants it per table in Roles and permissions › a role › Builder tables.',
+    loadFailed: 'The records could not be loaded.',
+    count_one: '{{count}} record',
+    count_other: '{{count}} records',
+    new: 'New record',
+    empty: 'No records yet.',
+    previous: 'Previous',
+    next: 'Next',
+    page: 'Page {{page}} of {{pages}}',
+  },
+  roleTab: {
+    title: 'Builder tables',
+    description:
+      'What this role may do with the records of the tables built in the visual builder. Building tables is granted apart, under Visual builder.',
+    everyTable: 'Every table',
+    everyTableHint: 'Includes the tables created later.',
+    droppedTable: '{{name}} (deleted table)',
+    table: 'Table',
   },
 };
 

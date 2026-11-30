@@ -1,7 +1,8 @@
 /**
  * Registers the «Visual builder» settings item from `shared/access.ts` with the authorization plugin and lists it in a
- * Visual builder subsection of administration in the permission workspace. Registering an item grants it to nobody:
- * a permission set holds `use` or `manage` only once an administrator ticks it.
+ * Visual builder subsection of administration in the permission workspace, and the `visualBuilder.table` record type
+ * from `shared/data.ts` for the data of each builder table. Registering grants nothing: a permission set holds an
+ * action only once an administrator ticks it.
  */
 import {
   authorizationToken,
@@ -17,6 +18,7 @@ import {
   VISUAL_BUILDER_PACKAGE,
   accessText,
 } from '../../shared/access.js';
+import { TABLE_ACTIONS, TABLE_RESOURCE_TYPE } from '../../shared/data.js';
 
 export function registerVisualBuilderAccess(authz: AppAuthorization): void {
   authz.ui.sections.add({
@@ -36,6 +38,15 @@ export function registerVisualBuilderAccess(authz: AppAuthorization): void {
     { type: 'settings', id: STUDIO_SETTINGS_ID },
     { section: ACCESS_SECTION },
   );
+  // The data of each builder table, a record type: a grant names one table, or `*` for every table, those created
+  // later included. The role editor edits these grants in its «Builder tables» tab, which the client registers.
+  authz.resourceTypes.add({
+    type: TABLE_RESOURCE_TYPE,
+    actions: TABLE_ACTIONS.map((name) => ({
+      name,
+      title: accessText(`tableActions.${name}`),
+    })),
+  });
 }
 
 export class VisualBuilderAuthorizationProvider extends ServiceProvider<AppPluginApplication> {

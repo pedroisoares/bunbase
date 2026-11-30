@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 import type { VisualBuilderMe } from '../../shared/access.js';
 import {
+  MAX_RECORDS_PAGE_SIZE,
+  type BuilderRecord,
+  type DataTableView,
+  type RecordValues,
+} from '../../shared/data.js';
+import {
   FIELD_KINDS,
   MAX_CHOICES,
   MAX_CHOICE_LENGTH,
@@ -164,7 +170,7 @@ export const TableSummarySchema: z.ZodType<TableSummary> = z
   })
   .meta({ ref: 'VisualBuilderTableSummary' });
 
-const FieldViewSchema: z.ZodType<FieldView> = z
+export const FieldViewSchema: z.ZodType<FieldView> = z
   .object({
     name: z.string(),
     kind: z.enum([...FIELD_KINDS, 'system']),
@@ -198,3 +204,85 @@ export const ChangePreviewSchema: z.ZodType<ChangePreview> = z
     warnings: z.array(z.string()),
   })
   .meta({ ref: 'VisualBuilderChangePreview' });
+
+const RecordValueSchema = z
+  .union([z.string(), z.number(), z.boolean(), z.null()])
+  .meta({
+    description:
+      'Text, a number, true or false, a date as `YYYY-MM-DD`, an instant in ISO 8601, or null for no value.',
+  });
+
+export const RecordValuesSchema: z.ZodType<{ values: RecordValues }> = z
+  .strictObject({
+    values: z.record(z.string(), RecordValueSchema).meta({
+      description:
+        "The values by field name. Each is checked against the field's kind, whether it is required and its choices.",
+    }),
+  })
+  .meta({ ref: 'VisualBuilderRecordValues' });
+
+export const BuilderRecordSchema: z.ZodType<BuilderRecord> = z
+  .object({
+    id: z.number().int(),
+    createdAt: z.string().nullable(),
+    updatedAt: z.string().nullable(),
+  })
+  .catchall(RecordValueSchema)
+  .meta({
+    ref: 'VisualBuilderRecord',
+    description:
+      'A record: its id, when it was created and changed, and a value for each field of the table.',
+  });
+
+export const DataTableViewSchema: z.ZodType<DataTableView> = z
+  .object({
+    name: z.string(),
+    collection: z.string(),
+    tableName: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    fields: z.array(FieldViewSchema),
+    permissions: z
+      .object({
+        create: z.boolean(),
+        update: z.boolean(),
+        delete: z.boolean(),
+      })
+      .meta({
+        description:
+          "What the caller may do with the table's records beyond reading them.",
+      }),
+  })
+  .meta({ ref: 'VisualBuilderDataTable' });
+
+export const DataTableSummarySchema: z.ZodType<TableSummary> =
+  TableSummarySchema;
+
+export const RecordParams: z.ZodType<{ table: string; id: number }> =
+  z.strictObject({
+    table: TableName,
+    id: z.coerce.number().int().positive(),
+  });
+
+export const RecordsQuery: z.ZodType<{ page: number; pageSize: number }> =
+  z.strictObject({
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_RECORDS_PAGE_SIZE)
+      .default(20),
+  });
+
+export const RecordsMetaSchema: z.ZodType<{
+  page: number;
+  pageSize: number;
+  total: number;
+}> = z
+  .object({
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    total: z.number().int(),
+  })
+  .meta({ ref: 'VisualBuilderRecordsMeta' });

@@ -7,6 +7,12 @@ const jaJP: VisualBuilderResource = {
       'コードも AI も使わずに、テーブル、ページ、ルールを作成します。',
   },
   access: {
+    tableActions: {
+      read: '表示',
+      create: '作成',
+      update: '編集',
+      delete: '削除',
+    },
     section: 'ビジュアルビルダー',
     settings: {
       studio: 'ビジュアルビルダー',
@@ -46,6 +52,10 @@ const jaJP: VisualBuilderResource = {
     loadFailed: 'テーブルを読み込めませんでした。',
   },
   table: {
+    tabs: {
+      fields: 'フィールド',
+      records: 'レコード',
+    },
     systemTitles: {
       id: 'ID',
       createdAt: '作成日時',
@@ -121,6 +131,7 @@ const jaJP: VisualBuilderResource = {
     save: '保存',
   },
   errors: {
+    RECORD_NOT_FOUND: 'このレコードはもう存在しません。',
     TABLE_EXISTS: '同じ名前のテーブルがすでにあります。',
     FIELD_EXISTS: 'このテーブルには同じ名前のフィールドがすでにあります。',
     CHOICES_REMOVED:
@@ -131,6 +142,37 @@ const jaJP: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       '「ビジュアルビルダー · テーブルを管理」の権限がありません。',
     unknown: '問題が発生しました。もう一度お試しください。',
+  },
+  records: {
+    none: '— なし —',
+    editTitle: 'レコード {{id}} を編集',
+    newTitle: '{{table}} に新しいレコード',
+    invalid: '次のフィールドを確認してください：{{fields}}。',
+    deleteTitle: 'レコード {{id}} を削除',
+    deleteWarning: 'レコードはデータベースから削除されます。元に戻せません。',
+    delete: '削除',
+    yes: 'はい',
+    no: 'いいえ',
+    noAccess: 'あなたのロールではこれらのレコードを表示できません',
+    noAccessDescription:
+      'テーブルを構築してもそのデータへのアクセス権は付与されません。管理者が「ロールと権限 › ロール › ビルダーのテーブル」でテーブルごとに付与します。',
+    loadFailed: 'レコードを読み込めませんでした。',
+    count_one: '{{count}} 件のレコード',
+    count_other: '{{count}} 件のレコード',
+    new: '新しいレコード',
+    empty: 'まだレコードはありません。',
+    previous: '前へ',
+    next: '次へ',
+    page: '{{page}} / {{pages}} ページ',
+  },
+  roleTab: {
+    title: 'ビルダーのテーブル',
+    description:
+      'このロールが、ビジュアルビルダーで作成したテーブルのレコードに対してできること。テーブルの構築はビジュアルビルダーで別に付与します。',
+    everyTable: 'すべてのテーブル',
+    everyTableHint: '後から作成されるテーブルも含みます。',
+    droppedTable: '{{name}}（削除されたテーブル）',
+    table: 'テーブル',
   },
 };
 

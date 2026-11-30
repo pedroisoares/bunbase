@@ -14,6 +14,7 @@ describe('the «Visual builder» permission', () => {
   it('registers one settings item with «Use» and «Manage tables» in its own subsection', () => {
     const authz = {
       settings: { add: vi.fn() },
+      resourceTypes: { add: vi.fn() },
       ui: { sections: { add: vi.fn() }, place: vi.fn() },
     };
 
@@ -43,6 +44,16 @@ describe('the «Visual builder» permission', () => {
       { type: 'settings', id: STUDIO_SETTINGS_ID },
       { section: ACCESS_SECTION },
     );
+    expect(authz.resourceTypes.add).toHaveBeenCalledWith({
+      type: 'visualBuilder.table',
+      actions: ['read', 'create', 'update', 'delete'].map((name) => ({
+        name,
+        title: {
+          key: `access.tableActions.${name}`,
+          ns: VISUAL_BUILDER_PACKAGE,
+        },
+      })),
+    });
   });
 
   it('is a server plugin with its routes and the provider that registers the permission', () => {

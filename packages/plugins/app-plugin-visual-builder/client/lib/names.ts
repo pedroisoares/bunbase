@@ -33,8 +33,22 @@ export function errorKey(error: unknown): string {
     case 'CONFIRMATION_REQUIRED':
     case 'INVALID_INPUT':
     case 'AUTHORIZATION_DENIED':
+    case 'RECORD_NOT_FOUND':
       return `errors.${reason}`;
     default:
       return 'errors.unknown';
   }
+}
+
+/** The fields a refused record names, as `fieldViolations` lists them (`values.borrower` is `borrower`). */
+export function violatedFields(error: unknown): readonly string[] {
+  if (!(error instanceof ApiClientError)) return [];
+  const body = error.payload as {
+    error?: { fieldViolations?: readonly { field?: unknown }[] };
+  } | null;
+  return (body?.error?.fieldViolations ?? []).flatMap(({ field }) =>
+    typeof field === 'string' && field.startsWith('values.')
+      ? [field.slice('values.'.length)]
+      : [],
+  );
 }

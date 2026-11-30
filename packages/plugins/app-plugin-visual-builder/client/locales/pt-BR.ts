@@ -7,6 +7,12 @@ const ptBR: VisualBuilderResource = {
       'Crie tabelas, páginas e regras sem código e sem IA.',
   },
   access: {
+    tableActions: {
+      read: 'Ver',
+      create: 'Criar',
+      update: 'Editar',
+      delete: 'Excluir',
+    },
     section: 'Construtor visual',
     settings: {
       studio: 'Construtor visual',
@@ -47,6 +53,10 @@ const ptBR: VisualBuilderResource = {
     loadFailed: 'Não foi possível carregar as tabelas.',
   },
   table: {
+    tabs: {
+      fields: 'Campos',
+      records: 'Registros',
+    },
     systemTitles: {
       id: 'ID',
       createdAt: 'Criado em',
@@ -126,6 +136,7 @@ const ptBR: VisualBuilderResource = {
     save: 'Salvar',
   },
   errors: {
+    RECORD_NOT_FOUND: 'Este registro não existe mais.',
     TABLE_EXISTS: 'Já existe uma tabela com esse nome.',
     FIELD_EXISTS: 'Esta tabela já tem um campo com esse nome.',
     CHOICES_REMOVED:
@@ -136,6 +147,38 @@ const ptBR: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Você não tem «Construtor visual · Gerenciar tabelas».',
     unknown: 'Algo deu errado. Tente de novo.',
+  },
+  records: {
+    none: '— Nenhum —',
+    editTitle: 'Editar o registro {{id}}',
+    newTitle: 'Novo registro em {{table}}',
+    invalid: 'Confira estes campos: {{fields}}.',
+    deleteTitle: 'Excluir o registro {{id}}',
+    deleteWarning: 'O registro é excluído do banco. Não dá para desfazer.',
+    delete: 'Excluir',
+    yes: 'Sim',
+    no: 'Não',
+    noAccess: 'Seu papel não pode ver estes registros',
+    noAccessDescription:
+      'Construir uma tabela não dá acesso aos dados dela. Um administrador libera o acesso, tabela por tabela, em Papéis e permissões › um papel › Tabelas do construtor.',
+    loadFailed: 'Não foi possível carregar os registros.',
+    count_one: '{{count}} registro',
+    count_other: '{{count}} registros',
+    count_many: '{{count}} registros',
+    new: 'Novo registro',
+    empty: 'Nenhum registro ainda.',
+    previous: 'Anterior',
+    next: 'Próxima',
+    page: 'Página {{page}} de {{pages}}',
+  },
+  roleTab: {
+    title: 'Tabelas do construtor',
+    description:
+      'O que este papel pode fazer com os registros das tabelas criadas no construtor visual. Construir tabelas é liberado à parte, em Construtor visual.',
+    everyTable: 'Todas as tabelas',
+    everyTableHint: 'Inclui as tabelas criadas depois.',
+    droppedTable: '{{name}} (tabela excluída)',
+    table: 'Tabela',
   },
 };
 
