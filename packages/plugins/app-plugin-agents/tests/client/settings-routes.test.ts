@@ -52,7 +52,7 @@ describe('what registering the plugin brings', () => {
     );
   });
 
-  it('adds Personal settings › Preferences › Agent and the conversation page, for anyone signed in', () => {
+  it('adds Personal settings › Preferences › Agent and the conversation page, for who may use the assistant', () => {
     const names = pages(resolve(agents({ chatRoutes: false }))).map(
       (page) => page.name,
     );
@@ -62,19 +62,23 @@ describe('what registering the plugin brings', () => {
     const conversations = routes.find(
       (route) => route.name === 'agentConversations',
     );
+    const chatUse = {
+      resource: { type: 'settings', id: 'agents.chat' },
+      action: 'use',
+    };
     expect(conversations).toMatchObject({
       path: '/chat',
       auth: 'required',
-      authz: 'skip',
+      authz: chatUse,
     });
     expect(conversations?.navigation).toBeUndefined();
     const personal = routes.find((route) => route.name === 'agentPreferences');
     expect(personal).toMatchObject({ path: '/me/agent', auth: 'required' });
-    expect(personal?.authz).toBe('skip');
+    expect(personal?.authz).toEqual(chatUse);
     expect(routes.find((route) => route.name === 'agentChat')).toMatchObject({
       path: '/chat/:conversationId',
       auth: 'required',
-      authz: 'skip',
+      authz: chatUse,
     });
     expect(
       pages(resolve(agents({ chatPath: 'assistant/' }))).find(

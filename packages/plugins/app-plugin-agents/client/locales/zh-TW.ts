@@ -1760,6 +1760,7 @@ const zhTW: LocaleResource<typeof enUS> = {
     },
     settings: {
       agents: {
+        chat: 'AI 助理',
         agents: '代理',
         runners: '執行環境',
         prices: '型號價格',
@@ -1770,6 +1771,7 @@ const zhTW: LocaleResource<typeof enUS> = {
     actions: {
       read: '檢視',
       manage: '管理',
+      use: '使用',
     },
     humanOnly: {
       servicesManage: '管理模型服務會寫入服務商金鑰，只能由人操作。',

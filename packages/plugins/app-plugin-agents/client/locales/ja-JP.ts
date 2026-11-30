@@ -1864,6 +1864,7 @@ const jaJP: LocaleResource<typeof enUS> = {
     },
     settings: {
       agents: {
+        chat: 'AI アシスタント',
         agents: 'エージェント',
         runners: '実行環境',
         prices: 'モデルの価格',
@@ -1874,6 +1875,7 @@ const jaJP: LocaleResource<typeof enUS> = {
     actions: {
       read: '表示',
       manage: '管理する',
+      use: '使用',
     },
     humanOnly: {
       servicesManage:

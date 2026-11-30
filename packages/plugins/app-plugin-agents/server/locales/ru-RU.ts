@@ -27,6 +27,7 @@ const ruRU: LocaleResource<typeof enUS> = {
     },
     settings: {
       agents: {
+        chat: 'ИИ-ассистент',
         agents: 'Agent',
         runners: 'Среды выполнения',
         prices: 'Цены моделей',
@@ -37,6 +38,7 @@ const ruRU: LocaleResource<typeof enUS> = {
     actions: {
       read: 'Просмотр',
       manage: 'Управление',
+      use: 'Использовать',
     },
     humanOnly: {
       servicesManage:

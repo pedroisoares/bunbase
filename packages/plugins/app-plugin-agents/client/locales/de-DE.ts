@@ -1916,6 +1916,7 @@ const deDE: LocaleResource<typeof enUS> = {
     },
     settings: {
       agents: {
+        chat: 'KI-Assistent',
         agents: 'Agenten',
         runners: 'Laufzeitumgebungen',
         prices: 'Modellpreise',
@@ -1926,6 +1927,7 @@ const deDE: LocaleResource<typeof enUS> = {
     actions: {
       read: 'Anzeigen',
       manage: 'Verwalten',
+      use: 'Verwenden',
     },
     humanOnly: {
       servicesManage:

@@ -1928,6 +1928,7 @@ const frFR: LocaleResource<typeof enUS> = {
     },
     settings: {
       agents: {
+        chat: 'Assistant IA',
         agents: 'Agents',
         runners: 'Environnements d’exécution',
         prices: 'Tarifs des modèles',
@@ -1938,6 +1939,7 @@ const frFR: LocaleResource<typeof enUS> = {
     actions: {
       read: 'Afficher',
       manage: 'Gérer',
+      use: 'Utiliser',
     },
     humanOnly: {
       servicesManage:

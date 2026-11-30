@@ -11,8 +11,8 @@ import { requestToolDetection } from '../../runners/tool-detection.js';
  *   their machine with their tools' sign-ins and credentials: a manager who could share it with the team would send
  *   everyone's work there. A runner whose owner can no longer act (no owner recorded, or an owner the application's
  *   directory reports disabled or deleted, `people.inactive`) is changed by managers of runners, or nobody could.
- *   Anyone signed in may add a personal runner and change their own, including sharing it with the
- *   team. Reading agents (`agents.agents` read) also shows every runner, to pick where an agent runs.
+ *   Anyone who may use the AI assistant (`agents.chat` `use`) may add a personal runner, and owners change their
+ *   own, including sharing it with the team. Reading agents (`agents.agents` read) also shows every runner, to pick where an agent runs.
  * - A runner's page: whoever sees a runner sees which agents it takes (`takes`), what it holds now
  *   (`GET /agents/runners/:runnerId/work`: its runs as the caller may see them, then its jobs) and its latest runs
  *   (`GET /agents/runners/:runnerId/runs`). What identifies its machine (its host name, where its tools are installed)
@@ -41,7 +41,11 @@ import {
 } from '@nocobase/app-server/router';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 
-import type { SettingsAction, SettingsItem } from '../../../shared/access.js';
+import {
+  CHAT_USE,
+  type SettingsAction,
+  type SettingsItem,
+} from '../../../shared/access.js';
 import type {
   Runner,
   RunnerHeldItem,
@@ -419,7 +423,7 @@ export function createAdminRoutes(
         examples: ['runtime token create --trust team'],
       }),
       description:
-        'A one-time token the install script registers a runner with; the token is shown only in this answer. Anyone signed in may add a personal runner; a runner shared with all users (`trust: team`) needs `agents.runners` manage.',
+        'A one-time token the install script registers a runner with; the token is shown only in this answer. A personal runner needs using the AI assistant (`agents.chat` `use`) or `agents.runners` manage; a runner shared with all users (`trust: team`) needs `agents.runners` manage.',
       responses: {
         201: dataResponse(RegistrationTokenSchema, 'Created.'),
         ...apiErrorResponses,
@@ -435,6 +439,16 @@ export function createAdminRoutes(
       )
         throw forbidden(
           'Adding a runner shared with all users needs agents.runners manage permission.',
+        );
+      // A personal runner is someone's own way of using the assistant: it needs using it (`agents.chat` `use`), or
+      // managing runners.
+      if (
+        input.trust !== 'team' &&
+        !(await can(who, CHAT_USE.item, CHAT_USE.action)) &&
+        !(await can(who, 'agents.runners', 'manage'))
+      )
+        throw forbidden(
+          `Adding a personal runner needs ${CHAT_USE.item} ${CHAT_USE.action} permission.`,
         );
       return context.json(
         {

@@ -1859,6 +1859,7 @@ const viVN: LocaleResource<typeof enUS> = {
     },
     settings: {
       agents: {
+        chat: 'Trợ lý AI',
         agents: 'Tác nhân',
         runners: 'Môi trường chạy',
         prices: 'Giá mẫu',
@@ -1869,6 +1870,7 @@ const viVN: LocaleResource<typeof enUS> = {
     actions: {
       read: 'Xem',
       manage: 'Quản lý',
+      use: 'Sử dụng',
     },
     humanOnly: {
       servicesManage:

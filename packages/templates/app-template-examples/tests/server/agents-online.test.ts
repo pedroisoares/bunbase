@@ -1,8 +1,9 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
 } from '@nocobase/app-plugin-authentication/testing';
+import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import { OnlineAgentService } from '@nocobase/app-plugin-agents/server/online-agent';
 import type { ConversationDetail } from '@nocobase/app-plugin-agents/shared/conversations';
@@ -69,11 +70,46 @@ test('configures a chat model and streams, persists, resumes and stops an owned 
     (
       await request(
         '/auth/sign-up/email',
-        write({ name: 'Chat member', email, password }),
+        write({ name: 'Plain member', email, password }),
       )
     ).status,
   ).toBe(200);
-  const member = await signIn(testApp, { email, password });
+  // Model calls cost money: a plain member may not use the assistant (`agents.chat` `use`).
+  const plain = await signIn(testApp, { email, password });
+  expect((await plain.fetch('/agents/conversations')).status).toBe(403);
+  expect(
+    (
+      await plain.fetch(
+        '/agents/conversations',
+        write({ agentId: 'online', source: 'panel' }),
+      )
+    ).status,
+  ).toBe(403);
+  // The administrator gives it to the people who should have it, through a role of its own.
+  await app.container.resolve(authorizationToken).permissionSets.create({
+    key: 'ai-users',
+    grants: [
+      {
+        resource: { type: 'settings', id: 'agents.chat' },
+        actions: [{ action: 'use' }],
+      },
+    ],
+  });
+  const assigned = await admin.fetch('/users', {
+    ...write({
+      name: 'Chat member',
+      username: 'chatmember',
+      email: 'agents-chat-member@example.test',
+      password: 'Member-test-123!',
+      roleScopes: { app: ['member', 'ai-users'] },
+    }),
+    headers: { ...headers, 'Idempotency-Key': `${Date.now()}.${randomUUID()}` },
+  });
+  expect(assigned.status).toBe(201);
+  const member = await signIn(testApp, {
+    username: 'chatmember',
+    password: 'Member-test-123!',
+  });
   expect((await member.fetch('/agents/models?kind=chat')).status).toBe(200);
   expect((await member.fetch('/agents/services')).status).toBe(403);
   expect(

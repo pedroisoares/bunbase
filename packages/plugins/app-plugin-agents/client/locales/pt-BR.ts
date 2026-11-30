@@ -1905,6 +1905,7 @@ const ptBR: LocaleResource<typeof enUS> = {
     },
     settings: {
       agents: {
+        chat: 'Assistente de IA',
         agents: 'Agentes',
         runners: 'Ambientes de execução',
         prices: 'Preços dos modelos',
@@ -1915,6 +1916,7 @@ const ptBR: LocaleResource<typeof enUS> = {
     actions: {
       read: 'Visualizar',
       manage: 'Gerenciar',
+      use: 'Usar',
     },
     humanOnly: {
       servicesManage:

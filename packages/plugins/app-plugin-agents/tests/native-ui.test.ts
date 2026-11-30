@@ -181,7 +181,8 @@ async function fixture(
     if (!user) throw new ProtocolError('UNAUTHORIZED', 'Sign in first.');
     c.set('caller', {
       userId: user,
-      can: async () => false,
+      // Uses the AI assistant (`agents.chat` `use`), and holds nothing else.
+      can: async (item: string) => item === 'agents.chat',
       scope: async () => 'none',
       chatAudience: async () => 'all' as const,
       onlineContext: actor(user),

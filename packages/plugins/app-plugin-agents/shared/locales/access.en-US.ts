@@ -7,6 +7,7 @@ export interface AccessLocale {
     readonly section: string;
     readonly settings: {
       readonly agents: {
+        readonly chat: string;
         readonly agents: string;
         readonly services: string;
         readonly runners: string;
@@ -14,7 +15,11 @@ export interface AccessLocale {
         readonly prices: string;
       };
     };
-    readonly actions: { readonly read: string; readonly manage: string };
+    readonly actions: {
+      readonly read: string;
+      readonly manage: string;
+      readonly use: string;
+    };
     readonly businessSection: string;
     readonly businesses: {
       readonly agents: {
@@ -67,6 +72,7 @@ const accessEnUS: AccessLocale = {
     },
     settings: {
       agents: {
+        chat: 'AI assistant',
         agents: 'Agent',
         services: 'Model services',
         runners: 'Runtimes',
@@ -74,7 +80,7 @@ const accessEnUS: AccessLocale = {
         prices: 'Usage',
       },
     },
-    actions: { read: 'View', manage: 'Manage' },
+    actions: { read: 'View', manage: 'Manage', use: 'Use' },
     humanOnly: {
       servicesManage:
         'Managing model services writes provider keys; only a person may do it.',
