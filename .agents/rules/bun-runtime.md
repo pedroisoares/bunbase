@@ -74,6 +74,10 @@ Vitest 4 needs the patch in `patches/vitest@4.1.10.patch`, applied through `patc
 
 Bun's own test runner (`bun test`) is not used: it runs a small package's plain suite in milliseconds rather than Vitest's second, but it has no jsdom environment, implements a different mock and timer API, and ignores the packages' Vitest configuration, so the workspace would carry two test dialects. The database dialect suites also run on Bun: `NOCOBASE_TEST_RUNTIME=bun bun --bun run test:integration` in `packages/libs/db-<dialect>`, which `.github/workflows/v3-bun-db-integration.yml` runs for all five.
 
+## Passwords on Bun
+
+On Bun, `@nocobase/app-plugin-authentication` hashes new passwords with argon2id through `Bun.password` (64 MiB, two passes) instead of Better Auth's scrypt; `APP_PASSWORD_HASH=scrypt` keeps scrypt, and on Node.js scrypt stays the default. A stored hash is verified by its own format, so scrypt hashes, including the ones seeds write with Better Auth's `hashPassword`, keep working, and an argon2id hash written on Bun verifies on Node.js 24.7 or newer through `crypto.argon2` (`APP_PASSWORD_HASH=argon2id` hashes with it there too). An older Node.js cannot verify argon2id hashes: switch a database whose users signed up on Bun to such a Node.js only with `APP_PASSWORD_HASH=scrypt` from the start. A password is NFKC-normalized before either algorithm, as Better Auth's scrypt does. `emailAndPassword.password` in the application's auth configuration still replaces both. The code is in `packages/plugins/app-plugin-authentication/server/password-hashing.ts`.
+
 ## Node.js APIs Bun Does Not Implement
 
 Bun 1.4 does not implement `module.registerHooks` or `module.findPackageJSON`. Code that runs on both runtimes reaches them through the module namespace and treats them as optional, as `packages/app/agent-runner/bin/source-hooks.js` and `packages/libs/db-testkit/src/collection-cache-contract.ts` do. The `.js`-to-`.ts` resolve hook those entries install is unnecessary on Bun, which maps the extension itself. Check any new `node:module`, `node:vm` or loader API against Bun before depending on it at runtime.

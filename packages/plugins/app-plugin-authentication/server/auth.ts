@@ -42,6 +42,7 @@ import { databaseAdapter } from './better-auth/database-adapter.js';
 import { createAuthEndpoint, createAuthMiddleware } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
 import { z } from 'zod';
+import { createPasswordHasher } from './password-hashing.js';
 
 // No HTTP path: only trusted server code can invoke this through Auth.signInUser().
 const trustedSessionPlugin = {
@@ -409,6 +410,8 @@ export class Auth {
       },
       emailAndPassword: {
         ...config.emailAndPassword,
+        // argon2id through Bun.password on Bun, scrypt on Node.js; stored hashes of either kind verify on both.
+        password: config.emailAndPassword?.password ?? createPasswordHasher(),
         onPasswordReset: async (data, request) => {
           if (request)
             this.httpObservers.get(request)?.({ userId: data.user.id });

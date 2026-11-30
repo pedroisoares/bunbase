@@ -21,6 +21,11 @@ export const RUNTIME_ENVIRONMENT_VARIABLES: readonly RuntimeEnvironmentVariable[
         'The configuration file to read instead of config.yml in the deployment root.',
     },
     {
+      name: 'APP_PASSWORD_HASH',
+      description:
+        'The algorithm of new password hashes: argon2id (Bun.password, the default on Bun) or scrypt (the default on Node.js).',
+    },
+    {
       name: 'APP_SERVER_ADAPTER',
       description:
         'The HTTP server a standalone application listens with on Bun: bun (Bun.serve, the default there) or node.',
