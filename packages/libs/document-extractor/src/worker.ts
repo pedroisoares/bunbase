@@ -240,7 +240,11 @@ interface OfficeNode {
 
 async function pptx(bytes: Uint8Array, max?: number): Promise<ExtractedText> {
   const budget = new OutputBudget(max);
-  const { OfficeParser } = await import('officeparser');
+  // Required rather than imported: officeparser's ESM entry default-imports its CommonJS build, which Bun resolves to
+  // that build's `exports.default` instead of `module.exports`, so the named exports are missing there.
+  const { OfficeParser } = createRequire(import.meta.url)(
+    'officeparser',
+  ) as typeof import('officeparser');
   const ast = await OfficeParser.parseOffice(Buffer.from(bytes), {
     ocr: false,
   });

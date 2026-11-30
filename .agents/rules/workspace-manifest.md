@@ -30,6 +30,14 @@ Each security override names the advisories it closes and the condition under wh
 
 The remaining entries keep the AI stack on one Zod release per major version. `zod@^4.0.0` resolves every transitive Zod 4 consumer to the catalog's Zod, so they are patched without moving the AI stack off Zod 3. `@anthropic-ai/sdk`, the `@langchain/*` packages, `langchain`, `@modelcontextprotocol/sdk` and `openai` each get Zod `3.25.76` through a `parent>zod` override. `ollama-ai-provider-v2>@ai-sdk/provider-utils` constrains Ollama's provider-utils range to the catalog's release set in workspace builds; it does not constrain an application's own installation of the Agents plugin.
 
+## Patched Dependencies
+
+`patchedDependencies` in the root `package.json` applies a patch from `patches/` to an exact dependency version on every install, and `bun.lock` records it. Make one with `bun patch <package>@<version>`, edit the copy under `node_modules`, then `bun patch --commit node_modules/<package>`; a version bump of that dependency needs the patch made again for the new version. Every patch is listed here with why it exists and when it goes.
+
+| Patch           | Why                                                                                                                                                                                                                                     | Remove when                                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `vitest@4.1.10` | Bun answers `true` to `"__esModule" in` any ES module namespace object, so Vitest's interop dropped the named exports of a package whose default export is a namespace, such as zod; see [bun-runtime.md](bun-runtime.md#tests-on-bun). | The workspace moves to Vitest 5, which tests `__esModule` the same way, or Bun fixes the operator. |
+
 ## Install Scripts
 
 Bun runs the install scripts of the packages `trustedDependencies` lists and blocks every other one; `bun pm untrusted` lists the blocked ones. The trusted ones are `esbuild` and `@swc/core` (their binaries), `@biomejs/biome` (its platform binary), and `oracledb` (its native driver). `@nocobase/create-app` writes `esbuild` and `oracledb` into every generated application (`TRUSTED_DEPENDENCIES` in `packages/tools/create-app/src/lib/bun-workspace.ts`), and the app-installer adds them to an application it downloads, so the deployment `dist/package.json` that `@nocobase/app-cli` writes from them builds the same drivers.

@@ -4,7 +4,8 @@ name: V3 Bun runtime
 # migrations and seeds, then health, sign-in, an authenticated API read, a realtime WebSocket and a clean SIGTERM
 # shutdown, with the Bun.serve adapter on SQLite and PostgreSQL, the Node adapter on SQLite, and `nocobase dev`, which
 # also restarts the server on a source change. A second job runs the tests of the Bun adapter, the Bun development
-# server and the app-host's bun driver, which start Bun processes from Vitest on Node.js; a third runs the repository's
+# server and the app-host's bun driver, which start Bun processes from Vitest on Node.js; a third runs the package
+# tests with Vitest on Bun, except the packages scripts/bun-test-exclusions.json lists; a fourth runs the repository's
 # own check scripts on Bun. The Node.js Quality checks stay the reference; these jobs keep the Bun runtime from
 # regressing alongside them.
 
@@ -126,6 +127,37 @@ jobs:
       - name: Test the app-host bun driver
         working-directory: packages/app/app-host
         run: bun run vitest run tests/bun-supervisor.test.ts
+
+  unit:
+    name: Package tests with Vitest on Bun
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      # Some suites start `node` processes of their own, which need the Node.js 24 the packages require.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Every package's `test` script with Vitest on Bun, except those in scripts/bun-test-exclusions.json. Two packages
+      # at a time: with four, the template client suites exceed their timeouts on a four-core runner.
+      - name: Run the package tests on Bun
+        env:
+          WORKSPACE_CONCURRENCY: '2'
+        run: bun run test:bun
 
   scripts:
     name: Repository check scripts on Bun

@@ -1,0 +1,13 @@
+diff --git a/dist/module-evaluator.js b/dist/module-evaluator.js
+index d7703b70eaebe617b39890d0fd4c2f4ab22cdc59..2618ee0527daf0a7c75ac5488a4113374a3e011b 100644
+--- a/dist/module-evaluator.js
++++ b/dist/module-evaluator.js
+@@ -339,7 +339,7 @@ function interopModule(mod) {
+ 		defaultExport: mod
+ 	};
+ 	let defaultExport = "default" in mod ? mod.default : mod;
+-	if (!isPrimitive(defaultExport) && "__esModule" in defaultExport) {
++	if (!isPrimitive(defaultExport) && defaultExport.__esModule) {
+ 		mod = defaultExport;
+ 		if ("default" in defaultExport) defaultExport = defaultExport.default;
+ 	}

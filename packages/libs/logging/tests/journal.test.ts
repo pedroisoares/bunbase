@@ -54,7 +54,11 @@ it('按时间清理所有过期侧车，空文件不获通用豁免，单文件�
   await pruneJournals(root, { retentionDays: 7 }, 'protected.stderr', {
     retentionOnly: true,
   });
-  expect(await readdir(root)).toEqual(['fresh.stderr', 'protected.stderr']);
+  // readdir has no defined order, and Bun's differs from Node.js'.
+  expect((await readdir(root)).sort()).toEqual([
+    'fresh.stderr',
+    'protected.stderr',
+  ]);
 });
 async function directory(): Promise<string> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'journal-'));

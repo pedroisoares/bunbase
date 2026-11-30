@@ -309,19 +309,14 @@ for (const template of templates) {
       (name) =>
         /^@nocobase\/db-/u.test(name) && name !== '@nocobase/db-testkit',
     );
+    // Both templates run on SQLite before configuration, so `config init --dialect sqlite` changes no manifest.
     assert.deepEqual(
       drivers,
-      template.kind === 'default' ? [] : ['@nocobase/db-sqlite'],
+      ['@nocobase/db-sqlite'],
       `${template.kind}: production dialect drivers before configuration`,
     );
     if (template.kind === 'default') {
-      for (const dialect of [
-        'mssql',
-        'mysql',
-        'oracle',
-        'postgres',
-        'sqlite',
-      ]) {
+      for (const dialect of ['mssql', 'mysql', 'oracle', 'postgres']) {
         assert.ok(devDependencies[`@nocobase/db-${dialect}`]);
       }
     }

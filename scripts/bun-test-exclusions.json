@@ -1,0 +1,17 @@
+{
+  "@nocobase/acp-bridge": "5 tests fail on Bun, 3 of them timing out while waiting for a child process event.",
+  "@nocobase/agent-runner": "4 tests fail on Bun: delayed and split standard input, output a worker writes to a file descriptor before it fails, the generated node and pnpm launchers, and journal rotation.",
+  "@nocobase/app-cli": "8 tests fail on Bun, in the packaged CLI, unified install and build hook tests.",
+  "@nocobase/app-cli-client": "6 upload tests fail on Bun, whose FormData keeps a multipart filename percent-encoded and whose file stream reads past the transport's read-ahead bound; the npm install test fails too.",
+  "@nocobase/app-cli-distribution": "9 install script tests fail on Bun: the script's failures do not carry the expected exit codes and messages.",
+  "@nocobase/app-host": "6 tests fail on Bun, around revision directories, failed releases and health checks.",
+  "@nocobase/app-installer": "2 tests of supervised probe processes fail on Bun.",
+  "@nocobase/app-plugin-agents": "4 chat attachment and document resend tests fail on Bun; the runner install script tests also need npm and Node.js 24 on the machine.",
+  "@nocobase/app-plugin-mail": "2 client tests count a different number of uploads on Bun.",
+  "@nocobase/app-plugin-projects": "Bun's Blob adds ';charset=utf-8' to a text/plain upload's type, which the attachment test compares exactly.",
+  "@nocobase/app-plugin-releases": "3 host restore tests fail on Bun.",
+  "@nocobase/app-server": "9 tests fail on Bun, in Node.js adapter request handling and hook timeouts.",
+  "@nocobase/app-testing": "The nested Vitest run of the router test fails on Bun: the shared router hook sees no Router context.",
+  "@nocobase/create-plugin": "The published-plugin test cannot resolve a generated plugin's #components imports on Bun.",
+  "@nocobase/ui-library": "12 tests fail on Bun: the ELK flow layout cannot start its web worker in the jsdom environment, and one ArrayBuffer instance check fails."
+}
