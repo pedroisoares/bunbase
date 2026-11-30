@@ -26,6 +26,11 @@ export const RUNTIME_ENVIRONMENT_VARIABLES: readonly RuntimeEnvironmentVariable[
         'The HTTP server a standalone application listens with on Bun: bun (Bun.serve, the default there) or node.',
     },
     {
+      name: 'APP_SQLITE_DRIVER',
+      description:
+        'The library a SQLite connection opens its file with on Bun: bun (bun:sqlite, the default there) or better-sqlite3.',
+    },
+    {
       name: 'NOCOBASE_STRICT_STARTUP',
       description: 'Set to true to exit the process as soon as startup fails.',
     },

@@ -10,12 +10,12 @@ import { installDecimalAggregates } from './numeric.js';
 import { preciseIntegerClient } from './precise-integers.js';
 import { SqliteSchemaInspector } from './inspectors/sqlite.js';
 import { compileSqliteJsonCondition } from './json.js';
+import { sqliteNativeDriver } from './bun-sqlite.js';
 
 import type { SqliteConnectionConfig } from './config.js';
 export type { SqliteConnectionConfig } from './config.js';
 
 const require = createRequire(import.meta.url);
-const BetterSqlite3: unknown = require('better-sqlite3') as unknown;
 export type SqliteOptions = Omit<
   SqliteConnectionConfig,
   'dialect' | 'driver' | 'databaseDriver'
@@ -126,7 +126,8 @@ export const sqliteDriver: DatabaseDriverDefinition<
       },
     },
   }),
-  createKnexClient: () => preciseIntegerClient(BetterSqlite3),
+  // On Bun the connection opens with bun:sqlite unless APP_SQLITE_DRIVER=better-sqlite3; on Node.js with better-sqlite3.
+  createKnexClient: () => preciseIntegerClient(sqliteNativeDriver()),
   resolveConnection: (config) => {
     assertDriverOptions(config.driverOptions, [
       'filename',
@@ -262,3 +263,9 @@ function compactObject(
 }
 
 export { sqliteTypes } from './inspectors/sqlite.js';
+export {
+  BunSqliteDatabase,
+  resolveSqliteNativeDriver,
+  SQLITE_DRIVER_ENV,
+  type SqliteNativeDriver,
+} from './bun-sqlite.js';

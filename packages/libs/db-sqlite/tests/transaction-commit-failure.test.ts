@@ -1,5 +1,4 @@
 import { mkdtempSync, rmSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Knex } from 'knex';
@@ -9,9 +8,8 @@ import {
   InMemoryCollectionMetadataStore,
   type DatabaseManager,
 } from '@nocobase/db';
+import { sqliteNativeDriver } from '../src/bun-sqlite.js';
 import sqlite from '../src/index.js';
-
-const require = createRequire(import.meta.url);
 
 interface NativeDatabase {
   readonly inTransaction: boolean;
@@ -19,7 +17,8 @@ interface NativeDatabase {
   close(): void;
   __knex__disposed?: unknown;
 }
-const BetterSqlite3 = require('better-sqlite3') as new (
+// The driver the connection itself opens with: two SQLite libraries in one process do not see each other's locks.
+const NativeSqlite = sqliteNativeDriver() as new (
   filename: string,
 ) => NativeDatabase;
 
@@ -102,7 +101,7 @@ describe('SQLite transaction whose COMMIT fails', () => {
 
     // Another process holding a read transaction keeps the writer from
     // taking the exclusive lock its COMMIT needs.
-    const reader = new BetterSqlite3(filename);
+    const reader = new NativeSqlite(filename);
     cleanups.push(() => reader.close());
     reader.exec('begin; select count(*) from items;');
 
