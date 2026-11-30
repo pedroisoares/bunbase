@@ -7,6 +7,12 @@ const idID: VisualBuilderResource = {
       'Buat tabel, halaman, dan aturan tanpa kode atau AI.',
   },
   access: {
+    tableActions: {
+      read: 'Lihat',
+      create: 'Buat',
+      update: 'Ubah',
+      delete: 'Hapus',
+    },
     section: 'Pembangun visual',
     settings: {
       studio: 'Pembangun visual',
@@ -47,6 +53,10 @@ const idID: VisualBuilderResource = {
     loadFailed: 'Tabel tidak dapat dimuat.',
   },
   table: {
+    tabs: {
+      fields: 'Kolom',
+      records: 'Catatan',
+    },
     systemTitles: {
       id: 'ID',
       createdAt: 'Dibuat pada',
@@ -124,6 +134,7 @@ const idID: VisualBuilderResource = {
     save: 'Simpan',
   },
   errors: {
+    RECORD_NOT_FOUND: 'Catatan ini sudah tidak ada.',
     TABLE_EXISTS: 'Sudah ada tabel dengan nama ini.',
     FIELD_EXISTS: 'Tabel ini sudah punya kolom dengan nama ini.',
     CHOICES_REMOVED:
@@ -134,6 +145,38 @@ const idID: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Anda tidak memiliki «Pembangun visual · Kelola tabel».',
     unknown: 'Terjadi kesalahan. Coba lagi.',
+  },
+  records: {
+    none: '— Tidak ada —',
+    editTitle: 'Ubah catatan {{id}}',
+    newTitle: 'Catatan baru di {{table}}',
+    invalid: 'Periksa kolom berikut: {{fields}}.',
+    deleteTitle: 'Hapus catatan {{id}}',
+    deleteWarning:
+      'Catatan dihapus dari basis data. Ini tidak dapat dibatalkan.',
+    delete: 'Hapus',
+    yes: 'Ya',
+    no: 'Tidak',
+    noAccess: 'Peran Anda tidak dapat melihat catatan ini',
+    noAccessDescription:
+      'Membangun tabel tidak memberi akses ke datanya. Administrator memberikannya per tabel di Peran dan izin › sebuah peran › Tabel pembangun.',
+    loadFailed: 'Catatan tidak dapat dimuat.',
+    count_one: '{{count}} catatan',
+    count_other: '{{count}} catatan',
+    new: 'Catatan baru',
+    empty: 'Belum ada catatan.',
+    previous: 'Sebelumnya',
+    next: 'Berikutnya',
+    page: 'Halaman {{page}} dari {{pages}}',
+  },
+  roleTab: {
+    title: 'Tabel pembangun',
+    description:
+      'Apa yang boleh dilakukan peran ini dengan catatan tabel yang dibuat di pembangun visual. Membangun tabel diberikan terpisah, di Pembangun visual.',
+    everyTable: 'Semua tabel',
+    everyTableHint: 'Termasuk tabel yang dibuat kemudian.',
+    droppedTable: '{{name}} (tabel dihapus)',
+    table: 'Tabel',
   },
 };
 

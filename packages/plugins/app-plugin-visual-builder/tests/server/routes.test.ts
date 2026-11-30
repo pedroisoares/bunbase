@@ -21,7 +21,19 @@ import {
 
 type Identity =
   | { readonly signedIn: false }
-  | { readonly signedIn: true; readonly holds: readonly StudioAction[] };
+  | {
+      readonly signedIn: true;
+      /**
+       * What the caller holds: a builder action (`use`, `manage`), `permissionSets.read`, or an action on a table's
+       * data as `<table>.<action>`, `*` standing for every table.
+       */
+      readonly holds: readonly string[];
+    };
+
+interface Access {
+  readonly resource: { readonly type: string; readonly id: string };
+  readonly action: string;
+}
 
 async function application(
   identity: () => Identity,
@@ -43,9 +55,17 @@ async function application(
         return undefined;
       },
   }));
-  const holds = (action: StudioAction) => {
+  const holds = ({ resource, action }: Access) => {
     const who = identity();
-    return who.signedIn && who.holds.includes(action);
+    if (!who.signedIn) return false;
+    if (resource.type === 'visualBuilder.table')
+      return (
+        who.holds.includes(`${resource.id}.${action}`) ||
+        who.holds.includes(`*.${action}`)
+      );
+    if (resource.id === 'authorization.permission-sets')
+      return who.holds.includes(`permissionSets.${action}`);
+    return who.holds.includes(action);
   };
   container.singleton(authorizationToken, () => ({
     middleware:
@@ -55,9 +75,9 @@ async function application(
         next: () => Promise<void>,
       ) => {
         context.set('authz', {
-          require: (access: { action: StudioAction }) => {
+          require: (access: Access) => {
             required(access);
-            if (!holds(access.action))
+            if (!holds(access))
               throw new ApiError({
                 status: 'PERMISSION_DENIED',
                 reason: 'AUTHORIZATION_DENIED',
@@ -66,9 +86,9 @@ async function application(
               });
             return Promise.resolve();
           },
-          can: (access: { action: StudioAction }) => {
+          can: (access: Access) => {
             checked(access);
-            return Promise.resolve(holds(access.action));
+            return Promise.resolve(holds(access));
           },
         });
         await next();
@@ -146,6 +166,13 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderCreateField',
       'visualBuilderUpdateField',
       'visualBuilderDeleteField',
+      'visualBuilderListDataTables',
+      'visualBuilderGetDataTable',
+      'visualBuilderListRecords',
+      'visualBuilderCreateRecord',
+      'visualBuilderGetRecord',
+      'visualBuilderUpdateRecord',
+      'visualBuilderDeleteRecord',
     ]);
   });
 
@@ -286,5 +313,150 @@ describe('/api/visualBuilder/tables', () => {
       expect(
         (await router.request('/visualBuilder/tables', json(body))).status,
       ).toBe(400);
+  });
+});
+
+describe('/api/visualBuilder/data', () => {
+  const builder = ['use', 'manage'];
+
+  async function withTables(connection: DatabaseConnection) {
+    let holds: readonly string[] = builder;
+    const { router, required } = await application(
+      () => ({ signedIn: true, holds }),
+      connection,
+    );
+    for (const table of [loans, { ...loans, name: 'assets', title: 'Bens' }])
+      expect(
+        (await router.request('/visualBuilder/tables', json(table))).status,
+      ).toBe(201);
+    return {
+      router,
+      required,
+      as: (next: readonly string[]) => {
+        holds = next;
+      },
+    };
+  }
+
+  test('grants each action on each table apart, and the builder permissions none of them', async ({
+    connection,
+  }) => {
+    const { router, as } = await withTables(connection);
+
+    // Building is not reading the data.
+    expect(
+      (await router.request('/visualBuilder/data/loanRequests')).status,
+    ).toBe(403);
+    expect(await (await router.request('/visualBuilder/data')).json()).toEqual({
+      data: [],
+      meta: { total: 0 },
+    });
+
+    as(['loanRequests.read']);
+    expect(
+      await (await router.request('/visualBuilder/data')).json(),
+    ).toMatchObject({
+      data: [{ name: 'loanRequests' }],
+      meta: { total: 1 },
+    });
+    expect(
+      await (await router.request('/visualBuilder/data/loanRequests')).json(),
+    ).toMatchObject({
+      data: {
+        name: 'loanRequests',
+        permissions: { create: false, update: false, delete: false },
+      },
+    });
+    expect((await router.request('/visualBuilder/data/assets')).status).toBe(
+      403,
+    );
+    expect(
+      (await router.request('/visualBuilder/data/assets/records')).status,
+    ).toBe(403);
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/data/loanRequests/records',
+          json({ values: { borrower: 'Ana' } }),
+        )
+      ).status,
+    ).toBe(403);
+
+    as(['loanRequests.read', 'loanRequests.create']);
+    const created = await router.request(
+      '/visualBuilder/data/loanRequests/records',
+      json({ values: { borrower: 'Ana' } }),
+    );
+    expect(created.status).toBe(201);
+    const record = ((await created.json()) as { data: { id: number } }).data;
+    expect(record).toMatchObject({ borrower: 'Ana', id: expect.any(Number) });
+
+    const path = `/visualBuilder/data/loanRequests/records/${record.id}`;
+    expect(
+      (
+        await router.request(
+          path,
+          json({ values: { borrower: 'Bia' } }, 'PATCH'),
+        )
+      ).status,
+    ).toBe(403);
+    expect((await router.request(path, { method: 'DELETE' })).status).toBe(403);
+
+    as(['*.read', '*.update', '*.delete']);
+    const updated = await router.request(
+      path,
+      json({ values: { borrower: 'Bia' } }, 'PATCH'),
+    );
+    expect(await updated.json()).toMatchObject({ data: { borrower: 'Bia' } });
+    expect(
+      await (
+        await router.request('/visualBuilder/data/loanRequests/records')
+      ).json(),
+    ).toMatchObject({
+      data: [{ id: record.id, borrower: 'Bia' }],
+      meta: { page: 1, pageSize: 20, total: 1 },
+    });
+    expect((await router.request(path, { method: 'DELETE' })).status).toBe(204);
+    expect((await router.request(path)).status).toBe(404);
+    expect((await router.request('/visualBuilder/data/missing')).status).toBe(
+      404,
+    );
+  });
+
+  test('refuses values that do not fit the fields, naming each one', async ({
+    connection,
+  }) => {
+    const { router, as } = await withTables(connection);
+    as(['loanRequests.create']);
+
+    const refused = await router.request(
+      '/visualBuilder/data/loanRequests/records',
+      json({ values: { id: 5, nickname: 'x' } }),
+    );
+    expect(refused.status).toBe(400);
+    const body = (await refused.json()) as {
+      error: { reason: string; fieldViolations: { field: string }[] };
+    };
+    expect(body.error.reason).toBe('INVALID_INPUT');
+    expect(body.error.fieldViolations.map(({ field }) => field).sort()).toEqual(
+      ['values.borrower', 'values.id', 'values.nickname'],
+    );
+  });
+
+  test('lists the tables to whoever edits roles, so a role can be granted them', async ({
+    connection,
+  }) => {
+    const { router, as } = await withTables(connection);
+    as(['permissionSets.read']);
+    expect(
+      await (await router.request('/visualBuilder/tables')).json(),
+    ).toMatchObject({
+      meta: { total: 2 },
+    });
+    expect((await router.request('/visualBuilder/tables/assets')).status).toBe(
+      403,
+    );
+    as([]);
+    expect((await router.request('/visualBuilder/tables')).status).toBe(403);
   });
 });

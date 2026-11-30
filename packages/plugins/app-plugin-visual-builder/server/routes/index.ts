@@ -26,9 +26,22 @@ import {
   VISUAL_BUILDER_NAMESPACE,
   type VisualBuilderMe,
 } from '../../shared/access.js';
+import {
+  tableAccess,
+  type DataTableView,
+  type TableDataAction,
+} from '../../shared/data.js';
+import { VisualBuilderRecords } from '../tables/records.js';
 import { VisualBuilderTables } from '../tables/service.js';
 import {
+  BuilderRecordSchema,
   ChangePreviewSchema,
+  DataTableSummarySchema,
+  DataTableViewSchema,
+  RecordParams,
+  RecordValuesSchema,
+  RecordsMetaSchema,
+  RecordsQuery,
   ConfirmQuery,
   CreateTableSchema,
   FieldInputSchema,
@@ -47,6 +60,17 @@ const tags = ['VisualBuilder'];
 
 const USE_NOTE =
   'Requires the `use` action of the `visualBuilder.studio` settings item, which no permission set holds by default.';
+const LIST_NOTE =
+  'Requires the `use` action of the `visualBuilder.studio` settings item, or the `read` action of the `authorization.permission-sets` settings item, so the role editor can list the tables a role may be granted.';
+const dataNote = (action: TableDataAction): string =>
+  `Requires the \`${action}\` action on the table as a \`visualBuilder.table\` resource (granted for that table or for \`*\`, every table), which no permission set holds by default. «Visual builder · Use» grants nothing on the data.`;
+
+/** The settings check the role editor's readers hold. */
+const READ_PERMISSION_SETS = {
+  resource: { type: 'settings', id: 'authorization.permission-sets' },
+  action: 'read',
+} as const;
+
 const MANAGE_NOTE =
   'Requires the `use` and `manage` actions of the `visualBuilder.studio` settings item, which no permission set holds by default.';
 
@@ -60,9 +84,10 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     const { container } = app;
     const authentication = container.resolve(authenticationToken);
     const authorization = container.resolve(authorizationToken);
-    const tables = new VisualBuilderTables(() =>
-      container.resolve(databaseManagerToken).connection(),
-    );
+    const connection = () =>
+      container.resolve(databaseManagerToken).connection();
+    const tables = new VisualBuilderTables(connection);
+    const records = new VisualBuilderRecords(tables, connection);
     const router = new Hono();
     const routes = new Hono<AuthorizationEnv>();
 
@@ -81,6 +106,36 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       await context.get('authz').require(BUILDER_MANAGE);
       await next();
     };
+    const mayList: MiddlewareHandler<AuthorizationEnv> = async (
+      context,
+      next,
+    ) => {
+      const authz = context.get('authz');
+      if (!(await authz.can(BUILDER_USE)))
+        await authz.require(READ_PERMISSION_SETS);
+      await next();
+    };
+    // The data routes check the table in the path before reading anything, so a person without a grant on it learns
+    // nothing from the API, not even whether the table exists.
+    const mayData =
+      (action: TableDataAction): MiddlewareHandler<AuthorizationEnv> =>
+      async (context, next) => {
+        await context
+          .get('authz')
+          .require(tableAccess(context.req.param('table') ?? '', action));
+        await next();
+      };
+    const data = (action: TableDataAction) =>
+      [
+        authentication.required(),
+        authorization.middleware(),
+        mayData(action),
+      ] as const;
+    const lister = [
+      authentication.required(),
+      authorization.middleware(),
+      mayList,
+    ] as const;
     const reader = [
       authentication.required(),
       authorization.middleware(),
@@ -138,12 +193,12 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
 
     routes.get(
       '/tables',
-      ...reader,
+      ...lister,
       describeRoute({
         tags,
         summary: 'List the builder tables',
         operationId: 'visualBuilderListTables',
-        description: `Lists the tables the visual builder owns, by title. ${USE_NOTE}`,
+        description: `Lists the tables the visual builder owns, by title. ${LIST_NOTE}`,
         responses: {
           200: listResponse(TableSummarySchema, TablesMetaSchema),
           ...apiErrorResponses,
@@ -314,6 +369,186 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           { type: 'dropField', table, field },
           context.req.valid('query').confirm,
         );
+        return context.body(null, 204);
+      },
+    );
+
+    routes.get(
+      '/data',
+      authentication.required(),
+      authorization.middleware(),
+      describeRoute({
+        tags,
+        summary: 'List the builder tables whose records the caller may read',
+        operationId: 'visualBuilderListDataTables',
+        description:
+          'Lists, by title, the builder tables on which the signed-in person holds `read` as a `visualBuilder.table` resource. Anyone signed in may ask; the list holds only what they may read.',
+        responses: {
+          200: listResponse(DataTableSummarySchema, TablesMetaSchema),
+          ...apiErrorResponses,
+        },
+      }),
+      async (context) => {
+        const authz = context.get('authz');
+        const data = [];
+        for (const table of await tables.list())
+          if (await authz.can(tableAccess(table.name, 'read')))
+            data.push(table);
+        return context.json({ data, meta: { total: data.length } });
+      },
+    );
+
+    routes.get(
+      '/data/:table',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'Read a builder table for its records',
+        operationId: 'visualBuilderGetDataTable',
+        description: `Reads a builder table's fields, and what the caller may do with its records beyond reading them. ${dataNote('read')}`,
+        responses: {
+          200: dataResponse(DataTableViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const authz = context.get('authz');
+        const view = await tables.get(table);
+        const result: DataTableView = {
+          ...view,
+          permissions: {
+            create: await authz.can(tableAccess(table, 'create')),
+            update: await authz.can(tableAccess(table, 'update')),
+            delete: await authz.can(tableAccess(table, 'delete')),
+          },
+        };
+        return context.json({ data: result });
+      },
+    );
+
+    routes.get(
+      '/data/:table/records',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'List the records of a builder table',
+        operationId: 'visualBuilderListRecords',
+        description: `Lists one page of a builder table's records, newest first. ${dataNote('read')}`,
+        responses: {
+          200: listResponse(BuilderRecordSchema, RecordsMetaSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('query', RecordsQuery),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const page = context.req.valid('query');
+        const result = await records.list(table, page);
+        return context.json({
+          data: result.records,
+          meta: { ...page, total: result.total },
+        });
+      },
+    );
+
+    routes.post(
+      '/data/:table/records',
+      ...data('create'),
+      describeRoute({
+        tags,
+        summary: 'Create a record in a builder table',
+        operationId: 'visualBuilderCreateRecord',
+        description: `Creates a record; every required field needs a value. ${dataNote('create')}`,
+        responses: {
+          201: dataResponse(BuilderRecordSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('json', RecordValuesSchema),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const data = await records.create(
+          table,
+          context.req.valid('json').values,
+        );
+        return context.json({ data }, 201);
+      },
+    );
+
+    routes.get(
+      '/data/:table/records/:id',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'Read a record of a builder table',
+        operationId: 'visualBuilderGetRecord',
+        description: `Reads one record. ${dataNote('read')}`,
+        responses: {
+          200: dataResponse(BuilderRecordSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordParams),
+      async (context) => {
+        const { table, id } = context.req.valid('param');
+        return context.json({ data: await records.get(table, id) });
+      },
+    );
+
+    routes.patch(
+      '/data/:table/records/:id',
+      ...data('update'),
+      describeRoute({
+        tags,
+        summary: 'Update a record of a builder table',
+        operationId: 'visualBuilderUpdateRecord',
+        description: `Changes the fields the request names and leaves the others as they are. ${dataNote('update')}`,
+        responses: {
+          200: dataResponse(BuilderRecordSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordParams),
+      apiValidator('json', RecordValuesSchema),
+      async (context) => {
+        const { table, id } = context.req.valid('param');
+        return context.json({
+          data: await records.update(
+            table,
+            id,
+            context.req.valid('json').values,
+          ),
+        });
+      },
+    );
+
+    routes.delete(
+      '/data/:table/records/:id',
+      ...data('delete'),
+      describeRoute({
+        tags,
+        summary: 'Delete a record of a builder table',
+        operationId: 'visualBuilderDeleteRecord',
+        description: `Deletes one record. ${dataNote('delete')}`,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordParams),
+      async (context) => {
+        const { table, id } = context.req.valid('param');
+        await records.delete(table, id);
         return context.body(null, 204);
       },
     );

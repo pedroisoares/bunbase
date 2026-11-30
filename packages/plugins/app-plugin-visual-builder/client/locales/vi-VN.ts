@@ -7,6 +7,12 @@ const viVN: VisualBuilderResource = {
       'Tạo bảng, trang và quy tắc mà không cần mã hay AI.',
   },
   access: {
+    tableActions: {
+      read: 'Xem',
+      create: 'Tạo',
+      update: 'Sửa',
+      delete: 'Xóa',
+    },
     section: 'Trình dựng trực quan',
     settings: {
       studio: 'Trình dựng trực quan',
@@ -46,6 +52,10 @@ const viVN: VisualBuilderResource = {
     loadFailed: 'Không thể tải các bảng.',
   },
   table: {
+    tabs: {
+      fields: 'Trường',
+      records: 'Bản ghi',
+    },
     systemTitles: {
       id: 'ID',
       createdAt: 'Ngày tạo',
@@ -122,6 +132,7 @@ const viVN: VisualBuilderResource = {
     save: 'Lưu',
   },
   errors: {
+    RECORD_NOT_FOUND: 'Bản ghi này không còn tồn tại.',
     TABLE_EXISTS: 'Đã có bảng trùng tên.',
     FIELD_EXISTS: 'Bảng này đã có trường trùng tên.',
     CHOICES_REMOVED:
@@ -132,6 +143,37 @@ const viVN: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Bạn không có quyền «Trình dựng trực quan · Quản lý bảng».',
     unknown: 'Đã xảy ra lỗi. Hãy thử lại.',
+  },
+  records: {
+    none: '— Không —',
+    editTitle: 'Sửa bản ghi {{id}}',
+    newTitle: 'Bản ghi mới trong {{table}}',
+    invalid: 'Hãy kiểm tra các trường: {{fields}}.',
+    deleteTitle: 'Xóa bản ghi {{id}}',
+    deleteWarning: 'Bản ghi bị xóa khỏi cơ sở dữ liệu. Không thể hoàn tác.',
+    delete: 'Xóa',
+    yes: 'Có',
+    no: 'Không',
+    noAccess: 'Vai trò của bạn không xem được các bản ghi này',
+    noAccessDescription:
+      'Dựng một bảng không cho quyền truy cập dữ liệu của nó. Quản trị viên cấp quyền theo từng bảng tại Vai trò và quyền › một vai trò › Bảng của trình dựng.',
+    loadFailed: 'Không thể tải các bản ghi.',
+    count_one: '{{count}} bản ghi',
+    count_other: '{{count}} bản ghi',
+    new: 'Bản ghi mới',
+    empty: 'Chưa có bản ghi nào.',
+    previous: 'Trước',
+    next: 'Sau',
+    page: 'Trang {{page}} / {{pages}}',
+  },
+  roleTab: {
+    title: 'Bảng của trình dựng',
+    description:
+      'Những gì vai trò này được làm với bản ghi của các bảng tạo trong trình dựng trực quan. Quyền dựng bảng được cấp riêng, trong Trình dựng trực quan.',
+    everyTable: 'Mọi bảng',
+    everyTableHint: 'Kể cả các bảng tạo sau này.',
+    droppedTable: '{{name}} (bảng đã xóa)',
+    table: 'Bảng',
   },
 };
 

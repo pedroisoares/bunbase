@@ -6,6 +6,12 @@ const zhCN: VisualBuilderResource = {
     visualBuilderDescription: '无需代码或 AI，即可创建数据表、页面和规则。',
   },
   access: {
+    tableActions: {
+      read: '查看',
+      create: '创建',
+      update: '编辑',
+      delete: '删除',
+    },
     section: '可视化构建器',
     settings: {
       studio: '可视化构建器',
@@ -45,6 +51,10 @@ const zhCN: VisualBuilderResource = {
     loadFailed: '无法加载数据表。',
   },
   table: {
+    tabs: {
+      fields: '字段',
+      records: '记录',
+    },
     systemTitles: {
       id: 'ID',
       createdAt: '创建时间',
@@ -115,6 +125,7 @@ const zhCN: VisualBuilderResource = {
     save: '保存',
   },
   errors: {
+    RECORD_NOT_FOUND: '该记录已不存在。',
     TABLE_EXISTS: '已存在同名的表。',
     FIELD_EXISTS: '该表已有同名字段。',
     CHOICES_REMOVED: '已有选项不能删除，因为记录可能正在使用它们。',
@@ -122,6 +133,37 @@ const zhCN: VisualBuilderResource = {
     INVALID_INPUT: '部分值无效，请检查名称、标题和选项。',
     AUTHORIZATION_DENIED: '你没有「可视化构建器 · 管理数据表」权限。',
     unknown: '出错了，请重试。',
+  },
+  records: {
+    none: '— 无 —',
+    editTitle: '编辑记录 {{id}}',
+    newTitle: '在 {{table}} 中新建记录',
+    invalid: '请检查这些字段：{{fields}}。',
+    deleteTitle: '删除记录 {{id}}',
+    deleteWarning: '该记录将从数据库中删除，且无法撤销。',
+    delete: '删除',
+    yes: '是',
+    no: '否',
+    noAccess: '你的角色无法查看这些记录',
+    noAccessDescription:
+      '构建数据表并不授予其数据的访问权限。管理员可在「角色和权限 › 某个角色 › 构建器数据表」中按表授予。',
+    loadFailed: '无法加载记录。',
+    count_one: '{{count}} 条记录',
+    count_other: '{{count}} 条记录',
+    new: '新建记录',
+    empty: '还没有记录。',
+    previous: '上一页',
+    next: '下一页',
+    page: '第 {{page}} / {{pages}} 页',
+  },
+  roleTab: {
+    title: '构建器数据表',
+    description:
+      '该角色可以对可视化构建器中创建的数据表的记录做什么。构建数据表的权限在「可视化构建器」中单独授予。',
+    everyTable: '所有数据表',
+    everyTableHint: '包括之后创建的数据表。',
+    droppedTable: '{{name}}（已删除的表）',
+    table: '数据表',
   },
 };
 

@@ -12,6 +12,11 @@ import {
   type VisualBuilderMe,
 } from '../shared/access.js';
 import type {
+  BuilderRecord,
+  DataTableView,
+  RecordValues,
+} from '../shared/data.js';
+import type {
   ChangePreview,
   FieldInput,
   TableChange,
@@ -184,5 +189,106 @@ export function useChangePreview(
     retry: false,
     refetchOnWindowFocus: false,
     gcTime: 0,
+  });
+}
+
+/** The page size the records page lists. */
+export const RECORDS_PAGE_SIZE = 20;
+
+const dataKey = (table: string) => ['visualBuilder', 'tables', table, 'data'];
+
+/** Reads `GET /api/visualBuilder/data/{table}`: the fields, and what the caller may do with the records. */
+export function useDataTable(name: string): UseQueryResult<DataTableView> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...dataKey(name), 'table'],
+    queryFn: async () =>
+      (
+        await api.request<{ data: DataTableView }>({
+          path: `${base}/data/${encodeURIComponent(name)}`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export interface RecordsPage {
+  readonly records: readonly BuilderRecord[];
+  readonly total: number;
+}
+
+/** Reads `GET /api/visualBuilder/data/{table}/records`, one page at a time, newest first. */
+export function useRecords(
+  name: string,
+  page: number,
+  enabled = true,
+): UseQueryResult<RecordsPage> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...dataKey(name), 'records', page],
+    enabled,
+    queryFn: async () => {
+      const answer = await api.request<{
+        data: BuilderRecord[];
+        meta: { total: number };
+      }>({
+        path: `${base}/data/${encodeURIComponent(name)}/records`,
+        query: { page: String(page), pageSize: String(RECORDS_PAGE_SIZE) },
+      });
+      return { records: answer.data, total: answer.meta.total };
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type RecordAction =
+  | { readonly type: 'create'; readonly values: RecordValues }
+  | {
+      readonly type: 'update';
+      readonly id: number;
+      readonly values: RecordValues;
+    }
+  | { readonly type: 'delete'; readonly id: number };
+
+/** Creates, changes or deletes a record of `table`, then refreshes its records. */
+export function useRecordAction(
+  table: string,
+): UseMutationResult<BuilderRecord | undefined, Error, RecordAction> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: RecordAction) => {
+      const records = `${base}/data/${encodeURIComponent(table)}/records`;
+      switch (action.type) {
+        case 'create':
+          return (
+            await api.request<{ data: BuilderRecord }>({
+              path: records,
+              method: 'POST',
+              json: { values: action.values },
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: BuilderRecord }>({
+              path: `${records}/${action.id}`,
+              method: 'PATCH',
+              json: { values: action.values },
+            })
+          ).data;
+        case 'delete':
+          await api.request({
+            path: `${records}/${action.id}`,
+            method: 'DELETE',
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: [...dataKey(table), 'records'],
+      }),
   });
 }

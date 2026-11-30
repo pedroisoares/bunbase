@@ -1,0 +1,97 @@
+import type { BuilderRecord, RecordValue } from '../../shared/data.js';
+import type { FieldView } from '../../shared/tables.js';
+
+/** What a form control holds for a field: text for most kinds, a flag for yes or no. */
+export type InputValue = string | boolean;
+
+/** The fields a person fills in: every field but the ones the server keeps. */
+export function editableFields(fields: readonly FieldView[]): FieldView[] {
+  return fields.filter((field) => field.kind !== 'system');
+}
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** An instant as a `datetime-local` control shows it, in the browser's time zone. */
+function localDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** A stored value as its form control holds it. */
+export function inputOf(
+  field: FieldView,
+  value: RecordValue | undefined,
+): InputValue {
+  if (field.kind === 'boolean') return value === true;
+  if (value === null || value === undefined) return '';
+  if (field.kind === 'datetime') return localDateTime(String(value));
+  return String(value);
+}
+
+/**
+ * What a form control holds as the API takes it: `null` for an empty control, `undefined` when the text cannot be a
+ * value of the field's kind (such as `1,5` for a whole number), which the form shows as invalid.
+ */
+export function valueOf(
+  field: FieldView,
+  input: InputValue,
+): RecordValue | undefined {
+  if (field.kind === 'boolean') return input === true;
+  const text = typeof input === 'string' ? input.trim() : '';
+  if (text === '') return null;
+  switch (field.kind) {
+    case 'integer': {
+      const number = Number(text);
+      return Number.isSafeInteger(number) ? number : undefined;
+    }
+    case 'decimal': {
+      const number = Number(text.replace(',', '.'));
+      return Number.isFinite(number) ? number : undefined;
+    }
+    case 'datetime': {
+      const date = new Date(text);
+      return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+    }
+    default:
+      return typeof input === 'string' ? input : undefined;
+  }
+}
+
+/** The values of a filled form, or the fields whose text is not a value of their kind or that need one. */
+export function recordValuesOf(
+  fields: readonly FieldView[],
+  inputs: Readonly<Record<string, InputValue>>,
+): {
+  readonly values: Record<string, RecordValue>;
+  readonly invalid: string[];
+} {
+  const values: Record<string, RecordValue> = {};
+  const invalid: string[] = [];
+  for (const field of editableFields(fields)) {
+    const value = valueOf(
+      field,
+      inputs[field.name] ?? inputOf(field, undefined),
+    );
+    if (
+      value === undefined ||
+      (field.required && (value === null || value === ''))
+    )
+      invalid.push(field.name);
+    else values[field.name] = value;
+  }
+  return { values, invalid };
+}
+
+/** The form's starting values: the record's, or empty ones for a new record. */
+export function inputsOf(
+  fields: readonly FieldView[],
+  record?: BuilderRecord,
+): Record<string, InputValue> {
+  return Object.fromEntries(
+    editableFields(fields).map((field) => [
+      field.name,
+      inputOf(field, record?.[field.name]),
+    ]),
+  );
+}

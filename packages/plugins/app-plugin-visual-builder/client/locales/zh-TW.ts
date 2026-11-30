@@ -6,6 +6,12 @@ const zhTW: VisualBuilderResource = {
     visualBuilderDescription: '無需程式碼或 AI，即可建立資料表、頁面和規則。',
   },
   access: {
+    tableActions: {
+      read: '檢視',
+      create: '建立',
+      update: '編輯',
+      delete: '刪除',
+    },
     section: '視覺化建構器',
     settings: {
       studio: '視覺化建構器',
@@ -45,6 +51,10 @@ const zhTW: VisualBuilderResource = {
     loadFailed: '無法載入資料表。',
   },
   table: {
+    tabs: {
+      fields: '欄位',
+      records: '記錄',
+    },
     systemTitles: {
       id: 'ID',
       createdAt: '建立時間',
@@ -115,6 +125,7 @@ const zhTW: VisualBuilderResource = {
     save: '儲存',
   },
   errors: {
+    RECORD_NOT_FOUND: '這筆記錄已不存在。',
     TABLE_EXISTS: '已有同名的資料表。',
     FIELD_EXISTS: '此資料表已有同名欄位。',
     CHOICES_REMOVED: '既有選項不能刪除，因為記錄可能正在使用。',
@@ -122,6 +133,37 @@ const zhTW: VisualBuilderResource = {
     INVALID_INPUT: '部分值無效，請檢查名稱、標題和選項。',
     AUTHORIZATION_DENIED: '你沒有「視覺化建構器 · 管理資料表」權限。',
     unknown: '發生錯誤，請重試。',
+  },
+  records: {
+    none: '— 無 —',
+    editTitle: '編輯記錄 {{id}}',
+    newTitle: '在 {{table}} 中新增記錄',
+    invalid: '請檢查這些欄位：{{fields}}。',
+    deleteTitle: '刪除記錄 {{id}}',
+    deleteWarning: '這筆記錄將從資料庫中刪除，且無法復原。',
+    delete: '刪除',
+    yes: '是',
+    no: '否',
+    noAccess: '你的角色無法檢視這些記錄',
+    noAccessDescription:
+      '建構資料表並不授予其資料的存取權。管理員可在「角色與權限 › 某個角色 › 建構器資料表」中逐表授予。',
+    loadFailed: '無法載入記錄。',
+    count_one: '{{count}} 筆記錄',
+    count_other: '{{count}} 筆記錄',
+    new: '新增記錄',
+    empty: '還沒有記錄。',
+    previous: '上一頁',
+    next: '下一頁',
+    page: '第 {{page}} / {{pages}} 頁',
+  },
+  roleTab: {
+    title: '建構器資料表',
+    description:
+      '此角色可以對視覺化建構器中建立的資料表記錄做什麼。建構資料表的權限在「視覺化建構器」中另行授予。',
+    everyTable: '所有資料表',
+    everyTableHint: '包括之後建立的資料表。',
+    droppedTable: '{{name}}（已刪除的資料表）',
+    table: '資料表',
   },
 };
 

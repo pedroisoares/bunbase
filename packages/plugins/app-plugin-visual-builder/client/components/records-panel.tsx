@@ -1,0 +1,249 @@
+import { useTranslation } from '@nocobase/i18n/client';
+import { ApiClientError } from '@nocobase/app-client';
+import { Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState, type ReactElement } from 'react';
+
+import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import type { BuilderRecord } from '../../shared/data.js';
+import {
+  RECORDS_PAGE_SIZE,
+  useDataTable,
+  useRecordAction,
+  useRecords,
+} from '../api.js';
+import { errorKey } from '../lib/names.js';
+import { useRecordFormat } from '../lib/record-format.js';
+import { editableFields } from '../lib/record-values.js';
+import { RecordDialog } from './record-dialog.js';
+import { Button } from './ui/button.js';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog.js';
+
+function DeleteRecordDialog(props: {
+  readonly table: string;
+  readonly record: BuilderRecord;
+  readonly onClose: () => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const action = useRecordAction(props.table);
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {t('records.deleteTitle', { id: props.record.id })}
+          </DialogTitle>
+          <DialogDescription>{t('records.deleteWarning')}</DialogDescription>
+        </DialogHeader>
+        {action.isError ? (
+          <p role='alert' className='text-sm text-destructive'>
+            {t(errorKey(action.error))}
+          </p>
+        ) : null}
+        <DialogFooter>
+          <Button variant='outline' onClick={props.onClose}>
+            {t('actions.cancel')}
+          </Button>
+          <Button
+            variant='destructive'
+            disabled={action.isPending}
+            onClick={() =>
+              action.mutate(
+                { type: 'delete', id: props.record.id },
+                { onSuccess: props.onClose },
+              )
+            }
+          >
+            {t('records.delete')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type Open =
+  | { readonly kind: 'create' }
+  | { readonly kind: 'edit'; readonly record: BuilderRecord }
+  | { readonly kind: 'delete'; readonly record: BuilderRecord };
+
+/**
+ * The records of a builder table, as the person's role allows: reading needs «read» on the table, and the buttons to
+ * add, change and delete appear only with the matching grant. Building the table grants none of them.
+ */
+export function RecordsPanel(props: { readonly table: string }): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState<Open>();
+  const table = useDataTable(props.table);
+  const records = useRecords(props.table, page, table.isSuccess);
+  const format = useRecordFormat({
+    yes: t('records.yes'),
+    no: t('records.no'),
+  });
+
+  if (table.isError)
+    return table.error instanceof ApiClientError &&
+      table.error.status === 403 ? (
+      <div className='flex flex-col items-center gap-2 py-6 text-center'>
+        <Lock aria-hidden className='size-6 text-muted-foreground' />
+        <p className='text-sm font-medium'>{t('records.noAccess')}</p>
+        <p className='max-w-md text-sm text-muted-foreground'>
+          {t('records.noAccessDescription')}
+        </p>
+      </div>
+    ) : (
+      <p role='alert' className='text-sm text-destructive'>
+        {t('records.loadFailed')}
+      </p>
+    );
+  if (table.isPending)
+    return (
+      <p role='status' className='text-sm text-muted-foreground'>
+        {t('page.loading')}
+      </p>
+    );
+
+  const view = table.data;
+  const columns = editableFields(view.fields);
+  const updatedAt = view.fields.find((field) => field.name === 'updatedAt');
+  const { permissions } = view;
+  const total = records.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / RECORDS_PAGE_SIZE));
+  const close = () => setOpen(undefined);
+
+  return (
+    <div className='space-y-3'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <p className='text-sm text-muted-foreground'>
+          {records.isSuccess ? t('records.count', { count: total }) : ''}
+        </p>
+        {permissions.create ? (
+          <Button size='sm' onClick={() => setOpen({ kind: 'create' })}>
+            <Plus data-icon='inline-start' />
+            {t('records.new')}
+          </Button>
+        ) : null}
+      </div>
+      {records.isError ? (
+        <p role='alert' className='text-sm text-destructive'>
+          {t('records.loadFailed')}
+        </p>
+      ) : records.isPending ? (
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('page.loading')}
+        </p>
+      ) : records.data.records.length === 0 ? (
+        <p className='py-6 text-center text-sm text-muted-foreground'>
+          {t('records.empty')}
+        </p>
+      ) : (
+        <div className='overflow-x-auto'>
+          <table className='w-full text-sm'>
+            <thead>
+              <tr className='border-b text-left text-muted-foreground'>
+                <th className='py-2 pr-3 font-medium'>#</th>
+                {columns.map((field) => (
+                  <th key={field.name} className='py-2 pr-3 font-medium'>
+                    {field.title}
+                  </th>
+                ))}
+                <th className='py-2 pr-3 font-medium'>
+                  {t('table.systemTitles.updatedAt')}
+                </th>
+                <th className='py-2'>
+                  <span className='sr-only'>{t('table.actions')}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {records.data.records.map((record) => (
+                <tr key={record.id} className='border-b last:border-0'>
+                  <td className='py-2 pr-3 align-top text-muted-foreground'>
+                    {record.id}
+                  </td>
+                  {columns.map((field) => (
+                    <td key={field.name} className='py-2 pr-3 align-top'>
+                      {format(field, record[field.name])}
+                    </td>
+                  ))}
+                  <td className='py-2 pr-3 align-top whitespace-nowrap text-muted-foreground'>
+                    {updatedAt ? format(updatedAt, record.updatedAt) : ''}
+                  </td>
+                  <td className='py-2 text-right align-top'>
+                    <div className='flex justify-end gap-1'>
+                      {permissions.update ? (
+                        <Button
+                          size='icon-sm'
+                          variant='ghost'
+                          aria-label={t('records.editTitle', {
+                            id: record.id,
+                          })}
+                          onClick={() => setOpen({ kind: 'edit', record })}
+                        >
+                          <Pencil />
+                        </Button>
+                      ) : null}
+                      {permissions.delete ? (
+                        <Button
+                          size='icon-sm'
+                          variant='ghost'
+                          aria-label={t('records.deleteTitle', {
+                            id: record.id,
+                          })}
+                          onClick={() => setOpen({ kind: 'delete', record })}
+                        >
+                          <Trash2 />
+                        </Button>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {pages > 1 ? (
+        <div className='flex items-center justify-end gap-2 text-sm'>
+          <Button
+            variant='outline'
+            size='sm'
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+          >
+            {t('records.previous')}
+          </Button>
+          <span>{t('records.page', { page, pages })}</span>
+          <Button
+            variant='outline'
+            size='sm'
+            disabled={page >= pages}
+            onClick={() => setPage(page + 1)}
+          >
+            {t('records.next')}
+          </Button>
+        </div>
+      ) : null}
+      {open?.kind === 'create' ? (
+        <RecordDialog table={view} onClose={close} />
+      ) : null}
+      {open?.kind === 'edit' ? (
+        <RecordDialog table={view} record={open.record} onClose={close} />
+      ) : null}
+      {open?.kind === 'delete' ? (
+        <DeleteRecordDialog
+          table={view.name}
+          record={open.record}
+          onClose={close}
+        />
+      ) : null}
+    </div>
+  );
+}
