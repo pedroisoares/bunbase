@@ -43,6 +43,11 @@
     "zh": "应用基础",
     "ja": "アプリ基盤"
   },
+  "visual-builder": {
+    "en": "Visual builder",
+    "zh": "可视化构建器",
+    "ja": "ビジュアルビルダー"
+  },
   "i18n": { "en": "Languages", "zh": "多语言", "ja": "多言語" },
   "users": { "en": "Users", "zh": "用户", "ja": "ユーザー" },
   "authentication": { "en": "Authentication", "zh": "认证", "ja": "認証" },
