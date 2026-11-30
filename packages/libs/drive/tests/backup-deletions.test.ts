@@ -6,9 +6,17 @@ import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import Sqlite from 'better-sqlite3';
+import { createRequire } from 'node:module';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { withStorageLock } from '../src/storage-lock.js';
+
+// The SQLite library the lock opens its file with: bun:sqlite on Bun, better-sqlite3 on Node.js.
+const require = createRequire(import.meta.url);
+const Sqlite = (
+  typeof process.versions.bun === 'string'
+    ? (require('bun:sqlite') as { Database: unknown }).Database
+    : require('better-sqlite3')
+) as { prototype: { exec(sql: string): unknown } };
 import {
   createDriveManager,
   DriveBackupConflictError,

@@ -166,6 +166,8 @@ function isExcludedFile(fileName) {
  * such as `fs` and `path` are builtins too — they read like packages but resolve without one, and reporting them
  * would be pure noise. Subpath imports (`#internal`) and the `@/` alias are resolved by the consumer, not here.
  *
+ * `bun:` names a module built into the Bun runtime, such as `bun:sqlite`; code that imports one only does so on Bun.
+ *
  * `virtual:` is the Rollup and Vite convention for a module a build plugin supplies. No package publishes one, so
  * there is nothing to declare; the plugin that serves it is what has to be registered in the application's build.
  */
@@ -176,6 +178,7 @@ function packageNameOf(specifier, builtinModules) {
     specifier.startsWith('#') ||
     specifier.startsWith('@/') ||
     specifier.startsWith('node:') ||
+    specifier.startsWith('bun:') ||
     specifier.startsWith('virtual:')
   ) {
     return undefined;
