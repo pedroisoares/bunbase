@@ -1,0 +1,46 @@
+/**
+ * Exporting to code: the builder writes what was built (tables and pages) as TypeScript an application made from the
+ * default template owns, so a system that grew can move to the code path, with or without AI, without being rebuilt.
+ * Each table becomes a migration, a records API with its business permissions, and each page a route with its blocks.
+ * The migration creates the table and, where the builder made it, copies the builder table's records in and drops it,
+ * so the builder stops listing it. Rules are not exported: the generated code sends no notifications.
+ */
+
+/** The longest module name. */
+export const MAX_MODULE_NAME_LENGTH = 30;
+
+/** The most tables one export carries. */
+export const MAX_EXPORT_TABLES = 50;
+
+/** `POST /api/visualBuilder/exportCode`. */
+export interface ExportRequest {
+  /** The module the code goes in, in camel case: its folder, its API path and its section of the role editor. */
+  readonly module: string;
+  /** The title of the module's section in the role editor. */
+  readonly title: string;
+  /** The builder tables to export, by name; the pages that show them go with them. */
+  readonly tables: readonly string[];
+}
+
+/** One file of an export, by its path from the application's root. */
+export interface ExportFile {
+  readonly path: string;
+  readonly content: string;
+}
+
+/** What an export leaves out, for the person who exports to read in their language. */
+export type ExportWarning =
+  /** The rules on the exported tables, which the generated code does not send. */
+  | { readonly code: 'rulesLeftOut'; readonly rules: number }
+  /** The fields a page's block shows that its table no longer has. */
+  | {
+      readonly code: 'fieldsLeftOut';
+      readonly page: string;
+      readonly fields: readonly string[];
+    };
+
+export interface ExportResult {
+  readonly files: readonly ExportFile[];
+  /** What the export leaves out or changes, such as rules or the fields a block shows that the table no longer has. */
+  readonly warnings: readonly ExportWarning[];
+}

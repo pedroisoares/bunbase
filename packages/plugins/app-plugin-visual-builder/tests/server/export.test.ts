@@ -1,0 +1,215 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { createDatabaseTest } from '@nocobase/app-testing/server';
+import type { MigrationDefinition } from '@nocobase/db';
+import { describe, expect, it } from 'vitest';
+
+import { generateExport } from '../../server/export/generator.js';
+import { VisualBuilderRecords } from '../../server/tables/records.js';
+import { VisualBuilderTables } from '../../server/tables/service.js';
+import type { PageView } from '../../shared/pages.js';
+import type { TableView } from '../../shared/tables.js';
+
+const test = createDatabaseTest();
+
+const system = (name: string, title: string) =>
+  ({ name, kind: 'system', title, required: false }) as const;
+
+const loans: TableView = {
+  name: 'loanRequests',
+  collection: 'bbLoanRequests',
+  tableName: 'bb_loan_requests',
+  title: 'Empréstimos',
+  fields: [
+    system('id', 'ID'),
+    { name: 'borrower', kind: 'text', title: 'Quem pegou', required: true },
+    {
+      name: 'item',
+      kind: 'choice',
+      title: 'Equipamento',
+      required: false,
+      choices: ['Notebook', "Projetor d'água"],
+    },
+    { name: 'dueDate', kind: 'date', title: 'Até', required: false },
+    system('createdAt', 'Created at'),
+    system('updatedAt', 'Updated at'),
+  ],
+};
+
+const desk: PageView = {
+  name: 'loanDesk',
+  title: 'Balcão',
+  description: 'Peça e acompanhe.',
+  table: 'loanRequests',
+  blocks: [
+    {
+      kind: 'table',
+      title: 'Pedidos',
+      fields: ['borrower', 'gone', 'createdAt'],
+    },
+    { kind: 'form', fields: ['borrower', 'item'] },
+  ],
+  createdAt: '2026-11-30T00:00:00.000Z',
+  updatedAt: '2026-11-30T00:00:00.000Z',
+};
+
+const other: PageView = {
+  ...desk,
+  name: 'assetList',
+  table: 'assets',
+  blocks: [],
+};
+
+function exported() {
+  return generateExport({
+    module: 'loanDesk',
+    title: 'Empréstimos',
+    tables: [loans],
+    pages: [desk, other],
+    rules: 2,
+    now: new Date('2026-11-30T14:05:00Z'),
+  });
+}
+
+describe('generateExport', () => {
+  it('writes a migration per table, the server and client modules and the instructions', () => {
+    const { files } = exported();
+    expect(files.map((file) => file.path)).toEqual([
+      'database/main/migrations/20261130140501_create_loan_requests.ts',
+      'server/loan-desk/config.ts',
+      'server/loan-desk/records.ts',
+      'server/loan-desk/provider.ts',
+      'server/loan-desk/routes.ts',
+      'client/pages/loan-desk/config.ts',
+      'client/pages/loan-desk/api.ts',
+      'client/pages/loan-desk/blocks.tsx',
+      'client/pages/loan-desk/page.tsx',
+      'client/pages/loan-desk/loan-desk.tsx',
+      'client/pages/loan-desk/routes.ts',
+      'client/pages/loan-desk/permissions.ts',
+      'client/pages/loan-desk/locales.ts',
+      'EXPORT-loan-desk.md',
+    ]);
+  });
+
+  it('exports only the pages of the exported tables, without the fields their table no longer has', () => {
+    const { files, warnings } = exported();
+    const page = files.find((file) => file.path.endsWith('/loan-desk.tsx'));
+    expect(page?.content).toContain('table: TABLES.loanRequests,');
+    expect(page?.content).toContain("fields: ['borrower', 'createdAt'],");
+    expect(page?.content).not.toContain("'gone'");
+    expect(files.some((file) => file.path.includes('asset-list'))).toBe(false);
+    expect(warnings).toEqual([
+      { code: 'rulesLeftOut', rules: 2 },
+      { code: 'fieldsLeftOut', page: 'Balcão', fields: ['gone'] },
+    ]);
+  });
+
+  it('names the business object, the page grant and the route after the module', () => {
+    const { files } = exported();
+    const content = (suffix: string) =>
+      files.find((file) => file.path.endsWith(suffix))?.content ?? '';
+    expect(content('server/loan-desk/config.ts')).toContain(
+      "resourceId: 'loanDesk.loanRequests',",
+    );
+    expect(content('server/loan-desk/config.ts')).toContain(
+      "pages: ['loan-desk-loan-desk'],",
+    );
+    const routes = content('client/pages/loan-desk/routes.ts');
+    expect(routes).toContain("id: 'loan-desk-loan-desk',");
+    expect(routes).toContain("path: '/loan-desk/loan-desk',");
+    expect(routes).toContain("title: 'loanDesk.pages.loanDesk',");
+    expect(content('locales.ts')).toContain("loanDesk: 'Balcão',");
+    const permissions = content('permissions.ts');
+    expect(permissions).toContain("id: 'loanDesk.loanRequests',");
+    expect(permissions).toContain("create: ['loanRequests'],");
+    expect(permissions).toContain("primary: ['loanDesk.loanRequests'],");
+    expect(content('EXPORT-loan-desk.md')).toContain(
+      '2 rule(s) on these tables',
+    );
+  });
+
+  it('quotes text the way the source needs it', () => {
+    const config = exported().files.find(
+      (file) => file.path === 'client/pages/loan-desk/config.ts',
+    );
+    expect(config?.content).toContain(
+      `choices: ['Notebook', "Projetor d'água"],`,
+    );
+  });
+});
+
+test('the exported migration takes over the builder table and its records', async ({
+  connection,
+}) => {
+  const tables = new VisualBuilderTables(() => connection);
+  const records = new VisualBuilderRecords(tables, () => connection);
+  await tables.apply({
+    type: 'createTable',
+    name: 'loanRequests',
+    title: 'Empréstimos',
+    fields: [
+      { name: 'borrower', kind: 'text', title: 'Quem pegou', required: true },
+      {
+        name: 'item',
+        kind: 'choice',
+        title: 'Equipamento',
+        choices: ['Notebook', 'Projetor'],
+      },
+      { name: 'returned', kind: 'boolean', title: 'Devolvido' },
+      { name: 'takenAt', kind: 'datetime', title: 'Retirado em' },
+    ],
+  });
+  const first = await records.create('loanRequests', {
+    borrower: 'Ana',
+    item: 'Notebook',
+    returned: true,
+    takenAt: '2026-12-01T13:30:00.000Z',
+  });
+  await records.create('loanRequests', { borrower: 'Bruno', item: 'Projetor' });
+
+  const migration = generateExport({
+    module: 'loans',
+    title: 'Empréstimos',
+    tables: [await tables.get('loanRequests')],
+    pages: [],
+    now: new Date('2026-11-30T14:05:00Z'),
+  }).files[0];
+  // Beside the test, so the migration resolves @nocobase/db as the application would.
+  const directory = await mkdtemp(path.join(import.meta.dirname, '.export-'));
+  try {
+    const file = path.join(directory, 'migration.ts');
+    await writeFile(file, migration?.content ?? '');
+    const { default: loaded } = (await import(pathToFileURL(file).href)) as {
+      default: MigrationDefinition;
+    };
+    await loaded.up({
+      builder: connection.builder,
+      repository: (collection: string) => connection.repository(collection),
+    } as never);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+
+  expect(await connection.builder.hasCollection('bbLoanRequests')).toBe(false);
+  expect(await tables.list()).toEqual([]);
+  const rows = await connection.repository('loanRequests').findMany({
+    sort: (sort) => sort.field('id').asc(),
+  });
+  expect(rows).toHaveLength(2);
+  expect(rows[0]).toMatchObject({
+    id: 1,
+    borrower: 'Ana',
+    item: 'Notebook',
+    returned: true,
+  });
+  expect(new Date(String(rows[0]?.takenAt)).toISOString()).toBe(
+    '2026-12-01T13:30:00.000Z',
+  );
+  expect(new Date(String(rows[0]?.createdAt)).toISOString()).toBe(
+    first.createdAt,
+  );
+  expect(rows[1]).toMatchObject({ id: 2, borrower: 'Bruno', item: 'Projetor' });
+});

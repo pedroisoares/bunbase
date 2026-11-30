@@ -5,7 +5,7 @@ import {
 } from '@nocobase/app-testing/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import plugin from '../../client/plugin.js';
 import VisualBuilderPage from '../../client/pages/visual-builder-page.js';
@@ -128,6 +128,13 @@ async function renderPage(options: {
             },
             { status: 201 },
           );
+        if (call.path === 'visualBuilder/exportCode')
+          return {
+            data: {
+              files: [{ path: 'EXPORT-front-desk.md', content: '# Export' }],
+              warnings: [{ code: 'rulesLeftOut', rules: 1 }],
+            },
+          };
         if (call.path === 'visualBuilder/pages' && call.method === 'POST')
           return Response.json(
             {
@@ -340,5 +347,63 @@ describe('visual builder page', () => {
     expect(
       await screen.findByText('Your permissions could not be loaded.'),
     ).toBeInTheDocument();
+  });
+
+  it('exports the chosen tables to code as a download for a holder of «Manage tables»', async () => {
+    const created: Blob[] = [];
+    const createObjectURL = vi.fn((blob: Blob) => {
+      created.push(blob);
+      return 'blob:export';
+    });
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL, revokeObjectURL }),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const { calls } = await renderPage({
+      me: { manageTables: true },
+      tables: [loans, { ...loans, name: 'assets', title: 'Assets' }],
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Export…' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Section title'), {
+      target: { value: 'Front desk' },
+    });
+    expect(within(dialog).getByLabelText('Module name')).toHaveValue(
+      'frontDesk',
+    );
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: /Assets/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }));
+
+    expect(
+      await within(dialog).findByText('1 files downloaded as frontDesk.zip.'),
+    ).toBeInTheDocument();
+    expect(
+      calls.find((call) => call.path === 'visualBuilder/exportCode')?.json,
+    ).toEqual({
+      module: 'frontDesk',
+      title: 'Front desk',
+      tables: ['loanRequests'],
+    });
+    expect(click).toHaveBeenCalledOnce();
+    expect(created[0]?.type).toBe('application/zip');
+    expect(
+      within(dialog).getByText(/follow EXPORT-front-desk\.md/),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/1 rule\(s\) on these tables are not exported/),
+    ).toBeInTheDocument();
+    click.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('offers no export without «Manage tables»', async () => {
+    await renderPage({ me: { manageTables: false }, tables: [loans] });
+    await screen.findByRole('link', { name: /Loan requests/ });
+    expect(screen.queryByRole('button', { name: 'Export…' })).toBeNull();
   });
 });

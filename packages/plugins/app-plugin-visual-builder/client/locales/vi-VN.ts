@@ -131,6 +131,7 @@ const viVN: VisualBuilderResource = {
   actions: {
     cancel: 'Hủy',
     save: 'Lưu',
+    close: 'Đóng',
   },
   errors: {
     PAGE_EXISTS: 'Đã có trang với tên này.',
@@ -324,6 +325,32 @@ const viVN: VisualBuilderResource = {
     everyTableHint: 'Kể cả các bảng tạo sau này.',
     droppedTable: '{{name}} (bảng đã xóa)',
     table: 'Bảng',
+  },
+  export: {
+    heading: 'Xuất ra mã',
+    open: 'Xuất…',
+    summary:
+      'Ghi các bảng và các trang hiển thị chúng thành TypeScript cho ứng dụng tạo từ mẫu mặc định, để một hệ thống đã lớn có thể chuyển sang con đường viết mã, có hoặc không có AI, mà không phải làm lại.',
+    title: 'Xuất ra mã',
+    description:
+      'Tệp tải về gồm một migration cho mỗi bảng, một API bản ghi kèm quyền, và các trang. Ở đây không có gì thay đổi cho đến khi nhà phát triển thêm các tệp vào ứng dụng và chạy migration.',
+    sectionTitle: 'Tiêu đề nhóm',
+    sectionTitleHint:
+      'Tiêu đề của nhóm mà các bảng thuộc về trong Vai trò và quyền, ví dụ Mượn thiết bị.',
+    module: 'Tên mô-đun',
+    moduleHint:
+      'Dạng camelCase. Đặt tên cho thư mục, đường dẫn API (/api/{mô-đun}) và nhóm trong trình sửa vai trò.',
+    tables: 'Bảng',
+    tablesHint:
+      'Các trang hiển thị những bảng đã chọn được xuất kèm. Quy tắc không được xuất.',
+    noTables: 'Chưa có bảng nào để xuất.',
+    download: 'Tải xuống',
+    done: 'Đã tải {{files}} tệp trong {{file}}.',
+    next: 'Giải nén ở thư mục gốc của ứng dụng và làm theo {{guide}} bên trong: tệp liệt kê các dòng cần thêm, migration cần chạy và quyền cần cấp. Khi migration chạy xong, trình dựng không còn liệt kê các bảng này nữa, nên hãy xóa các trang và quy tắc của chúng tại đây.',
+    rulesLeftOut:
+      '{{rules}} quy tắc của các bảng này không được xuất: mã không gửi thông báo.',
+    fieldsLeftOut:
+      'Trang {{page}} hiển thị các trường mà bảng của nó không còn nữa ({{fields}}); chúng bị bỏ qua.',
   },
 };
 

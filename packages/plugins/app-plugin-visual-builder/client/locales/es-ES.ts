@@ -133,6 +133,7 @@ const esES: VisualBuilderResource = {
   actions: {
     cancel: 'Cancelar',
     save: 'Guardar',
+    close: 'Cerrar',
   },
   errors: {
     PAGE_EXISTS: 'Ya existe una página con este nombre.',
@@ -329,6 +330,32 @@ const esES: VisualBuilderResource = {
     everyTableHint: 'Incluye las tablas creadas después.',
     droppedTable: '{{name}} (tabla eliminada)',
     table: 'Tabla',
+  },
+  export: {
+    heading: 'Exportar a código',
+    open: 'Exportar…',
+    summary:
+      'Escribe las tablas y las páginas que las muestran como TypeScript para una aplicación creada con la plantilla predeterminada, para que un sistema que creció pase al camino del código, con o sin IA, sin rehacerlo.',
+    title: 'Exportar a código',
+    description:
+      'La descarga contiene una migración por tabla, una API de registros con sus permisos y las páginas. Nada cambia aquí hasta que un desarrollador añada los archivos a la aplicación y ejecute sus migraciones.',
+    sectionTitle: 'Título de la sección',
+    sectionTitleHint:
+      'El título de la sección que reciben las tablas en Roles y permisos, como Préstamos.',
+    module: 'Nombre del módulo',
+    moduleHint:
+      'En camel case. Da nombre a las carpetas, a la ruta de la API (/api/{módulo}) y a la sección del editor de roles.',
+    tables: 'Tablas',
+    tablesHint:
+      'Las páginas que muestran las tablas elegidas van con ellas. Las reglas no se exportan.',
+    noTables: 'Todavía no hay tablas para exportar.',
+    download: 'Descargar',
+    done: '{{files}} archivos descargados en {{file}}.',
+    next: 'Descomprímelo en la raíz de la aplicación y sigue el {{guide}} que contiene: indica las líneas que añadir, la migración que ejecutar y los permisos que conceder. Cuando se ejecute la migración, el constructor dejará de listar estas tablas; elimina aquí sus páginas y reglas.',
+    rulesLeftOut:
+      '{{rules}} regla(s) de estas tablas no se exportan: el código no envía notificaciones.',
+    fieldsLeftOut:
+      'La página {{page}} muestra campos que su tabla ya no tiene ({{fields}}); se omiten.',
   },
 };
 

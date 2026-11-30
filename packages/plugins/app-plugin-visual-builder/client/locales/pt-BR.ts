@@ -135,6 +135,7 @@ const ptBR: VisualBuilderResource = {
   actions: {
     cancel: 'Cancelar',
     save: 'Salvar',
+    close: 'Fechar',
   },
   errors: {
     PAGE_EXISTS: 'Já existe uma página com este nome.',
@@ -330,6 +331,32 @@ const ptBR: VisualBuilderResource = {
     everyTableHint: 'Inclui as tabelas criadas depois.',
     droppedTable: '{{name}} (tabela excluída)',
     table: 'Tabela',
+  },
+  export: {
+    heading: 'Exportar para código',
+    open: 'Exportar…',
+    summary:
+      'Escreve as tabelas e as páginas que as mostram como TypeScript para um aplicativo feito a partir do modelo padrão, para que um sistema que cresceu passe para o caminho de código, com ou sem IA, sem ser refeito.',
+    title: 'Exportar para código',
+    description:
+      'O download traz uma migração por tabela, uma API de registros com as permissões e as páginas. Nada muda aqui até que um desenvolvedor adicione os arquivos ao aplicativo e rode as migrações.',
+    sectionTitle: 'Título da seção',
+    sectionTitleHint:
+      'O título da seção que as tabelas ganham em Papéis e permissões, como Empréstimos.',
+    module: 'Nome do módulo',
+    moduleHint:
+      'Em camel case. Dá nome às pastas, ao caminho da API (/api/{módulo}) e à seção no editor de papéis.',
+    tables: 'Tabelas',
+    tablesHint:
+      'As páginas que mostram as tabelas escolhidas vão junto. As regras não são exportadas.',
+    noTables: 'Ainda não há tabelas para exportar.',
+    download: 'Baixar',
+    done: '{{files}} arquivos baixados em {{file}}.',
+    next: 'Descompacte na raiz do aplicativo e siga o {{guide}} que vem dentro: ele lista as linhas a acrescentar, a migração a rodar e as permissões a dar. Depois que a migração rodar, o construtor deixa de listar estas tabelas; então exclua aqui as páginas e regras delas.',
+    rulesLeftOut:
+      '{{rules}} regra(s) destas tabelas não são exportadas: o código não envia notificações.',
+    fieldsLeftOut:
+      'A página {{page}} mostra campos que a tabela dela não tem mais ({{fields}}); eles ficam de fora.',
   },
 };
 

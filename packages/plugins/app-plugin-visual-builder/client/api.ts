@@ -16,6 +16,7 @@ import type {
   DataTableView,
   RecordValues,
 } from '../shared/data.js';
+import type { ExportRequest, ExportResult } from '../shared/export.js';
 import type {
   OpenPageView,
   PageInput,
@@ -519,5 +520,24 @@ export function useRecipients(
     retry: false,
     refetchOnWindowFocus: false,
     placeholderData: (previous) => previous,
+  });
+}
+
+/** Asks `POST /api/visualBuilder/exportCode` for the code of tables and the pages that show them. */
+export function useExportCode(): UseMutationResult<
+  ExportResult,
+  Error,
+  ExportRequest
+> {
+  const api = useApiClient();
+  return useMutation({
+    mutationFn: async (request: ExportRequest) =>
+      (
+        await api.request<{ data: ExportResult }>({
+          path: `${base}/exportCode`,
+          method: 'POST',
+          json: request,
+        })
+      ).data,
   });
 }

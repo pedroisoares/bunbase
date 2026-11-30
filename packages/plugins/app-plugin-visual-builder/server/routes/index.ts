@@ -35,6 +35,7 @@ import {
 } from '../../shared/data.js';
 import type { OpenPageView } from '../../shared/pages.js';
 import { RULE_KIND, type RecipientOptions } from '../../shared/rules.js';
+import { generateExport } from '../export/generator.js';
 import { VisualBuilderPages } from '../pages/service.js';
 import { createRecipientDirectory } from '../rules/directory.js';
 import {
@@ -56,6 +57,8 @@ import {
   RecordsQuery,
   ConfirmQuery,
   CreateTableSchema,
+  ExportRequestSchema,
+  ExportResultSchema,
   FieldInputSchema,
   FieldParams,
   FieldPatchSchema,
@@ -932,6 +935,39 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           roles: await people.roles(),
           users: [...named, ...found.filter(({ id }) => !seen.has(id))],
         };
+        return context.json({ data });
+      },
+    );
+
+    routes.post(
+      '/exportCode',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Export builder tables and their pages as code',
+        operationId: 'visualBuilderExportCode',
+        description: `Answers the TypeScript files of the tables and the pages that show them, for an application made from the default template: a migration per table that takes over the builder table's records, a records API with business permissions, and the pages. Nothing is changed until the application runs the migrations. Rules are not exported. ${MANAGE_NOTE}`,
+        responses: {
+          200: dataResponse(ExportResultSchema),
+          ...writeErrors,
+        },
+      }),
+      apiValidator('json', ExportRequestSchema),
+      async (context) => {
+        const input = context.req.valid('json');
+        const chosen = await Promise.all(
+          input.tables.map((name) => tables.get(name)),
+        );
+        const names = new Set(input.tables);
+        const data = generateExport({
+          module: input.module,
+          title: input.title,
+          tables: chosen,
+          pages: await pages.list(),
+          rules: (await rules.list()).filter((rule) => names.has(rule.table))
+            .length,
+          now: new Date(),
+        });
         return context.json({ data });
       },
     );

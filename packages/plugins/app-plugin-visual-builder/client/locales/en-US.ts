@@ -131,6 +131,7 @@ const enUS = {
   actions: {
     cancel: 'Cancel',
     save: 'Save',
+    close: 'Close',
   },
   errors: {
     PAGE_EXISTS: 'A page with this name already exists.',
@@ -325,6 +326,32 @@ const enUS = {
     everyTableHint: 'Includes the tables created later.',
     droppedTable: '{{name}} (deleted table)',
     table: 'Table',
+  },
+  export: {
+    heading: 'Export to code',
+    open: 'Export…',
+    summary:
+      'Write the tables and the pages that show them as TypeScript for an application made from the default template, so a system that grew can move to the code path, with or without AI, without being rebuilt.',
+    title: 'Export to code',
+    description:
+      'The download holds a migration per table, a records API with its permissions, and the pages. Nothing changes here until a developer adds the files to the application and runs its migrations.',
+    sectionTitle: 'Section title',
+    sectionTitleHint:
+      'The title of the section the tables get in Roles and permissions, such as Loans.',
+    module: 'Module name',
+    moduleHint:
+      'Camel case. Names the folders, the API path (/api/{module}) and the section in the role editor.',
+    tables: 'Tables',
+    tablesHint:
+      'The pages that show the chosen tables go with them. Rules are not exported.',
+    noTables: 'There are no tables to export yet.',
+    download: 'Download',
+    done: '{{files}} files downloaded as {{file}}.',
+    next: 'Unzip it at the application root and follow {{guide}} inside: it lists the lines to add, the migration to run and the grants to give. Once the migration runs, the builder no longer lists these tables, so delete their pages and rules here.',
+    rulesLeftOut:
+      '{{rules}} rule(s) on these tables are not exported: the code sends no notifications.',
+    fieldsLeftOut:
+      'The page {{page}} shows fields its table no longer has ({{fields}}); they are left out.',
   },
 };
 

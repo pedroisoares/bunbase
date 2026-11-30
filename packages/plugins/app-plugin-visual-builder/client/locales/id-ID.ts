@@ -133,6 +133,7 @@ const idID: VisualBuilderResource = {
   actions: {
     cancel: 'Batal',
     save: 'Simpan',
+    close: 'Tutup',
   },
   errors: {
     PAGE_EXISTS: 'Halaman dengan nama ini sudah ada.',
@@ -328,6 +329,32 @@ const idID: VisualBuilderResource = {
     everyTableHint: 'Termasuk tabel yang dibuat kemudian.',
     droppedTable: '{{name}} (tabel dihapus)',
     table: 'Tabel',
+  },
+  export: {
+    heading: 'Ekspor ke kode',
+    open: 'Ekspor…',
+    summary:
+      'Menulis tabel dan halaman yang menampilkannya sebagai TypeScript untuk aplikasi yang dibuat dari templat bawaan, agar sistem yang sudah berkembang dapat pindah ke jalur kode, dengan atau tanpa AI, tanpa dibangun ulang.',
+    title: 'Ekspor ke kode',
+    description:
+      'Unduhan berisi satu migrasi per tabel, API catatan beserta izinnya, dan halaman. Tidak ada yang berubah di sini sampai pengembang menambahkan berkas ke aplikasi dan menjalankan migrasinya.',
+    sectionTitle: 'Judul bagian',
+    sectionTitleHint:
+      'Judul bagian tempat tabel berada di Peran dan izin, misalnya Peminjaman.',
+    module: 'Nama modul',
+    moduleHint:
+      'Dalam camelCase. Menamai folder, jalur API (/api/{modul}) dan bagian di editor peran.',
+    tables: 'Tabel',
+    tablesHint:
+      'Halaman yang menampilkan tabel yang dipilih ikut diekspor. Aturan tidak diekspor.',
+    noTables: 'Belum ada tabel untuk diekspor.',
+    download: 'Unduh',
+    done: '{{files}} berkas diunduh sebagai {{file}}.',
+    next: 'Ekstrak di akar aplikasi dan ikuti {{guide}} di dalamnya: berkas itu mencantumkan baris yang perlu ditambahkan, migrasi yang dijalankan, dan izin yang diberikan. Setelah migrasi berjalan, pembangun tidak lagi menampilkan tabel ini, jadi hapus halaman dan aturannya di sini.',
+    rulesLeftOut:
+      '{{rules}} aturan pada tabel ini tidak diekspor: kode tidak mengirim notifikasi.',
+    fieldsLeftOut:
+      'Halaman {{page}} menampilkan kolom yang tidak lagi dimiliki tabelnya ({{fields}}); kolom itu dilewati.',
   },
 };
 

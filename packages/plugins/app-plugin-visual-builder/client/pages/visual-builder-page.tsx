@@ -4,6 +4,7 @@ import {
   ChevronRight,
   BellRing,
   Database,
+  Download,
   Info,
   LayoutTemplate,
   Minus,
@@ -15,6 +16,7 @@ import { Link, Outlet, useNavigate } from 'react-router';
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import type { RuleView } from '../../shared/rules.js';
 import { usePages, useRules, useTables, useVisualBuilderMe } from '../api.js';
+import { ExportDialog } from '../components/export-dialog.js';
 import { CreatePageDialog } from '../components/page-dialogs.js';
 import { RuleDialog } from '../components/rule-dialog.js';
 import { Badge } from '../components/ui/badge.js';
@@ -244,6 +246,7 @@ export default function VisualBuilderPage(): ReactElement {
   const [creating, setCreating] = useState(false);
   const [creatingPage, setCreatingPage] = useState(false);
   const [rule, setRule] = useState<RuleView | 'new' | undefined>();
+  const [exporting, setExporting] = useState(false);
   const manage = me.data?.manageTables === true;
 
   return (
@@ -301,6 +304,26 @@ export default function VisualBuilderPage(): ReactElement {
           <RuleList onOpen={setRule} />
         </Card>
 
+        {manage ? (
+          <Card
+            title={t('export.heading')}
+            action={
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={() => setExporting(true)}
+              >
+                <Download data-icon='inline-start' />
+                {t('export.open')}
+              </Button>
+            }
+          >
+            <p className='text-sm text-muted-foreground'>
+              {t('export.summary')}
+            </p>
+          </Card>
+        ) : null}
+
         {me.isError ? (
           <p role='alert' className='text-sm text-destructive'>
             {t('page.loadFailed')}
@@ -355,6 +378,7 @@ export default function VisualBuilderPage(): ReactElement {
           onClose={() => setRule(undefined)}
         />
       ) : null}
+      {exporting ? <ExportDialog onClose={() => setExporting(false)} /> : null}
       <Outlet />
     </>
   );

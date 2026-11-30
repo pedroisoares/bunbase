@@ -258,6 +258,7 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderUpdateRule',
       'visualBuilderDeleteRule',
       'visualBuilderListRecipients',
+      'visualBuilderExportCode',
     ]);
   });
 
@@ -822,3 +823,72 @@ describe('/api/visualBuilder/rules', () => {
     );
   });
 });
+
+describe('/api/visualBuilder/exportCode', () => {
+  test('exports the chosen tables as code for a holder of «Manage tables», and refuses anyone else', async ({
+    connection,
+  }) => {
+    let holds: StudioAction[] = ['use', 'manage'];
+    const { router } = await application(
+      () => ({ signedIn: true, holds }),
+      connection,
+    );
+    await router.request('/visualBuilder/tables', json(loans));
+    const request = {
+      module: 'loans',
+      title: 'Empréstimos',
+      tables: ['loanRequests'],
+    };
+
+    const answer = await router.request(
+      '/visualBuilder/exportCode',
+      json(request),
+    );
+    expect(answer.status).toBe(200);
+    const { data } = (await answer.json()) as {
+      data: { files: { path: string; content: string }[]; warnings: string[] };
+    };
+    expect(data.files.map((file) => file.path)).toContain(
+      'server/loans/config.ts',
+    );
+    expect(
+      data.files.some((file) =>
+        /^database\/main\/migrations\/\d{14}_create_loan_requests\.ts$/.test(
+          file.path,
+        ),
+      ),
+    ).toBe(true);
+    expect(await tables(connection)).toEqual(['loanRequests']);
+
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/exportCode',
+          json({ ...request, tables: ['missing'] }),
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/exportCode',
+          json({ ...request, module: 'Loans desk' }),
+        )
+      ).status,
+    ).toBe(400);
+
+    holds = ['use'];
+    expect(
+      (await router.request('/visualBuilder/exportCode', json(request))).status,
+    ).toBe(403);
+  });
+});
+
+/** The builder tables there are, by name: exporting changes none. */
+async function tables(connection: DatabaseConnection): Promise<string[]> {
+  const { VisualBuilderTables } =
+    await import('../../server/tables/service.js');
+  return (await new VisualBuilderTables(() => connection).list()).map(
+    (table) => table.name,
+  );
+}
