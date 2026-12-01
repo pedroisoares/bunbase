@@ -54,6 +54,7 @@ const ptBR: VisualBuilderResource = {
     loadFailed: 'Não foi possível carregar as tabelas.',
   },
   table: {
+    linksTo: 'Liga com {{table}}',
     tabs: {
       fields: 'Campos',
       records: 'Registros',
@@ -76,6 +77,11 @@ const ptBR: VisualBuilderResource = {
       'Não foi possível carregar esta tabela. Ela pode ter sido excluída.',
   },
   fields: {
+    unique: 'Valor único',
+    target: 'Liga com',
+    chooseTarget: '— Escolha uma tabela —',
+    targetHint:
+      'Cada registro escolhe um registro dessa tabela, mostrado pelo primeiro campo de texto curto dela.',
     new: 'Novo campo',
     title: 'Título',
     kind: 'Tipo',
@@ -91,6 +97,7 @@ const ptBR: VisualBuilderResource = {
       'Uma opção por linha. Dá para adicionar opções depois, mas nunca remover.',
   },
   kinds: {
+    link: 'Ligação com tabela',
     text: 'Texto curto',
     longText: 'Texto longo',
     integer: 'Número inteiro',
@@ -138,6 +145,14 @@ const ptBR: VisualBuilderResource = {
     close: 'Fechar',
   },
   errors: {
+    LINK_TARGET_NOT_EXPORTED:
+      'Exporte também as tabelas com que esses campos ligam.',
+    TABLE_LINKED:
+      'Outras tabelas ligam com esta. Exclua antes os campos de ligação delas.',
+    RECORD_LINKED:
+      'Outros registros estão ligados a este, por isso ele não pode ser excluído.',
+    VALUES_NOT_UNIQUE:
+      'Alguns registros já repetem um valor, então o campo não pode ser único.',
     PAGE_EXISTS: 'Já existe uma página com este nome.',
     PAGE_NOT_FOUND: 'Esta página não existe mais.',
     RULE_EXISTS: 'Já existe uma regra com este nome.',
@@ -155,6 +170,9 @@ const ptBR: VisualBuilderResource = {
     unknown: 'Algo deu errado. Tente de novo.',
   },
   records: {
+    linkSearch: 'Buscar {{field}}',
+    linkSearchPlaceholder: 'Buscar…',
+    linkUnavailable: '— Seu papel não vê essa tabela —',
     none: '— Nenhum —',
     editTitle: 'Editar o registro {{id}}',
     newTitle: 'Novo registro em {{table}}',
@@ -279,6 +297,9 @@ const ptBR: VisualBuilderResource = {
     },
   },
   blocks: {
+    relatedVia: 'Registros de',
+    relatedOption: '{{table}} (por {{field}})',
+    noLinks: 'Nenhuma tabela liga com esta ainda.',
     heading: 'Blocos',
     description:
       'A página mostra os blocos de cima para baixo. O que cada pessoa pode fazer neles segue as permissões do papel dela na tabela.',
@@ -294,17 +315,21 @@ const ptBR: VisualBuilderResource = {
     noFields: 'Escolha pelo menos um campo.',
     missingRequired: 'Um formulário precisa ter todos os campos obrigatórios.',
     kinds: {
+      related: 'Registros ligados',
       table: 'Tabela',
       form: 'Formulário',
       details: 'Detalhes',
     },
     hints: {
+      related:
+        'Lista os registros de outra tabela ligados ao registro selecionado',
       table: 'Lista os registros; dá para selecionar uma linha',
       form: 'Inclui um registro',
       details: 'Mostra o registro selecionado na tabela',
     },
   },
   openPages: {
+    addRelated: 'Incluir',
     title: 'Páginas',
     description: 'As páginas que a sua equipe montou para os sistemas.',
     loadFailed: 'Não foi possível carregar as páginas.',
@@ -357,6 +382,8 @@ const ptBR: VisualBuilderResource = {
       '{{rules}} regra(s) destas tabelas não são exportadas: o código não envia notificações.',
     fieldsLeftOut:
       'A página {{page}} mostra campos que a tabela dela não tem mais ({{fields}}); eles ficam de fora.',
+    relatedLeftOut:
+      'A página {{page}} tem {{blocks}} bloco(s) de registros ligados, que não são exportados.',
   },
 };
 

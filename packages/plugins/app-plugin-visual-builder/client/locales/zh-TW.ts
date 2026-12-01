@@ -52,6 +52,7 @@ const zhTW: VisualBuilderResource = {
     loadFailed: '無法載入資料表。',
   },
   table: {
+    linksTo: '關聯到 {{table}}',
     tabs: {
       fields: '欄位',
       records: '記錄',
@@ -73,6 +74,10 @@ const zhTW: VisualBuilderResource = {
     loadFailed: '無法載入此資料表，它可能已被刪除。',
   },
   fields: {
+    unique: '唯一',
+    target: '關聯到',
+    chooseTarget: '— 選擇資料表 —',
+    targetHint: '每筆記錄從該表中選擇一筆記錄，以其第一個短文字欄位顯示。',
     new: '新欄位',
     title: '標題',
     kind: '類型',
@@ -86,6 +91,7 @@ const zhTW: VisualBuilderResource = {
     choicesHint: '每行一個選項。之後可以新增選項，但不能刪除。',
   },
   kinds: {
+    link: '關聯資料表',
     text: '短文字',
     longText: '長文字',
     integer: '整數',
@@ -127,6 +133,10 @@ const zhTW: VisualBuilderResource = {
     close: '關閉',
   },
   errors: {
+    LINK_TARGET_NOT_EXPORTED: '請同時匯出這些欄位關聯的資料表。',
+    TABLE_LINKED: '其他資料表關聯到此表。請先刪除它們的關聯欄位。',
+    RECORD_LINKED: '其他記錄關聯到此記錄，因此無法刪除。',
+    VALUES_NOT_UNIQUE: '部分記錄已有重複值，因此該欄位不能設為唯一。',
     PAGE_EXISTS: '已存在同名頁面。',
     PAGE_NOT_FOUND: '此頁面已不存在。',
     RULE_EXISTS: '已存在同名規則。',
@@ -141,6 +151,9 @@ const zhTW: VisualBuilderResource = {
     unknown: '發生錯誤，請重試。',
   },
   records: {
+    linkSearch: '搜尋{{field}}',
+    linkSearchPlaceholder: '搜尋…',
+    linkUnavailable: '— 你的角色無法檢視該表 —',
     none: '— 無 —',
     editTitle: '編輯記錄 {{id}}',
     newTitle: '在 {{table}} 中新增記錄',
@@ -257,6 +270,9 @@ const zhTW: VisualBuilderResource = {
     },
   },
   blocks: {
+    relatedVia: '記錄來自',
+    relatedOption: '{{table}}（透過{{field}}）',
+    noLinks: '還沒有資料表關聯到此表。',
     heading: '區塊',
     description:
       '頁面依由上而下的順序顯示區塊。每個人能在其中做什麼，取決於其角色對該資料表的權限。',
@@ -272,17 +288,20 @@ const zhTW: VisualBuilderResource = {
     noFields: '請至少選擇一個欄位。',
     missingRequired: '表單必須包含所有必填欄位。',
     kinds: {
+      related: '關聯記錄',
       table: '表格',
       form: '表單',
       details: '詳情',
     },
     hints: {
+      related: '列出另一張表中關聯到所選記錄的記錄',
       table: '列出記錄，可選取一列',
       form: '新增一筆記錄',
       details: '顯示在表格中選取的記錄',
     },
   },
   openPages: {
+    addRelated: '新增',
     title: '頁面',
     description: '團隊為其系統建置的頁面。',
     loadFailed: '無法載入頁面。',
@@ -334,6 +353,7 @@ const zhTW: VisualBuilderResource = {
       '這些資料表上的 {{rules}} 條規則不會匯出：程式碼不會發送通知。',
     fieldsLeftOut:
       '頁面 {{page}} 顯示了其資料表已不存在的欄位（{{fields}}），這些欄位將被省略。',
+    relatedLeftOut: '頁面 {{page}} 有 {{blocks}} 個關聯記錄區塊，不會匯出。',
   },
 };
 

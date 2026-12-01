@@ -54,6 +54,7 @@ const deDE: VisualBuilderResource = {
     loadFailed: 'Die Tabellen konnten nicht geladen werden.',
   },
   table: {
+    linksTo: 'Verknüpft mit {{table}}',
     tabs: {
       fields: 'Felder',
       records: 'Datensätze',
@@ -76,6 +77,11 @@ const deDE: VisualBuilderResource = {
       'Diese Tabelle konnte nicht geladen werden. Vielleicht wurde sie gelöscht.',
   },
   fields: {
+    unique: 'Eindeutig',
+    target: 'Verknüpft mit',
+    chooseTarget: '— Tabelle wählen —',
+    targetHint:
+      'Jeder Datensatz wählt einen Datensatz dieser Tabelle, angezeigt über ihr erstes kurzes Textfeld.',
     new: 'Neues Feld',
     title: 'Titel',
     kind: 'Typ',
@@ -91,6 +97,7 @@ const deDE: VisualBuilderResource = {
       'Ein Wert pro Zeile. Werte können später hinzugefügt, aber nie entfernt werden.',
   },
   kinds: {
+    link: 'Verknüpfung mit Tabelle',
     text: 'Kurzer Text',
     longText: 'Langer Text',
     integer: 'Ganzzahl',
@@ -137,6 +144,14 @@ const deDE: VisualBuilderResource = {
     close: 'Schließen',
   },
   errors: {
+    LINK_TARGET_NOT_EXPORTED:
+      'Exportieren Sie auch die Tabellen, mit denen diese Felder verknüpft sind.',
+    TABLE_LINKED:
+      'Andere Tabellen sind mit dieser verknüpft. Löschen Sie zuerst deren Verknüpfungsfelder.',
+    RECORD_LINKED:
+      'Andere Datensätze sind mit diesem verknüpft, daher kann er nicht gelöscht werden.',
+    VALUES_NOT_UNIQUE:
+      'Einige Datensätze wiederholen bereits einen Wert, daher kann das Feld nicht eindeutig sein.',
     PAGE_EXISTS: 'Eine Seite mit diesem Namen gibt es bereits.',
     PAGE_NOT_FOUND: 'Diese Seite gibt es nicht mehr.',
     RULE_EXISTS: 'Eine Regel mit diesem Namen gibt es schon.',
@@ -154,6 +169,9 @@ const deDE: VisualBuilderResource = {
     unknown: 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
   },
   records: {
+    linkSearch: '{{field}} suchen',
+    linkSearchPlaceholder: 'Suchen…',
+    linkUnavailable: '— Ihre Rolle sieht diese Tabelle nicht —',
     none: '— Keiner —',
     editTitle: 'Datensatz {{id}} bearbeiten',
     newTitle: 'Neuer Datensatz in {{table}}',
@@ -278,6 +296,9 @@ const deDE: VisualBuilderResource = {
     },
   },
   blocks: {
+    relatedVia: 'Datensätze von',
+    relatedOption: '{{table}} (über {{field}})',
+    noLinks: 'Noch keine Tabelle ist mit dieser verknüpft.',
     heading: 'Blöcke',
     description:
       'Die Seite zeigt ihre Blöcke von oben nach unten. Was jemand darin tun kann, folgt den Rechten seiner Rolle an der Tabelle.',
@@ -293,17 +314,21 @@ const deDE: VisualBuilderResource = {
     noFields: 'Wählen Sie mindestens ein Feld.',
     missingRequired: 'Ein Formular muss alle Pflichtfelder anbieten.',
     kinds: {
+      related: 'Verknüpfte Datensätze',
       table: 'Tabelle',
       form: 'Formular',
       details: 'Details',
     },
     hints: {
+      related:
+        'Listet die Datensätze einer anderen Tabelle, die mit dem gewählten Datensatz verknüpft sind',
       table: 'Listet die Datensätze; eine Zeile kann ausgewählt werden',
       form: 'Fügt einen Datensatz hinzu',
       details: 'Zeigt den in der Tabelle ausgewählten Datensatz',
     },
   },
   openPages: {
+    addRelated: 'Hinzufügen',
     title: 'Seiten',
     description: 'Die Seiten, die Ihr Team für seine Systeme eingerichtet hat.',
     loadFailed: 'Die Seiten konnten nicht geladen werden.',
@@ -357,6 +382,8 @@ const deDE: VisualBuilderResource = {
       '{{rules}} Regel(n) dieser Tabellen werden nicht exportiert: Der Code sendet keine Benachrichtigungen.',
     fieldsLeftOut:
       'Die Seite {{page}} zeigt Felder, die ihre Tabelle nicht mehr hat ({{fields}}); sie werden weggelassen.',
+    relatedLeftOut:
+      'Die Seite {{page}} hat {{blocks}} Block/Blöcke mit verknüpften Datensätzen, die nicht exportiert werden.',
   },
 };
 

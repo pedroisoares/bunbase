@@ -11,13 +11,16 @@ import { blockKeys } from '../lib/page-draft.js';
 import {
   DetailsBlock,
   FormBlock,
+  RelatedBlock,
   TableBlock,
 } from '../components/page-blocks.js';
 
 function Blocks(props: { readonly view: OpenPageView }): ReactElement {
-  const { page, table } = props.view;
+  const { page, table, related } = props.view;
   const [selected, setSelected] = useState<number>();
-  const selectable = page.blocks.some((block) => block.kind === 'details');
+  const selectable = page.blocks.some(
+    (block) => block.kind === 'details' || block.kind === 'related',
+  );
   const keys = blockKeys(page.blocks);
   return (
     <div className='space-y-4'>
@@ -46,6 +49,22 @@ function Blocks(props: { readonly view: OpenPageView }): ReactElement {
                 onDeleted={() => setSelected(undefined)}
               />
             );
+          case 'related': {
+            // A block whose table the person may not read, or that no longer links here, is not shown.
+            const other = related.find((item) => item.name === block.table);
+            const via = other?.fields.find((field) => field.name === block.via);
+            if (!other || via?.kind !== 'link' || via.target !== table.name)
+              return null;
+            return (
+              <RelatedBlock
+                key={keys[index]}
+                table={other}
+                block={block}
+                via={via.name}
+                selected={selected}
+              />
+            );
+          }
         }
       })}
     </div>

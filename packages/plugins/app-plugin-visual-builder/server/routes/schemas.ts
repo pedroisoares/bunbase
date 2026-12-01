@@ -9,9 +9,13 @@ import {
 
 import type { VisualBuilderMe } from '../../shared/access.js';
 import {
+  MAX_LINK_OPTIONS,
   MAX_RECORDS_PAGE_SIZE,
   type BuilderRecord,
   type DataTableView,
+  type LinkOption,
+  type RecordFilter,
+  type RecordLabels,
   type RecordValues,
 } from '../../shared/data.js';
 import {
@@ -22,6 +26,7 @@ import {
   MAX_FIELDS,
   MAX_TITLE_LENGTH,
   NAME_PATTERN,
+  UNIQUE_KINDS,
   isFieldName,
   isTableName,
   type ChangePreview,
@@ -102,7 +107,7 @@ export const FieldInputSchema: z.ZodType<FieldInput> = z
     name: FieldName,
     kind: z.enum(FIELD_KINDS).meta({
       description:
-        'text (up to 255 characters), longText, integer, decimal (2 decimal places), boolean, date, datetime, or choice (one of `choices`).',
+        'text (up to 255 characters), longText, integer, decimal (2 decimal places), boolean, date, datetime, choice (one of `choices`), or link (a record of the builder table `target`).',
     }),
     title: Title,
     description: Description.optional(),
@@ -111,6 +116,13 @@ export const FieldInputSchema: z.ZodType<FieldInput> = z
         'Whether a record must have a value. Honoured only when the table is created; a field added later is optional.',
     }),
     choices: Choices.optional(),
+    target: TableName.optional().meta({
+      description: 'The builder table a link field links to.',
+    }),
+    unique: z.boolean().optional().meta({
+      description:
+        'Whether no two records may hold the same value. Not for boolean, longText and link fields.',
+    }),
   })
   .refine(
     (field) => (field.kind === 'choice') === (field.choices !== undefined),
@@ -120,6 +132,15 @@ export const FieldInputSchema: z.ZodType<FieldInput> = z
       path: ['choices'],
     },
   )
+  .refine((field) => (field.kind === 'link') === (field.target !== undefined), {
+    message: 'A link field needs a target, and only a link field has one.',
+    path: ['target'],
+  })
+  .refine((field) => !field.unique || UNIQUE_KINDS.includes(field.kind), {
+    message:
+      'Only text, number, date, date and time and choice fields can be unique.',
+    path: ['unique'],
+  })
   .meta({ ref: 'VisualBuilderFieldInput' });
 
 const createTableShape = z.strictObject({
@@ -212,6 +233,13 @@ export const FieldViewSchema: z.ZodType<FieldView> = z
     description: z.string().optional(),
     required: z.boolean(),
     choices: z.array(z.string()).optional(),
+    target: z
+      .string()
+      .optional()
+      .meta({ description: 'The builder table a link field links to.' }),
+    unique: z.literal(true).optional().meta({
+      description: 'Present when no two records may hold the same value.',
+    }),
   })
   .meta({ ref: 'VisualBuilderFieldView' });
 
@@ -298,28 +326,85 @@ export const RecordParams: z.ZodType<{ table: string; id: number }> =
     id: z.coerce.number().int().positive(),
   });
 
-export const RecordsQuery: z.ZodType<{ page: number; pageSize: number }> =
-  z.strictObject({
-    page: z.coerce.number().int().min(1).default(1),
-    pageSize: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(MAX_RECORDS_PAGE_SIZE)
-      .default(20),
+const FilterSchema = z
+  .string()
+  .max(2000)
+  .transform((text, context): RecordFilter => {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      const values = z.record(FieldName, RecordValueSchema).parse(parsed);
+      if (Object.keys(values).length <= 10) return values;
+    } catch {
+      // Reported below.
+    }
+    context.addIssue({
+      code: 'custom',
+      message:
+        'Expected a JSON object of at most 10 field names and the values they must equal.',
+    });
+    return z.NEVER;
+  })
+  .meta({
+    description:
+      'A JSON object of field names and the value each must equal, such as `{"ticket":12}` for the records whose link field `ticket` links to record 12.',
+  });
+
+export const RecordsQuery: z.ZodType<
+  { page: number; pageSize: number; filter?: RecordFilter },
+  unknown
+> = z.strictObject({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_RECORDS_PAGE_SIZE)
+    .default(20),
+  filter: FilterSchema.optional(),
+});
+
+export const RecordLabelsSchema: z.ZodType<RecordLabels> = z
+  .record(z.string(), z.record(z.string(), z.string()))
+  .meta({
+    ref: 'VisualBuilderRecordLabels',
+    description:
+      'The labels of the records the link fields link to, by link field and then by id. A record the caller may not read is left out.',
   });
 
 export const RecordsMetaSchema: z.ZodType<{
   page: number;
   pageSize: number;
   total: number;
+  labels: RecordLabels;
 }> = z
   .object({
     page: z.number().int(),
     pageSize: z.number().int(),
     total: z.number().int(),
+    labels: RecordLabelsSchema,
   })
   .meta({ ref: 'VisualBuilderRecordsMeta' });
+
+export const LinkOptionSchema: z.ZodType<LinkOption> = z
+  .object({
+    id: z.number().int(),
+    label: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderLinkOption' });
+
+export const OptionsQuery: z.ZodType<{ search?: string }> = z.strictObject({
+  search: z.string().trim().max(100).optional().meta({
+    description: 'Text the label must contain; without it, the newest records.',
+  }),
+});
+
+export const OptionsMetaSchema: z.ZodType<{ limit: number }> = z
+  .object({
+    limit: z.literal(MAX_LINK_OPTIONS).meta({
+      description: 'The most records the list holds.',
+    }),
+  })
+  .meta({ ref: 'VisualBuilderOptionsMeta' });
 
 const PageName = z
   .string()
@@ -341,9 +426,16 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
   .strictObject({
     kind: z.enum(BLOCK_KINDS).meta({
       description:
-        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block.',
+        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block, `related` lists the records of `table` whose link field `via` links to that record.',
     }),
     title: Title.optional(),
+    table: TableName.optional().meta({
+      description: 'For a related block, the table whose records it lists.',
+    }),
+    via: FieldName.optional().meta({
+      description:
+        "For a related block, the link field of `table` that links to the page's table.",
+    }),
     fields: z
       .array(BlockFieldName)
       .min(1)
@@ -393,6 +485,10 @@ export const OpenPageViewSchema: z.ZodType<OpenPageView> = z
   .object({
     page: PageViewSchema,
     table: DataTableViewSchema,
+    related: z.array(DataTableViewSchema).meta({
+      description:
+        "The tables the page's related blocks list that the caller may read.",
+    }),
   })
   .meta({
     ref: 'VisualBuilderOpenPage',
@@ -605,11 +701,16 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             page: z.string(),
             fields: z.array(z.string()),
           }),
+          z.object({
+            code: z.literal('relatedLeftOut'),
+            page: z.string(),
+            blocks: z.number().int(),
+          }),
         ]),
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), and the fields a page shows that its table no longer has (`fieldsLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), and the related blocks of a page (`relatedLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });

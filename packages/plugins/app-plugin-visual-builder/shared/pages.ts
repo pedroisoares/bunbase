@@ -10,6 +10,8 @@
  * | `table`   | The records, newest first, with the chosen fields as columns; a row can be selected    |
  * | `form`    | A form with the chosen fields that adds a record (with `create` on the table)          |
  * | `details` | The chosen fields of the row selected in a table block, with edit and delete buttons   |
+ * | `related` | The records of another table that link to the selected row (`table`, `via`), and a     |
+ * |           | button that adds one already linked                                                     |
  */
 import type { DataTableView } from './data.js';
 import { NAME_PATTERN, SYSTEM_FIELDS } from './tables.js';
@@ -27,7 +29,7 @@ export const MAX_PAGE_NAME_LENGTH = 40;
 export const MAX_BLOCKS = 10;
 export const MAX_BLOCK_FIELDS = 100;
 
-export const BLOCK_KINDS = ['table', 'form', 'details'] as const;
+export const BLOCK_KINDS = ['table', 'form', 'details', 'related'] as const;
 
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
@@ -35,8 +37,12 @@ export interface PageBlock {
   readonly kind: BlockKind;
   /** A heading over the block; without it the block has none. */
   readonly title?: string;
-  /** The fields the block shows, in order, by name. */
+  /** The fields the block shows, in order, by name; for a `related` block, fields of its `table`. */
   readonly fields: readonly string[];
+  /** For a `related` block: the table whose records it lists. */
+  readonly table?: string;
+  /** For a `related` block: the link field of `table` that links to the page's table. */
+  readonly via?: string;
 }
 
 /** A page as the builder creates it. */
@@ -68,6 +74,8 @@ export interface PageView extends PageInput {
 export interface OpenPageView {
   readonly page: PageView;
   readonly table: DataTableView;
+  /** The tables the page's `related` blocks list that the person may read; a block whose table is missing is hidden. */
+  readonly related: readonly DataTableView[];
 }
 
 /** Whether `name` is a valid page name. */
@@ -75,7 +83,7 @@ export function isPageName(name: string): boolean {
   return NAME_PATTERN.test(name) && name.length <= MAX_PAGE_NAME_LENGTH;
 }
 
-/** Whether a block of `kind` may show `name`, a field every table has: a table or details block may, a form never. */
+/** Whether a block of `kind` may show `name`, a field every table has: a form never may, every other block may. */
 export function showsSystemField(kind: BlockKind, name: string): boolean {
   return kind !== 'form' && (SYSTEM_FIELDS as readonly string[]).includes(name);
 }

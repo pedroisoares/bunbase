@@ -41,7 +41,8 @@ export function valueOf(
   const text = typeof input === 'string' ? input.trim() : '';
   if (text === '') return null;
   switch (field.kind) {
-    case 'integer': {
+    case 'integer':
+    case 'link': {
       const number = Number(text);
       return Number.isSafeInteger(number) ? number : undefined;
     }

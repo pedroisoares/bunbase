@@ -19,7 +19,13 @@ import {
   type PageView,
 } from '../../shared/pages.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
-import { usePage, usePageAction, useTable } from '../api.js';
+import {
+  usePage,
+  usePageAction,
+  useTable,
+  useTableViews,
+  useTables,
+} from '../api.js';
 import { OPEN_PAGES_PATH } from '../routes.js';
 import { DeletePageDialog } from '../components/page-dialogs.js';
 import { Badge } from '../components/ui/badge.js';
@@ -30,9 +36,13 @@ import { errorKey } from '../lib/names.js';
 import {
   blockFieldOptions,
   blockProblems,
+  blockTable,
+  incomingLinks,
   moved,
   newBlock,
+  newRelatedBlock,
   toggledField,
+  type IncomingLink,
 } from '../lib/page-draft.js';
 
 function fieldTitle(field: FieldView, t: (key: string) => string): string {
@@ -42,7 +52,10 @@ function fieldTitle(field: FieldView, t: (key: string) => string): string {
 }
 
 function BlockEditor(props: {
-  readonly table: TableView;
+  /** The table the block shows fields from; missing while a related block's table loads. */
+  readonly table?: TableView;
+  /** For a related block, the links it may list by. */
+  readonly links: readonly IncomingLink[];
   readonly block: PageBlock;
   readonly index: number;
   readonly count: number;
@@ -100,6 +113,38 @@ function BlockEditor(props: {
           </Button>
         </div>
       </div>
+      {block.kind === 'related' ? (
+        <label className='mt-3 grid gap-1 text-sm'>
+          {t('blocks.relatedVia')}
+          <select
+            className='h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+            value={`${block.table ?? ''}.${block.via ?? ''}`}
+            onChange={(event) => {
+              const link = props.links.find(
+                (item) =>
+                  `${item.table.name}.${item.via.name}` === event.target.value,
+              );
+              if (link)
+                props.onChange({
+                  ...newRelatedBlock(link),
+                  ...(block.title ? { title: block.title } : {}),
+                });
+            }}
+          >
+            {props.links.map((link) => (
+              <option
+                key={`${link.table.name}.${link.via.name}`}
+                value={`${link.table.name}.${link.via.name}`}
+              >
+                {t('blocks.relatedOption', {
+                  table: link.table.title,
+                  field: link.via.title,
+                })}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <label className='mt-3 grid gap-1 text-sm'>
         {t('blocks.title')}
         <Input
@@ -119,7 +164,7 @@ function BlockEditor(props: {
       <fieldset className='mt-3'>
         <legend className='text-sm'>{t('blocks.fields')}</legend>
         <div className='mt-1 flex flex-wrap gap-x-4 gap-y-1'>
-          {blockFieldOptions(block.kind, table).map((field) => {
+          {(table ? blockFieldOptions(block.kind, table) : []).map((field) => {
             const locked =
               block.kind === 'form' &&
               field.kind !== 'system' &&
@@ -138,7 +183,7 @@ function BlockEditor(props: {
                     props.onChange({
                       ...block,
                       fields: toggledField(
-                        table,
+                        table ?? { fields: [] },
                         block.fields,
                         field.name,
                         event.target.checked,
@@ -179,18 +224,27 @@ function Editor(props: {
   const navigate = useNavigate();
   const action = usePageAction();
   const { page, table } = props;
+  const summaries = useTables();
+  const others = useTableViews(
+    (summaries.data ?? []).map((summary) => summary.name),
+  );
+  const links = incomingLinks(table.name, others);
   const [title, setTitle] = useState(page.title);
   const [description, setDescription] = useState(page.description ?? '');
   // Each block carries an id of its own while it is edited, so moving or changing one keeps its controls.
   const [items, setItems] = useState<{ id: number; block: PageBlock }[]>(() =>
     page.blocks.map((block, id) => ({
       id,
-      block: {
-        ...block,
-        fields: block.fields.filter((name) =>
-          table.fields.some((field) => field.name === name),
-        ),
-      },
+      // A related block's fields are checked against its table once it loads, when the page is saved.
+      block:
+        block.kind === 'related'
+          ? block
+          : {
+              ...block,
+              fields: block.fields.filter((name) =>
+                table.fields.some((field) => field.name === name),
+              ),
+            },
     })),
   );
   const [nextId, setNextId] = useState(page.blocks.length);
@@ -273,7 +327,8 @@ function Editor(props: {
           {items.map((item, index) => (
             <BlockEditor
               key={item.id}
-              table={table}
+              table={blockTable(item.block, table, others)}
+              links={links}
               block={item.block}
               index={index}
               count={items.length}
@@ -301,11 +356,26 @@ function Editor(props: {
               key={kind}
               variant='outline'
               size='sm'
-              disabled={blocks.length >= MAX_BLOCKS}
+              disabled={
+                blocks.length >= MAX_BLOCKS ||
+                (kind === 'related' && links.length === 0)
+              }
+              title={
+                kind === 'related' && links.length === 0
+                  ? t('blocks.noLinks')
+                  : undefined
+              }
               onClick={() => {
+                const [link] = links;
                 change([
                   ...items,
-                  { id: nextId, block: newBlock(kind, table) },
+                  {
+                    id: nextId,
+                    block:
+                      kind === 'related' && link
+                        ? newRelatedBlock(link)
+                        : newBlock(kind, table),
+                  },
                 ]);
                 setNextId(nextId + 1);
               }}

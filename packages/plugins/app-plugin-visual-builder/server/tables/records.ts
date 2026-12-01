@@ -10,12 +10,21 @@ import type { DatabaseConnection } from '@nocobase/db';
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
   MAX_DECIMAL,
+  MAX_LINK_OPTIONS,
   MAX_LONG_TEXT_LENGTH,
   type BuilderRecord,
+  type LinkOption,
+  type RecordFilter,
+  type RecordLabels,
   type RecordValue,
   type RecordValues,
 } from '../../shared/data.js';
-import type { FieldView, TableView } from '../../shared/tables.js';
+import {
+  labelFieldOf,
+  linkColumnOf,
+  type FieldView,
+  type TableView,
+} from '../../shared/tables.js';
 import type { VisualBuilderTables } from './service.js';
 
 const domain = VISUAL_BUILDER_NAMESPACE;
@@ -98,9 +107,18 @@ export function problemOf(
       return typeof value === 'string' && field.choices?.includes(value)
         ? undefined
         : `Expected one of: ${(field.choices ?? []).join(', ')}.`;
+    case 'link':
+      return Number.isSafeInteger(value) && (value as number) > 0
+        ? undefined
+        : 'Expected the id of a record.';
     case 'system':
       return 'This field is filled automatically.';
   }
+}
+
+/** The attribute a field is stored under: a link's column, or the field itself. */
+function columnOf(field: FieldView): string {
+  return field.kind === 'link' ? linkColumnOf(field.name) : field.name;
 }
 
 /** The value as the database takes it: an instant as a `Date`, text trimmed of nothing. */
@@ -119,7 +137,10 @@ function answered(field: FieldView | undefined, value: unknown): RecordValue {
       ? value.toISOString().slice(0, 10)
       : value.toISOString();
   if (typeof value === 'bigint') return Number(value);
-  if ((kind === 'decimal' || kind === 'integer') && typeof value === 'string')
+  if (
+    (kind === 'decimal' || kind === 'integer' || kind === 'link') &&
+    typeof value === 'string'
+  )
     return Number(value);
   if (kind === 'boolean' && typeof value === 'number') return value !== 0;
   if (kind === 'datetime' && typeof value === 'string')
@@ -138,22 +159,37 @@ export interface RecordPage {
   readonly total: number;
 }
 
+/** The text a record is shown by where a link points to it: its label field, or nothing. */
+function labelOf(table: TableView, row: Record<string, unknown>): string {
+  const field = labelFieldOf(table);
+  const value = field === undefined ? undefined : row[field];
+  return typeof value === 'string' && value.trim() !== ''
+    ? value
+    : `#${Number(row.id)}`;
+}
+
 export class VisualBuilderRecords {
   public constructor(
     private readonly tables: VisualBuilderTables,
     private readonly connection: () => DatabaseConnection,
   ) {}
 
-  /** One page of the table's records, newest first. */
+  /** One page of the table's records, newest first, of those whose fields equal what `filter` names. */
   public async list(
     name: string,
-    page: { readonly page: number; readonly pageSize: number },
+    page: {
+      readonly page: number;
+      readonly pageSize: number;
+      readonly filter?: RecordFilter;
+    },
   ): Promise<RecordPage> {
     const table = await this.tables.get(name);
     const repository = this.connection().repository(table.collection);
+    const where = this.where(table, page.filter ?? {});
     const [total, rows] = await Promise.all([
-      repository.count(),
+      repository.count(where === undefined ? {} : { filter: where as never }),
       repository.findMany({
+        ...(where === undefined ? {} : { filter: where as never }),
         sort: (sort) => sort.field('id').desc(),
         limit: page.pageSize,
         offset: (page.page - 1) * page.pageSize,
@@ -177,6 +213,7 @@ export class VisualBuilderRecords {
   ): Promise<BuilderRecord> {
     const table = await this.tables.get(name);
     const data = this.checked(table, values, 'create');
+    await this.checkReferences(table, values);
     const { record } = await this.connection()
       .repository(table.collection)
       .createOne({ values: data as never });
@@ -192,6 +229,7 @@ export class VisualBuilderRecords {
     const table = await this.tables.get(name);
     await this.find(table, id);
     const data = this.checked(table, values, 'update');
+    await this.checkReferences(table, values, id);
     const { record } = await this.connection()
       .repository(table.collection)
       .updateOne({
@@ -201,12 +239,172 @@ export class VisualBuilderRecords {
     return this.answer(table, record);
   }
 
+  /** Deletes a record that no other record links to. */
   public async delete(name: string, id: number): Promise<void> {
     const table = await this.tables.get(name);
     await this.find(table, id);
+    const linked: string[] = [];
+    for (const link of await this.tables.linksTo(name)) {
+      const source = await this.tables.get(link.table);
+      const count = await this.connection()
+        .repository(source.collection)
+        .count({ filter: { [linkColumnOf(link.field)]: id } as never });
+      // A record that links to itself does not keep itself from being deleted.
+      const own =
+        link.table === name &&
+        Number((await this.find(table, id))[linkColumnOf(link.field)]) === id
+          ? 1
+          : 0;
+      if (count > own) linked.push(`${source.title} (${count - own})`);
+    }
+    if (linked.length)
+      throw new ApiError({
+        status: 'FAILED_PRECONDITION',
+        reason: 'RECORD_LINKED',
+        domain,
+        message: `Other records link to record ${id} of "${name}": ${linked.join(', ')}.`,
+        metadata: { linked: linked.join(', ') },
+      });
     await this.connection()
       .repository(table.collection)
       .deleteOne({ filter: { id } as never });
+  }
+
+  /**
+   * The labels of the records `records` link to, by link field and id, for the link fields whose target `mayRead`
+   * allows.
+   */
+  public async labels(
+    table: TableView,
+    records: readonly BuilderRecord[],
+    mayRead: (table: string) => Promise<boolean>,
+  ): Promise<RecordLabels> {
+    const labels: Record<string, Record<string, string>> = {};
+    for (const field of table.fields) {
+      if (field.kind !== 'link' || !field.target) continue;
+      const ids = [
+        ...new Set(
+          records.flatMap((record) => {
+            const value = record[field.name];
+            return typeof value === 'number' ? [value] : [];
+          }),
+        ),
+      ];
+      if (!ids.length || !(await mayRead(field.target))) continue;
+      const target = await this.tables.get(field.target);
+      const rows = await this.connection()
+        .repository(target.collection)
+        .findMany({
+          filter: (filter) =>
+            filter.or(ids.map((id) => filter.number('id').eq(id))),
+        });
+      labels[field.name] = Object.fromEntries(
+        rows.map((row) => [String(Number(row.id)), labelOf(target, row)]),
+      );
+    }
+    return labels;
+  }
+
+  /** The records a link to `name` may choose, by label: those whose label contains `search`, or the newest. */
+  public async options(name: string, search?: string): Promise<LinkOption[]> {
+    const table = await this.tables.get(name);
+    const label = labelFieldOf(table);
+    const rows = await this.connection()
+      .repository(table.collection)
+      .findMany({
+        ...(search && label
+          ? {
+              filter: (filter) =>
+                filter.or([
+                  filter.string(label).includes(search),
+                  ...(/^\d+$/.test(search)
+                    ? [filter.number('id').eq(Number(search))]
+                    : []),
+                ]),
+            }
+          : search && /^\d+$/.test(search)
+            ? { filter: { id: Number(search) } as never }
+            : {}),
+        sort: (sort) =>
+          label ? sort.field(label).asc() : sort.field('id').desc(),
+        limit: MAX_LINK_OPTIONS,
+      });
+    return rows.map((row) => ({
+      id: Number(row.id),
+      label: labelOf(table, row),
+    }));
+  }
+
+  /** The database filter of `filter`, after checking it names fields of the table with values that fit them. */
+  private where(
+    table: TableView,
+    filter: RecordFilter,
+  ): Record<string, unknown> | undefined {
+    const fields = new Map(table.fields.map((field) => [field.name, field]));
+    const violations: Violation[] = [];
+    const where: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(filter)) {
+      const field = fields.get(name);
+      const problem =
+        !field || field.kind === 'system'
+          ? 'The table has no such field.'
+          : value === null
+            ? undefined
+            : problemOf(field, value);
+      if (problem || !field)
+        violations.push({ field: name, description: problem ?? '' });
+      else where[columnOf(field)] = stored(field, value);
+    }
+    if (violations.length)
+      throw new ApiError({
+        status: 'INVALID_ARGUMENT',
+        reason: 'INVALID_INPUT',
+        domain,
+        message: 'The filter does not fit the table’s fields.',
+        fieldViolations: violations.map(({ field, description }) => ({
+          field: `filter.${field}`,
+          description,
+        })),
+      });
+    return Object.keys(where).length ? where : undefined;
+  }
+
+  /** Checks the records the links name exist, and that unique fields hold a value no other record holds. */
+  private async checkReferences(
+    table: TableView,
+    values: RecordValues,
+    id?: number,
+  ): Promise<void> {
+    const violations: Violation[] = [];
+    for (const field of table.fields) {
+      const value = values[field.name];
+      if (value === undefined || value === null) continue;
+      if (field.kind === 'link' && field.target) {
+        const target = await this.tables.get(field.target);
+        const found = await this.connection()
+          .repository(target.collection)
+          .count({ filter: { id: value } as never });
+        if (!found)
+          violations.push({
+            field: field.name,
+            description: `The table "${field.target}" has no record ${String(value)}.`,
+          });
+      } else if (field.unique) {
+        const holders = await this.connection()
+          .repository(table.collection)
+          .findMany({
+            filter: { [field.name]: stored(field, value) } as never,
+            limit: 2,
+          });
+        const repeated = holders.some((row) => Number(row.id) !== id);
+        if (repeated)
+          violations.push({
+            field: field.name,
+            description: 'Another record already holds this value.',
+          });
+      }
+    }
+    if (violations.length) throw invalidValues(violations);
   }
 
   private async find(
@@ -248,14 +446,14 @@ export class VisualBuilderRecords {
       if (value === null) {
         if (field.required)
           violations.push({ field: name, description: 'A value is required.' });
-        else data[name] = null;
+        else data[columnOf(field)] = null;
         continue;
       }
       const problem = problemOf(field, value);
       if (problem) violations.push({ field: name, description: problem });
       else if (field.required && field.kind === 'text' && value === '')
         violations.push({ field: name, description: 'A value is required.' });
-      else data[name] = stored(field, value);
+      else data[columnOf(field)] = stored(field, value);
     }
     if (mode === 'create')
       for (const field of table.fields)
@@ -284,7 +482,10 @@ export class VisualBuilderRecords {
     const fields = new Map(table.fields.map((field) => [field.name, field]));
     const record: Record<string, RecordValue> = {};
     for (const field of table.fields)
-      record[field.name] = answered(fields.get(field.name), row[field.name]);
+      record[field.name] = answered(
+        fields.get(field.name),
+        row[columnOf(field)],
+      );
     return record as unknown as BuilderRecord;
   }
 }

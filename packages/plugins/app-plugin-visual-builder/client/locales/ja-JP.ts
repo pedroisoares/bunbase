@@ -53,6 +53,7 @@ const jaJP: VisualBuilderResource = {
     loadFailed: 'テーブルを読み込めませんでした。',
   },
   table: {
+    linksTo: '{{table}} へのリンク',
     tabs: {
       fields: 'フィールド',
       records: 'レコード',
@@ -75,6 +76,11 @@ const jaJP: VisualBuilderResource = {
       'このテーブルを読み込めませんでした。削除された可能性があります。',
   },
   fields: {
+    unique: '一意',
+    target: 'リンク先',
+    chooseTarget: '— テーブルを選択 —',
+    targetHint:
+      '各レコードはそのテーブルのレコードを 1 件選びます。最初の短いテキスト項目で表示されます。',
     new: '新しいフィールド',
     title: 'タイトル',
     kind: '種類',
@@ -89,6 +95,7 @@ const jaJP: VisualBuilderResource = {
       '1 行に 1 つずつ。選択肢は後から追加できますが、削除はできません。',
   },
   kinds: {
+    link: 'テーブルへのリンク',
     text: '短いテキスト',
     longText: '長いテキスト',
     integer: '整数',
@@ -133,6 +140,14 @@ const jaJP: VisualBuilderResource = {
     close: '閉じる',
   },
   errors: {
+    LINK_TARGET_NOT_EXPORTED:
+      'これらの項目のリンク先テーブルも一緒にエクスポートしてください。',
+    TABLE_LINKED:
+      '他のテーブルがこのテーブルにリンクしています。先にそのリンク項目を削除してください。',
+    RECORD_LINKED:
+      '他のレコードがこのレコードにリンクしているため、削除できません。',
+    VALUES_NOT_UNIQUE:
+      '同じ値を持つレコードが既にあるため、この項目を一意にできません。',
     PAGE_EXISTS: 'この名前のページは既にあります。',
     PAGE_NOT_FOUND: 'このページはもうありません。',
     RULE_EXISTS: 'この名前のルールはすでにあります。',
@@ -150,6 +165,9 @@ const jaJP: VisualBuilderResource = {
     unknown: '問題が発生しました。もう一度お試しください。',
   },
   records: {
+    linkSearch: '{{field}} を検索',
+    linkSearchPlaceholder: '検索…',
+    linkUnavailable: '— このロールではそのテーブルを表示できません —',
     none: '— なし —',
     editTitle: 'レコード {{id}} を編集',
     newTitle: '{{table}} に新しいレコード',
@@ -273,6 +291,9 @@ const jaJP: VisualBuilderResource = {
     },
   },
   blocks: {
+    relatedVia: 'レコードの元',
+    relatedOption: '{{table}}（{{field}} で）',
+    noLinks: 'このテーブルにリンクしているテーブルはまだありません。',
     heading: 'ブロック',
     description:
       'ページはブロックを上から順に表示します。各自ができることは、テーブルに対するロールの権限に従います。',
@@ -288,17 +309,21 @@ const jaJP: VisualBuilderResource = {
     noFields: '少なくとも 1 つのフィールドを選んでください。',
     missingRequired: 'フォームにはすべての必須フィールドが必要です。',
     kinds: {
+      related: '関連レコード',
       table: 'テーブル',
       form: 'フォーム',
       details: '詳細',
     },
     hints: {
+      related:
+        '選択したレコードにリンクしている別テーブルのレコードを一覧表示します',
       table: 'レコードを一覧表示し、行を選択できます',
       form: 'レコードを追加します',
       details: 'テーブルで選択したレコードを表示します',
     },
   },
   openPages: {
+    addRelated: '追加',
     title: 'ページ',
     description: 'チームがシステム用に用意したページです。',
     loadFailed: 'ページを読み込めませんでした。',
@@ -351,6 +376,8 @@ const jaJP: VisualBuilderResource = {
       'これらのテーブルの {{rules}} 件のルールはエクスポートされません。コードは通知を送信しません。',
     fieldsLeftOut:
       'ページ {{page}} は、テーブルにもう存在しないフィールド（{{fields}}）を表示しています。これらは省かれます。',
+    relatedLeftOut:
+      'ページ {{page}} の関連レコードのブロック（{{blocks}} 件）はエクスポートされません。',
   },
 };
 

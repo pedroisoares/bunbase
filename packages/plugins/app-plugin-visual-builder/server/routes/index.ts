@@ -7,6 +7,7 @@ import { notificationServiceToken } from '@nocobase/app-plugin-notification/serv
 import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import {
+  ApiError,
   apiErrorHandler,
   apiErrorResponse,
   apiErrorResponses,
@@ -29,7 +30,9 @@ import {
   type VisualBuilderMe,
 } from '../../shared/access.js';
 import {
+  MAX_LINK_OPTIONS,
   tableAccess,
+  type BuilderRecord,
   type DataTableView,
   type TableDataAction,
 } from '../../shared/data.js';
@@ -54,6 +57,10 @@ import {
   RecordParams,
   RecordValuesSchema,
   RecordsMetaSchema,
+  RecordLabelsSchema,
+  LinkOptionSchema,
+  OptionsQuery,
+  OptionsMetaSchema,
   RecordsQuery,
   ConfirmQuery,
   CreateTableSchema,
@@ -228,6 +235,16 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         delete: await authz.can(tableAccess(table, 'delete')),
       },
     });
+
+    /** The labels of the records `list` links to, for the linked tables the caller may read. */
+    const labelsOf = async (
+      authz: AuthorizationEnv['Variables']['authz'],
+      table: string,
+      list: readonly BuilderRecord[],
+    ) =>
+      records.labels(await tables.get(table), list, (target) =>
+        authz.can(tableAccess(target, 'read')),
+      );
 
     routes.onError((error, context) => apiErrorHandler(error, context));
 
@@ -505,7 +522,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         tags,
         summary: 'List the records of a builder table',
         operationId: 'visualBuilderListRecords',
-        description: `Lists one page of a builder table's records, newest first. ${dataNote('read')}`,
+        description: `Lists one page of a builder table's records, newest first, optionally only those whose fields equal what \`filter\` names. \`meta.labels\` names the records the link fields link to, for the linked tables the caller may read. ${dataNote('read')}`,
         responses: {
           200: listResponse(BuilderRecordSchema, RecordsMetaSchema),
           ...apiErrorResponses,
@@ -516,11 +533,44 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('query', RecordsQuery),
       async (context) => {
         const { table } = context.req.valid('param');
-        const page = context.req.valid('query');
-        const result = await records.list(table, page);
+        const { filter, ...page } = context.req.valid('query');
+        const result = await records.list(table, {
+          ...page,
+          ...(filter === undefined ? {} : { filter }),
+        });
         return context.json({
           data: result.records,
-          meta: { ...page, total: result.total },
+          meta: {
+            ...page,
+            total: result.total,
+            labels: await labelsOf(context.get('authz'), table, result.records),
+          },
+        });
+      },
+    );
+
+    routes.get(
+      '/data/:table/options',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'List the records a link may choose',
+        operationId: 'visualBuilderListLinkOptions',
+        description: `Lists, by label, at most ${MAX_LINK_OPTIONS} records of a builder table that a link field to it may choose: those whose label (the first short text field) contains \`search\`, or whose id it is. ${dataNote('read')}`,
+        responses: {
+          200: listResponse(LinkOptionSchema, OptionsMetaSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('query', OptionsQuery),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const { search } = context.req.valid('query');
+        return context.json({
+          data: await records.options(table, search),
+          meta: { limit: MAX_LINK_OPTIONS },
         });
       },
     );
@@ -577,6 +627,31 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       },
     );
 
+    routes.get(
+      '/data/:table/records/:id/labels',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'Read the labels of the records a record links to',
+        operationId: 'visualBuilderGetRecordLabels',
+        description: `Names the records the link fields of one record link to, by link field and then by id, for the linked tables the caller may read. ${dataNote('read')}`,
+        responses: {
+          200: dataResponse(RecordLabelsSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordParams),
+      async (context) => {
+        const { table, id } = context.req.valid('param');
+        return context.json({
+          data: await labelsOf(context.get('authz'), table, [
+            await records.get(table, id),
+          ]),
+        });
+      },
+    );
+
     routes.patch(
       '/data/:table/records/:id',
       ...data('update'),
@@ -618,10 +693,11 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         tags,
         summary: 'Delete a record of a builder table',
         operationId: 'visualBuilderDeleteRecord',
-        description: `Deletes one record. ${dataNote('delete')}`,
+        description: `Deletes one record; a record other records link to is not deleted (400, \`RECORD_LINKED\`). ${dataNote('delete')}`,
         responses: {
           204: emptyResponse(),
           ...apiErrorResponses,
+          400: apiErrorResponse(400),
           404: apiErrorResponse(404),
         },
       }),
@@ -793,9 +869,28 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         const authz = context.get('authz');
         const page = await pages.get(context.req.valid('param').page);
         await authz.require(tableAccess(page.table, 'read'));
+        const related: DataTableView[] = [];
+        for (const block of page.blocks) {
+          const name = block.kind === 'related' ? block.table : undefined;
+          if (
+            name === undefined ||
+            related.some((table) => table.name === name) ||
+            !(await authz.can(tableAccess(name, 'read')))
+          )
+            continue;
+          try {
+            related.push(await dataView(authz, name));
+          } catch (error) {
+            if (!(
+              error instanceof ApiError && error.reason === 'TABLE_NOT_FOUND'
+            ))
+              throw error;
+          }
+        }
         const data: OpenPageView = {
           page,
           table: await dataView(authz, page.table),
+          related,
         };
         return context.json({ data });
       },
@@ -946,7 +1041,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         tags,
         summary: 'Export builder tables and their pages as code',
         operationId: 'visualBuilderExportCode',
-        description: `Answers the TypeScript files of the tables and the pages that show them, for an application made from the default template: a migration per table that takes over the builder table's records, a records API with business permissions, and the pages. Nothing is changed until the application runs the migrations. Rules are not exported. ${MANAGE_NOTE}`,
+        description: `Answers the TypeScript files of the tables and the pages that show them, for an application made from the default template: a migration per table that takes over the builder table's records, a records API with business permissions, and the pages. Nothing is changed until the application runs the migrations. Rules and related blocks are not exported, and a table is exported only with the tables its links link to (400, \`LINK_TARGET_NOT_EXPORTED\`). ${MANAGE_NOTE}`,
         responses: {
           200: dataResponse(ExportResultSchema),
           ...writeErrors,

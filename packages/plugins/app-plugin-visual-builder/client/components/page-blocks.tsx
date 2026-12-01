@@ -1,5 +1,5 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
@@ -10,6 +10,7 @@ import {
   RECORDS_PAGE_SIZE,
   useRecord,
   useRecordAction,
+  useRecordLabels,
   useRecords,
 } from '../api.js';
 import { errorKey, violatedFields } from '../lib/names.js';
@@ -68,17 +69,22 @@ export function BlockCard(props: {
   );
 }
 
-/** The records, newest first, with the block's fields as columns; a row is selected for a details block. */
+/**
+ * The records, newest first, with the block's fields as columns; a row is selected for a details block. With
+ * `filter`, only the records whose fields equal it, such as those a related block lists.
+ */
 export function TableBlock(props: {
   readonly table: DataTableView;
   readonly block: PageBlock;
   readonly selectable: boolean;
   readonly selected?: number;
   readonly onSelect: (id: number) => void;
+  readonly filter?: Readonly<Record<string, number>>;
+  readonly action?: ReactNode;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const [page, setPage] = useState(1);
-  const records = useRecords(props.table.name, page);
+  const records = useRecords(props.table.name, page, true, props.filter);
   const format = useFormat();
   const title = useFieldTitle();
   const columns = shownFields(props.table, props.block);
@@ -89,10 +95,15 @@ export function TableBlock(props: {
     <BlockCard
       title={props.block.title}
       action={
-        records.isSuccess ? (
-          <span className='text-sm text-muted-foreground'>
-            {t('records.count', { count: total })}
-          </span>
+        records.isSuccess || props.action ? (
+          <div className='flex items-center gap-2'>
+            {records.isSuccess ? (
+              <span className='text-sm text-muted-foreground'>
+                {t('records.count', { count: total })}
+              </span>
+            ) : null}
+            {props.action}
+          </div>
         ) : undefined
       }
     >
@@ -153,7 +164,7 @@ export function TableBlock(props: {
                   >
                     {columns.map((field) => (
                       <td key={field.name} className='py-2 pr-3 align-top'>
-                        {format(field, record[field.name])}
+                        {format(field, record[field.name], records.data.labels)}
                       </td>
                     ))}
                   </tr>
@@ -288,11 +299,16 @@ export function DetailsBlock(props: {
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const record = useRecord(props.table.name, props.selected);
+  const fields = shownFields(props.table, props.block);
+  const links = useRecordLabels(
+    props.table.name,
+    props.selected,
+    fields.some((field) => field.kind === 'link'),
+  );
   const format = useFormat();
   const title = useFieldTitle();
   const [open, setOpen] = useState<'edit' | 'delete'>();
   const { permissions } = props.table;
-  const fields = shownFields(props.table, props.block);
   const editable = props.block.fields.filter((name) =>
     props.table.fields.some(
       (field) => field.name === name && field.kind !== 'system',
@@ -325,7 +341,7 @@ export function DetailsBlock(props: {
           <div key={field.name} className='min-w-0'>
             <dt className='text-xs text-muted-foreground'>{title(field)}</dt>
             <dd className='text-sm break-words whitespace-pre-wrap'>
-              {format(field, record.data[field.name])}
+              {format(field, record.data[field.name], links.data)}
             </dd>
           </div>
         ))}
@@ -381,5 +397,56 @@ export function DetailsBlock(props: {
         />
       ) : null}
     </BlockCard>
+  );
+}
+
+/**
+ * The records of another table whose link field `via` links to the record selected in a table block, with the
+ * block's fields as columns, and a button that adds one already linked for people who may create its records.
+ */
+export function RelatedBlock(props: {
+  readonly table: DataTableView;
+  readonly block: PageBlock;
+  readonly via: string;
+  readonly selected?: number;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const [adding, setAdding] = useState(false);
+  const title = props.block.title ?? props.table.title;
+  if (props.selected === undefined)
+    return (
+      <BlockCard title={title}>
+        <p className='text-sm text-muted-foreground'>
+          {t('openPages.selectRecord')}
+        </p>
+      </BlockCard>
+    );
+  const selected = props.selected;
+  return (
+    <>
+      <TableBlock
+        key={selected}
+        table={props.table}
+        block={{ ...props.block, title }}
+        selectable={false}
+        onSelect={() => undefined}
+        filter={{ [props.via]: selected }}
+        action={
+          props.table.permissions.create ? (
+            <Button size='sm' variant='outline' onClick={() => setAdding(true)}>
+              <Plus data-icon='inline-start' />
+              {t('openPages.addRelated')}
+            </Button>
+          ) : undefined
+        }
+      />
+      {adding ? (
+        <RecordDialog
+          table={props.table}
+          preset={{ [props.via]: selected }}
+          onClose={() => setAdding(false)}
+        />
+      ) : null}
+    </>
   );
 }

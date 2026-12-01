@@ -242,9 +242,11 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderGetDataTable',
       'visualBuilderListRecords',
       'visualBuilderCreateRecord',
+      'visualBuilderListLinkOptions',
       'visualBuilderGetRecord',
       'visualBuilderUpdateRecord',
       'visualBuilderDeleteRecord',
+      'visualBuilderGetRecordLabels',
       'visualBuilderListPages',
       'visualBuilderCreatePage',
       'visualBuilderGetPage',
@@ -633,6 +635,7 @@ describe('/api/visualBuilder/pages and /pageViews', () => {
           name: 'loanRequests',
           permissions: { create: true, update: false, delete: false },
         }),
+        related: [],
       },
     });
     expect(

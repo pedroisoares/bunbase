@@ -1,6 +1,7 @@
 import { useApiClient } from '@nocobase/app-client';
 import {
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
   type UseMutationResult,
@@ -14,6 +15,9 @@ import {
 import type {
   BuilderRecord,
   DataTableView,
+  LinkOption,
+  RecordFilter,
+  RecordLabels,
   RecordValues,
 } from '../shared/data.js';
 import type { ExportRequest, ExportResult } from '../shared/export.js';
@@ -83,6 +87,25 @@ export function useTable(
       ).data,
     retry: false,
     refetchOnWindowFocus: false,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/tables/{table}` for each of `names`, as the tables load. */
+export function useTableViews(names: readonly string[]): TableView[] {
+  const api = useApiClient();
+  return useQueries({
+    queries: names.map((name) => ({
+      queryKey: ['visualBuilder', 'tables', name],
+      queryFn: async () =>
+        (
+          await api.request<{ data: TableView }>({
+            path: `${base}/tables/${encodeURIComponent(name)}`,
+          })
+        ).data,
+      retry: false,
+      refetchOnWindowFocus: false,
+    })),
+    combine: (results) => results.flatMap((result) => result.data ?? []),
   });
 }
 
@@ -233,27 +256,41 @@ export function useDataTable(name: string): UseQueryResult<DataTableView> {
 export interface RecordsPage {
   readonly records: readonly BuilderRecord[];
   readonly total: number;
+  /** The labels of the records the link fields link to. */
+  readonly labels: RecordLabels;
 }
 
-/** Reads `GET /api/visualBuilder/data/{table}/records`, one page at a time, newest first. */
+/**
+ * Reads `GET /api/visualBuilder/data/{table}/records`, one page at a time, newest first, only the records whose
+ * fields equal what `filter` names when it is given.
+ */
 export function useRecords(
   name: string,
   page: number,
   enabled = true,
+  filter?: RecordFilter,
 ): UseQueryResult<RecordsPage> {
   const api = useApiClient();
   return useQuery({
-    queryKey: [...dataKey(name), 'records', page],
+    queryKey: [...dataKey(name), 'records', page, filter ?? null],
     enabled,
     queryFn: async () => {
       const answer = await api.request<{
         data: BuilderRecord[];
-        meta: { total: number };
+        meta: { total: number; labels?: RecordLabels };
       }>({
         path: `${base}/data/${encodeURIComponent(name)}/records`,
-        query: { page: String(page), pageSize: String(RECORDS_PAGE_SIZE) },
+        query: {
+          page: String(page),
+          pageSize: String(RECORDS_PAGE_SIZE),
+          ...(filter ? { filter: JSON.stringify(filter) } : {}),
+        },
       });
-      return { records: answer.data, total: answer.meta.total };
+      return {
+        records: answer.data,
+        total: answer.meta.total,
+        labels: answer.meta.labels ?? {},
+      };
     },
     retry: false,
     refetchOnWindowFocus: false,
@@ -277,6 +314,48 @@ export function useRecord(
       ).data,
     retry: false,
     refetchOnWindowFocus: false,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/data/{table}/records/{id}/labels`, for a record that has link fields. */
+export function useRecordLabels(
+  name: string,
+  id: number | undefined,
+  enabled = true,
+): UseQueryResult<RecordLabels> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...dataKey(name), 'records', 'labels', id],
+    enabled: enabled && id !== undefined,
+    queryFn: async () =>
+      (
+        await api.request<{ data: RecordLabels }>({
+          path: `${base}/data/${encodeURIComponent(name)}/records/${String(id)}/labels`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/data/{table}/options`: the records a link to `table` may choose, by label. */
+export function useLinkOptions(
+  table: string,
+  search: string,
+): UseQueryResult<readonly LinkOption[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...dataKey(table), 'records', 'options', search],
+    queryFn: async () =>
+      (
+        await api.request<{ data: LinkOption[] }>({
+          path: `${base}/data/${encodeURIComponent(table)}/options`,
+          query: search ? { search } : {},
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+    placeholderData: (previous) => previous,
   });
 }
 

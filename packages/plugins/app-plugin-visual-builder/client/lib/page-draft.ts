@@ -25,14 +25,55 @@ export function newBlock(kind: BlockKind, table: TableView): PageBlock {
   };
 }
 
+/** A link of another table to the page's table, which a related block lists by. */
+export interface IncomingLink {
+  readonly table: TableView;
+  readonly via: FieldView;
+}
+
+/** The link fields of `tables` that link to `target`. */
+export function incomingLinks(
+  target: string,
+  tables: readonly TableView[],
+): IncomingLink[] {
+  return tables.flatMap((table) =>
+    table.fields
+      .filter((field) => field.kind === 'link' && field.target === target)
+      .map((via) => ({ table, via })),
+  );
+}
+
+/** A new related block that lists `link.table` by `link.via`: its fields but the link, the id and creation time. */
+export function newRelatedBlock(link: IncomingLink): PageBlock {
+  return {
+    kind: 'related',
+    table: link.table.name,
+    via: link.via.name,
+    fields: newBlock('related', link.table).fields.filter(
+      (name) => name !== link.via.name,
+    ),
+  };
+}
+
 /** The blocks a new page starts with: the records as a table, and a form that adds one. */
 export function defaultBlocks(table: TableView): PageBlock[] {
   return [newBlock('table', table), newBlock('form', table)];
 }
 
+/** The table a block shows its fields from: its own `table` for a related block, the page's for the others. */
+export function blockTable(
+  block: PageBlock,
+  table: TableView,
+  others: readonly TableView[],
+): TableView | undefined {
+  return block.kind === 'related'
+    ? others.find((other) => other.name === block.table)
+    : table;
+}
+
 /** `fields` with `name` shown or hidden, in the order the table lists its fields. */
 export function toggledField(
-  table: TableView,
+  table: Pick<TableView, 'fields'>,
   fields: readonly string[],
   name: string,
   on: boolean,
@@ -77,7 +118,7 @@ export function blockProblems(
 export function blockKeys(blocks: readonly PageBlock[]): string[] {
   const seen = new Map<string, number>();
   return blocks.map((block) => {
-    const base = `${block.kind}:${block.fields.join(',')}`;
+    const base = `${block.kind}:${block.table ?? ''}.${block.via ?? ''}:${block.fields.join(',')}`;
     const count = (seen.get(base) ?? 0) + 1;
     seen.set(base, count);
     return `${base}#${String(count)}`;

@@ -54,6 +54,7 @@ const idID: VisualBuilderResource = {
     loadFailed: 'Tabel tidak dapat dimuat.',
   },
   table: {
+    linksTo: 'Tertaut ke {{table}}',
     tabs: {
       fields: 'Kolom',
       records: 'Catatan',
@@ -75,6 +76,11 @@ const idID: VisualBuilderResource = {
     loadFailed: 'Tabel ini tidak dapat dimuat. Mungkin sudah dihapus.',
   },
   fields: {
+    unique: 'Unik',
+    target: 'Tertaut ke',
+    chooseTarget: '— Pilih tabel —',
+    targetHint:
+      'Setiap catatan memilih satu catatan dari tabel itu, ditampilkan dengan kolom teks pendek pertamanya.',
     new: 'Kolom baru',
     title: 'Judul',
     kind: 'Jenis',
@@ -90,6 +96,7 @@ const idID: VisualBuilderResource = {
       'Satu pilihan per baris. Pilihan bisa ditambah nanti, tetapi tidak pernah dihapus.',
   },
   kinds: {
+    link: 'Tautan ke tabel',
     text: 'Teks pendek',
     longText: 'Teks panjang',
     integer: 'Bilangan bulat',
@@ -136,6 +143,14 @@ const idID: VisualBuilderResource = {
     close: 'Tutup',
   },
   errors: {
+    LINK_TARGET_NOT_EXPORTED:
+      'Ekspor juga tabel yang ditautkan oleh kolom-kolom ini.',
+    TABLE_LINKED:
+      'Tabel lain tertaut ke tabel ini. Hapus dulu kolom tautannya.',
+    RECORD_LINKED:
+      'Catatan lain tertaut ke catatan ini, sehingga tidak dapat dihapus.',
+    VALUES_NOT_UNIQUE:
+      'Beberapa catatan sudah mengulang suatu nilai, sehingga kolom tidak dapat dibuat unik.',
     PAGE_EXISTS: 'Halaman dengan nama ini sudah ada.',
     PAGE_NOT_FOUND: 'Halaman ini sudah tidak ada.',
     RULE_EXISTS: 'Aturan dengan nama ini sudah ada.',
@@ -153,6 +168,9 @@ const idID: VisualBuilderResource = {
     unknown: 'Terjadi kesalahan. Coba lagi.',
   },
   records: {
+    linkSearch: 'Cari {{field}}',
+    linkSearchPlaceholder: 'Cari…',
+    linkUnavailable: '— Peran Anda tidak dapat melihat tabel itu —',
     none: '— Tidak ada —',
     editTitle: 'Ubah catatan {{id}}',
     newTitle: 'Catatan baru di {{table}}',
@@ -277,6 +295,9 @@ const idID: VisualBuilderResource = {
     },
   },
   blocks: {
+    relatedVia: 'Catatan dari',
+    relatedOption: '{{table}} (melalui {{field}})',
+    noLinks: 'Belum ada tabel yang tertaut ke tabel ini.',
     heading: 'Blok',
     description:
       'Halaman menampilkan bloknya dari atas ke bawah. Apa yang bisa dilakukan setiap orang mengikuti izin perannya pada tabel.',
@@ -292,17 +313,21 @@ const idID: VisualBuilderResource = {
     noFields: 'Pilih setidaknya satu bidang.',
     missingRequired: 'Formulir harus menyediakan semua bidang wajib.',
     kinds: {
+      related: 'Catatan tertaut',
       table: 'Tabel',
       form: 'Formulir',
       details: 'Detail',
     },
     hints: {
+      related:
+        'Mencantumkan catatan tabel lain yang tertaut ke catatan yang dipilih',
       table: 'Menampilkan catatan; satu baris dapat dipilih',
       form: 'Menambahkan catatan',
       details: 'Menampilkan catatan yang dipilih di tabel',
     },
   },
   openPages: {
+    addRelated: 'Tambah',
     title: 'Halaman',
     description: 'Halaman yang disiapkan tim Anda untuk sistemnya.',
     loadFailed: 'Halaman tidak dapat dimuat.',
@@ -355,6 +380,8 @@ const idID: VisualBuilderResource = {
       '{{rules}} aturan pada tabel ini tidak diekspor: kode tidak mengirim notifikasi.',
     fieldsLeftOut:
       'Halaman {{page}} menampilkan kolom yang tidak lagi dimiliki tabelnya ({{fields}}); kolom itu dilewati.',
+    relatedLeftOut:
+      'Halaman {{page}} memiliki {{blocks}} blok catatan tertaut, yang tidak diekspor.',
   },
 };
 
