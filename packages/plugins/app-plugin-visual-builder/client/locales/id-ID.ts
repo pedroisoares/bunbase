@@ -76,6 +76,9 @@ const idID: VisualBuilderResource = {
     loadFailed: 'Tabel ini tidak dapat dimuat. Mungkin sudah dihapus.',
   },
   fields: {
+    indexed: 'Pencarian cepat',
+    indexedHint:
+      'Menyimpan indeks agar penyaringan dan pengurutan menurut kolom ini tetap cepat pada tabel besar.',
     unique: 'Unik',
     target: 'Tertaut ke',
     chooseTarget: '— Pilih tabel —',
@@ -168,6 +171,9 @@ const idID: VisualBuilderResource = {
     unknown: 'Terjadi kesalahan. Coba lagi.',
   },
   records: {
+    search: 'Cari catatan',
+    searchPlaceholder: 'Cari…',
+    sortBy: 'Urutkan menurut {{field}}',
     linkSearch: 'Cari {{field}}',
     linkSearchPlaceholder: 'Cari…',
     linkUnavailable: '— Peran Anda tidak dapat melihat tabel itu —',
@@ -346,6 +352,54 @@ const idID: VisualBuilderResource = {
     selectRecord: 'Pilih baris di tabel untuk melihat detailnya.',
     edit: 'Ubah',
   },
+  conditions: {
+    button: 'Saring',
+    clear: 'Hapus saringan',
+    add: 'Tambah syarat',
+    remove: 'Hapus syarat',
+    field: 'Kolom',
+    operator: 'Perbandingan',
+    value: 'Nilai',
+    chooseValue: '— Pilih —',
+    buttonCount_one: 'Saring ({{count}})',
+    buttonCount_other: 'Saring ({{count}})',
+    ops: {
+      eq: 'adalah',
+      ne: 'bukan',
+      contains: 'mengandung',
+      notContains: 'tidak mengandung',
+      gt: 'lebih dari',
+      gte: 'paling sedikit',
+      lt: 'kurang dari',
+      lte: 'paling banyak',
+      empty: 'kosong',
+      notEmpty: 'terisi',
+    },
+    dateOps: {
+      eq: 'pada',
+      ne: 'bukan pada',
+      gt: 'setelah',
+      gte: 'sejak',
+      lt: 'sebelum',
+      lte: 'sampai',
+    },
+  },
+  views: {
+    label: 'Tampilan',
+    all: 'Semua',
+    title: 'Tampilan tersimpan',
+    hint: 'Tab di atas tabel, masing-masing mencantumkan catatan yang memenuhi syaratnya, dalam urutannya.',
+    name: 'Nama tampilan',
+    namePlaceholder: 'Misalnya, Terbuka',
+    remove: 'Hapus tampilan {{title}}',
+    sortField: 'Urutan',
+    newestFirst: 'Terbaru dahulu',
+    sortBy: 'Menurut {{field}}',
+    sortDirection: 'Arah',
+    ascending: 'Naik',
+    descending: 'Turun',
+    add: 'Tambah tampilan',
+  },
   roleTab: {
     title: 'Tabel pembangun',
     description:
@@ -380,6 +434,8 @@ const idID: VisualBuilderResource = {
       '{{rules}} aturan pada tabel ini tidak diekspor: kode tidak mengirim notifikasi.',
     fieldsLeftOut:
       'Halaman {{page}} menampilkan kolom yang tidak lagi dimiliki tabelnya ({{fields}}); kolom itu dilewati.',
+    viewsLeftOut:
+      'Halaman {{page}} memiliki tampilan tersimpan ({{views}}), pencarian, dan pengurutan kolom, yang tidak diekspor.',
     relatedLeftOut:
       'Halaman {{page}} memiliki {{blocks}} blok catatan tertaut, yang tidak diekspor.',
   },

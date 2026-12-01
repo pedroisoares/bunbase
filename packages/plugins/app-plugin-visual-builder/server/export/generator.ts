@@ -147,10 +147,23 @@ function migrationOf(table: TableView, name: string): string {
       title: 'Updated at',
     },
   ];
+  // Links and the fields marked for fast search keep their indexes; a unique field has its constraint's.
+  const indexes = userFields(table).flatMap((field) => {
+    const column =
+      field.kind === 'link'
+        ? linkColumnOf(field.name)
+        : field.indexed
+          ? field.name
+          : undefined;
+    return column === undefined
+      ? []
+      : [{ name: `${snake(name)}_${snake(column)}_index`, fields: [column] }];
+  });
   const definition = {
     title: table.title,
     ...(table.description ? { description: table.description } : {}),
     fields,
+    ...(indexes.length ? { indexes } : {}),
   };
   const links = userFields(table).flatMap((field) =>
     field.kind === 'link' && field.target
@@ -696,6 +709,8 @@ function describeWarning(warning: ExportWarning): string {
       return `The page "${warning.page}" shows fields its table no longer has (${warning.fields.join(', ')}); they are left out.`;
     case 'relatedLeftOut':
       return `The page "${warning.page}" lists related records in ${warning.blocks} block(s), which are not exported. Add them to the page with the table block and a filter on the link.`;
+    case 'viewsLeftOut':
+      return `The page "${warning.page}" offers ${warning.views} saved view(s) (${warning.titles.join(', ')}), which are not exported, nor are its search and column ordering. Add them to the generated table block as filters on the records API.`;
   }
 }
 
@@ -807,6 +822,14 @@ export function generateExport(input: ExportInput): ExportResult {
         code: 'relatedLeftOut',
         page: page.title,
         blocks: related.length,
+      });
+    const views = page.blocks.flatMap((block) => block.views ?? []);
+    if (views.length)
+      warnings.push({
+        code: 'viewsLeftOut',
+        page: page.title,
+        views: views.length,
+        titles: views.map((view) => view.title),
       });
     const blocks = page.blocks.flatMap((block) => {
       if (block.kind === 'related') return [];

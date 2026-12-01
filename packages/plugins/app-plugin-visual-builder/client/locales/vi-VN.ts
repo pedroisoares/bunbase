@@ -75,6 +75,9 @@ const viVN: VisualBuilderResource = {
     loadFailed: 'Không thể tải bảng này. Có thể bảng đã bị xóa.',
   },
   fields: {
+    indexed: 'Tìm kiếm nhanh',
+    indexedHint:
+      'Giữ một chỉ mục để lọc và sắp xếp theo trường này vẫn nhanh trên bảng lớn.',
     unique: 'Duy nhất',
     target: 'Liên kết đến',
     chooseTarget: '— Chọn một bảng —',
@@ -166,6 +169,9 @@ const viVN: VisualBuilderResource = {
     unknown: 'Đã xảy ra lỗi. Hãy thử lại.',
   },
   records: {
+    search: 'Tìm bản ghi',
+    searchPlaceholder: 'Tìm…',
+    sortBy: 'Sắp xếp theo {{field}}',
     linkSearch: 'Tìm {{field}}',
     linkSearchPlaceholder: 'Tìm…',
     linkUnavailable: '— Vai trò của bạn không xem được bảng đó —',
@@ -341,6 +347,54 @@ const viVN: VisualBuilderResource = {
     selectRecord: 'Chọn một dòng trong bảng để xem chi tiết.',
     edit: 'Sửa',
   },
+  conditions: {
+    button: 'Lọc',
+    clear: 'Xóa bộ lọc',
+    add: 'Thêm điều kiện',
+    remove: 'Xóa điều kiện',
+    field: 'Trường',
+    operator: 'So sánh',
+    value: 'Giá trị',
+    chooseValue: '— Chọn —',
+    buttonCount_one: 'Lọc ({{count}})',
+    buttonCount_other: 'Lọc ({{count}})',
+    ops: {
+      eq: 'là',
+      ne: 'không là',
+      contains: 'chứa',
+      notContains: 'không chứa',
+      gt: 'lớn hơn',
+      gte: 'ít nhất là',
+      lt: 'nhỏ hơn',
+      lte: 'nhiều nhất là',
+      empty: 'trống',
+      notEmpty: 'đã điền',
+    },
+    dateOps: {
+      eq: 'vào ngày',
+      ne: 'không vào ngày',
+      gt: 'sau ngày',
+      gte: 'từ ngày',
+      lt: 'trước ngày',
+      lte: 'đến ngày',
+    },
+  },
+  views: {
+    label: 'Chế độ xem',
+    all: 'Tất cả',
+    title: 'Chế độ xem đã lưu',
+    hint: 'Các thẻ phía trên bảng, mỗi thẻ liệt kê các bản ghi thỏa điều kiện của nó, theo thứ tự của nó.',
+    name: 'Tên chế độ xem',
+    namePlaceholder: 'Ví dụ: Đang mở',
+    remove: 'Xóa chế độ xem {{title}}',
+    sortField: 'Thứ tự',
+    newestFirst: 'Mới nhất trước',
+    sortBy: 'Theo {{field}}',
+    sortDirection: 'Chiều',
+    ascending: 'Tăng dần',
+    descending: 'Giảm dần',
+    add: 'Thêm chế độ xem',
+  },
   roleTab: {
     title: 'Bảng của trình dựng',
     description:
@@ -375,6 +429,8 @@ const viVN: VisualBuilderResource = {
       '{{rules}} quy tắc của các bảng này không được xuất: mã không gửi thông báo.',
     fieldsLeftOut:
       'Trang {{page}} hiển thị các trường mà bảng của nó không còn nữa ({{fields}}); chúng bị bỏ qua.',
+    viewsLeftOut:
+      'Trang {{page}} có chế độ xem đã lưu ({{views}}), tìm kiếm và sắp xếp theo cột, những thứ này không được xuất.',
     relatedLeftOut:
       'Trang {{page}} có {{blocks}} khối bản ghi liên kết, không được xuất.',
   },

@@ -22,20 +22,21 @@ import {
 } from './ui/dialog.js';
 import { Input } from './ui/input.js';
 
-const CONTROL_CLASS =
+export const CONTROL_CLASS =
   'w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30';
 
 /**
  * Chooses a record of a link field's table: a search box narrows the list to the records whose label contains it.
  * The record already chosen stays listed, by the label `current` gives it.
  */
-function LinkControl(props: {
+export function LinkControl(props: {
   readonly field: FieldView;
   readonly id: string;
   readonly value: string;
   readonly current?: string;
   readonly invalid: boolean;
-  readonly onChange: (value: string) => void;
+  /** The chosen record's id, as text, and its label. */
+  readonly onChange: (value: string, label?: string) => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const [search, setSearch] = useState('');
@@ -61,7 +62,12 @@ function LinkControl(props: {
         aria-required={props.field.required || undefined}
         className={`h-8 ${CONTROL_CLASS}`}
         value={props.value}
-        onChange={(event) => props.onChange(event.target.value)}
+        onChange={(event) =>
+          props.onChange(
+            event.target.value,
+            event.target.selectedOptions[0]?.textContent ?? undefined,
+          )
+        }
       >
         <option value=''>
           {options.isError ? t('records.linkUnavailable') : t('records.none')}

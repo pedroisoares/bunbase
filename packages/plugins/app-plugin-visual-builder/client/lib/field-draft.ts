@@ -1,4 +1,5 @@
 import {
+  INDEX_KINDS,
   UNIQUE_KINDS,
   isFieldName,
   type FieldInput,
@@ -19,6 +20,8 @@ export interface FieldDraft {
   readonly target: string;
   /** Whether no two records may hold the same value, for the kinds that can be unique. */
   readonly unique: boolean;
+  /** Whether the database keeps an index of the field, for the kinds that can have one. */
+  readonly indexed: boolean;
 }
 
 let next = 0;
@@ -35,6 +38,7 @@ export function emptyField(): FieldDraft {
     choices: '',
     target: '',
     unique: false,
+    indexed: false,
   };
 }
 
@@ -64,6 +68,8 @@ export function fieldInputOf(draft: FieldDraft): FieldInput {
     ...(draft.kind === 'link' ? { target: draft.target } : {}),
     ...(draft.unique && UNIQUE_KINDS.includes(draft.kind)
       ? { unique: true }
-      : {}),
+      : draft.indexed && INDEX_KINDS.includes(draft.kind)
+        ? { indexed: true }
+        : {}),
   };
 }

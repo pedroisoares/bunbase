@@ -3,7 +3,11 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import type { BuilderRecord, DataTableView } from '../../shared/data.js';
+import type {
+  BuilderRecord,
+  DataTableView,
+  RecordCondition,
+} from '../../shared/data.js';
 import type { PageBlock } from '../../shared/pages.js';
 import type { FieldView } from '../../shared/tables.js';
 import {
@@ -21,6 +25,8 @@ import {
   recordValuesOf,
 } from '../lib/record-values.js';
 import { FieldControl, RecordDialog } from './record-dialog.js';
+import { useRecordQuery } from '../lib/use-record-query.js';
+import { QueryBar, SortHeader } from './record-query.js';
 import { DeleteRecordDialog } from './records-panel.js';
 import { Button } from './ui/button.js';
 
@@ -70,8 +76,9 @@ export function BlockCard(props: {
 }
 
 /**
- * The records, newest first, with the block's fields as columns; a row is selected for a details block. With
- * `filter`, only the records whose fields equal it, such as those a related block lists.
+ * The records with the block's fields as columns, a search, the person's own conditions, the block's saved views and
+ * an order chosen by clicking a column; a row is selected for a details block. `fixed` conditions always hold, such
+ * as the link a related block lists by.
  */
 export function TableBlock(props: {
   readonly table: DataTableView;
@@ -79,12 +86,13 @@ export function TableBlock(props: {
   readonly selectable: boolean;
   readonly selected?: number;
   readonly onSelect: (id: number) => void;
-  readonly filter?: Readonly<Record<string, number>>;
+  readonly fixed?: readonly RecordCondition[];
   readonly action?: ReactNode;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
-  const [page, setPage] = useState(1);
-  const records = useRecords(props.table.name, page, true, props.filter);
+  const state = useRecordQuery(props.table, props.block.views, props.fixed);
+  const { page, setPage } = state;
+  const records = useRecords(props.table.name, page, true, state.query);
   const format = useFormat();
   const title = useFieldTitle();
   const columns = shownFields(props.table, props.block);
@@ -107,6 +115,7 @@ export function TableBlock(props: {
         ) : undefined
       }
     >
+      <QueryBar {...state.bar} />
       {records.isError ? (
         <p role='alert' className='text-sm text-destructive'>
           {t('records.loadFailed')}
@@ -126,7 +135,13 @@ export function TableBlock(props: {
               <tr className='border-b text-left text-muted-foreground'>
                 {columns.map((field) => (
                   <th key={field.name} className='py-2 pr-3 font-medium'>
-                    {title(field)}
+                    <SortHeader
+                      field={field}
+                      sort={state.sort}
+                      onSort={state.setSort}
+                    >
+                      {title(field)}
+                    </SortHeader>
                   </th>
                 ))}
               </tr>
@@ -430,7 +445,7 @@ export function RelatedBlock(props: {
         block={{ ...props.block, title }}
         selectable={false}
         onSelect={() => undefined}
-        filter={{ [props.via]: selected }}
+        fixed={[{ field: props.via, op: 'eq', value: selected }]}
         action={
           props.table.permissions.create ? (
             <Button size='sm' variant='outline' onClick={() => setAdding(true)}>

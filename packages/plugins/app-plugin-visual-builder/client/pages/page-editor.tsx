@@ -28,6 +28,7 @@ import {
 } from '../api.js';
 import { OPEN_PAGES_PATH } from '../routes.js';
 import { DeletePageDialog } from '../components/page-dialogs.js';
+import { ViewsEditor } from '../components/record-query.js';
 import { Badge } from '../components/ui/badge.js';
 import { buttonVariants } from '../components/ui/button-variants.js';
 import { Button } from '../components/ui/button.js';
@@ -202,6 +203,16 @@ function BlockEditor(props: {
           })}
         </div>
       </fieldset>
+      {block.kind === 'table' && table ? (
+        <ViewsEditor
+          table={table}
+          views={block.views ?? []}
+          onChange={(views) => {
+            const { views: _views, ...rest } = block;
+            props.onChange(views.length ? { ...rest, views } : rest);
+          }}
+        />
+      ) : null}
       {props.invalid ? (
         <p role='alert' className='mt-2 text-sm text-destructive'>
           {t(

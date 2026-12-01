@@ -4,6 +4,7 @@ import { useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
+  INDEX_KINDS,
   isTableName,
   type FieldView,
   type TableView,
@@ -221,6 +222,12 @@ export function EditDialog(props: {
   const [choices, setChoices] = useState(
     (props.field?.choices ?? []).join('\n'),
   );
+  const [indexed, setIndexed] = useState(!!props.field?.indexed);
+  const indexable =
+    props.field !== undefined &&
+    props.field.kind !== 'system' &&
+    INDEX_KINDS.includes(props.field.kind) &&
+    !props.field.unique;
   const choiceList = choices
     .split('\n')
     .map((choice) => choice.trim())
@@ -272,6 +279,21 @@ export function EditDialog(props: {
             </span>
           </label>
         ) : null}
+        {indexable ? (
+          <label className='grid gap-1 text-sm'>
+            <span className='flex items-center gap-2'>
+              <input
+                type='checkbox'
+                checked={indexed}
+                onChange={(e) => setIndexed(e.target.checked)}
+              />
+              {t('fields.indexed')}
+            </span>
+            <span className='text-xs text-muted-foreground'>
+              {t('fields.indexedHint')}
+            </span>
+          </label>
+        ) : null}
         <ErrorLine error={action.error} />
         <DialogFooter>
           <Button variant='outline' onClick={props.onClose}>
@@ -294,6 +316,9 @@ export function EditDialog(props: {
                         ...patch,
                         ...(props.field.kind === 'choice'
                           ? { choices: choiceList }
+                          : {}),
+                        ...(indexable && indexed !== !!props.field.indexed
+                          ? { indexed }
                           : {}),
                       },
                     }

@@ -522,7 +522,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         tags,
         summary: 'List the records of a builder table',
         operationId: 'visualBuilderListRecords',
-        description: `Lists one page of a builder table's records, newest first, optionally only those whose fields equal what \`filter\` names. \`meta.labels\` names the records the link fields link to, for the linked tables the caller may read. ${dataNote('read')}`,
+        description: `Lists one page of a builder table's records that meet the conditions of \`filter\` and contain \`search\`, ordered by \`sort\` and then newest first. \`meta.labels\` names the records the link fields link to, for the linked tables the caller may read. ${dataNote('read')}`,
         responses: {
           200: listResponse(BuilderRecordSchema, RecordsMetaSchema),
           ...apiErrorResponses,
@@ -533,10 +533,12 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('query', RecordsQuery),
       async (context) => {
         const { table } = context.req.valid('param');
-        const { filter, ...page } = context.req.valid('query');
+        const { filter, search, sort, ...page } = context.req.valid('query');
         const result = await records.list(table, {
           ...page,
-          ...(filter === undefined ? {} : { filter }),
+          ...(filter === undefined ? {} : { conditions: filter }),
+          ...(search === undefined ? {} : { search }),
+          ...(sort === undefined ? {} : { sort }),
         });
         return context.json({
           data: result.records,

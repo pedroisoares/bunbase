@@ -76,6 +76,9 @@ const jaJP: VisualBuilderResource = {
       'このテーブルを読み込めませんでした。削除された可能性があります。',
   },
   fields: {
+    indexed: '高速検索',
+    indexedHint:
+      '索引を保持し、大きなテーブルでもこの項目での絞り込みと並べ替えを速く保ちます。',
     unique: '一意',
     target: 'リンク先',
     chooseTarget: '— テーブルを選択 —',
@@ -165,6 +168,9 @@ const jaJP: VisualBuilderResource = {
     unknown: '問題が発生しました。もう一度お試しください。',
   },
   records: {
+    search: 'レコードを検索',
+    searchPlaceholder: '検索…',
+    sortBy: '{{field}} で並べ替え',
     linkSearch: '{{field}} を検索',
     linkSearchPlaceholder: '検索…',
     linkUnavailable: '— このロールではそのテーブルを表示できません —',
@@ -342,6 +348,54 @@ const jaJP: VisualBuilderResource = {
     selectRecord: 'テーブルの行を選ぶと詳細が表示されます。',
     edit: '編集',
   },
+  conditions: {
+    button: '絞り込み',
+    clear: '絞り込みを解除',
+    add: '条件を追加',
+    remove: '条件を削除',
+    field: '項目',
+    operator: '比較',
+    value: '値',
+    chooseValue: '— 選択 —',
+    buttonCount_one: '絞り込み（{{count}}）',
+    buttonCount_other: '絞り込み（{{count}}）',
+    ops: {
+      eq: 'が次と等しい',
+      ne: 'が次と等しくない',
+      contains: 'が次を含む',
+      notContains: 'が次を含まない',
+      gt: 'が次より大きい',
+      gte: 'が次以上',
+      lt: 'が次より小さい',
+      lte: 'が次以下',
+      empty: 'が空',
+      notEmpty: 'が入力済み',
+    },
+    dateOps: {
+      eq: 'が次の日',
+      ne: 'が次の日ではない',
+      gt: 'が次の日より後',
+      gte: 'が次の日以降',
+      lt: 'が次の日より前',
+      lte: 'が次の日以前',
+    },
+  },
+  views: {
+    label: 'ビュー',
+    all: 'すべて',
+    title: '保存済みビュー',
+    hint: 'テーブルの上のタブで、それぞれ条件を満たすレコードをその順序で一覧表示します。',
+    name: 'ビュー名',
+    namePlaceholder: '例：未対応',
+    remove: 'ビュー {{title}} を削除',
+    sortField: '順序',
+    newestFirst: '新しい順',
+    sortBy: '{{field}} 順',
+    sortDirection: '方向',
+    ascending: '昇順',
+    descending: '降順',
+    add: 'ビューを追加',
+  },
   roleTab: {
     title: 'ビルダーのテーブル',
     description:
@@ -376,6 +430,8 @@ const jaJP: VisualBuilderResource = {
       'これらのテーブルの {{rules}} 件のルールはエクスポートされません。コードは通知を送信しません。',
     fieldsLeftOut:
       'ページ {{page}} は、テーブルにもう存在しないフィールド（{{fields}}）を表示しています。これらは省かれます。',
+    viewsLeftOut:
+      'ページ {{page}} の保存済みビュー（{{views}}）、検索、列の並べ替えはエクスポートされません。',
     relatedLeftOut:
       'ページ {{page}} の関連レコードのブロック（{{blocks}} 件）はエクスポートされません。',
   },

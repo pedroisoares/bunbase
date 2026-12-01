@@ -110,10 +110,15 @@ export function ExportDialog(props: {
                             page: warning.page,
                             blocks: warning.blocks,
                           })
-                        : t('export.fieldsLeftOut', {
-                            page: warning.page,
-                            fields: warning.fields.join(', '),
-                          })}
+                        : warning.code === 'viewsLeftOut'
+                          ? t('export.viewsLeftOut', {
+                              page: warning.page,
+                              views: warning.titles.join(', '),
+                            })
+                          : t('export.fieldsLeftOut', {
+                              page: warning.page,
+                              fields: warning.fields.join(', '),
+                            })}
                   </li>
                 ))}
               </ul>

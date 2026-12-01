@@ -14,7 +14,11 @@ import {
   type BuilderRecord,
   type DataTableView,
   type LinkOption,
-  type RecordFilter,
+  CONDITION_OPERATORS,
+  MAX_CONDITIONS,
+  MAX_SEARCH_LENGTH,
+  type RecordCondition,
+  type RecordSort,
   type RecordLabels,
   type RecordValues,
 } from '../../shared/data.js';
@@ -24,9 +28,11 @@ import {
   MAX_CHOICE_LENGTH,
   MAX_DESCRIPTION_LENGTH,
   MAX_FIELDS,
+  MAX_FIELD_NAME_LENGTH,
   MAX_TITLE_LENGTH,
   NAME_PATTERN,
   UNIQUE_KINDS,
+  INDEX_KINDS,
   isFieldName,
   isTableName,
   type ChangePreview,
@@ -41,7 +47,9 @@ import {
   BLOCK_KINDS,
   MAX_BLOCKS,
   MAX_BLOCK_FIELDS,
+  MAX_VIEWS,
   isPageName,
+  type SavedView,
   type OpenPageView,
   type PageBlock,
   type PageInput,
@@ -123,6 +131,10 @@ export const FieldInputSchema: z.ZodType<FieldInput> = z
       description:
         'Whether no two records may hold the same value. Not for boolean, longText and link fields.',
     }),
+    indexed: z.boolean().optional().meta({
+      description:
+        'Whether the database keeps an index of the field, so that filtering and ordering by it stay fast. Not for longText fields; links are always indexed.',
+    }),
   })
   .refine(
     (field) => (field.kind === 'choice') === (field.choices !== undefined),
@@ -141,6 +153,16 @@ export const FieldInputSchema: z.ZodType<FieldInput> = z
       'Only text, number, date, date and time and choice fields can be unique.',
     path: ['unique'],
   })
+  .refine(
+    (field) =>
+      !field.indexed ||
+      INDEX_KINDS.includes(field.kind) ||
+      field.kind === 'link',
+    {
+      message: 'A long text field cannot be indexed.',
+      path: ['indexed'],
+    },
+  )
   .meta({ ref: 'VisualBuilderFieldInput' });
 
 const createTableShape = z.strictObject({
@@ -186,7 +208,10 @@ export const TablePatchSchema: z.ZodType<TitlesPatch> = z
   .meta({ ref: 'VisualBuilderTablePatch' });
 
 export const FieldPatchSchema: z.ZodType<
-  TitlesPatch & { readonly choices?: readonly string[] }
+  TitlesPatch & {
+    readonly choices?: readonly string[];
+    readonly indexed?: boolean;
+  }
 > = z
   .strictObject({
     title: Title.optional(),
@@ -194,6 +219,10 @@ export const FieldPatchSchema: z.ZodType<
     choices: Choices.optional().meta({
       description:
         'The full list of choices of a choice field. Choices may be added or reordered, never removed.',
+    }),
+    indexed: z.boolean().optional().meta({
+      description:
+        'Adds or drops the index of a text, number, date, date and time, choice or yes or no field that is not unique.',
     }),
   })
   .meta({ ref: 'VisualBuilderFieldPatch' });
@@ -239,6 +268,10 @@ export const FieldViewSchema: z.ZodType<FieldView> = z
       .meta({ description: 'The builder table a link field links to.' }),
     unique: z.literal(true).optional().meta({
       description: 'Present when no two records may hold the same value.',
+    }),
+    indexed: z.literal(true).optional().meta({
+      description:
+        'Present when the database keeps an index of the field; links and unique fields always have one.',
     }),
   })
   .meta({ ref: 'VisualBuilderFieldView' });
@@ -326,31 +359,68 @@ export const RecordParams: z.ZodType<{ table: string; id: number }> =
     id: z.coerce.number().int().positive(),
   });
 
+export const RecordConditionSchema: z.ZodType<RecordCondition> = z
+  .strictObject({
+    field: z.string().min(1).max(MAX_FIELD_NAME_LENGTH),
+    op: z.enum(CONDITION_OPERATORS),
+    value: RecordValueSchema.optional(),
+    label: z.string().max(255).optional().meta({
+      description:
+        'How the value reads, such as the name of the linked record; shown only, never compared.',
+    }),
+  })
+  .meta({
+    ref: 'VisualBuilderRecordCondition',
+    description:
+      "A condition a record meets: a field, how it compares, and the value it compares with (none for `empty` and `notEmpty`). A date is `YYYY-MM-DD`, an instant ISO 8601 and a link the linked record's id; `ne` and `notContains` also match records without a value.",
+  });
+
 const FilterSchema = z
   .string()
-  .max(2000)
-  .transform((text, context): RecordFilter => {
+  .max(4000)
+  .transform((text, context): RecordCondition[] => {
     try {
       const parsed: unknown = JSON.parse(text);
-      const values = z.record(FieldName, RecordValueSchema).parse(parsed);
-      if (Object.keys(values).length <= 10) return values;
+      const conditions = z
+        .array(RecordConditionSchema)
+        .max(MAX_CONDITIONS)
+        .parse(parsed);
+      return conditions;
     } catch {
       // Reported below.
     }
     context.addIssue({
       code: 'custom',
-      message:
-        'Expected a JSON object of at most 10 field names and the values they must equal.',
+      message: `Expected a JSON array of at most ${MAX_CONDITIONS} conditions.`,
     });
     return z.NEVER;
   })
   .meta({
+    description: `A JSON array of at most ${MAX_CONDITIONS} conditions every listed record meets, each \`{ "field", "op", "value" }\`, such as \`[{"field":"ticket","op":"eq","value":12}]\` for the records whose link field \`ticket\` links to record 12. \`op\` is one of ${CONDITION_OPERATORS.map((op) => `\`${op}\``).join(', ')}, as the field's kind allows.`,
+  });
+
+const SortSchema = z
+  .string()
+  .regex(/^-?[a-z][a-zA-Z0-9]*$/)
+  .max(MAX_FIELD_NAME_LENGTH + 1)
+  .transform((text): RecordSort =>
+    text.startsWith('-')
+      ? { field: text.slice(1), direction: 'desc' }
+      : { field: text, direction: 'asc' },
+  )
+  .meta({
     description:
-      'A JSON object of field names and the value each must equal, such as `{"ticket":12}` for the records whose link field `ticket` links to record 12.',
+      'The field the records are ordered by, ascending, or descending with a leading `-` (`-createdAt`); records that tie, and lists without a sort, are newest first. Not a long text field.',
   });
 
 export const RecordsQuery: z.ZodType<
-  { page: number; pageSize: number; filter?: RecordFilter },
+  {
+    page: number;
+    pageSize: number;
+    filter?: RecordCondition[];
+    search?: string;
+    sort?: RecordSort;
+  },
   unknown
 > = z.strictObject({
   page: z.coerce.number().int().min(1).default(1),
@@ -361,6 +431,11 @@ export const RecordsQuery: z.ZodType<
     .max(MAX_RECORDS_PAGE_SIZE)
     .default(20),
   filter: FilterSchema.optional(),
+  search: z.string().max(MAX_SEARCH_LENGTH).optional().meta({
+    description:
+      'Text the records contain in a text field, or the id of a record.',
+  }),
+  sort: SortSchema.optional(),
 });
 
 export const RecordLabelsSchema: z.ZodType<RecordLabels> = z
@@ -422,6 +497,19 @@ const BlockFieldName = z
   .regex(NAME_PATTERN)
   .meta({ description: 'A field of the page table, by name.' });
 
+const RecordSortSchema: z.ZodType<RecordSort> = z.strictObject({
+  field: z.string().min(1).max(MAX_FIELD_NAME_LENGTH),
+  direction: z.enum(['asc', 'desc']),
+});
+
+export const SavedViewSchema: z.ZodType<SavedView> = z
+  .strictObject({
+    title: Title,
+    conditions: z.array(RecordConditionSchema).max(MAX_CONDITIONS),
+    sort: RecordSortSchema.optional(),
+  })
+  .meta({ ref: 'VisualBuilderSavedView' });
+
 export const PageBlockSchema: z.ZodType<PageBlock> = z
   .strictObject({
     kind: z.enum(BLOCK_KINDS).meta({
@@ -443,6 +531,10 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
       .refine((fields) => new Set(fields).size === fields.length, {
         message: 'A block shows each field once.',
       }),
+    views: z.array(SavedViewSchema).max(MAX_VIEWS).optional().meta({
+      description:
+        'For a table block, the saved views offered above it after «All», each the records that meet its conditions, in its order.',
+    }),
   })
   .meta({ ref: 'VisualBuilderPageBlock' });
 
@@ -706,11 +798,17 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             page: z.string(),
             blocks: z.number().int(),
           }),
+          z.object({
+            code: z.literal('viewsLeftOut'),
+            page: z.string(),
+            views: z.number().int(),
+            titles: z.array(z.string()),
+          }),
         ]),
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), and the related blocks of a page (`relatedLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), and the saved views of its table blocks (`viewsLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });

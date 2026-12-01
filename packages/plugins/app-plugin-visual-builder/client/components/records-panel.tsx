@@ -4,7 +4,7 @@ import { Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import type { BuilderRecord } from '../../shared/data.js';
+import type { BuilderRecord, DataTableView } from '../../shared/data.js';
 import {
   RECORDS_PAGE_SIZE,
   useDataTable,
@@ -15,6 +15,8 @@ import { errorKey } from '../lib/names.js';
 import { useRecordFormat } from '../lib/record-format.js';
 import { editableFields } from '../lib/record-values.js';
 import { RecordDialog } from './record-dialog.js';
+import { useRecordQuery } from '../lib/use-record-query.js';
+import { QueryBar, SortHeader } from './record-query.js';
 import { Button } from './ui/button.js';
 import {
   Dialog,
@@ -86,14 +88,7 @@ type Open =
  */
 export function RecordsPanel(props: { readonly table: string }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
-  const [page, setPage] = useState(1);
-  const [open, setOpen] = useState<Open>();
   const table = useDataTable(props.table);
-  const records = useRecords(props.table, page, table.isSuccess);
-  const format = useRecordFormat({
-    yes: t('records.yes'),
-    no: t('records.no'),
-  });
 
   if (table.isError)
     return table.error instanceof ApiClientError &&
@@ -117,8 +112,23 @@ export function RecordsPanel(props: { readonly table: string }): ReactElement {
       </p>
     );
 
-  const view = table.data;
+  return <RecordsList view={table.data} />;
+}
+
+/** The records of a table the person may read, with a search, conditions and an order. */
+function RecordsList(props: { readonly view: DataTableView }): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { view } = props;
+  const [open, setOpen] = useState<Open>();
+  const state = useRecordQuery(view);
+  const { page, setPage } = state;
+  const records = useRecords(view.name, page, true, state.query);
+  const format = useRecordFormat({
+    yes: t('records.yes'),
+    no: t('records.no'),
+  });
   const columns = editableFields(view.fields);
+  const id = view.fields.find((field) => field.name === 'id');
   const updatedAt = view.fields.find((field) => field.name === 'updatedAt');
   const { permissions } = view;
   const total = records.data?.total ?? 0;
@@ -138,6 +148,7 @@ export function RecordsPanel(props: { readonly table: string }): ReactElement {
           </Button>
         ) : null}
       </div>
+      <QueryBar {...state.bar} />
       {records.isError ? (
         <p role='alert' className='text-sm text-destructive'>
           {t('records.loadFailed')}
@@ -155,14 +166,42 @@ export function RecordsPanel(props: { readonly table: string }): ReactElement {
           <table className='w-full text-sm'>
             <thead>
               <tr className='border-b text-left text-muted-foreground'>
-                <th className='py-2 pr-3 font-medium'>#</th>
+                <th className='py-2 pr-3 font-medium'>
+                  {id ? (
+                    <SortHeader
+                      field={id}
+                      sort={state.sort}
+                      onSort={state.setSort}
+                    >
+                      #
+                    </SortHeader>
+                  ) : (
+                    '#'
+                  )}
+                </th>
                 {columns.map((field) => (
                   <th key={field.name} className='py-2 pr-3 font-medium'>
-                    {field.title}
+                    <SortHeader
+                      field={field}
+                      sort={state.sort}
+                      onSort={state.setSort}
+                    >
+                      {field.title}
+                    </SortHeader>
                   </th>
                 ))}
                 <th className='py-2 pr-3 font-medium'>
-                  {t('table.systemTitles.updatedAt')}
+                  {updatedAt ? (
+                    <SortHeader
+                      field={updatedAt}
+                      sort={state.sort}
+                      onSort={state.setSort}
+                    >
+                      {t('table.systemTitles.updatedAt')}
+                    </SortHeader>
+                  ) : (
+                    t('table.systemTitles.updatedAt')
+                  )}
                 </th>
                 <th className='py-2'>
                   <span className='sr-only'>{t('table.actions')}</span>

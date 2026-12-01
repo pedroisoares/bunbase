@@ -77,6 +77,9 @@ const ptBR: VisualBuilderResource = {
       'Não foi possível carregar esta tabela. Ela pode ter sido excluída.',
   },
   fields: {
+    indexed: 'Busca rápida',
+    indexedHint:
+      'Mantém um índice para que filtrar e ordenar por este campo continue rápido em tabelas grandes.',
     unique: 'Valor único',
     target: 'Liga com',
     chooseTarget: '— Escolha uma tabela —',
@@ -170,6 +173,9 @@ const ptBR: VisualBuilderResource = {
     unknown: 'Algo deu errado. Tente de novo.',
   },
   records: {
+    search: 'Buscar registros',
+    searchPlaceholder: 'Buscar…',
+    sortBy: 'Ordenar por {{field}}',
     linkSearch: 'Buscar {{field}}',
     linkSearchPlaceholder: 'Buscar…',
     linkUnavailable: '— Seu papel não vê essa tabela —',
@@ -348,6 +354,54 @@ const ptBR: VisualBuilderResource = {
     selectRecord: 'Selecione uma linha da tabela para ver os detalhes.',
     edit: 'Editar',
   },
+  conditions: {
+    button: 'Filtrar',
+    clear: 'Limpar filtros',
+    add: 'Adicionar condição',
+    remove: 'Remover condição',
+    field: 'Campo',
+    operator: 'Comparação',
+    value: 'Valor',
+    chooseValue: '— Escolha —',
+    buttonCount_one: 'Filtrar ({{count}})',
+    buttonCount_other: 'Filtrar ({{count}})',
+    ops: {
+      eq: 'é',
+      ne: 'não é',
+      contains: 'contém',
+      notContains: 'não contém',
+      gt: 'é maior que',
+      gte: 'é no mínimo',
+      lt: 'é menor que',
+      lte: 'é no máximo',
+      empty: 'está vazio',
+      notEmpty: 'está preenchido',
+    },
+    dateOps: {
+      eq: 'é em',
+      ne: 'não é em',
+      gt: 'é depois de',
+      gte: 'é a partir de',
+      lt: 'é antes de',
+      lte: 'é até',
+    },
+  },
+  views: {
+    label: 'Visões',
+    all: 'Todos',
+    title: 'Visões salvas',
+    hint: 'Abas acima da tabela, cada uma com os registros que atendem às condições dela, na ordem dela.',
+    name: 'Nome da visão',
+    namePlaceholder: 'Por exemplo, Abertos',
+    remove: 'Remover a visão {{title}}',
+    sortField: 'Ordem',
+    newestFirst: 'Mais novos primeiro',
+    sortBy: 'Por {{field}}',
+    sortDirection: 'Direção',
+    ascending: 'Crescente',
+    descending: 'Decrescente',
+    add: 'Adicionar visão',
+  },
   roleTab: {
     title: 'Tabelas do construtor',
     description:
@@ -382,6 +436,8 @@ const ptBR: VisualBuilderResource = {
       '{{rules}} regra(s) destas tabelas não são exportadas: o código não envia notificações.',
     fieldsLeftOut:
       'A página {{page}} mostra campos que a tabela dela não tem mais ({{fields}}); eles ficam de fora.',
+    viewsLeftOut:
+      'A página {{page}} tem visões salvas ({{views}}), busca e ordenação por coluna, que não são exportadas.',
     relatedLeftOut:
       'A página {{page}} tem {{blocks}} bloco(s) de registros ligados, que não são exportados.',
   },

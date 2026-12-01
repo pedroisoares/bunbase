@@ -5,7 +5,11 @@
  * records is decided by the routes, per table; this service assumes the caller may.
  */
 import { ApiError } from '@nocobase/app-server/router';
-import type { DatabaseConnection } from '@nocobase/db';
+import type {
+  DatabaseConnection,
+  FilterBuilder,
+  FilterNode,
+} from '@nocobase/db';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
@@ -14,7 +18,12 @@ import {
   MAX_LONG_TEXT_LENGTH,
   type BuilderRecord,
   type LinkOption,
-  type RecordFilter,
+  operatorsOf,
+  isSortable,
+  takesValue,
+  type RecordCondition,
+  type RecordQuery,
+  type RecordSort,
   type RecordLabels,
   type RecordValue,
   type RecordValues,
@@ -31,7 +40,7 @@ const domain = VISUAL_BUILDER_NAMESPACE;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-interface Violation {
+export interface Violation {
   readonly field: string;
   readonly description: string;
 }
@@ -121,6 +130,188 @@ function columnOf(field: FieldView): string {
   return field.kind === 'link' ? linkColumnOf(field.name) : field.name;
 }
 
+/** Why each condition that does not fit the table's fields does not, by its position. */
+export function conditionViolations(
+  table: TableView,
+  conditions: readonly RecordCondition[],
+): Violation[] {
+  const fields = new Map(table.fields.map((field) => [field.name, field]));
+  const violations: Violation[] = [];
+  for (const [index, condition] of conditions.entries()) {
+    const field = fields.get(condition.field);
+    const problem = !field
+      ? `The table has no field "${condition.field}".`
+      : !operatorsOf(field).includes(condition.op)
+        ? `A ${field.kind} field cannot be compared with "${condition.op}".`
+        : takesValue(condition.op)
+          ? condition.value === undefined || condition.value === null
+            ? 'A value is required.'
+            : conditionProblem(field, condition)
+          : condition.value === undefined
+            ? undefined
+            : 'This comparison takes no value.';
+    if (problem)
+      violations.push({ field: String(index), description: problem });
+  }
+  return violations;
+}
+
+/** Why a list cannot be ordered by `sort`, or undefined when it can. */
+export function sortProblem(
+  table: TableView,
+  sort: RecordSort,
+): string | undefined {
+  const field = table.fields.find((item) => item.name === sort.field);
+  return !field
+    ? `The table has no field "${sort.field}".`
+    : isSortable(field)
+      ? undefined
+      : 'A long text field cannot order a list.';
+}
+
+/** Why a condition's value does not fit its field, or undefined when it does. */
+function conditionProblem(
+  field: FieldView,
+  condition: RecordCondition,
+): string | undefined {
+  const value = condition.value as RecordValue;
+  if (condition.op === 'contains' || condition.op === 'notContains')
+    return typeof value === 'string' && value.length > 0 && value.length <= 255
+      ? undefined
+      : 'Expected text of at most 255 characters.';
+  if (field.kind === 'system')
+    return field.name === 'id'
+      ? Number.isSafeInteger(value)
+        ? undefined
+        : 'Expected a whole number.'
+      : problemOf({ ...field, kind: 'datetime' }, value);
+  // A choice compared with a value it no longer offers matches nothing, which is not wrong.
+  if (field.kind === 'choice')
+    return typeof value === 'string' ? undefined : 'Expected a choice.';
+  return problemOf(field, value);
+}
+
+/** The database condition of a checked condition. */
+function nodeOf(
+  builder: FilterBuilder,
+  field: FieldView,
+  condition: RecordCondition,
+): FilterNode {
+  const column = columnOf(field);
+  const value = condition.value as RecordValue;
+  const kind =
+    field.kind === 'system'
+      ? field.name === 'id'
+        ? 'integer'
+        : 'datetime'
+      : field.kind;
+  const orEmpty = (node: FilterNode): FilterNode => builder.or([node, empty()]);
+  const empty = (): FilterNode => {
+    switch (kind) {
+      case 'text':
+        return builder.or([
+          builder.string(column).empty(),
+          builder.string(column).eq(''),
+        ]);
+      case 'choice':
+        return builder.string(column).empty();
+      case 'longText':
+        return builder.or([
+          builder.text(column).empty(),
+          builder.text(column).eq(''),
+        ]);
+      case 'date':
+      case 'datetime':
+        return builder.date(column).empty();
+      case 'boolean':
+        return builder.boolean(column).empty();
+      default:
+        return builder.number(column).empty();
+    }
+  };
+  if (condition.op === 'empty') return empty();
+  if (condition.op === 'notEmpty')
+    return builder.and([
+      kind === 'text' || kind === 'choice'
+        ? builder.string(column).notEmpty()
+        : kind === 'longText'
+          ? builder.text(column).notEmpty()
+          : kind === 'date' || kind === 'datetime'
+            ? builder.date(column).notEmpty()
+            : kind === 'boolean'
+              ? builder.boolean(column).notEmpty()
+              : builder.number(column).notEmpty(),
+      ...(kind === 'text'
+        ? [builder.string(column).ne('')]
+        : kind === 'longText'
+          ? [builder.text(column).ne('')]
+          : []),
+    ]);
+  switch (kind) {
+    case 'text':
+    case 'longText': {
+      const text =
+        kind === 'text' ? builder.string(column) : builder.text(column);
+      const string = String(value);
+      switch (condition.op) {
+        case 'contains':
+          return text.includes(string);
+        case 'notContains':
+          return orEmpty(text.notIncludes(string));
+        case 'ne':
+          return orEmpty(text.ne(string));
+        default:
+          return text.eq(string);
+      }
+    }
+    case 'choice':
+      return condition.op === 'ne'
+        ? orEmpty(builder.string(column).ne(String(value)))
+        : builder.string(column).eq(String(value));
+    case 'boolean':
+      return value === true
+        ? builder.boolean(column).isTrue()
+        : builder.boolean(column).isFalse();
+    case 'date':
+    case 'datetime': {
+      const date = builder.date(column);
+      const at = kind === 'datetime' ? new Date(String(value)) : String(value);
+      switch (condition.op) {
+        case 'eq':
+          return date.on(at);
+        case 'ne':
+          return orEmpty(date.notOn(at));
+        case 'gt':
+          return date.after(at);
+        case 'gte':
+          return date.notBefore(at);
+        case 'lt':
+          return date.before(at);
+        default:
+          return date.notAfter(at);
+      }
+    }
+    default: {
+      const number = builder.number(column);
+      const amount = Number(value);
+      switch (condition.op) {
+        case 'ne':
+          return orEmpty(number.ne(amount));
+        case 'gt':
+          return number.gt(amount);
+        case 'gte':
+          return number.gte(amount);
+        case 'lt':
+          return number.lt(amount);
+        case 'lte':
+          return number.lte(amount);
+        default:
+          return number.eq(amount);
+      }
+    }
+  }
+}
+
 /** The value as the database takes it: an instant as a `Date`, text trimmed of nothing. */
 function stored(field: FieldView, value: RecordValue): unknown {
   if (value === null) return null;
@@ -174,23 +365,39 @@ export class VisualBuilderRecords {
     private readonly connection: () => DatabaseConnection,
   ) {}
 
-  /** One page of the table's records, newest first, of those whose fields equal what `filter` names. */
+  /**
+   * One page of the table's records that meet every condition and match the search, ordered by the sort and then
+   * newest first.
+   */
   public async list(
     name: string,
-    page: {
+    page: RecordQuery & {
       readonly page: number;
       readonly pageSize: number;
-      readonly filter?: RecordFilter;
     },
   ): Promise<RecordPage> {
     const table = await this.tables.get(name);
     const repository = this.connection().repository(table.collection);
-    const where = this.where(table, page.filter ?? {});
+    const where = this.where(table, page.conditions ?? [], page.search);
+    const sort = this.sortOf(table, page.sort);
+    const filter =
+      where === undefined
+        ? {}
+        : {
+            filter: (builder: FilterBuilder) =>
+              builder.and(where(builder)) as never,
+          };
     const [total, rows] = await Promise.all([
-      repository.count(where === undefined ? {} : { filter: where as never }),
+      repository.count(filter as never),
       repository.findMany({
-        ...(where === undefined ? {} : { filter: where as never }),
-        sort: (sort) => sort.field('id').desc(),
+        ...(filter as object),
+        sort: (builder) =>
+          sort === undefined || sort.field === 'id'
+            ? [builder.field('id')[sort?.direction ?? 'desc']()]
+            : [
+                builder.field(sort.column)[sort.direction](),
+                builder.field('id').desc(),
+              ],
         limit: page.pageSize,
         offset: (page.page - 1) * page.pageSize,
       }),
@@ -335,38 +542,79 @@ export class VisualBuilderRecords {
     }));
   }
 
-  /** The database filter of `filter`, after checking it names fields of the table with values that fit them. */
+  /**
+   * The database conditions of `conditions` and `search`, after checking each names a field of the table with an
+   * operator and a value that fit it; undefined when nothing narrows the list.
+   */
   private where(
     table: TableView,
-    filter: RecordFilter,
-  ): Record<string, unknown> | undefined {
+    conditions: readonly RecordCondition[],
+    search: string | undefined,
+  ): ((builder: FilterBuilder) => FilterNode[]) | undefined {
     const fields = new Map(table.fields.map((field) => [field.name, field]));
-    const violations: Violation[] = [];
-    const where: Record<string, unknown> = {};
-    for (const [name, value] of Object.entries(filter)) {
-      const field = fields.get(name);
-      const problem =
-        !field || field.kind === 'system'
-          ? 'The table has no such field.'
-          : value === null
-            ? undefined
-            : problemOf(field, value);
-      if (problem || !field)
-        violations.push({ field: name, description: problem ?? '' });
-      else where[columnOf(field)] = stored(field, value);
-    }
+    const violations = conditionViolations(table, conditions);
     if (violations.length)
       throw new ApiError({
         status: 'INVALID_ARGUMENT',
         reason: 'INVALID_INPUT',
         domain,
-        message: 'The filter does not fit the table’s fields.',
+        message: 'The conditions do not fit the table’s fields.',
         fieldViolations: violations.map(({ field, description }) => ({
           field: `filter.${field}`,
           description,
         })),
       });
-    return Object.keys(where).length ? where : undefined;
+    const text = search?.trim() ?? '';
+    if (!conditions.length && !text) return undefined;
+    return (builder) => [
+      ...conditions.map((condition) =>
+        nodeOf(builder, fields.get(condition.field)!, condition),
+      ),
+      ...(text ? [this.searchNode(builder, table, text)] : []),
+    ];
+  }
+
+  /** A record matches a search when a text field, or the label of a record it links to, contains it, or its id is it. */
+  private searchNode(
+    builder: FilterBuilder,
+    table: TableView,
+    text: string,
+  ): FilterNode {
+    const nodes: FilterNode[] = [];
+    for (const field of table.fields) {
+      if (field.kind === 'text')
+        nodes.push(builder.string(field.name).includes(text));
+      else if (field.kind === 'longText')
+        nodes.push(builder.text(field.name).includes(text));
+    }
+    if (/^\d{1,15}$/.test(text))
+      nodes.push(builder.number('id').eq(Number(text)));
+    // Nothing to search in: no record matches.
+    if (!nodes.length) nodes.push(builder.number('id').eq(-1));
+    return builder.or(nodes);
+  }
+
+  /** The column and direction of `sort`, after checking it names a field the list may be ordered by. */
+  private sortOf(
+    table: TableView,
+    sort: RecordQuery['sort'],
+  ): { field: string; column: string; direction: 'asc' | 'desc' } | undefined {
+    if (sort === undefined) return undefined;
+    const field = table.fields.find((item) => item.name === sort.field);
+    const problem = sortProblem(table, sort);
+    if (problem || !field)
+      throw new ApiError({
+        status: 'INVALID_ARGUMENT',
+        reason: 'INVALID_INPUT',
+        domain,
+        message: 'The list cannot be ordered by that field.',
+        fieldViolations: [{ field: 'sort', description: problem ?? '' }],
+      });
+    return {
+      field: field.name,
+      column: columnOf(field),
+      direction: sort.direction,
+    };
   }
 
   /** Checks the records the links name exist, and that unique fields hold a value no other record holds. */

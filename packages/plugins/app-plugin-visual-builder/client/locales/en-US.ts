@@ -75,6 +75,9 @@ const enUS = {
     loadFailed: 'This table could not be loaded. It may have been deleted.',
   },
   fields: {
+    indexed: 'Fast search',
+    indexedHint:
+      'Keeps an index so that filtering and ordering by this field stay fast on large tables.',
     unique: 'Unique',
     target: 'Links to',
     chooseTarget: '— Choose a table —',
@@ -163,6 +166,9 @@ const enUS = {
     unknown: 'Something went wrong. Try again.',
   },
   records: {
+    search: 'Search records',
+    searchPlaceholder: 'Search…',
+    sortBy: 'Order by {{field}}',
     linkSearch: 'Search {{field}}',
     linkSearchPlaceholder: 'Search…',
     linkUnavailable: '— Your role cannot see that table —',
@@ -341,6 +347,54 @@ const enUS = {
     selectRecord: 'Select a row in the table to see its details.',
     edit: 'Edit',
   },
+  conditions: {
+    button: 'Filter',
+    clear: 'Clear filters',
+    add: 'Add condition',
+    remove: 'Remove condition',
+    field: 'Field',
+    operator: 'Comparison',
+    value: 'Value',
+    chooseValue: '— Choose —',
+    buttonCount_one: 'Filter ({{count}})',
+    buttonCount_other: 'Filter ({{count}})',
+    ops: {
+      eq: 'is',
+      ne: 'is not',
+      contains: 'contains',
+      notContains: 'does not contain',
+      gt: 'is greater than',
+      gte: 'is at least',
+      lt: 'is less than',
+      lte: 'is at most',
+      empty: 'is empty',
+      notEmpty: 'is filled',
+    },
+    dateOps: {
+      eq: 'is on',
+      ne: 'is not on',
+      gt: 'is after',
+      gte: 'is on or after',
+      lt: 'is before',
+      lte: 'is on or before',
+    },
+  },
+  views: {
+    label: 'Views',
+    all: 'All',
+    title: 'Saved views',
+    hint: 'Tabs above the table, each listing the records that meet its conditions, in its order.',
+    name: 'View name',
+    namePlaceholder: 'Such as Open',
+    remove: 'Remove view {{title}}',
+    sortField: 'Order',
+    newestFirst: 'Newest first',
+    sortBy: 'By {{field}}',
+    sortDirection: 'Direction',
+    ascending: 'Ascending',
+    descending: 'Descending',
+    add: 'Add view',
+  },
   roleTab: {
     title: 'Builder tables',
     description:
@@ -375,6 +429,8 @@ const enUS = {
       '{{rules}} rule(s) on these tables are not exported: the code sends no notifications.',
     fieldsLeftOut:
       'The page {{page}} shows fields its table no longer has ({{fields}}); they are left out.',
+    viewsLeftOut:
+      'The page {{page}} has saved views ({{views}}), a search and column ordering, which are not exported.',
     relatedLeftOut:
       'The page {{page}} lists related records in {{blocks}} block(s), which are not exported.',
   },

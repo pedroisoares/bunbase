@@ -77,6 +77,9 @@ const deDE: VisualBuilderResource = {
       'Diese Tabelle konnte nicht geladen werden. Vielleicht wurde sie gelöscht.',
   },
   fields: {
+    indexed: 'Schnelle Suche',
+    indexedHint:
+      'Hält einen Index, damit Filtern und Sortieren nach diesem Feld auch bei großen Tabellen schnell bleibt.',
     unique: 'Eindeutig',
     target: 'Verknüpft mit',
     chooseTarget: '— Tabelle wählen —',
@@ -169,6 +172,9 @@ const deDE: VisualBuilderResource = {
     unknown: 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
   },
   records: {
+    search: 'Datensätze suchen',
+    searchPlaceholder: 'Suchen…',
+    sortBy: 'Nach {{field}} sortieren',
     linkSearch: '{{field}} suchen',
     linkSearchPlaceholder: 'Suchen…',
     linkUnavailable: '— Ihre Rolle sieht diese Tabelle nicht —',
@@ -348,6 +354,54 @@ const deDE: VisualBuilderResource = {
       'Wählen Sie eine Zeile der Tabelle, um ihre Details zu sehen.',
     edit: 'Bearbeiten',
   },
+  conditions: {
+    button: 'Filtern',
+    clear: 'Filter entfernen',
+    add: 'Bedingung hinzufügen',
+    remove: 'Bedingung entfernen',
+    field: 'Feld',
+    operator: 'Vergleich',
+    value: 'Wert',
+    chooseValue: '— Wählen —',
+    buttonCount_one: 'Filtern ({{count}})',
+    buttonCount_other: 'Filtern ({{count}})',
+    ops: {
+      eq: 'ist',
+      ne: 'ist nicht',
+      contains: 'enthält',
+      notContains: 'enthält nicht',
+      gt: 'ist größer als',
+      gte: 'ist mindestens',
+      lt: 'ist kleiner als',
+      lte: 'ist höchstens',
+      empty: 'ist leer',
+      notEmpty: 'ist ausgefüllt',
+    },
+    dateOps: {
+      eq: 'ist am',
+      ne: 'ist nicht am',
+      gt: 'ist nach dem',
+      gte: 'ist ab dem',
+      lt: 'ist vor dem',
+      lte: 'ist bis zum',
+    },
+  },
+  views: {
+    label: 'Ansichten',
+    all: 'Alle',
+    title: 'Gespeicherte Ansichten',
+    hint: 'Reiter über der Tabelle, jeder mit den Datensätzen, die seine Bedingungen erfüllen, in seiner Reihenfolge.',
+    name: 'Name der Ansicht',
+    namePlaceholder: 'Zum Beispiel Offen',
+    remove: 'Ansicht {{title}} entfernen',
+    sortField: 'Reihenfolge',
+    newestFirst: 'Neueste zuerst',
+    sortBy: 'Nach {{field}}',
+    sortDirection: 'Richtung',
+    ascending: 'Aufsteigend',
+    descending: 'Absteigend',
+    add: 'Ansicht hinzufügen',
+  },
   roleTab: {
     title: 'Builder-Tabellen',
     description:
@@ -382,6 +436,8 @@ const deDE: VisualBuilderResource = {
       '{{rules}} Regel(n) dieser Tabellen werden nicht exportiert: Der Code sendet keine Benachrichtigungen.',
     fieldsLeftOut:
       'Die Seite {{page}} zeigt Felder, die ihre Tabelle nicht mehr hat ({{fields}}); sie werden weggelassen.',
+    viewsLeftOut:
+      'Die Seite {{page}} hat gespeicherte Ansichten ({{views}}), eine Suche und Sortierung nach Spalten, die nicht exportiert werden.',
     relatedLeftOut:
       'Die Seite {{page}} hat {{blocks}} Block/Blöcke mit verknüpften Datensätzen, die nicht exportiert werden.',
   },

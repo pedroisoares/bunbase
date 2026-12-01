@@ -18,6 +18,7 @@ import {
   BUILDER_TABLE_PREFIX,
   SYSTEM_FIELDS,
   UNIQUE_KINDS,
+  INDEX_KINDS,
   collectionNameOf,
   linkColumnOf,
   tableNameFromCollection,
@@ -66,7 +67,6 @@ export function definitionOf(
         targetKey: 'id',
         foreignKeyType: 'integer',
         constraints: false,
-        index: true,
       };
     case 'text':
       return { ...base, type: 'string', length: 255 };
@@ -286,15 +286,39 @@ export class VisualBuilderTables {
     return this.get(name);
   }
 
-  /** Changes a field's title, description or, for a choice field, its choices; existing choices are never removed. */
+  /**
+   * Changes a field's title, description or, for a choice field, its choices (existing choices are never removed), and
+   * adds or drops its index.
+   */
   public async updateField(
     name: string,
     field: string,
-    patch: TitlesPatch & { readonly choices?: readonly string[] },
+    patch: TitlesPatch & {
+      readonly choices?: readonly string[];
+      readonly indexed?: boolean;
+    },
   ): Promise<TableView> {
     const table = await this.get(name);
     const current = table.fields.find((item) => item.name === field);
     if (!current || current.kind === 'system') throw fieldNotFound(name, field);
+    if (
+      patch.indexed !== undefined &&
+      (!INDEX_KINDS.includes(current.kind) || current.unique)
+    )
+      throw new ApiError({
+        status: 'INVALID_ARGUMENT',
+        reason: 'INVALID_INPUT',
+        domain: 'app',
+        message:
+          'Only a text, number, date, date and time, choice or yes or no field that is not unique takes an index.',
+        fieldViolations: [
+          {
+            field: 'indexed',
+            description:
+              'Only a text, number, date, date and time, choice or yes or no field that is not unique takes an index.',
+          },
+        ],
+      });
     if (patch.choices !== undefined) {
       if (current.kind !== 'choice')
         throw new ApiError({
@@ -332,6 +356,30 @@ export class VisualBuilderTables {
         ...(patch.choices === undefined ? {} : { values: [...patch.choices] }),
       },
     );
+    if (patch.indexed !== undefined && patch.indexed !== !!current.indexed) {
+      const existing = ((await this.definition(name))?.indexes ?? []).flatMap(
+        (index) =>
+          index.name && index.fields?.length === 1 && index.fields[0] === field
+            ? [index.name]
+            : [],
+      );
+      await this.connection().builder.apply(
+        patch.indexed
+          ? [
+              {
+                type: 'addIndex',
+                collection: collectionNameOf(name),
+                index: { name: indexNameOf(name, field), fields: [field] },
+              },
+            ]
+          : existing.map((index) => ({
+              type: 'dropIndex' as const,
+              collection: collectionNameOf(name),
+              index,
+            })),
+        { strict: true },
+      );
+    }
     return this.get(name);
   }
 
@@ -376,6 +424,9 @@ export class VisualBuilderTables {
                 ? { description: change.description }
                 : {}),
               fields,
+              indexes: change.fields.flatMap(
+                (field) => indexOf(change.name, field) ?? [],
+              ),
             },
           },
         ];
@@ -415,12 +466,22 @@ export class VisualBuilderTables {
           });
         await this.requireTarget('field', change.field, change.table);
         // A field added to a table that may hold records is optional: the database cannot fill existing rows.
+        const index = indexOf(change.table, change.field);
         return [
           {
             type: 'addField',
             collection: collectionNameOf(change.table),
             field: definitionOf(change.field, false),
           },
+          ...(index
+            ? [
+                {
+                  type: 'addIndex' as const,
+                  collection: collectionNameOf(change.table),
+                  index,
+                },
+              ]
+            : []),
         ];
       }
       case 'dropField': {
@@ -428,7 +489,19 @@ export class VisualBuilderTables {
         const field = table.fields.find((item) => item.name === change.field);
         if (!field || field.kind === 'system')
           throw fieldNotFound(change.table, change.field);
+        const column =
+          field.kind === 'link' ? linkColumnOf(field.name) : field.name;
+        const indexes = (
+          (await this.definition(change.table))?.indexes ?? []
+        ).flatMap((index) =>
+          index.name && index.fields?.includes(column) ? [index.name] : [],
+        );
         return [
+          ...indexes.map((index) => ({
+            type: 'dropIndex' as const,
+            collection: collectionNameOf(change.table),
+            index,
+          })),
           {
             type: 'dropField',
             collection: collectionNameOf(change.table),
@@ -490,6 +563,13 @@ export class VisualBuilderTables {
           : [],
       ),
     );
+    const indexed = new Set(
+      (definition.indexes ?? []).flatMap((index) =>
+        index.fields?.length === 1 && !index.expressions?.length
+          ? index.fields
+          : [],
+      ),
+    );
     const fields: FieldView[] = [];
     for (const field of ordered) {
       const system = (SYSTEM_FIELDS as readonly string[]).includes(field.name);
@@ -516,6 +596,12 @@ export class VisualBuilderTables {
         ...(kind === 'choice' ? { choices: [...(values ?? [])] } : {}),
         ...(target === undefined ? {} : { target }),
         ...(!system && unique.has(field.name) ? { unique: true } : {}),
+        ...(!system &&
+        kind !== 'link' &&
+        !unique.has(field.name) &&
+        indexed.has(field.name)
+          ? { indexed: true }
+          : {}),
       });
     }
     return {
@@ -529,6 +615,32 @@ export class VisualBuilderTables {
       fields,
     };
   }
+}
+
+/** The name of the index the builder adds to a field. */
+function indexNameOf(table: string, column: string): string {
+  return `${BUILDER_TABLE_PREFIX}${snake(table)}_${snake(column)}_index`;
+}
+
+/**
+ * The index a new field takes: every link, by its column, and a field marked indexed that is not unique (a unique
+ * field has the unique constraint's index already).
+ */
+export function indexOf(
+  table: string,
+  field: FieldInput,
+): { name: string; fields: string[] } | undefined {
+  const column =
+    field.kind === 'link'
+      ? linkColumnOf(field.name)
+      : field.indexed &&
+          INDEX_KINDS.includes(field.kind) &&
+          !(field.unique && UNIQUE_KINDS.includes(field.kind))
+        ? field.name
+        : undefined;
+  return column === undefined
+    ? undefined
+    : { name: indexNameOf(table, column), fields: [column] };
 }
 
 /** `loanRequests` as the database names it, `loan_requests`. */

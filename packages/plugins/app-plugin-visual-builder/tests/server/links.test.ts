@@ -162,7 +162,7 @@ test('records link by id, name what they link to, and keep linked records from b
   const inRoom = await records.list('tickets', {
     page: 1,
     pageSize: 20,
-    filter: { place: room.id },
+    conditions: [{ field: 'place', op: 'eq', value: room.id }],
   });
   expect(inRoom.total).toBe(1);
   expect(inRoom.records.map((record) => record.id)).toEqual([first.id]);
@@ -171,10 +171,10 @@ test('records link by id, name what they link to, and keep linked records from b
       records.list('tickets', {
         page: 1,
         pageSize: 20,
-        filter: { nothing: 1 },
+        conditions: [{ field: 'nothing', op: 'eq', value: 1 }],
       }),
     ),
-  ).toEqual(['INVALID_INPUT', 'filter.nothing']);
+  ).toEqual(['INVALID_INPUT', 'filter.0']);
 
   const all = await records.list('tickets', { page: 1, pageSize: 20 });
   const table = await tables.get('tickets');
