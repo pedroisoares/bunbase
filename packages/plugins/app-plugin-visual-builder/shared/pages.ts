@@ -7,13 +7,14 @@
  *
  * | Block     | Shows                                                                                  |
  * | --------- | -------------------------------------------------------------------------------------- |
- * | `table`   | The records, newest first, with the chosen fields as columns; a row can be selected    |
+ * | `table`   | The records, with the chosen fields as columns, a search, an order and saved `views`;  |
+ * |           | a row can be selected                                                                  |
  * | `form`    | A form with the chosen fields that adds a record (with `create` on the table)          |
  * | `details` | The chosen fields of the row selected in a table block, with edit and delete buttons   |
  * | `related` | The records of another table that link to the selected row (`table`, `via`), and a     |
  * |           | button that adds one already linked                                                     |
  */
-import type { DataTableView } from './data.js';
+import type { DataTableView, RecordCondition, RecordSort } from './data.js';
 import { NAME_PATTERN, SYSTEM_FIELDS } from './tables.js';
 
 /** The page grant of «Pages» in the application's menu, listed under Page access in the role editor. */
@@ -43,7 +44,19 @@ export interface PageBlock {
   readonly table?: string;
   /** For a `related` block: the link field of `table` that links to the page's table. */
   readonly via?: string;
+  /** For a `table` block: the saved views offered above it, after «All». */
+  readonly views?: readonly SavedView[];
 }
+
+/** A named list of a table block: the records that meet its conditions, in its order. */
+export interface SavedView {
+  readonly title: string;
+  readonly conditions: readonly RecordCondition[];
+  readonly sort?: RecordSort;
+}
+
+/** The most saved views one table block offers. */
+export const MAX_VIEWS = 10;
 
 /** A page as the builder creates it. */
 export interface PageInput {

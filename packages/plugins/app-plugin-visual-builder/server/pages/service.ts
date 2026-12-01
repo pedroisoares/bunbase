@@ -16,6 +16,7 @@ import {
   type PageView,
 } from '../../shared/pages.js';
 import type { TableView } from '../../shared/tables.js';
+import { conditionViolations, sortProblem } from '../tables/records.js';
 import type { VisualBuilderTables } from '../tables/service.js';
 
 const domain = VISUAL_BUILDER_NAMESPACE;
@@ -121,6 +122,25 @@ export function blockViolations(
           description: `A form cannot fill "${name}", which is filled automatically.`,
         });
     }
+    if (block.views !== undefined && block.kind !== 'table')
+      violations.push({
+        field: `blocks.${index}.views`,
+        description: 'Only a table block has saved views.',
+      });
+    else
+      for (const [number, view] of (block.views ?? []).entries()) {
+        for (const violation of conditionViolations(table, view.conditions))
+          violations.push({
+            field: `blocks.${index}.views.${number}.conditions.${violation.field}`,
+            description: violation.description,
+          });
+        const problem = view.sort && sortProblem(table, view.sort);
+        if (problem)
+          violations.push({
+            field: `blocks.${index}.views.${number}.sort`,
+            description: problem,
+          });
+      }
     if (block.kind === 'form')
       for (const field of table.fields)
         if (

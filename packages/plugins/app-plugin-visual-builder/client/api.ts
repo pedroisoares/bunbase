@@ -1,5 +1,6 @@
 import { useApiClient } from '@nocobase/app-client';
 import {
+  keepPreviousData,
   useMutation,
   useQueries,
   useQuery,
@@ -16,7 +17,7 @@ import type {
   BuilderRecord,
   DataTableView,
   LinkOption,
-  RecordFilter,
+  RecordQuery,
   RecordLabels,
   RecordValues,
 } from '../shared/data.js';
@@ -134,7 +135,10 @@ export type TableAction =
       readonly type: 'updateField';
       readonly table: string;
       readonly field: string;
-      readonly patch: TitlesPatch & { readonly choices?: readonly string[] };
+      readonly patch: TitlesPatch & {
+        readonly choices?: readonly string[];
+        readonly indexed?: boolean;
+      };
     }
   | {
       readonly type: 'dropField';
@@ -261,19 +265,29 @@ export interface RecordsPage {
 }
 
 /**
- * Reads `GET /api/visualBuilder/data/{table}/records`, one page at a time, newest first, only the records whose
- * fields equal what `filter` names when it is given.
+ * Reads `GET /api/visualBuilder/data/{table}/records`, one page at a time, of the records that meet the query's
+ * conditions and contain its search, in its order and then newest first.
  */
 export function useRecords(
   name: string,
   page: number,
   enabled = true,
-  filter?: RecordFilter,
+  query: RecordQuery = {},
 ): UseQueryResult<RecordsPage> {
   const api = useApiClient();
+  const conditions = query.conditions?.length ? query.conditions : undefined;
+  const search = query.search?.trim() || undefined;
   return useQuery({
-    queryKey: [...dataKey(name), 'records', page, filter ?? null],
+    queryKey: [
+      ...dataKey(name),
+      'records',
+      page,
+      conditions ?? null,
+      search ?? null,
+      query.sort ?? null,
+    ],
     enabled,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const answer = await api.request<{
         data: BuilderRecord[];
@@ -283,7 +297,13 @@ export function useRecords(
         query: {
           page: String(page),
           pageSize: String(RECORDS_PAGE_SIZE),
-          ...(filter ? { filter: JSON.stringify(filter) } : {}),
+          ...(conditions ? { filter: JSON.stringify(conditions) } : {}),
+          ...(search ? { search } : {}),
+          ...(query.sort
+            ? {
+                sort: `${query.sort.direction === 'desc' ? '-' : ''}${query.sort.field}`,
+              }
+            : {}),
         },
       });
       return {

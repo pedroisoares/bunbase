@@ -5,6 +5,7 @@ import { useId, type ReactElement } from 'react';
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
   FIELD_KINDS,
+  INDEX_KINDS,
   UNIQUE_KINDS,
   isFieldName,
   type FieldKind,
@@ -118,6 +119,22 @@ export function FieldEditor(props: {
                 }
               />
               {t('fields.unique')}
+            </label>
+          ) : null}
+          {INDEX_KINDS.includes(draft.kind) &&
+          !(draft.unique && UNIQUE_KINDS.includes(draft.kind)) ? (
+            <label
+              className='flex items-center gap-2 pb-1.5 text-sm'
+              title={t('fields.indexedHint')}
+            >
+              <input
+                type='checkbox'
+                checked={draft.indexed}
+                onChange={(event) =>
+                  onChange({ ...draft, indexed: event.target.checked })
+                }
+              />
+              {t('fields.indexed')}
             </label>
           ) : null}
         </div>

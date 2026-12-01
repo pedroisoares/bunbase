@@ -167,7 +167,9 @@ describe('links between tables on a page', () => {
     const listed = calls.find(
       (call) => call.path === 'visualBuilder/data/tickets/records',
     );
-    expect(listed?.query?.filter).toBe('{"place":3}');
+    expect(listed?.query?.filter).toBe(
+      '[{"field":"place","op":"eq","value":3}]',
+    );
 
     fireEvent.click(within(block).getByRole('button', { name: 'Add' }));
     const dialog = await screen.findByRole('dialog');

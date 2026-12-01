@@ -43,6 +43,13 @@ export type ExportWarning =
       readonly code: 'relatedLeftOut';
       readonly page: string;
       readonly blocks: number;
+    }
+  /** The saved views of a page's table blocks, which the exported pages do not have. */
+  | {
+      readonly code: 'viewsLeftOut';
+      readonly page: string;
+      readonly views: number;
+      readonly titles: readonly string[];
     };
 
 export interface ExportResult {

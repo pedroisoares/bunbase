@@ -238,7 +238,13 @@ test('the exported migrations keep links pointing at the records they linked to'
     name: 'tickets',
     title: 'Chamados',
     fields: [
-      { name: 'summary', kind: 'text', title: 'Resumo', required: true },
+      {
+        name: 'summary',
+        kind: 'text',
+        title: 'Resumo',
+        required: true,
+        indexed: true,
+      },
     ],
   });
   await tables.apply({
@@ -293,12 +299,33 @@ test('the exported migrations keep links pointing at the records they linked to'
       now: new Date('2026-11-30T14:05:00Z'),
     }),
   ).toThrow(/link to as well/);
-  const { files } = generateExport({
+  const { files, warnings } = generateExport({
     module: 'desk',
     title: 'Balcão',
     tables: [ticketTable, placeTable],
-    pages: [],
+    pages: [
+      {
+        name: 'ticketDesk',
+        title: 'Chamados',
+        table: 'tickets',
+        blocks: [
+          {
+            kind: 'table',
+            fields: ['summary'],
+            views: [{ title: 'Na sala', conditions: [] }],
+          },
+        ],
+        createdAt: '2026-11-30T14:00:00.000Z',
+        updatedAt: '2026-11-30T14:00:00.000Z',
+      },
+    ],
     now: new Date('2026-11-30T14:05:00Z'),
+  });
+  expect(warnings).toContainEqual({
+    code: 'viewsLeftOut',
+    page: 'Chamados',
+    views: 1,
+    titles: ['Na sala'],
   });
   expect(
     files
@@ -333,4 +360,10 @@ test('the exported migrations keep links pointing at the records they linked to'
       .repository('places')
       .createOne({ values: { acronym: 'HALL' } as never }),
   ).rejects.toThrow();
+  // The links and the field marked for fast search keep their indexes.
+  expect(
+    ((await connection.collections.get('tickets'))?.indexes ?? []).map(
+      (index) => index.fields,
+    ),
+  ).toEqual(expect.arrayContaining([['summary'], ['placeId'], ['parentId']]));
 });

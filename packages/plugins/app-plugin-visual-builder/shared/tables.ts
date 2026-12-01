@@ -85,7 +85,20 @@ export interface FieldInput {
   readonly target?: string;
   /** Whether no two records may hold the same value; not for yes or no, long text and link fields. */
   readonly unique?: boolean;
+  /** Whether the database keeps an index of the field, so that filtering and ordering by it stay fast. */
+  readonly indexed?: boolean;
 }
+
+/** The kinds of field the database can index; a link is always indexed, and a unique field already is. */
+export const INDEX_KINDS: readonly FieldKind[] = [
+  'text',
+  'integer',
+  'decimal',
+  'date',
+  'datetime',
+  'choice',
+  'boolean',
+];
 
 /** The kinds of field that can hold a value no other record holds. */
 export const UNIQUE_KINDS: readonly FieldKind[] = [
@@ -155,6 +168,8 @@ export interface FieldView {
   readonly target?: string;
   /** Present, and true, when no two records may hold the same value. */
   readonly unique?: boolean;
+  /** Present, and true, when the database keeps an index of the field (links and unique fields always have one). */
+  readonly indexed?: boolean;
 }
 
 /** One builder table with its fields. */

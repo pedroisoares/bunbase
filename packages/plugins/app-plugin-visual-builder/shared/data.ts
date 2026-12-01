@@ -4,7 +4,7 @@
  * every table (`*`), including the tables created later. No permission set holds any of them by default; an
  * unrestricted identity (root) always does. «Visual builder · Use» and «Manage tables» grant nothing on the data.
  */
-import type { TableView } from './tables.js';
+import type { FieldView, TableView } from './tables.js';
 
 /** The authorization resource type of the builder's tables. */
 export const TABLE_RESOURCE_TYPE = 'visualBuilder.table';
@@ -85,5 +85,90 @@ export interface LinkOption {
 /** The most records `options` lists. */
 export const MAX_LINK_OPTIONS = 20;
 
-/** The equality conditions a list of records may be narrowed by, by field name. */
-export type RecordFilter = Readonly<Record<string, RecordValue>>;
+/** How a condition compares a field with its value; `empty` and `notEmpty` take no value. */
+export const CONDITION_OPERATORS = [
+  'eq',
+  'ne',
+  'contains',
+  'notContains',
+  'gt',
+  'gte',
+  'lt',
+  'lte',
+  'empty',
+  'notEmpty',
+] as const;
+
+export type ConditionOperator = (typeof CONDITION_OPERATORS)[number];
+
+/**
+ * One condition a listed record meets: `{ field: 'status', op: 'eq', value: 'Open' }`. A date is `YYYY-MM-DD`, an
+ * instant ISO 8601, a link the linked record's id. `ne` and `notContains` also match records without a value.
+ */
+export interface RecordCondition {
+  readonly field: string;
+  readonly op: ConditionOperator;
+  readonly value?: RecordValue;
+  /** How the value reads, such as the name of the linked record; shown only, never compared. */
+  readonly label?: string;
+}
+
+/** The most conditions one list of records takes. */
+export const MAX_CONDITIONS = 10;
+
+/** The longest text a search looks for. */
+export const MAX_SEARCH_LENGTH = 100;
+
+/** The order of a list of records: by one field, then newest first. */
+export interface RecordSort {
+  readonly field: string;
+  readonly direction: 'asc' | 'desc';
+}
+
+/** What narrows and orders a list of records; every condition must hold, and the search matches any text field. */
+export interface RecordQuery {
+  readonly conditions?: readonly RecordCondition[];
+  readonly search?: string;
+  readonly sort?: RecordSort;
+}
+
+const NO_VALUE: readonly ConditionOperator[] = ['empty', 'notEmpty'];
+
+/** Whether `op` compares with a value. */
+export function takesValue(op: ConditionOperator): boolean {
+  return !NO_VALUE.includes(op);
+}
+
+/** The operators a condition on `field` may use; `id` compares as a number and the instants as instants. */
+export function operatorsOf(
+  field: Pick<FieldView, 'name' | 'kind'>,
+): readonly ConditionOperator[] {
+  const kind =
+    field.kind === 'system'
+      ? field.name === 'id'
+        ? 'integer'
+        : 'datetime'
+      : field.kind;
+  switch (kind) {
+    case 'text':
+      return ['contains', 'notContains', 'eq', 'ne', 'empty', 'notEmpty'];
+    case 'longText':
+      return ['contains', 'notContains', 'empty', 'notEmpty'];
+    case 'integer':
+    case 'decimal':
+    case 'date':
+      return ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'empty', 'notEmpty'];
+    case 'datetime':
+      return ['gte', 'lt', 'empty', 'notEmpty'];
+    case 'boolean':
+      return ['eq', 'empty', 'notEmpty'];
+    case 'choice':
+    case 'link':
+      return ['eq', 'ne', 'empty', 'notEmpty'];
+  }
+}
+
+/** Whether a list may be ordered by `field`: every field but long text. */
+export function isSortable(field: Pick<FieldView, 'kind'>): boolean {
+  return field.kind !== 'longText';
+}

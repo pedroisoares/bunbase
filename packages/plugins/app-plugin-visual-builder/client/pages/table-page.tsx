@@ -66,6 +66,9 @@ function FieldRow(props: {
           {field.unique ? (
             <Badge variant='outline'>{t('fields.unique')}</Badge>
           ) : null}
+          {field.indexed ? (
+            <Badge variant='outline'>{t('fields.indexed')}</Badge>
+          ) : null}
         </div>
       </td>
       <td className='py-2 text-right align-top'>

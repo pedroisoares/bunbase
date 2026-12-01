@@ -77,6 +77,9 @@ const frFR: VisualBuilderResource = {
       'Cette table n’a pas pu être chargée. Elle a peut-être été supprimée.',
   },
   fields: {
+    indexed: 'Recherche rapide',
+    indexedHint:
+      'Conserve un index pour que filtrer et trier par ce champ restent rapides sur les grandes tables.',
     unique: 'Valeur unique',
     target: 'Lié à',
     chooseTarget: '— Choisir une table —',
@@ -170,6 +173,9 @@ const frFR: VisualBuilderResource = {
     unknown: 'Une erreur est survenue. Réessayez.',
   },
   records: {
+    search: 'Rechercher des enregistrements',
+    searchPlaceholder: 'Rechercher…',
+    sortBy: 'Trier par {{field}}',
     linkSearch: 'Rechercher {{field}}',
     linkSearchPlaceholder: 'Rechercher…',
     linkUnavailable: '— Votre rôle ne voit pas cette table —',
@@ -351,6 +357,54 @@ const frFR: VisualBuilderResource = {
     selectRecord: 'Sélectionnez une ligne de la table pour voir son détail.',
     edit: 'Modifier',
   },
+  conditions: {
+    button: 'Filtrer',
+    clear: 'Effacer les filtres',
+    add: 'Ajouter une condition',
+    remove: 'Retirer la condition',
+    field: 'Champ',
+    operator: 'Comparaison',
+    value: 'Valeur',
+    chooseValue: '— Choisir —',
+    buttonCount_one: 'Filtrer ({{count}})',
+    buttonCount_other: 'Filtrer ({{count}})',
+    ops: {
+      eq: 'est',
+      ne: 'n’est pas',
+      contains: 'contient',
+      notContains: 'ne contient pas',
+      gt: 'est supérieur à',
+      gte: 'est au moins',
+      lt: 'est inférieur à',
+      lte: 'est au plus',
+      empty: 'est vide',
+      notEmpty: 'est renseigné',
+    },
+    dateOps: {
+      eq: 'est le',
+      ne: 'n’est pas le',
+      gt: 'est après le',
+      gte: 'est à partir du',
+      lt: 'est avant le',
+      lte: 'est jusqu’au',
+    },
+  },
+  views: {
+    label: 'Vues',
+    all: 'Tous',
+    title: 'Vues enregistrées',
+    hint: 'Des onglets au-dessus de la table, chacun listant les enregistrements qui remplissent ses conditions, dans son ordre.',
+    name: 'Nom de la vue',
+    namePlaceholder: 'Par exemple, Ouverts',
+    remove: 'Retirer la vue {{title}}',
+    sortField: 'Ordre',
+    newestFirst: 'Plus récents d’abord',
+    sortBy: 'Par {{field}}',
+    sortDirection: 'Sens',
+    ascending: 'Croissant',
+    descending: 'Décroissant',
+    add: 'Ajouter une vue',
+  },
   roleTab: {
     title: 'Tables du constructeur',
     description:
@@ -385,6 +439,8 @@ const frFR: VisualBuilderResource = {
       '{{rules}} règle(s) de ces tables ne sont pas exportées : le code n’envoie aucune notification.',
     fieldsLeftOut:
       'La page {{page}} affiche des champs que sa table n’a plus ({{fields}}) ; ils sont omis.',
+    viewsLeftOut:
+      'La page {{page}} a des vues enregistrées ({{views}}), une recherche et un tri par colonne, qui ne sont pas exportés.',
     relatedLeftOut:
       'La page {{page}} contient {{blocks}} bloc(s) d’enregistrements liés, qui ne sont pas exportés.',
   },
