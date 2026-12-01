@@ -106,6 +106,12 @@ const ptBR: LocaleResource<typeof enUS> = {
       'Este usuário ainda pode entrar e usar os recursos básicos da conta. Nenhum acesso de negócio é concedido por papéis.',
     noRolesFound: 'Nenhum papel encontrado.',
     password: 'Senha inicial',
+    nameHint:
+      'O nome completo da pessoa, como os outros o veem, por exemplo Ana Souza.',
+    usernameHint:
+      'Opcional. Serve para entrar no lugar do e-mail: letras sem acento, números, ponto e sublinhado, sem espaços, por exemplo ana.souza.',
+    usernamePolicy:
+      'Use de 3 a 30 letras sem acento, números, pontos ou sublinhados, sem espaços, por exemplo ana.souza.',
     passwordPolicy: 'A senha não atende à política de senhas atual.',
     required: 'Preencha este campo',
     retry: 'Tentar novamente',
@@ -201,6 +207,8 @@ const ptBR: LocaleResource<typeof enUS> = {
       password: 'A senha não atende aos requisitos.',
       usernameConflict:
         'Este nome já é usado como nome de usuário ou e-mail. Escolha outro.',
+      usernameInvalid:
+        'Use de 3 a 30 letras sem acento, números, pontos ou sublinhados, sem espaços, por exemplo ana.souza.',
       accountConflict: 'Uma conta com este endereço não pode ser criada.',
       failed: 'Algo correu mal. Por favor, tente novamente.',
     },

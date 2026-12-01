@@ -109,6 +109,12 @@ const deDE: LocaleResource<typeof enUS> = {
       'Dieser Benutzer kann sich weiterhin anmelden und die Grundfunktionen des Kontos nutzen. Rollen gewähren keinen geschäftlichen Zugriff.',
     noRolesFound: 'Keine Rollen gefunden.',
     password: 'Anfangspasswort',
+    nameHint:
+      'Der vollständige Name der Person, wie andere ihn sehen, z. B. Anna Schmidt.',
+    usernameHint:
+      'Optional. Damit kann sich die Person statt mit der E-Mail anmelden: Buchstaben ohne Akzente, Ziffern, Punkte und Unterstriche, ohne Leerzeichen, z. B. anna.schmidt.',
+    usernamePolicy:
+      'Verwenden Sie 3 bis 30 Buchstaben ohne Akzente, Ziffern, Punkte oder Unterstriche, ohne Leerzeichen, z. B. anna.schmidt.',
     passwordPolicy:
       'Das Passwort entspricht nicht der aktuellen Passwortrichtlinie.',
     required: 'Füllen Sie dieses Feld aus',
@@ -205,6 +211,8 @@ const deDE: LocaleResource<typeof enUS> = {
       password: 'Das Passwort entspricht nicht den Anforderungen.',
       usernameConflict:
         'Dieser Name wird bereits als Benutzername oder E-Mail-Adresse verwendet. Wähle einen anderen.',
+      usernameInvalid:
+        'Verwenden Sie 3 bis 30 Buchstaben ohne Akzente, Ziffern, Punkte oder Unterstriche, ohne Leerzeichen, z. B. anna.schmidt.',
       accountConflict:
         'Ein Konto mit dieser Adresse kann nicht erstellt werden.',
       failed: 'Etwas ist schief gelaufen. Bitte versuchen Sie es erneut.',

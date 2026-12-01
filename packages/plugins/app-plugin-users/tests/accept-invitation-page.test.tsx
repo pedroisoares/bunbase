@@ -390,6 +390,54 @@ it.each(['', '  nia.admin  '])(
   },
 );
 
+it('shows a username the sign-in rules refuse under username', async () => {
+  const { ApiClientError } = await import('@nocobase/app-client');
+  const invalid = Object.assign(
+    new ApiClientError('Invalid', {
+      status: 400,
+      method: 'POST',
+      url: '/api/users/invitations/accept',
+      reason: 'USERNAME_INVALID',
+    }),
+    { reason: 'USERNAME_INVALID' },
+  );
+  mocks.request.mockImplementation(({ path }: { path: string }) =>
+    path.endsWith('/lookup')
+      ? Promise.resolve({
+          data: {
+            email: 'nia@example.com',
+            inviterName: 'Ann',
+            summary: [],
+            expiresAt: '2099-01-01T00:00:00Z',
+          },
+        })
+      : Promise.reject(invalid),
+  );
+  render(
+    <MemoryRouter initialEntries={['/invite/token-1']}>
+      <Routes>
+        <Route path='/invite/:token' element={<AcceptInvitationPage />} />
+        <Route path='/' element={<div>Joined</div>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.change(await screen.findByLabelText('accept.name'), {
+    target: { value: 'Nia' },
+  });
+  fireEvent.change(screen.getByLabelText('accept.username'), {
+    target: { value: 'Nia Admin' },
+  });
+  fireEvent.change(screen.getByLabelText('accept.password'), {
+    target: { value: 'secret-password' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'accept.submit' }));
+  const error = await screen.findByRole('alert');
+  expect(error.textContent).toBe('accept.errors.usernameInvalid');
+  expect(
+    screen.getByLabelText('accept.username').getAttribute('aria-describedby'),
+  ).toContain(error.id);
+});
+
 it('shows identity conflicts under username and keeps every value for retry', async () => {
   const { ApiClientError } = await import('@nocobase/app-client');
   const conflict = Object.assign(

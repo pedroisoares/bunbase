@@ -98,6 +98,11 @@ const zhTW: LocaleResource<typeof enUS> = {
     noRoleAccess: '此使用者仍可登入並使用帳號基本功能，角色未授予業務存取權。',
     noRolesFound: '沒有符合的角色。',
     password: '初始密碼',
+    nameHint: '對其他人顯示的完整姓名，例如 王小明。',
+    usernameHint:
+      '選填。可代替電子郵件用於登入：只能使用不帶重音的字母、數字、點和底線，不能有空格，例如 xiaoming.wang。',
+    usernamePolicy:
+      '請使用 3 到 30 個不帶重音的字母、數字、點或底線，不含空格，例如 xiaoming.wang。',
     passwordPolicy: '密碼不符合目前的密碼原則。',
     required: '請填寫此欄位',
     retry: '重試',
@@ -185,6 +190,8 @@ const zhTW: LocaleResource<typeof enUS> = {
       revoked: '此邀請已撤銷。',
       password: '密碼不符合要求。',
       usernameConflict: '此名稱已被用作使用者名稱或電子郵件，請換一個。',
+      usernameInvalid:
+        '請使用 3 到 30 個不帶重音的字母、數字、點或底線，不含空格，例如 xiaoming.wang。',
       accountConflict: '無法建立具有此位址的帳戶。',
       failed: '出了點問題。請再試一次。',
     },

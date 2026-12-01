@@ -419,6 +419,12 @@ function AcceptForm({
             error.reason === 'USER_IDENTITY_CONFLICT'
           )
             setUsernameProblem(t('accept.errors.usernameConflict'));
+          else if (
+            !invitedSession &&
+            error instanceof ApiClientError &&
+            error.reason === 'USERNAME_INVALID'
+          )
+            setUsernameProblem(t('accept.errors.usernameInvalid'));
           else setProblem(t(`accept.errors.${errorKey(error)}`));
         });
       }}

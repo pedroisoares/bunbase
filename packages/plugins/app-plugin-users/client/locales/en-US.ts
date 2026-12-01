@@ -101,6 +101,11 @@ const messages = {
       'This user can still sign in and use account basics. No business access is granted by roles.',
     noRolesFound: 'No roles found.',
     password: 'Initial password',
+    nameHint: "The person's full name, as others see it, such as Ann Smith.",
+    usernameHint:
+      'Optional. Lets the person sign in with it instead of the email: letters without accents, digits, dots and underscores, no spaces, such as ann.smith.',
+    usernamePolicy:
+      'Use 3 to 30 letters without accents, digits, dots or underscores, with no spaces, such as ann.smith.',
     passwordPolicy: 'Password does not meet the current password policy.',
     required: 'Enter a value for this field',
     retry: 'Retry',
@@ -195,6 +200,8 @@ const messages = {
       password: 'The password does not meet the requirements.',
       usernameConflict:
         'This username is already used as a username or email. Choose another.',
+      usernameInvalid:
+        'Use 3 to 30 letters without accents, digits, dots or underscores, with no spaces, such as ann.smith.',
       accountConflict: 'An account with this address cannot be created.',
       failed: 'Something went wrong. Please try again.',
     },

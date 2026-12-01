@@ -106,6 +106,12 @@ const esES: LocaleResource<typeof enUS> = {
       'Este usuario aún puede iniciar sesión y usar las funciones básicas de la cuenta. Los roles no le otorgan acceso a ningún negocio.',
     noRolesFound: 'No se encontraron roles.',
     password: 'Contraseña inicial',
+    nameHint:
+      'El nombre completo de la persona, como lo ven los demás, por ejemplo Ana López.',
+    usernameHint:
+      'Opcional. Permite iniciar sesión con él en lugar del correo: letras sin tildes, números, puntos y guiones bajos, sin espacios, por ejemplo ana.lopez.',
+    usernamePolicy:
+      'Usa de 3 a 30 letras sin tildes, números, puntos o guiones bajos, sin espacios, por ejemplo ana.lopez.',
     passwordPolicy:
       'La contraseña no cumple la política de contraseñas actual.',
     required: 'Rellena este campo',
@@ -202,6 +208,8 @@ const esES: LocaleResource<typeof enUS> = {
       password: 'La contraseña no cumple con los requisitos.',
       usernameConflict:
         'Este nombre ya se usa como nombre de usuario o correo electrónico. Elige otro.',
+      usernameInvalid:
+        'Usa de 3 a 30 letras sin tildes, números, puntos o guiones bajos, sin espacios, por ejemplo ana.lopez.',
       accountConflict: 'No se puede crear una cuenta con esta dirección.',
       failed: 'Algo salió mal. Por favor inténtalo de nuevo.',
     },

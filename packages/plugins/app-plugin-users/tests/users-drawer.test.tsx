@@ -667,3 +667,48 @@ it.each([
       );
   },
 );
+
+it('explains the username rules and shows a refused username under its field', async () => {
+  const user = userEvent.setup();
+  const calls = vi.fn(({ path, method }: { path: string; method: string }) => {
+    if (path === 'authorization/permissions')
+      return { data: { unrestricted: true, permissions: [] } };
+    if (path === 'users/options') return { data: { roleScopes: [] } };
+    if (path === 'users/alice' && method === 'PATCH')
+      return Response.json(
+        {
+          error: {
+            code: 400,
+            status: 'INVALID_ARGUMENT',
+            reason: 'USERNAME_INVALID',
+            message: 'Username is invalid',
+          },
+        },
+        { status: 400 },
+      );
+    if (path === 'users/alice') return { data: original };
+    return { data: [original], meta: { total: 41 } };
+  });
+  await renderWithApp(<Pages base='/users' />, {
+    route: `/users/alice/edit${search}`,
+    namespace,
+    namespaces,
+    services,
+    fetch: answerApi(calls),
+  });
+  const username = await screen.findByRole('textbox', { name: 'Username' });
+  await waitFor(() => expect(username).toHaveValue('alice'));
+  expect(username).toHaveAccessibleDescription(enUS.management.usernameHint);
+  expect(
+    screen.getByRole('textbox', { name: 'Name *' }),
+  ).toHaveAccessibleDescription(enUS.management.nameHint);
+  await user.clear(username);
+  await user.type(username, 'Alice Smith');
+  await user.click(screen.getByRole('button', { name: 'Save', exact: true }));
+  await waitFor(() =>
+    expect(username).toHaveAccessibleDescription(
+      `${enUS.management.usernameHint} ${enUS.management.usernamePolicy}`,
+    ),
+  );
+  expect(username).toHaveAttribute('aria-invalid', 'true');
+});

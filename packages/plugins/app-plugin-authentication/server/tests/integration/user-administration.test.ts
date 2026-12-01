@@ -67,6 +67,36 @@ describe('user administration', () => {
     ).rejects.toMatchObject({ code: 'USER_USERNAME_CONFLICT' });
   });
 
+  it('reports a username the sign-in rules refuse as invalid input', async () => {
+    const { users, signUp, connection } = await setup();
+    await signUp();
+    for (const username of ['Pedro Soares', 'jo', 'x'.repeat(31)])
+      await expect(
+        users.create({
+          name: 'Pedro Soares',
+          username,
+          email: 'pedro@example.com',
+          password: 'strong-password',
+        }),
+      ).rejects.toMatchObject({ code: 'USERNAME_INVALID' });
+    const alice = await connection.query
+      .selectFrom('user')
+      .select('id')
+      .where('email', '=', 'alice@example.com')
+      .executeTakeFirstOrThrow();
+    await expect(
+      users.update(String(alice.id), { username: 'alice smith' }),
+    ).rejects.toMatchObject({ code: 'USERNAME_INVALID' });
+    await expect(
+      users.create({
+        name: 'Pedro Soares',
+        username: 'pedro.soares',
+        email: 'pedro@example.com',
+        password: 'strong-password',
+      }),
+    ).resolves.toMatchObject({ username: 'pedro.soares' });
+  });
+
   it('updates an identity without treating its own values as conflicts', async () => {
     const { users, signUp, connection } = await setup();
     await signUp();

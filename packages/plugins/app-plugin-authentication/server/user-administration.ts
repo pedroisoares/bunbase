@@ -108,6 +108,7 @@ export class UserAdministrationError extends Error {
       | 'USER_IDENTITY_CONFLICT'
       | 'PASSWORD_TOO_SHORT'
       | 'PASSWORD_TOO_LONG'
+      | 'USERNAME_INVALID'
       | 'SERVICE_ACCOUNT_NO_PASSWORD',
     message: string,
   ) {
@@ -241,7 +242,7 @@ class DefaultUserAdministrationService implements UserAdministrationService {
         },
         { method: 'admin' },
       )
-      .catch(throwIdentityConflict);
+      .catch(throwUsernameOrIdentityProblem);
     await context.internalAdapter.createAccount({
       accountId: user.id,
       providerId: 'credential',
@@ -323,7 +324,7 @@ class DefaultUserAdministrationService implements UserAdministrationService {
         ...(email === undefined ? {} : { email }),
       });
     } catch (error) {
-      throwIdentityConflict(error);
+      throwUsernameOrIdentityProblem(error);
     }
     return (await this.get(userId))!;
   }
@@ -533,6 +534,33 @@ function optionalUsername(value: string | undefined): string | undefined {
 
 function normalizedEmail(value: string): string {
   return requiredText(value, 'User email').toLowerCase();
+}
+
+/** The codes Better Auth's username plugin answers when a username breaks its length or character rules. */
+const USERNAME_RULE_CODES = new Set([
+  'INVALID_USERNAME',
+  'USERNAME_TOO_SHORT',
+  'USERNAME_TOO_LONG',
+]);
+
+/** Answers a username the sign-in rules refuse as invalid input rather than an internal error, and otherwise defers to the identity check. */
+function throwUsernameOrIdentityProblem(error: unknown): never {
+  const body: unknown =
+    typeof error === 'object' && error !== null
+      ? Reflect.get(error, 'body')
+      : undefined;
+  const code: unknown =
+    typeof body === 'object' && body !== null
+      ? Reflect.get(body, 'code')
+      : undefined;
+  if (typeof code === 'string' && USERNAME_RULE_CODES.has(code)) {
+    const message: unknown = Reflect.get(body as object, 'message');
+    throw new UserAdministrationError(
+      'USERNAME_INVALID',
+      typeof message === 'string' ? message : 'Username is invalid',
+    );
+  }
+  throwIdentityConflict(error);
 }
 
 function throwIdentityConflict(error: unknown): never {

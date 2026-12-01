@@ -103,6 +103,11 @@ const koKR: LocaleResource<typeof enUS> = {
       '이 사용자는 계속 로그인하여 계정 기본 기능을 사용할 수 있습니다. 역할로 부여된 업무 접근 권한은 없습니다.',
     noRolesFound: '일치하는 역할이 없습니다.',
     password: '초기 비밀번호',
+    nameHint: '다른 사람에게 보이는 전체 이름입니다. 예: 김민지',
+    usernameHint:
+      '선택 사항입니다. 이메일 대신 로그인에 사용할 수 있습니다. 악센트 없는 영문자, 숫자, 마침표, 밑줄만 쓰고 공백은 쓸 수 없습니다. 예: minji.kim',
+    usernamePolicy:
+      '악센트 없는 영문자, 숫자, 마침표, 밑줄로 공백 없이 3~30자를 입력하세요. 예: minji.kim',
     passwordPolicy: '비밀번호가 현재 비밀번호 정책을 충족하지 않습니다.',
     required: '이 필드를 입력하세요',
     retry: '다시 시도',
@@ -195,6 +200,8 @@ const koKR: LocaleResource<typeof enUS> = {
       password: '비밀번호가 요구 사항을 충족하지 않습니다.',
       usernameConflict:
         '이 이름은 이미 사용자 이름 또는 이메일로 사용 중입니다. 다른 이름을 선택하세요.',
+      usernameInvalid:
+        '악센트 없는 영문자, 숫자, 마침표, 밑줄로 공백 없이 3~30자를 입력하세요. 예: minji.kim',
       accountConflict: '이 주소로는 계정을 만들 수 없습니다.',
       failed: '문제가 발생했습니다. 다시 시도하세요.',
     },

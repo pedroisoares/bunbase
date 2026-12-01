@@ -406,16 +406,23 @@ function UserEditor(): ReactElement {
         [
           'PASSWORD_TOO_SHORT',
           'PASSWORD_TOO_LONG',
+          'USERNAME_INVALID',
           'USER_IDENTITY_CONFLICT',
         ].includes(next.reason ?? '')
       ) {
         const field =
-          next.reason === 'USER_IDENTITY_CONFLICT' ? 'email' : 'password';
+          next.reason === 'USER_IDENTITY_CONFLICT'
+            ? 'email'
+            : next.reason === 'USERNAME_INVALID'
+              ? 'username'
+              : 'password';
         setServerErrors({
           [field]: t(
             field === 'password'
               ? 'management.passwordPolicy'
-              : 'management.identityConflict',
+              : field === 'username'
+                ? 'management.usernamePolicy'
+                : 'management.identityConflict',
           ),
         });
         form.querySelector<HTMLInputElement>(`[name="${field}"]`)?.focus();
@@ -524,7 +531,14 @@ function UserEditor(): ReactElement {
                   value={fields[name]}
                   aria-invalid={Boolean(fieldError(name))}
                   aria-describedby={
-                    fieldError(name) ? `${formId}-${name}-error` : undefined
+                    [
+                      name === 'name' || name === 'username'
+                        ? `${formId}-${name}-hint`
+                        : '',
+                      fieldError(name) ? `${formId}-${name}-error` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ') || undefined
                   }
                   onChange={(event) => {
                     setDraftFields(() => ({
@@ -535,6 +549,18 @@ function UserEditor(): ReactElement {
                     setDirty(true);
                   }}
                 />
+                {(name === 'name' || name === 'username') && (
+                  <p
+                    id={`${formId}-${name}-hint`}
+                    className='text-xs text-muted-foreground'
+                  >
+                    {t(
+                      name === 'name'
+                        ? 'management.nameHint'
+                        : 'management.usernameHint',
+                    )}
+                  </p>
+                )}
                 {fieldError(name) && (
                   <p
                     data-feedback-field-error
