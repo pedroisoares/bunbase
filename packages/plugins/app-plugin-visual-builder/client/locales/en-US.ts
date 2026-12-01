@@ -53,6 +53,7 @@ const enUS = {
     loadFailed: 'The tables could not be loaded.',
   },
   table: {
+    linksTo: 'Links to {{table}}',
     tabs: {
       fields: 'Fields',
       records: 'Records',
@@ -74,6 +75,11 @@ const enUS = {
     loadFailed: 'This table could not be loaded. It may have been deleted.',
   },
   fields: {
+    unique: 'Unique',
+    target: 'Links to',
+    chooseTarget: '— Choose a table —',
+    targetHint:
+      'Each record picks one record of that table, shown by its first short text field.',
     new: 'New field',
     title: 'Title',
     kind: 'Type',
@@ -89,6 +95,7 @@ const enUS = {
       'One choice per line. Choices can be added later but never removed.',
   },
   kinds: {
+    link: 'Link to a table',
     text: 'Short text',
     longText: 'Long text',
     integer: 'Whole number',
@@ -134,6 +141,12 @@ const enUS = {
     close: 'Close',
   },
   errors: {
+    LINK_TARGET_NOT_EXPORTED: 'Export the tables these fields link to as well.',
+    TABLE_LINKED:
+      'Other tables link to this one. Delete their link fields first.',
+    RECORD_LINKED: 'Other records link to this one, so it cannot be deleted.',
+    VALUES_NOT_UNIQUE:
+      'Some records already repeat a value, so the field cannot be unique.',
     PAGE_EXISTS: 'A page with this name already exists.',
     PAGE_NOT_FOUND: 'This page no longer exists.',
     RULE_EXISTS: 'A rule with this name already exists.',
@@ -150,6 +163,9 @@ const enUS = {
     unknown: 'Something went wrong. Try again.',
   },
   records: {
+    linkSearch: 'Search {{field}}',
+    linkSearchPlaceholder: 'Search…',
+    linkUnavailable: '— Your role cannot see that table —',
     none: '— None —',
     editTitle: 'Edit record {{id}}',
     newTitle: 'New record in {{table}}',
@@ -274,6 +290,9 @@ const enUS = {
     },
   },
   blocks: {
+    relatedVia: 'Records of',
+    relatedOption: '{{table}} (by {{field}})',
+    noLinks: 'No table links to this one yet.',
     heading: 'Blocks',
     description:
       "The page shows its blocks from top to bottom. What each person can do in them follows their role's grants on the table.",
@@ -289,17 +308,21 @@ const enUS = {
     noFields: 'Choose at least one field.',
     missingRequired: 'A form must offer every required field.',
     kinds: {
+      related: 'Related records',
       table: 'Table',
       form: 'Form',
       details: 'Details',
     },
     hints: {
+      related:
+        'Lists the records of another table that link to the selected record',
       table: 'Lists the records; a row can be selected',
       form: 'Adds a record',
       details: 'Shows the record selected in the table',
     },
   },
   openPages: {
+    addRelated: 'Add',
     title: 'Pages',
     description: 'The pages your team set up for its systems.',
     loadFailed: 'The pages could not be loaded.',
@@ -352,6 +375,8 @@ const enUS = {
       '{{rules}} rule(s) on these tables are not exported: the code sends no notifications.',
     fieldsLeftOut:
       'The page {{page}} shows fields its table no longer has ({{fields}}); they are left out.',
+    relatedLeftOut:
+      'The page {{page}} lists related records in {{blocks}} block(s), which are not exported.',
   },
 };
 

@@ -38,6 +38,10 @@ export function errorKey(error: unknown): string {
     case 'PAGE_NOT_FOUND':
     case 'RULE_EXISTS':
     case 'RULE_NOT_FOUND':
+    case 'TABLE_LINKED':
+    case 'RECORD_LINKED':
+    case 'VALUES_NOT_UNIQUE':
+    case 'LINK_TARGET_NOT_EXPORTED':
       return `errors.${reason}`;
     default:
       return 'errors.unknown';

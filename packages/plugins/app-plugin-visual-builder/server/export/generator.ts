@@ -10,8 +10,15 @@ import type {
   ExportResult,
   ExportWarning,
 } from '../../shared/export.js';
+import { ApiError } from '@nocobase/app-server/router';
+
+import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import type { PageView } from '../../shared/pages.js';
-import type { FieldView, TableView } from '../../shared/tables.js';
+import {
+  linkColumnOf,
+  type FieldView,
+  type TableView,
+} from '../../shared/tables.js';
 import { definitionOf, snake } from '../tables/service.js';
 import { CLIENT_FILES, SERVER_FILES } from './static-files.js';
 
@@ -105,7 +112,11 @@ function userFields(table: TableView): FieldView[] {
   return table.fields.filter((field) => field.kind !== 'system');
 }
 
-/** The migration that takes over the builder table, or creates the table where there is none. */
+/**
+ * The migration that creates a table and, where the builder made it, copies the builder table's records in. The
+ * records are numbered again from 1 in the order of their ids, so a link's value becomes the new number of the record
+ * it linked to, found by its place among the ids of its builder table, which the last migration drops.
+ */
 function migrationOf(table: TableView, name: string): string {
   const fields = [
     { name: 'id', type: 'increments', primaryKey: true, title: 'ID' },
@@ -117,8 +128,10 @@ function migrationOf(table: TableView, name: string): string {
           title: field.title,
           ...(field.description ? { description: field.description } : {}),
           ...(field.choices ? { choices: field.choices } : {}),
+          ...(field.unique ? { unique: true } : {}),
         },
         field.required,
+        field.target,
       ),
     ),
     {
@@ -139,21 +152,78 @@ function migrationOf(table: TableView, name: string): string {
     ...(table.description ? { description: table.description } : {}),
     fields,
   };
+  const links = userFields(table).flatMap((field) =>
+    field.kind === 'link' && field.target
+      ? [
+          {
+            column: linkColumnOf(field.name),
+            source: collectionOf(field.target),
+          },
+        ]
+      : [],
+  );
   const copied = [
-    ...userFields(table).map((field) => field.name),
+    ...userFields(table)
+      .filter((field) => field.kind !== 'link')
+      .map((field) => field.name),
     'createdAt',
     'updatedAt',
   ];
+  const linkCode = links.length
+    ? `
+    // Each link's value becomes the new number of the record it linked to.
+    const links = ${literal(links, '    ')};
+    const numbers = new Map<string, Map<number, number>>();
+    for (const link of links)
+      if (!numbers.has(link.source))
+        numbers.set(link.source, await renumbered(context, link.source));`
+    : '';
+  const linkValues = links.length
+    ? `
+          ...Object.fromEntries(
+            links.map((link) => [
+              link.column,
+              numbers.get(link.source)?.get(Number(row[link.column])) ?? null,
+            ]),
+          ),`
+    : '';
   return (
     HEADER +
-    `import { defineMigration, type MigrationDefinition } from '@nocobase/db';
+    `import {
+  defineMigration,${links.length ? '\n  type MigrationContext,' : ''}
+  type MigrationDefinition,
+} from '@nocobase/db';
 
 const BATCH = 500;
-
+${
+  links.length
+    ? `
+/** The number each record of a builder table gets once copied: its place among the table's ids, from 1. */
+async function renumbered(
+  context: MigrationContext,
+  collection: string,
+): Promise<Map<number, number>> {
+  const numbers = new Map<number, number>();
+  if (!(await context.builder.hasCollection(collection))) return numbers;
+  const source = context.repository(collection);
+  for (let offset = 0; ; offset += BATCH) {
+    const rows = await source.findMany({
+      sort: (sort) => sort.field('id').asc(),
+      limit: BATCH,
+      offset,
+    });
+    for (const row of rows) numbers.set(Number(row.id), numbers.size + 1);
+    if (rows.length < BATCH) break;
+  }
+  return numbers;
+}
+`
+    : ''
+}
 /**
  * Creates the table ${table.name}. Where the visual builder made it, the records of the builder's table
- * (${table.collection}) are copied in, oldest first and with their dates, and the builder's table is dropped, so the
- * builder stops listing it. The records are numbered again from 1 in the same order.
+ * (${table.collection}) are copied in, oldest first and with their dates; the last migration of the export drops
+ * the builder's tables. The records are numbered again from 1 in the same order.
  */
 const migration: MigrationDefinition = defineMigration({
   name: ${literal(name)},
@@ -172,26 +242,55 @@ const migration: MigrationDefinition = defineMigration({
     // The repositories encode dates, yes or no and decimals as each database stores them, which query would not.
     const source = context.repository(${literal(table.collection)});
     const target = context.repository(${literal(table.name)});
-    const fields = ${literal(copied, '    ')};
+    const fields = ${literal(copied, '    ')};${linkCode}
     for (let offset = 0; ; offset += BATCH) {
       const rows = await source.findMany({
         sort: (sort) => sort.field('id').asc(),
         limit: BATCH,
         offset,
       });
-      const [first, ...rest] = rows.map((row) =>
-        Object.fromEntries(fields.map((field) => [field, row[field] ?? null])),
-      );
+      const [first, ...rest] = rows.map((row) => ({
+        ...Object.fromEntries(fields.map((field) => [field, row[field] ?? null])),${linkValues}
+      }));
       if (first) await target.createMany({ values: [first, ...rest] });
       if (rows.length < BATCH) break;
     }
-    await builder.dropCollection(${literal(table.collection)});
   },
 });
 
 export default migration;
 `
   );
+}
+
+/** The last migration: drops the builder's tables the export took over, so the builder stops listing them. */
+function dropMigrationOf(tables: readonly TableView[], name: string): string {
+  return (
+    HEADER +
+    `import { defineMigration, type MigrationDefinition } from '@nocobase/db';
+
+/** Drops the visual builder's tables whose records the migrations before this one copied. */
+const migration: MigrationDefinition = defineMigration({
+  name: ${literal(name)},
+  irreversible: true,
+  async up({ builder }) {
+    for (const collection of ${literal(
+      tables.map((table) => table.collection),
+      '    ',
+    )})
+      if (await builder.hasCollection(collection))
+        await builder.dropCollection(collection);
+  },
+});
+
+export default migration;
+`
+  );
+}
+
+/** The builder collection of the exported table `name`. */
+function collectionOf(name: string): string {
+  return `bb${pascal(name)}`;
 }
 
 function serverConfigOf(
@@ -211,6 +310,8 @@ function serverConfigOf(
       title: field.title,
       required: field.required,
       ...(field.choices ? { choices: field.choices } : {}),
+      ...(field.target ? { target: field.target } : {}),
+      ...(field.unique ? { unique: true } : {}),
     })),
   }));
   return (
@@ -228,7 +329,8 @@ export type FieldKind =
   | 'boolean'
   | 'date'
   | 'datetime'
-  | 'choice';
+  | 'choice'
+  | 'link';
 
 /** The business actions of a table, which a role is granted in the role editor. */
 export type TableAction = 'view' | 'create' | 'edit' | 'delete';
@@ -239,6 +341,10 @@ export interface TableField {
   readonly title: string;
   readonly required: boolean;
   readonly choices?: readonly string[];
+  /** The table a link links to; the link is stored in the column named after the field with Id. */
+  readonly target?: string;
+  /** Whether no two records may hold the same value. */
+  readonly unique?: boolean;
 }
 
 export interface TableConfig {
@@ -272,6 +378,7 @@ function clientConfigOf(module: string, tables: readonly TableView[]): string {
           ...(field.description ? { description: field.description } : {}),
           required: field.required,
           ...(field.choices ? { choices: field.choices } : {}),
+          ...(field.target ? { target: field.target } : {}),
         })),
       },
     ]),
@@ -289,7 +396,8 @@ export type FieldKind =
   | 'boolean'
   | 'date'
   | 'datetime'
-  | 'choice';
+  | 'choice'
+  | 'link';
 
 export interface FieldConfig {
   readonly name: string;
@@ -299,6 +407,8 @@ export interface FieldConfig {
   readonly description?: string;
   readonly required: boolean;
   readonly choices?: readonly string[];
+  /** The table a link field links to. */
+  readonly target?: string;
 }
 
 export interface TableConfig {
@@ -406,6 +516,9 @@ const UI = {
       next: 'Next',
       page: 'Page {{page}} of {{pages}}',
       none: '— None —',
+      search: 'Search {{field}}',
+      searchPlaceholder: 'Search…',
+      unavailable: '— Your role cannot see that table —',
       yes: 'Yes',
       no: 'No',
       formTitle: 'New record',
@@ -445,6 +558,9 @@ const UI = {
       next: 'Próxima',
       page: 'Página {{page}} de {{pages}}',
       none: '— Nenhum —',
+      search: 'Buscar {{field}}',
+      searchPlaceholder: 'Buscar…',
+      unavailable: '— Seu papel não vê essa tabela —',
       yes: 'Sim',
       no: 'Não',
       formTitle: 'Novo registro',
@@ -484,6 +600,9 @@ const UI = {
       next: '下一页',
       page: '第 {{page}} 页，共 {{pages}} 页',
       none: '— 无 —',
+      search: '搜索{{field}}',
+      searchPlaceholder: '搜索…',
+      unavailable: '— 你的角色无法查看该表 —',
       yes: '是',
       no: '否',
       formTitle: '新记录',
@@ -575,6 +694,8 @@ function describeWarning(warning: ExportWarning): string {
       return `${warning.rules} rule(s) on these tables are not exported: the generated code sends no notifications. Send them from the routes with the notification plugin's notify().`;
     case 'fieldsLeftOut':
       return `The page "${warning.page}" shows fields its table no longer has (${warning.fields.join(', ')}); they are left out.`;
+    case 'relatedLeftOut':
+      return `The page "${warning.page}" lists related records in ${warning.blocks} block(s), which are not exported. Add them to the page with the table block and a filter on the link.`;
   }
 }
 
@@ -594,7 +715,7 @@ These files are the tables and pages built in the visual builder, as code an app
 
 ## What is here
 
-- ${migrations.map((name) => `\`database/main/migrations/${name}.ts\``).join(', ')}: one migration per table, which creates it. Where the builder made the table, the migration copies its records in, oldest first and with their dates, and drops the builder's table, so the builder stops listing it; the records are numbered again from 1 in the same order.
+- ${migrations.map((name) => `\`database/main/migrations/${name}.ts\``).join(', ')}: one migration per table, which creates it, then one that drops the builder's tables. Where the builder made a table, its migration copies its records in, oldest first and with their dates; the records are numbered again from 1 in the same order, and links follow the records they linked to. Once the last migration runs, the builder stops listing the tables.
 - \`server/${base}/\`: the records API under \`/api/${module}/{table}\` (\`routes.ts\`, \`records.ts\`), and the business permissions a role is granted (\`provider.ts\`), all read from \`config.ts\`.
 - \`client/pages/${base}/\`: one page per exported page (${pages.map((page) => `\`/${base}/${kebab(page.name)}\``).join(', ') || 'none'}), their routes (\`routes.ts\`), their entries in the role editor (\`permissions.ts\`) and their copy (\`locales.ts\`).
 
@@ -606,7 +727,7 @@ Tables: ${tables.map((table) => `${table.title} (\`${table.name}\`)`).join(', ')
 2. In \`server/routes/index.ts\`, import \`${module}Routes from '../${base}/routes.js'\` and add \`${module}Routes\` to the list.
 3. In \`client/routes.ts\`, import \`${module}Routes from './pages/${base}/routes.js'\` and add \`${module}Routes\` to the array \`createApplicationRoutes()\` returns.
 4. In \`client/locales/en-US.ts\`, \`pt-BR.ts\` and \`zh-CN.ts\`, import \`${module}EnUS\`, \`${module}PtBR\` and \`${module}ZhCN\` from \`../pages/${base}/locales.js\` and spread each into its locale, after the system copy.
-5. In \`client/pages/settings/permission-workspace.ts\`, import \`${module}Permissions\` from \`../${base}/permissions.js\`, add \`...${module}Permissions.business\` to \`business\` and \`...${module}Permissions.pages\` to \`pages\`, so the role editor shows the module.
+5. In \`client/pages/settings/permission-workspace.ts\`, import \`${module}Permissions\` from \`../${base}/permissions.js\`, add \`...${module}Permissions.business\` to \`business\` and spread \`...${module}Permissions.pages\` into the \`pages\` object, adding it if the selection has none, so the role editor shows the module.
 6. Run \`bun run fix\`, then \`bun run typecheck\`.
 7. Run \`bun run nocobase db apply\` (or start the application), which runs the migrations.
 
@@ -622,6 +743,21 @@ export function generateExport(input: ExportInput): ExportResult {
   const { module, title } = input;
   const base = kebab(module);
   const names = new Set(input.tables.map((table) => table.name));
+  const missing = input.tables.flatMap((table) =>
+    userFields(table).flatMap((field) =>
+      field.kind === 'link' && field.target && !names.has(field.target)
+        ? [`${table.name}.${field.name} → ${field.target}`]
+        : [],
+    ),
+  );
+  if (missing.length)
+    throw new ApiError({
+      status: 'FAILED_PRECONDITION',
+      reason: 'LINK_TARGET_NOT_EXPORTED',
+      domain: VISUAL_BUILDER_NAMESPACE,
+      message: `Export the tables these fields link to as well: ${missing.join(', ')}.`,
+      metadata: { links: missing.join(', ') },
+    });
   const warnings: ExportWarning[] = [];
   const pages = input.pages
     .filter((page) => names.has(page.table))
@@ -629,17 +765,24 @@ export function generateExport(input: ExportInput): ExportResult {
   const tableOf = new Map(input.tables.map((table) => [table.name, table]));
   const pageId = (page: PageView) => `${base}-${kebab(page.name)}`;
   const stamp = stampOf(input.now);
-  const migrations = input.tables.map(
+  // A table is created after the tables it links to, so its links find them.
+  const ordered = linkOrder(input.tables);
+  const migrations = ordered.map(
     (table, index) => `${stamp}${pad(index + 1)}_create_${snake(table.name)}`,
   );
+  const dropName = `${stamp}${pad(ordered.length + 1)}_drop_builder_tables`;
   if (input.rules) warnings.push({ code: 'rulesLeftOut', rules: input.rules });
 
   const files: ExportFile[] = [];
-  input.tables.forEach((table, index) => {
+  ordered.forEach((table, index) => {
     files.push({
       path: `database/main/migrations/${migrations[index]}.ts`,
       content: migrationOf(table, migrations[index] ?? ''),
     });
+  });
+  files.push({
+    path: `database/main/migrations/${dropName}.ts`,
+    content: dropMigrationOf(ordered, dropName),
   });
   files.push({
     path: `server/${base}/config.ts`,
@@ -658,7 +801,15 @@ export function generateExport(input: ExportInput): ExportResult {
   for (const page of pages) {
     const table = tableOf.get(page.table);
     const known = new Set(table?.fields.map((field) => field.name));
-    const blocks = page.blocks.map((block) => {
+    const related = page.blocks.filter((block) => block.kind === 'related');
+    if (related.length)
+      warnings.push({
+        code: 'relatedLeftOut',
+        page: page.title,
+        blocks: related.length,
+      });
+    const blocks = page.blocks.flatMap((block) => {
+      if (block.kind === 'related') return [];
       const fields = block.fields.filter((field) => known.has(field));
       if (fields.length < block.fields.length)
         warnings.push({
@@ -666,11 +817,13 @@ export function generateExport(input: ExportInput): ExportResult {
           page: page.title,
           fields: block.fields.filter((field) => !known.has(field)),
         });
-      return {
-        kind: block.kind,
-        ...(block.title ? { title: block.title } : {}),
-        fields,
-      };
+      return [
+        {
+          kind: block.kind,
+          ...(block.title ? { title: block.title } : {}),
+          fields,
+        },
+      ];
     });
     files.push({
       path: `client/pages/${base}/${kebab(page.name)}.tsx`,
@@ -696,9 +849,31 @@ export function generateExport(input: ExportInput): ExportResult {
       title,
       input.tables,
       pages,
-      migrations,
+      [...migrations, dropName],
       warnings,
     ),
   });
   return { files, warnings };
+}
+
+/** The tables, each after the tables it links to where links allow it; a cycle keeps the given order. */
+function linkOrder(tables: readonly TableView[]): TableView[] {
+  const byName = new Map(tables.map((table) => [table.name, table]));
+  const ordered: TableView[] = [];
+  const visiting = new Set<string>();
+  const visit = (table: TableView) => {
+    if (ordered.includes(table) || visiting.has(table.name)) return;
+    visiting.add(table.name);
+    for (const field of table.fields) {
+      const target =
+        field.kind === 'link' && field.target
+          ? byName.get(field.target)
+          : undefined;
+      if (target && target !== table) visit(target);
+    }
+    visiting.delete(table.name);
+    ordered.push(table);
+  };
+  tables.forEach(visit);
+  return ordered;
 }

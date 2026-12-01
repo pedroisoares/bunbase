@@ -177,7 +177,7 @@ export function RecordsPanel(props: { readonly table: string }): ReactElement {
                   </td>
                   {columns.map((field) => (
                     <td key={field.name} className='py-2 pr-3 align-top'>
-                      {format(field, record[field.name])}
+                      {format(field, record[field.name], records.data.labels)}
                     </td>
                   ))}
                   <td className='py-2 pr-3 align-top whitespace-nowrap text-muted-foreground'>

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { createDatabaseTest } from '@nocobase/app-testing/server';
-import type { MigrationDefinition } from '@nocobase/db';
+import type { DatabaseConnection, MigrationDefinition } from '@nocobase/db';
 import { describe, expect, it } from 'vitest';
 
 import { generateExport } from '../../server/export/generator.js';
@@ -62,6 +62,31 @@ const other: PageView = {
   blocks: [],
 };
 
+/** Runs the export's migrations in order, each written beside the test so it resolves @nocobase/db as an application would. */
+async function runMigrations(
+  connection: DatabaseConnection,
+  files: readonly { path: string; content: string }[],
+): Promise<void> {
+  const directory = await mkdtemp(path.join(import.meta.dirname, '.export-'));
+  try {
+    for (const [index, migration] of files
+      .filter((file) => file.path.startsWith('database/'))
+      .entries()) {
+      const file = path.join(directory, `migration${index}.ts`);
+      await writeFile(file, migration.content);
+      const { default: loaded } = (await import(pathToFileURL(file).href)) as {
+        default: MigrationDefinition;
+      };
+      await loaded.up({
+        builder: connection.builder,
+        repository: (collection: string) => connection.repository(collection),
+      } as never);
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
 function exported() {
   return generateExport({
     module: 'loanDesk',
@@ -78,6 +103,7 @@ describe('generateExport', () => {
     const { files } = exported();
     expect(files.map((file) => file.path)).toEqual([
       'database/main/migrations/20261130140501_create_loan_requests.ts',
+      'database/main/migrations/20261130140502_drop_builder_tables.ts',
       'server/loan-desk/config.ts',
       'server/loan-desk/records.ts',
       'server/loan-desk/provider.ts',
@@ -170,28 +196,16 @@ test('the exported migration takes over the builder table and its records', asyn
   });
   await records.create('loanRequests', { borrower: 'Bruno', item: 'Projetor' });
 
-  const migration = generateExport({
-    module: 'loans',
-    title: 'Empréstimos',
-    tables: [await tables.get('loanRequests')],
-    pages: [],
-    now: new Date('2026-11-30T14:05:00Z'),
-  }).files[0];
-  // Beside the test, so the migration resolves @nocobase/db as the application would.
-  const directory = await mkdtemp(path.join(import.meta.dirname, '.export-'));
-  try {
-    const file = path.join(directory, 'migration.ts');
-    await writeFile(file, migration?.content ?? '');
-    const { default: loaded } = (await import(pathToFileURL(file).href)) as {
-      default: MigrationDefinition;
-    };
-    await loaded.up({
-      builder: connection.builder,
-      repository: (collection: string) => connection.repository(collection),
-    } as never);
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
+  await runMigrations(
+    connection,
+    generateExport({
+      module: 'loans',
+      title: 'Empréstimos',
+      tables: [await tables.get('loanRequests')],
+      pages: [],
+      now: new Date('2026-11-30T14:05:00Z'),
+    }).files,
+  );
 
   expect(await connection.builder.hasCollection('bbLoanRequests')).toBe(false);
   expect(await tables.list()).toEqual([]);
@@ -212,4 +226,111 @@ test('the exported migration takes over the builder table and its records', asyn
     first.createdAt,
   );
   expect(rows[1]).toMatchObject({ id: 2, borrower: 'Bruno', item: 'Projetor' });
+});
+
+test('the exported migrations keep links pointing at the records they linked to', async ({
+  connection,
+}) => {
+  const tables = new VisualBuilderTables(() => connection);
+  const records = new VisualBuilderRecords(tables, () => connection);
+  await tables.apply({
+    type: 'createTable',
+    name: 'tickets',
+    title: 'Chamados',
+    fields: [
+      { name: 'summary', kind: 'text', title: 'Resumo', required: true },
+    ],
+  });
+  await tables.apply({
+    type: 'createTable',
+    name: 'places',
+    title: 'Locais',
+    fields: [
+      {
+        name: 'acronym',
+        kind: 'text',
+        title: 'Sigla',
+        required: true,
+        unique: true,
+      },
+    ],
+  });
+  await tables.apply({
+    type: 'addField',
+    table: 'tickets',
+    field: { name: 'place', kind: 'link', title: 'Local', target: 'places' },
+  });
+  await tables.apply({
+    type: 'addField',
+    table: 'tickets',
+    field: { name: 'parent', kind: 'link', title: 'Pai', target: 'tickets' },
+  });
+  // Ids with gaps, so the copies are numbered differently from the builder's records.
+  const gone = await records.create('places', { acronym: 'OLD' });
+  const hall = await records.create('places', { acronym: 'HALL' });
+  const room = await records.create('places', { acronym: 'SALA2' });
+  await records.delete('places', gone.id);
+  const scrap = await records.create('tickets', { summary: 'x' });
+  const first = await records.create('tickets', {
+    summary: 'Sem rede',
+    place: room.id,
+  });
+  await records.create('tickets', {
+    summary: 'Continua',
+    place: hall.id,
+    parent: first.id,
+  });
+  await records.delete('tickets', scrap.id);
+
+  const placeTable = await tables.get('places');
+  const ticketTable = await tables.get('tickets');
+  expect(() =>
+    generateExport({
+      module: 'desk',
+      title: 'Balcão',
+      tables: [ticketTable],
+      pages: [],
+      now: new Date('2026-11-30T14:05:00Z'),
+    }),
+  ).toThrow(/link to as well/);
+  const { files } = generateExport({
+    module: 'desk',
+    title: 'Balcão',
+    tables: [ticketTable, placeTable],
+    pages: [],
+    now: new Date('2026-11-30T14:05:00Z'),
+  });
+  expect(
+    files
+      .filter((file) => file.path.startsWith('database/'))
+      .map((file) => file.path),
+  ).toEqual([
+    'database/main/migrations/20261130140501_create_places.ts',
+    'database/main/migrations/20261130140502_create_tickets.ts',
+    'database/main/migrations/20261130140503_drop_builder_tables.ts',
+  ]);
+  await runMigrations(connection, files);
+
+  expect(await tables.list()).toEqual([]);
+  const places = await connection.repository('places').findMany({
+    sort: (sort) => sort.field('id').asc(),
+  });
+  expect(places.map((row) => [row.id, row.acronym])).toEqual([
+    [1, 'HALL'],
+    [2, 'SALA2'],
+  ]);
+  const tickets = await connection.repository('tickets').findMany({
+    sort: (sort) => sort.field('id').asc(),
+  });
+  expect(
+    tickets.map((row) => [row.id, row.summary, row.placeId, row.parentId]),
+  ).toEqual([
+    [1, 'Sem rede', 2, null],
+    [2, 'Continua', 1, 1],
+  ]);
+  await expect(
+    connection
+      .repository('places')
+      .createOne({ values: { acronym: 'HALL' } as never }),
+  ).rejects.toThrow();
 });

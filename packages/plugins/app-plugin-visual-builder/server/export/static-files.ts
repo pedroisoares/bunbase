@@ -20,12 +20,16 @@ import type { DatabaseConnection, RepositoryPolicy } from '@nocobase/db';
 
 import {
   MODULE,
+  TABLES,
   type TableAction,
   type TableConfig,
   type TableField,
 } from './config.js';
 
-/** A stored value: text, a number, yes or no, a date (YYYY-MM-DD), an instant (ISO 8601) or nothing. */
+/**
+ * A stored value: text, a number (a link holds the id of the record it links to), yes or no, a date (YYYY-MM-DD), an
+ * instant (ISO 8601) or nothing.
+ */
 export type RecordValue = string | number | boolean | null;
 
 /** A record as the API answers it: its id, the instants the server keeps, and a value for each field. */
@@ -43,6 +47,16 @@ export interface RecordPermissions {
   readonly delete: boolean;
 }
 
+/** How a list names the records its link fields link to, by link field and then by id. */
+export type RecordLabels = Record<string, Record<string, string>>;
+
+/** A record a link may choose, by its label. */
+export interface LinkOption {
+  readonly id: number;
+  readonly label: string;
+}
+
+const MAX_OPTIONS = 20;
 const MAX_LONG_TEXT_LENGTH = 100000;
 const MAX_DECIMAL = 999999999999.99;
 const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
@@ -68,6 +82,26 @@ function notFound(table: string, id: number): ApiError {
     domain: MODULE,
     message: 'The table "' + table + '" has no record ' + String(id) + '.',
   });
+}
+
+/** The column a field is stored in: a link's is its name with Id. */
+function columnOf(field: TableField): string {
+  return field.kind === 'link' ? field.name + 'Id' : field.name;
+}
+
+/** The text a record of \`table\` is shown by where a link points to it: its first short text field, or its number. */
+function labelOf(table: TableConfig, row: Record<string, unknown>): string {
+  const field = table.fields.find((item) => item.kind === 'text');
+  const value = field ? row[field.name] : undefined;
+  return typeof value === 'string' && value.trim() !== ''
+    ? value
+    : '#' + String(Number(row.id));
+}
+
+function tableOf(name: string): TableConfig {
+  const table = TABLES.find((item) => item.name === name);
+  if (!table) throw new Error('No exported table "' + name + '".');
+  return table;
 }
 
 function invalidValues(violations: readonly Violation[]): ApiError {
@@ -134,6 +168,10 @@ export function problemOf(
       return typeof value === 'string' && field.choices?.includes(value)
         ? undefined
         : 'Expected one of: ' + (field.choices ?? []).join(', ') + '.';
+    case 'link':
+      return Number.isSafeInteger(value) && (value as number) > 0
+        ? undefined
+        : 'Expected the id of a record.';
   }
 }
 
@@ -148,7 +186,10 @@ function answered(
       ? value.toISOString().slice(0, 10)
       : value.toISOString();
   if (typeof value === 'bigint') return Number(value);
-  if ((kind === 'decimal' || kind === 'integer') && typeof value === 'string')
+  if (
+    (kind === 'decimal' || kind === 'integer' || kind === 'link') &&
+    typeof value === 'string'
+  )
     return Number(value);
   if (kind === 'boolean' && typeof value === 'number') return value !== 0;
   if (
@@ -216,10 +257,12 @@ export class TableRecords {
     values: Readonly<Record<string, RecordValue>>,
   ): Promise<TableRecord> {
     const repository = await this.repository('create');
+    const data = this.checked(values, 'create');
+    await this.checkReferences(values);
     const now = new Date();
     const { record } = await repository.createOne({
       values: {
-        ...this.checked(values, 'create'),
+        ...data,
         createdAt: now,
         updatedAt: now,
       } as never,
@@ -234,20 +277,95 @@ export class TableRecords {
   ): Promise<TableRecord> {
     const repository = await this.repository('edit');
     await this.find(repository, id);
+    const data = this.checked(values, 'update');
+    await this.checkReferences(values, id);
     const { record } = await repository.updateOne({
       filter: { id } as never,
       values: {
-        ...this.checked(values, 'update'),
+        ...data,
         updatedAt: new Date(),
       } as never,
     });
     return this.answer(record);
   }
 
+  /** Deletes a record no other record links to. */
   public async delete(id: number): Promise<void> {
     const repository = await this.repository('delete');
-    await this.find(repository, id);
+    const row = await this.find(repository, id);
+    for (const source of TABLES)
+      for (const field of source.fields) {
+        if (field.kind !== 'link' || field.target !== this.table.name) continue;
+        const count = await this.connection
+          .repository(source.name)
+          .count({ filter: { [columnOf(field)]: id } as never });
+        // A record that links to itself does not keep itself from being deleted.
+        const own =
+          source.name === this.table.name && Number(row[columnOf(field)]) === id
+            ? 1
+            : 0;
+        if (count > own)
+          throw new ApiError({
+            status: 'FAILED_PRECONDITION',
+            reason: 'RECORD_LINKED',
+            domain: MODULE,
+            message:
+              'Records of "' +
+              source.name +
+              '" link to record ' +
+              String(id) +
+              '.',
+          });
+      }
     await repository.deleteOne({ filter: { id } as never });
+  }
+
+  /** The labels of the records \`records\` link to, for the linked tables the caller may view. */
+  public async labels(records: readonly TableRecord[]): Promise<RecordLabels> {
+    const labels: RecordLabels = {};
+    for (const field of this.table.fields) {
+      if (field.kind !== 'link' || !field.target) continue;
+      const ids = [
+        ...new Set(
+          records.flatMap((record) => {
+            const value = record[field.name];
+            return typeof value === 'number' ? [value] : [];
+          }),
+        ),
+      ];
+      const target = tableOf(field.target);
+      const other = new TableRecords(target, this.connection, this.authz);
+      if (!ids.length || !(await other.may('view'))) continue;
+      const rows = await (await other.repository('view')).findMany({
+        filter: (filter) =>
+          filter.or(ids.map((id) => filter.number('id').eq(id))),
+      });
+      labels[field.name] = Object.fromEntries(
+        rows.map((row) => [String(Number(row.id)), labelOf(target, row)]),
+      );
+    }
+    return labels;
+  }
+
+  /** The records a link to this table may choose, by label: those whose label contains \`search\`, or the first ones. */
+  public async options(search?: string): Promise<LinkOption[]> {
+    const repository = await this.repository('view');
+    const label = this.table.fields.find((field) => field.kind === 'text');
+    const rows = await repository.findMany({
+      ...(search && label
+        ? {
+            filter: (filter) =>
+              filter.string(label.name).includes(search),
+          }
+        : {}),
+      sort: (sort) =>
+        label ? sort.field(label.name).asc() : sort.field('id').desc(),
+      limit: MAX_OPTIONS,
+    });
+    return rows.map((row) => ({
+      id: Number(row.id),
+      label: labelOf(this.table, row),
+    }));
   }
 
   /** The policy \`action\` grants on the table, or null when the caller does not hold it. */
@@ -266,7 +384,7 @@ export class TableRecords {
     return this.policies.get(action) ?? null;
   }
 
-  private async repository(action: TableAction) {
+  public async repository(action: TableAction) {
     const policy = await this.policy(action);
     if (!policy) throw forbidden();
     return this.connection.repository(this.table.name).withPolicy(policy);
@@ -279,6 +397,45 @@ export class TableRecords {
     const row = await repository.findOne({ filter: { id } as never });
     if (!row) throw notFound(this.table.name, id);
     return row;
+  }
+
+  /** Checks the records the links name exist, and that unique fields hold a value no other record holds. */
+  private async checkReferences(
+    values: Readonly<Record<string, RecordValue>>,
+    id?: number,
+  ): Promise<void> {
+    const violations: Violation[] = [];
+    for (const field of this.table.fields) {
+      const value = values[field.name];
+      if (value === undefined || value === null) continue;
+      if (field.kind === 'link' && field.target) {
+        const found = await this.connection
+          .repository(field.target)
+          .count({ filter: { id: value } as never });
+        if (!found)
+          violations.push({
+            field: field.name,
+            description:
+              'The table "' + field.target + '" has no record ' + String(value) + '.',
+          });
+      } else if (field.unique) {
+        const holders = await this.connection
+          .repository(this.table.name)
+          .findMany({
+            filter: {
+              [field.name]:
+                field.kind === 'datetime' ? new Date(value as string) : value,
+            } as never,
+            limit: 2,
+          });
+        if (holders.some((row) => Number(row.id) !== id))
+          violations.push({
+            field: field.name,
+            description: 'Another record already holds this value.',
+          });
+      }
+    }
+    if (violations.length) throw invalidValues(violations);
   }
 
   /** The values as the database takes them, or every reason they do not fit. */
@@ -303,7 +460,7 @@ export class TableRecords {
       if (value === null) {
         if (field.required)
           violations.push({ field: name, description: 'A value is required.' });
-        else data[name] = null;
+        else data[columnOf(field)] = null;
         continue;
       }
       const problem = problemOf(field, value);
@@ -311,7 +468,7 @@ export class TableRecords {
       else if (field.required && field.kind === 'text' && value === '')
         violations.push({ field: name, description: 'A value is required.' });
       else
-        data[name] =
+        data[columnOf(field)] =
           field.kind === 'datetime' ? new Date(value as string) : value;
     }
     if (mode === 'create')
@@ -332,7 +489,7 @@ export class TableRecords {
       updatedAt: answered('system', row.updatedAt),
     };
     for (const field of this.table.fields)
-      record[field.name] = answered(field.kind, row[field.name]);
+      record[field.name] = answered(field.kind, row[columnOf(field)]);
     return record as unknown as TableRecord;
   }
 }
@@ -358,7 +515,10 @@ const SYSTEM_FIELDS = ['id', 'createdAt', 'updatedAt'];
 
 /** The business object of \`table\`: what each action lets a role read and write. */
 export function resourceOf(table: TableConfig) {
-  const fields = table.fields.map((field) => field.name);
+  // A link is stored in its column, the field's name with Id.
+  const fields = table.fields.map((field) =>
+    field.kind === 'link' ? field.name + 'Id' : field.name,
+  );
   const read = defineDatabasePermission((p) =>
     p.collection(table.name).read([...SYSTEM_FIELDS, ...fields]),
   );
@@ -461,6 +621,13 @@ const Query = z.object({
   page: z.coerce.number().int().min(1).max(100000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
+const Labels = z
+  .record(z.string(), z.record(z.string(), z.string()))
+  .meta({
+    ref: PASCAL + 'RecordLabels',
+    description:
+      'The labels of the records the link fields link to, by link field and then by id, for the linked tables the caller may view.',
+  });
 const Meta = z.object({
   page: z.number(),
   pageSize: z.number(),
@@ -470,6 +637,13 @@ const Meta = z.object({
     edit: z.boolean(),
     delete: z.boolean(),
   }),
+  labels: Labels,
+});
+const Option = z
+  .object({ id: z.number(), label: z.string() })
+  .meta({ ref: PASCAL + 'LinkOption' });
+const OptionsQuery = z.object({
+  search: z.string().trim().max(100).optional(),
 });
 
 const NOTE =
@@ -517,8 +691,28 @@ export const exportedRoutes = defineApiRoutes((app: Application) => {
             pageSize,
             total,
             permissions: await service.permissions(),
+            labels: await service.labels(data),
           },
         });
+      },
+    );
+    router.get(
+      path + '/options',
+      describeRoute({
+        tags,
+        operationId: MODULE + 'List' + Table + 'Options',
+        summary: 'List the records of ' + table.title + ' a link may choose',
+        description:
+          NOTE +
+          ' At most 20, by label (the first short text field): those whose label contains search, or the first ones.',
+        responses: { 200: listResponse(Option), ...apiErrorResponses },
+      }),
+      apiValidator('query', OptionsQuery),
+      async (c) => {
+        const data = await records(c.get('authz')).options(
+          c.req.valid('query').search,
+        );
+        return c.json({ data, meta: { total: data.length } });
       },
     );
     router.get(
@@ -539,6 +733,29 @@ export const exportedRoutes = defineApiRoutes((app: Application) => {
         c.json({
           data: await records(c.get('authz')).get(c.req.valid('param').id),
         }),
+    );
+    router.get(
+      path + '/:id/labels',
+      describeRoute({
+        tags,
+        operationId: MODULE + 'Get' + Table + 'Labels',
+        summary: 'Read the labels of the records a record of ' + table.title + ' links to',
+        description: NOTE,
+        responses: {
+          200: dataResponse(Labels),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', Params),
+      async (c) => {
+        const service = records(c.get('authz'));
+        return c.json({
+          data: await service.labels([
+            await service.get(c.req.valid('param').id),
+          ]),
+        });
+      },
     );
     router.post(
       path,
@@ -591,10 +808,11 @@ export const exportedRoutes = defineApiRoutes((app: Application) => {
         tags,
         operationId: MODULE + 'Delete' + Table,
         summary: 'Delete a record of ' + table.title,
-        description: NOTE,
+        description: NOTE + ' A record other records link to is not deleted (400).',
         responses: {
           204: emptyResponse(),
           ...apiErrorResponses,
+          400: apiErrorResponse(400),
           404: apiErrorResponse(404),
         },
       }),
@@ -644,10 +862,21 @@ export interface RecordPermissions {
   readonly delete: boolean;
 }
 
+/** How a list names the records its link fields link to, by link field and then by id. */
+export type RecordLabels = Readonly<
+  Record<string, Readonly<Record<string, string>>>
+>;
+
+export interface LinkOption {
+  readonly id: number;
+  readonly label: string;
+}
+
 export interface RecordsPage {
   readonly records: readonly TableRecord[];
   readonly total: number;
   readonly permissions: RecordPermissions;
+  readonly labels: RecordLabels;
 }
 
 export const PAGE_SIZE = 20;
@@ -666,7 +895,11 @@ export function useRecords(
     queryFn: async () => {
       const answer = await api.request<{
         data: TableRecord[];
-        meta: { total: number; permissions: RecordPermissions };
+        meta: {
+          total: number;
+          permissions: RecordPermissions;
+          labels: RecordLabels;
+        };
       }>({
         path: path(table),
         query: { page: String(page), pageSize: String(PAGE_SIZE) },
@@ -675,6 +908,7 @@ export function useRecords(
         records: answer.data,
         total: answer.meta.total,
         permissions: answer.meta.permissions,
+        labels: answer.meta.labels,
       };
     },
     retry: false,
@@ -698,6 +932,48 @@ export function useRecord(
       ).data,
     retry: false,
     refetchOnWindowFocus: false,
+  });
+}
+
+/** The labels of the records a record links to. */
+export function useLabels(
+  table: string,
+  id: number | undefined,
+  enabled: boolean,
+): UseQueryResult<RecordLabels> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key(table), 'labels', id],
+    enabled: enabled && id !== undefined,
+    queryFn: async () =>
+      (
+        await api.request<{ data: RecordLabels }>({
+          path: path(table) + '/' + String(id) + '/labels',
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** The records of \`table\` a link may choose, by label. */
+export function useOptions(
+  table: string,
+  search: string,
+): UseQueryResult<readonly LinkOption[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key(table), 'options', search],
+    queryFn: async () =>
+      (
+        await api.request<{ data: LinkOption[] }>({
+          path: path(table) + '/options',
+          query: search ? { search } : {},
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+    placeholderData: (previous) => previous,
   });
 }
 
@@ -799,10 +1075,13 @@ import { Input } from '#components/ui/input';
 import {
   errorKey,
   PAGE_SIZE,
+  useLabels,
+  useOptions,
   useRecord,
   useRecordAction,
   useRecords,
   violatedFields,
+  type RecordLabels,
   type RecordPermissions,
   type RecordValue,
   type TableRecord,
@@ -837,10 +1116,11 @@ function useFieldTitle(): (field: FieldConfig) => string {
     field.kind === 'system' ? t(MODULE + '.system.' + field.name) : field.title;
 }
 
-/** A stored value as a cell shows it, in the interface language. */
+/** A stored value as a cell shows it, in the interface language; a link by the label \`labels\` gives it. */
 function useFormat(): (
   field: FieldConfig,
   value: RecordValue | undefined,
+  labels?: RecordLabels,
 ) => string {
   const { t } = useTranslation();
   const { locale } = useLocale();
@@ -860,8 +1140,10 @@ function useFormat(): (
       maximumFractionDigits: 2,
     });
     const integer = new Intl.NumberFormat(locale);
-    return (field, value) => {
+    return (field, value, labels) => {
       if (value === null || value === undefined || value === '') return '—';
+      if (field.kind === 'link')
+        return labels?.[field.name]?.[String(value)] ?? '#' + String(value);
       if (field.kind === 'boolean') return value === true ? yes : no;
       if (field.kind === 'date') {
         const parsed = new Date(String(value) + 'T00:00:00Z');
@@ -921,7 +1203,7 @@ function valueOf(
   if (field.kind === 'boolean') return input === true;
   const text = typeof input === 'string' ? input.trim() : '';
   if (text === '') return null;
-  if (field.kind === 'integer') {
+  if (field.kind === 'integer' || field.kind === 'link') {
     const number = Number(text);
     return Number.isSafeInteger(number) ? number : undefined;
   }
@@ -966,11 +1248,60 @@ function valuesOf(
   return { values, invalid };
 }
 
+/** Chooses a record of a link's table: the search narrows the list to the records whose label contains it. */
+function LinkControl(props: {
+  readonly field: FieldConfig;
+  readonly id: string;
+  readonly value: string;
+  readonly current?: string;
+  readonly invalid: boolean;
+  readonly onChange: (value: string) => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  const [search, setSearch] = useState('');
+  const options = useOptions(props.field.target ?? '', search.trim());
+  const listed = options.data ?? [];
+  const chosen =
+    props.value !== '' &&
+    !listed.some((option) => String(option.id) === props.value)
+      ? [{ id: Number(props.value), label: props.current ?? '#' + props.value }]
+      : [];
+  return (
+    <div className='grid gap-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'>
+      <Input
+        type='search'
+        aria-label={t(ui('search'), { field: props.field.title })}
+        placeholder={t(ui('searchPlaceholder'))}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      <select
+        id={props.id}
+        aria-invalid={props.invalid || undefined}
+        aria-required={props.field.required || undefined}
+        className={'h-8 ' + CONTROL_CLASS}
+        value={props.value}
+        onChange={(event) => props.onChange(event.target.value)}
+      >
+        <option value=''>
+          {options.isError ? t(ui('unavailable')) : t(ui('none'))}
+        </option>
+        {[...chosen, ...listed].map((option) => (
+          <option key={option.id} value={String(option.id)}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function FieldControl(props: {
   readonly field: FieldConfig;
   readonly value: InputValue;
   readonly invalid: boolean;
   readonly onChange: (value: InputValue) => void;
+  readonly labels?: RecordLabels;
 }): ReactElement {
   const { t } = useTranslation();
   const id = useId();
@@ -1004,7 +1335,20 @@ function FieldControl(props: {
       </label>
     );
   let control: ReactElement;
-  if (field.kind === 'longText')
+  if (field.kind === 'link')
+    control = (
+      <LinkControl
+        field={field}
+        id={id}
+        value={text}
+        invalid={invalid}
+        onChange={props.onChange}
+        {...(props.labels?.[field.name]?.[text]
+          ? { current: props.labels[field.name]?.[text] }
+          : {})}
+      />
+    );
+  else if (field.kind === 'longText')
     control = (
       <textarea
         {...common}
@@ -1073,6 +1417,7 @@ function useRecordForm(
   fields: readonly FieldConfig[],
   error: unknown,
   record?: TableRecord,
+  labels?: RecordLabels,
 ) {
   const { t } = useTranslation();
   const [inputs, setInputs] = useState(() => inputsOf(fields, record));
@@ -1088,6 +1433,7 @@ function useRecordForm(
       field={field}
       value={inputs[field.name] ?? ''}
       invalid={shown.has(field.name)}
+      {...(labels ? { labels } : {})}
       onChange={(value) => setInputs({ ...inputs, [field.name]: value })}
     />
   ));
@@ -1221,7 +1567,7 @@ export function TableBlock(props: {
                 >
                   {columns.map((field) => (
                     <td key={field.name} className='py-2 pr-3 align-top'>
-                      {format(field, record[field.name])}
+                      {format(field, record[field.name], records.data.labels)}
                     </td>
                   ))}
                 </tr>
@@ -1330,7 +1676,17 @@ function EditDialog(props: {
 }): ReactElement {
   const { t } = useTranslation();
   const action = useRecordAction(props.table.name);
-  const form = useRecordForm(props.fields, action.error, props.record);
+  const links = useLabels(
+    props.table.name,
+    props.record.id,
+    props.fields.some((field) => field.kind === 'link'),
+  );
+  const form = useRecordForm(
+    props.fields,
+    action.error,
+    props.record,
+    links.data,
+  );
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
       <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-xl'>
@@ -1426,6 +1782,11 @@ export function DetailsBlock(props: {
   const title = useFieldTitle();
   const [open, setOpen] = useState<'edit' | 'delete'>();
   const fields = fieldsOf(props.table, props.block.fields);
+  const links = useLabels(
+    props.table.name,
+    props.selected,
+    fields.some((field) => field.kind === 'link'),
+  );
   const changeable = editable(fields);
   let body: ReactNode;
   if (props.selected === undefined)
@@ -1451,7 +1812,7 @@ export function DetailsBlock(props: {
           <div key={field.name} className='min-w-0'>
             <dt className='text-xs text-muted-foreground'>{title(field)}</dt>
             <dd className='text-sm break-words whitespace-pre-wrap'>
-              {format(field, record.data[field.name])}
+              {format(field, record.data[field.name], links.data)}
             </dd>
           </div>
         ))}

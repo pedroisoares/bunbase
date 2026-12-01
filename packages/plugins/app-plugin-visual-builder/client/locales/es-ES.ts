@@ -53,6 +53,7 @@ const esES: VisualBuilderResource = {
     loadFailed: 'No se pudieron cargar las tablas.',
   },
   table: {
+    linksTo: 'Vincula con {{table}}',
     tabs: {
       fields: 'Campos',
       records: 'Registros',
@@ -74,6 +75,11 @@ const esES: VisualBuilderResource = {
     loadFailed: 'No se pudo cargar esta tabla. Puede que se haya eliminado.',
   },
   fields: {
+    unique: 'Valor único',
+    target: 'Vincula con',
+    chooseTarget: '— Elige una tabla —',
+    targetHint:
+      'Cada registro elige un registro de esa tabla, mostrado por su primer campo de texto corto.',
     new: 'Campo nuevo',
     title: 'Título',
     kind: 'Tipo',
@@ -89,6 +95,7 @@ const esES: VisualBuilderResource = {
       'Una opción por línea. Se pueden añadir opciones más tarde, pero nunca quitarlas.',
   },
   kinds: {
+    link: 'Vínculo con tabla',
     text: 'Texto corto',
     longText: 'Texto largo',
     integer: 'Número entero',
@@ -136,6 +143,14 @@ const esES: VisualBuilderResource = {
     close: 'Cerrar',
   },
   errors: {
+    LINK_TARGET_NOT_EXPORTED:
+      'Exporta también las tablas con las que se vinculan estos campos.',
+    TABLE_LINKED:
+      'Otras tablas se vinculan con esta. Elimina antes sus campos de vínculo.',
+    RECORD_LINKED:
+      'Otros registros están vinculados a este, así que no se puede eliminar.',
+    VALUES_NOT_UNIQUE:
+      'Algunos registros ya repiten un valor, así que el campo no puede ser único.',
     PAGE_EXISTS: 'Ya existe una página con este nombre.',
     PAGE_NOT_FOUND: 'Esta página ya no existe.',
     RULE_EXISTS: 'Ya existe una regla con este nombre.',
@@ -152,6 +167,9 @@ const esES: VisualBuilderResource = {
     unknown: 'Algo salió mal. Inténtalo de nuevo.',
   },
   records: {
+    linkSearch: 'Buscar {{field}}',
+    linkSearchPlaceholder: 'Buscar…',
+    linkUnavailable: '— Tu rol no puede ver esa tabla —',
     none: '— Ninguno —',
     editTitle: 'Editar el registro {{id}}',
     newTitle: 'Nuevo registro en {{table}}',
@@ -277,6 +295,9 @@ const esES: VisualBuilderResource = {
     },
   },
   blocks: {
+    relatedVia: 'Registros de',
+    relatedOption: '{{table}} (por {{field}})',
+    noLinks: 'Ninguna tabla se vincula con esta todavía.',
     heading: 'Bloques',
     description:
       'La página muestra sus bloques de arriba abajo. Lo que cada persona puede hacer en ellos sigue los permisos de su rol sobre la tabla.',
@@ -293,17 +314,21 @@ const esES: VisualBuilderResource = {
     missingRequired:
       'Un formulario debe ofrecer todos los campos obligatorios.',
     kinds: {
+      related: 'Registros vinculados',
       table: 'Tabla',
       form: 'Formulario',
       details: 'Detalles',
     },
     hints: {
+      related:
+        'Lista los registros de otra tabla vinculados al registro seleccionado',
       table: 'Lista los registros; se puede seleccionar una fila',
       form: 'Añade un registro',
       details: 'Muestra el registro seleccionado en la tabla',
     },
   },
   openPages: {
+    addRelated: 'Añadir',
     title: 'Páginas',
     description: 'Las páginas que tu equipo preparó para sus sistemas.',
     loadFailed: 'No se pudieron cargar las páginas.',
@@ -356,6 +381,8 @@ const esES: VisualBuilderResource = {
       '{{rules}} regla(s) de estas tablas no se exportan: el código no envía notificaciones.',
     fieldsLeftOut:
       'La página {{page}} muestra campos que su tabla ya no tiene ({{fields}}); se omiten.',
+    relatedLeftOut:
+      'La página {{page}} tiene {{blocks}} bloque(s) de registros vinculados, que no se exportan.',
   },
 };
 

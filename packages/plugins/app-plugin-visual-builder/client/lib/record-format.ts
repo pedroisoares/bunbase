@@ -1,14 +1,21 @@
 import { useLocale } from '@nocobase/i18n/client';
 import { useMemo } from 'react';
 
-import type { RecordValue } from '../../shared/data.js';
+import type { RecordLabels, RecordValue } from '../../shared/data.js';
 import type { FieldView } from '../../shared/tables.js';
 
-/** A stored value as a cell shows it, in the interface language; `yes` and `no` are translated by the caller. */
+/**
+ * A stored value as a cell shows it, in the interface language; `yes` and `no` are translated by the caller. A link
+ * shows the label `links` gives the record it links to, or its number.
+ */
 export function useRecordFormat(labels: {
   readonly yes: string;
   readonly no: string;
-}): (field: FieldView, value: RecordValue | undefined) => string {
+}): (
+  field: FieldView,
+  value: RecordValue | undefined,
+  links?: RecordLabels,
+) => string {
   const { locale } = useLocale();
   return useMemo(() => {
     const date = new Intl.DateTimeFormat(locale, {
@@ -24,9 +31,11 @@ export function useRecordFormat(labels: {
       maximumFractionDigits: 2,
     });
     const integer = new Intl.NumberFormat(locale);
-    return (field, value) => {
+    return (field, value, links) => {
       if (value === null || value === undefined || value === '') return '—';
       switch (field.kind) {
+        case 'link':
+          return links?.[field.name]?.[String(value)] ?? `#${String(value)}`;
         case 'boolean':
           return value === true ? labels.yes : labels.no;
         case 'date': {

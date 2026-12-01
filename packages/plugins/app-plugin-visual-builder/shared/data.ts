@@ -33,7 +33,7 @@ export function tableAccess<A extends TableDataAction>(
   return { resource: { type: TABLE_RESOURCE_TYPE, id: table }, action };
 }
 
-/** A stored value: text, a number, yes or no, a date (`YYYY-MM-DD`), an instant (ISO 8601) or nothing. */
+/** A stored value: text, a number (a link holds the linked record's id), yes or no, a date (`YYYY-MM-DD`), an instant (ISO 8601) or nothing. */
 export type RecordValue = string | number | boolean | null;
 
 /** A record of a builder table: its id, the instants the database keeps, and a value for each field. */
@@ -67,3 +67,23 @@ export const MAX_LONG_TEXT_LENGTH = 100_000;
 
 /** The largest absolute value of a decimal field, which keeps 12 digits before the point. */
 export const MAX_DECIMAL = 999_999_999_999.99;
+
+/**
+ * How the records of a response name the records they link to, by link field and then by id: `{ place: { 3: 'Sala 2' } }`.
+ * A record the caller may not read, or that has no label, is left out, and shows as its number.
+ */
+export type RecordLabels = Readonly<
+  Record<string, Readonly<Record<string, string>>>
+>;
+
+/** A record a link field may link to, by its label, as `GET /api/visualBuilder/data/{table}/options` lists it. */
+export interface LinkOption {
+  readonly id: number;
+  readonly label: string;
+}
+
+/** The most records `options` lists. */
+export const MAX_LINK_OPTIONS = 20;
+
+/** The equality conditions a list of records may be narrowed by, by field name. */
+export type RecordFilter = Readonly<Record<string, RecordValue>>;

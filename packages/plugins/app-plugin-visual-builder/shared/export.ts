@@ -37,6 +37,12 @@ export type ExportWarning =
       readonly code: 'fieldsLeftOut';
       readonly page: string;
       readonly fields: readonly string[];
+    }
+  /** The related blocks of a page, which the exported pages do not have. */
+  | {
+      readonly code: 'relatedLeftOut';
+      readonly page: string;
+      readonly blocks: number;
     };
 
 export interface ExportResult {

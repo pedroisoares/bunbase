@@ -105,10 +105,15 @@ export function ExportDialog(props: {
                   <li key={JSON.stringify(warning)}>
                     {warning.code === 'rulesLeftOut'
                       ? t('export.rulesLeftOut', { rules: warning.rules })
-                      : t('export.fieldsLeftOut', {
-                          page: warning.page,
-                          fields: warning.fields.join(', '),
-                        })}
+                      : warning.code === 'relatedLeftOut'
+                        ? t('export.relatedLeftOut', {
+                            page: warning.page,
+                            blocks: warning.blocks,
+                          })
+                        : t('export.fieldsLeftOut', {
+                            page: warning.page,
+                            fields: warning.fields.join(', '),
+                          })}
                   </li>
                 ))}
               </ul>

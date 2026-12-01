@@ -45,6 +45,12 @@ export const MAX_CHOICE_LENGTH = 64;
  * | `date`     | date without time                          |
  * | `datetime` | date and time, as an instant               |
  * | `choice`   | one of a fixed list of choices (`choices`) |
+ * | `link`     | a record of another builder table (`target`)  |
+ *
+ * A `link` field holds the id of a record of its target table, in a column named after the field with `Id` (`place`
+ * is stored as `place_id`). The database keeps no foreign key: the records API checks that the record exists, and
+ * refuses to delete a record that other records link to. A record shows the record it links to by its label, the
+ * value of the target table's first short text field (`labelFieldOf`).
  */
 export const FIELD_KINDS = [
   'text',
@@ -55,6 +61,7 @@ export const FIELD_KINDS = [
   'date',
   'datetime',
   'choice',
+  'link',
 ] as const;
 
 export type FieldKind = (typeof FIELD_KINDS)[number];
@@ -74,7 +81,21 @@ export interface FieldInput {
   readonly required?: boolean;
   /** The choices of a `choice` field, in the order they are offered. */
   readonly choices?: readonly string[];
+  /** The table a `link` field links to, by name without the prefix. */
+  readonly target?: string;
+  /** Whether no two records may hold the same value; not for yes or no, long text and link fields. */
+  readonly unique?: boolean;
 }
+
+/** The kinds of field that can hold a value no other record holds. */
+export const UNIQUE_KINDS: readonly FieldKind[] = [
+  'text',
+  'integer',
+  'decimal',
+  'date',
+  'datetime',
+  'choice',
+];
 
 /** A change to the builder's tables, previewed with `POST /api/visualBuilder/previewChange` before it is made. */
 export type TableChange =
@@ -130,6 +151,10 @@ export interface FieldView {
   readonly description?: string;
   readonly required: boolean;
   readonly choices?: readonly string[];
+  /** The table a `link` field links to. */
+  readonly target?: string;
+  /** Present, and true, when no two records may hold the same value. */
+  readonly unique?: boolean;
 }
 
 /** One builder table with its fields. */
@@ -169,4 +194,16 @@ export function tableNameFromCollection(
   if (!/^bb[A-Z]/.test(collection)) return undefined;
   const name = `${collection.charAt(2).toLowerCase()}${collection.slice(3)}`;
   return isTableName(name) ? name : undefined;
+}
+
+/** The column a `link` field stores the linked record's id in: `place` is stored as `placeId`. */
+export function linkColumnOf(field: string): string {
+  return `${field}Id`;
+}
+
+/** The field whose value names a record of `table` where it is shown linked: its first short text field. */
+export function labelFieldOf(table: {
+  readonly fields: readonly FieldView[];
+}): string | undefined {
+  return table.fields.find((field) => field.kind === 'text')?.name;
 }

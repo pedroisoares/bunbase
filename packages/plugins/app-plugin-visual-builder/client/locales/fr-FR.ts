@@ -54,6 +54,7 @@ const frFR: VisualBuilderResource = {
     loadFailed: 'Les tables n’ont pas pu être chargées.',
   },
   table: {
+    linksTo: 'Lié à {{table}}',
     tabs: {
       fields: 'Champs',
       records: 'Enregistrements',
@@ -76,6 +77,11 @@ const frFR: VisualBuilderResource = {
       'Cette table n’a pas pu être chargée. Elle a peut-être été supprimée.',
   },
   fields: {
+    unique: 'Valeur unique',
+    target: 'Lié à',
+    chooseTarget: '— Choisir une table —',
+    targetHint:
+      'Chaque enregistrement choisit un enregistrement de cette table, affiché par son premier champ de texte court.',
     new: 'Nouveau champ',
     title: 'Titre',
     kind: 'Type',
@@ -91,6 +97,7 @@ const frFR: VisualBuilderResource = {
       'Un choix par ligne. Des choix peuvent être ajoutés plus tard, jamais retirés.',
   },
   kinds: {
+    link: 'Lien vers une table',
     text: 'Texte court',
     longText: 'Texte long',
     integer: 'Nombre entier',
@@ -138,6 +145,14 @@ const frFR: VisualBuilderResource = {
     close: 'Fermer',
   },
   errors: {
+    LINK_TARGET_NOT_EXPORTED:
+      'Exportez aussi les tables auxquelles ces champs sont liés.',
+    TABLE_LINKED:
+      'D’autres tables sont liées à celle-ci. Supprimez d’abord leurs champs de lien.',
+    RECORD_LINKED:
+      'D’autres enregistrements sont liés à celui-ci, il ne peut donc pas être supprimé.',
+    VALUES_NOT_UNIQUE:
+      'Des enregistrements répètent déjà une valeur, le champ ne peut donc pas être unique.',
     PAGE_EXISTS: 'Une page porte déjà ce nom.',
     PAGE_NOT_FOUND: "Cette page n'existe plus.",
     RULE_EXISTS: 'Une règle porte déjà ce nom.',
@@ -155,6 +170,9 @@ const frFR: VisualBuilderResource = {
     unknown: 'Une erreur est survenue. Réessayez.',
   },
   records: {
+    linkSearch: 'Rechercher {{field}}',
+    linkSearchPlaceholder: 'Rechercher…',
+    linkUnavailable: '— Votre rôle ne voit pas cette table —',
     none: '— Aucun —',
     editTitle: 'Modifier l’enregistrement {{id}}',
     newTitle: 'Nouvel enregistrement dans {{table}}',
@@ -281,6 +299,9 @@ const frFR: VisualBuilderResource = {
     },
   },
   blocks: {
+    relatedVia: 'Enregistrements de',
+    relatedOption: '{{table}} (par {{field}})',
+    noLinks: 'Aucune table n’est encore liée à celle-ci.',
     heading: 'Blocs',
     description:
       'La page affiche ses blocs de haut en bas. Ce que chacun peut y faire suit les droits de son rôle sur la table.',
@@ -297,17 +318,21 @@ const frFR: VisualBuilderResource = {
     missingRequired:
       'Un formulaire doit proposer tous les champs obligatoires.',
     kinds: {
+      related: 'Enregistrements liés',
       table: 'Table',
       form: 'Formulaire',
       details: 'Détails',
     },
     hints: {
+      related:
+        'Liste les enregistrements d’une autre table liés à l’enregistrement sélectionné',
       table: 'Liste les enregistrements ; une ligne peut être sélectionnée',
       form: 'Ajoute un enregistrement',
       details: "Montre l'enregistrement sélectionné dans la table",
     },
   },
   openPages: {
+    addRelated: 'Ajouter',
     title: 'Pages',
     description: 'Les pages que votre équipe a préparées pour ses systèmes.',
     loadFailed: "Les pages n'ont pas pu être chargées.",
@@ -360,6 +385,8 @@ const frFR: VisualBuilderResource = {
       '{{rules}} règle(s) de ces tables ne sont pas exportées : le code n’envoie aucune notification.',
     fieldsLeftOut:
       'La page {{page}} affiche des champs que sa table n’a plus ({{fields}}) ; ils sont omis.',
+    relatedLeftOut:
+      'La page {{page}} contient {{blocks}} bloc(s) d’enregistrements liés, qui ne sont pas exportés.',
   },
 };
 

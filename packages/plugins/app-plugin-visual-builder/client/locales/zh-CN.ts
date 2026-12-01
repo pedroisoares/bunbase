@@ -52,6 +52,7 @@ const zhCN: VisualBuilderResource = {
     loadFailed: '无法加载数据表。',
   },
   table: {
+    linksTo: '关联到 {{table}}',
     tabs: {
       fields: '字段',
       records: '记录',
@@ -73,6 +74,10 @@ const zhCN: VisualBuilderResource = {
     loadFailed: '无法加载此表，它可能已被删除。',
   },
   fields: {
+    unique: '唯一',
+    target: '关联到',
+    chooseTarget: '— 选择数据表 —',
+    targetHint: '每条记录从该表中选择一条记录，以其第一个短文本字段显示。',
     new: '新字段',
     title: '标题',
     kind: '类型',
@@ -86,6 +91,7 @@ const zhCN: VisualBuilderResource = {
     choicesHint: '每行一个选项。之后可以添加选项，但不能删除。',
   },
   kinds: {
+    link: '关联数据表',
     text: '短文本',
     longText: '长文本',
     integer: '整数',
@@ -127,6 +133,10 @@ const zhCN: VisualBuilderResource = {
     close: '关闭',
   },
   errors: {
+    LINK_TARGET_NOT_EXPORTED: '请同时导出这些字段关联的数据表。',
+    TABLE_LINKED: '其他数据表关联到此表。请先删除它们的关联字段。',
+    RECORD_LINKED: '其他记录关联到此记录，因此无法删除。',
+    VALUES_NOT_UNIQUE: '部分记录已有重复值，因此该字段不能设为唯一。',
     PAGE_EXISTS: '已存在同名页面。',
     PAGE_NOT_FOUND: '此页面已不存在。',
     RULE_EXISTS: '已存在同名规则。',
@@ -141,6 +151,9 @@ const zhCN: VisualBuilderResource = {
     unknown: '出错了，请重试。',
   },
   records: {
+    linkSearch: '搜索{{field}}',
+    linkSearchPlaceholder: '搜索…',
+    linkUnavailable: '— 你的角色无法查看该表 —',
     none: '— 无 —',
     editTitle: '编辑记录 {{id}}',
     newTitle: '在 {{table}} 中新建记录',
@@ -257,6 +270,9 @@ const zhCN: VisualBuilderResource = {
     },
   },
   blocks: {
+    relatedVia: '记录来自',
+    relatedOption: '{{table}}（通过{{field}}）',
+    noLinks: '还没有数据表关联到此表。',
     heading: '区块',
     description:
       '页面按从上到下的顺序显示区块。每个人能在其中做什么，取决于其角色对该数据表的权限。',
@@ -272,17 +288,20 @@ const zhCN: VisualBuilderResource = {
     noFields: '请至少选择一个字段。',
     missingRequired: '表单必须包含所有必填字段。',
     kinds: {
+      related: '关联记录',
       table: '表格',
       form: '表单',
       details: '详情',
     },
     hints: {
+      related: '列出另一张表中关联到所选记录的记录',
       table: '列出记录，可选中一行',
       form: '新增一条记录',
       details: '显示在表格中选中的记录',
     },
   },
   openPages: {
+    addRelated: '添加',
     title: '页面',
     description: '团队为其系统搭建的页面。',
     loadFailed: '无法加载页面。',
@@ -333,6 +352,7 @@ const zhCN: VisualBuilderResource = {
     rulesLeftOut: '这些数据表上的 {{rules}} 条规则不会导出：代码不会发送通知。',
     fieldsLeftOut:
       '页面 {{page}} 显示了其数据表已不存在的字段（{{fields}}），这些字段将被省略。',
+    relatedLeftOut: '页面 {{page}} 有 {{blocks}} 个关联记录区块，不会导出。',
   },
 };
 

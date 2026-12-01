@@ -6,7 +6,7 @@ import { useNavigate, useParams, useResolvedPath } from 'react-router';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
-import { useTable, useVisualBuilderMe } from '../api.js';
+import { useTable, useTables, useVisualBuilderMe } from '../api.js';
 import { DropDialog } from '../components/drop-dialog.js';
 import { RecordsPanel } from '../components/records-panel.js';
 import { AddFieldDialog, EditDialog } from '../components/table-dialogs.js';
@@ -23,6 +23,8 @@ type Open =
 
 function FieldRow(props: {
   readonly field: FieldView;
+  /** The title of the table a link field links to. */
+  readonly targetTitle?: string;
   readonly manage: boolean;
   readonly onEdit: () => void;
   readonly onDrop: () => void;
@@ -44,6 +46,11 @@ function FieldRow(props: {
             {field.choices.join(' · ')}
           </p>
         ) : null}
+        {field.target ? (
+          <p className='text-xs text-muted-foreground'>
+            {t('table.linksTo', { table: props.targetTitle ?? field.target })}
+          </p>
+        ) : null}
       </td>
       <td className='py-2 pr-3 align-top'>
         <code className='text-xs'>{field.name}</code>
@@ -55,6 +62,9 @@ function FieldRow(props: {
           </Badge>
           {field.required ? (
             <Badge variant='outline'>{t('fields.required')}</Badge>
+          ) : null}
+          {field.unique ? (
+            <Badge variant='outline'>{t('fields.unique')}</Badge>
           ) : null}
         </div>
       </td>
@@ -90,6 +100,7 @@ function TableDetail(props: {
   readonly listPath: string;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const tables = useTables();
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open>();
   const [view, setView] = useState<'fields' | 'records'>('fields');
@@ -199,6 +210,13 @@ function TableDetail(props: {
                   <FieldRow
                     key={field.name}
                     field={field}
+                    {...(field.target
+                      ? {
+                          targetTitle: tables.data?.find(
+                            (item) => item.name === field.target,
+                          )?.title,
+                        }
+                      : {})}
                     manage={manage}
                     onEdit={() => setOpen({ kind: 'editField', field })}
                     onDrop={() => setOpen({ kind: 'dropField', field })}

@@ -53,6 +53,7 @@ const viVN: VisualBuilderResource = {
     loadFailed: 'Không thể tải các bảng.',
   },
   table: {
+    linksTo: 'Liên kết đến {{table}}',
     tabs: {
       fields: 'Trường',
       records: 'Bản ghi',
@@ -74,6 +75,11 @@ const viVN: VisualBuilderResource = {
     loadFailed: 'Không thể tải bảng này. Có thể bảng đã bị xóa.',
   },
   fields: {
+    unique: 'Duy nhất',
+    target: 'Liên kết đến',
+    chooseTarget: '— Chọn một bảng —',
+    targetHint:
+      'Mỗi bản ghi chọn một bản ghi của bảng đó, hiển thị theo trường văn bản ngắn đầu tiên của nó.',
     new: 'Trường mới',
     title: 'Tiêu đề',
     kind: 'Kiểu',
@@ -89,6 +95,7 @@ const viVN: VisualBuilderResource = {
       'Mỗi dòng một lựa chọn. Có thể thêm lựa chọn sau nhưng không bao giờ xóa được.',
   },
   kinds: {
+    link: 'Liên kết đến bảng',
     text: 'Văn bản ngắn',
     longText: 'Văn bản dài',
     integer: 'Số nguyên',
@@ -134,6 +141,14 @@ const viVN: VisualBuilderResource = {
     close: 'Đóng',
   },
   errors: {
+    LINK_TARGET_NOT_EXPORTED:
+      'Hãy xuất cả các bảng mà các trường này liên kết đến.',
+    TABLE_LINKED:
+      'Các bảng khác liên kết đến bảng này. Hãy xóa trường liên kết của chúng trước.',
+    RECORD_LINKED:
+      'Các bản ghi khác liên kết đến bản ghi này nên không thể xóa.',
+    VALUES_NOT_UNIQUE:
+      'Một số bản ghi đã lặp lại một giá trị nên trường không thể là duy nhất.',
     PAGE_EXISTS: 'Đã có trang với tên này.',
     PAGE_NOT_FOUND: 'Trang này không còn tồn tại.',
     RULE_EXISTS: 'Đã có quy tắc với tên này.',
@@ -151,6 +166,9 @@ const viVN: VisualBuilderResource = {
     unknown: 'Đã xảy ra lỗi. Hãy thử lại.',
   },
   records: {
+    linkSearch: 'Tìm {{field}}',
+    linkSearchPlaceholder: 'Tìm…',
+    linkUnavailable: '— Vai trò của bạn không xem được bảng đó —',
     none: '— Không —',
     editTitle: 'Sửa bản ghi {{id}}',
     newTitle: 'Bản ghi mới trong {{table}}',
@@ -273,6 +291,9 @@ const viVN: VisualBuilderResource = {
     },
   },
   blocks: {
+    relatedVia: 'Bản ghi của',
+    relatedOption: '{{table}} (theo {{field}})',
+    noLinks: 'Chưa có bảng nào liên kết đến bảng này.',
     heading: 'Khối',
     description:
       'Trang hiển thị các khối từ trên xuống dưới. Mỗi người làm được gì trong đó tùy theo quyền của vai trò trên bảng.',
@@ -288,17 +309,20 @@ const viVN: VisualBuilderResource = {
     noFields: 'Chọn ít nhất một trường.',
     missingRequired: 'Biểu mẫu phải có mọi trường bắt buộc.',
     kinds: {
+      related: 'Bản ghi liên kết',
       table: 'Bảng',
       form: 'Biểu mẫu',
       details: 'Chi tiết',
     },
     hints: {
+      related: 'Liệt kê các bản ghi của bảng khác liên kết đến bản ghi đã chọn',
       table: 'Liệt kê bản ghi; có thể chọn một dòng',
       form: 'Thêm một bản ghi',
       details: 'Hiển thị bản ghi được chọn trong bảng',
     },
   },
   openPages: {
+    addRelated: 'Thêm',
     title: 'Trang',
     description: 'Các trang nhóm của bạn đã thiết lập cho hệ thống.',
     loadFailed: 'Không tải được các trang.',
@@ -351,6 +375,8 @@ const viVN: VisualBuilderResource = {
       '{{rules}} quy tắc của các bảng này không được xuất: mã không gửi thông báo.',
     fieldsLeftOut:
       'Trang {{page}} hiển thị các trường mà bảng của nó không còn nữa ({{fields}}); chúng bị bỏ qua.',
+    relatedLeftOut:
+      'Trang {{page}} có {{blocks}} khối bản ghi liên kết, không được xuất.',
   },
 };
 

@@ -17,7 +17,9 @@ import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
   BUILDER_TABLE_PREFIX,
   SYSTEM_FIELDS,
+  UNIQUE_KINDS,
   collectionNameOf,
+  linkColumnOf,
   tableNameFromCollection,
   type ChangePreview,
   type FieldInput,
@@ -33,18 +35,39 @@ const domain = VISUAL_BUILDER_NAMESPACE;
 
 type AnyFieldDefinition = FieldDefinition | RelationFieldDefinition;
 
-/** The database type of each field kind. */
+/**
+ * The database type of each field kind. A `link` field is a `belongsTo` relation without a database constraint, whose
+ * column is indexed; `target` is the collection it links to, `collectionNameOf(field.target)` unless given.
+ */
 export function definitionOf(
   field: FieldInput,
   required: boolean,
-): FieldDefinition {
+  target?: string,
+): AnyFieldDefinition {
   const base = {
     name: field.name,
     title: field.title,
     ...(field.description ? { description: field.description } : {}),
     nullable: !required,
+    ...(field.unique && UNIQUE_KINDS.includes(field.kind)
+      ? { unique: true }
+      : {}),
   };
   switch (field.kind) {
+    case 'link':
+      return {
+        name: field.name,
+        title: field.title,
+        ...(field.description ? { description: field.description } : {}),
+        nullable: !required,
+        type: 'belongsTo',
+        target: target ?? collectionNameOf(field.target ?? ''),
+        foreignKey: linkColumnOf(field.name),
+        targetKey: 'id',
+        foreignKeyType: 'integer',
+        constraints: false,
+        index: true,
+      };
     case 'text':
       return { ...base, type: 'string', length: 255 };
     case 'longText':
@@ -92,6 +115,8 @@ function kindOf(field: AnyFieldDefinition): FieldKind | undefined {
       return 'datetime';
     case 'enum':
       return 'choice';
+    case 'belongsTo':
+      return 'link';
     default:
       return undefined;
   }
@@ -113,6 +138,27 @@ function fieldNotFound(table: string, field: string): ApiError {
     domain,
     message: `The builder table "${table}" has no field "${field}".`,
   });
+}
+
+function linkTargetMissing(field: string, target: string): ApiError {
+  return new ApiError({
+    status: 'INVALID_ARGUMENT',
+    reason: 'INVALID_INPUT',
+    domain,
+    message: `The builder has no table "${target}" to link to.`,
+    fieldViolations: [
+      {
+        field: `${field}.target`,
+        description: `The builder has no table "${target}" to link to.`,
+      },
+    ],
+  });
+}
+
+/** One field of another table that links to a table. */
+export interface IncomingLink {
+  readonly table: string;
+  readonly field: string;
 }
 
 export class VisualBuilderTables {
@@ -153,6 +199,18 @@ export class VisualBuilderTables {
     return this.view(name, definition);
   }
 
+  /** The link fields of every builder table that link to `name`, its own included. */
+  public async linksTo(name: string): Promise<IncomingLink[]> {
+    const links: IncomingLink[] = [];
+    for (const summary of await this.list()) {
+      const table = await this.get(summary.name);
+      for (const field of table.fields)
+        if (field.kind === 'link' && field.target === name)
+          links.push({ table: table.name, field: field.name });
+    }
+    return links;
+  }
+
   /** What `change` would do, without doing it. */
   public async preview(change: TableChange): Promise<ChangePreview> {
     const operations = await this.plan(change);
@@ -189,7 +247,23 @@ export class VisualBuilderTables {
           metadata: { confirm: expected },
         });
     }
-    await this.connection().builder.apply(operations, { strict: true });
+    try {
+      await this.connection().builder.apply(operations, { strict: true });
+    } catch (error) {
+      // A unique field added to a table whose records already repeat a value.
+      if (
+        change.type === 'addField' &&
+        change.field.unique &&
+        /unique|duplicate/i.test(String(error))
+      )
+        throw new ApiError({
+          status: 'FAILED_PRECONDITION',
+          reason: 'VALUES_NOT_UNIQUE',
+          domain,
+          message: `Some records of "${change.table}" already hold the same value, so "${change.field.name}" cannot be unique.`,
+        });
+      throw error;
+    }
     if (change.type === 'dropTable') return undefined;
     return this.get(change.type === 'createTable' ? change.name : change.table);
   }
@@ -272,6 +346,8 @@ export class VisualBuilderTables {
             domain,
             message: `The builder already has a table "${change.name}".`,
           });
+        for (const [index, field] of change.fields.entries())
+          await this.requireTarget(`fields.${index}`, field, change.name);
         const fields: AnyFieldDefinition[] = [
           { name: 'id', type: 'increments', primaryKey: true, title: 'ID' },
           ...change.fields.map((field) =>
@@ -304,14 +380,30 @@ export class VisualBuilderTables {
           },
         ];
       }
-      case 'dropTable':
+      case 'dropTable': {
         await this.require(change.table);
+        const links = (await this.linksTo(change.table)).filter(
+          (link) => link.table !== change.table,
+        );
+        if (links.length)
+          throw new ApiError({
+            status: 'FAILED_PRECONDITION',
+            reason: 'TABLE_LINKED',
+            domain,
+            message: `Other tables link to "${change.table}": ${links.map((link) => `${link.table}.${link.field}`).join(', ')}. Drop those fields first.`,
+            metadata: {
+              links: links
+                .map((link) => `${link.table}.${link.field}`)
+                .join(', '),
+            },
+          });
         return [
           {
             type: 'dropCollection',
             collection: collectionNameOf(change.table),
           },
         ];
+      }
       case 'addField': {
         const table = await this.get(change.table);
         if (table.fields.some((field) => field.name === change.field.name))
@@ -321,6 +413,7 @@ export class VisualBuilderTables {
             domain,
             message: `The builder table "${change.table}" already has a field "${change.field.name}".`,
           });
+        await this.requireTarget('field', change.field, change.table);
         // A field added to a table that may hold records is optional: the database cannot fill existing rows.
         return [
           {
@@ -355,6 +448,18 @@ export class VisualBuilderTables {
     return definition && definition.kind !== 'view' ? definition : undefined;
   }
 
+  /** Checks that a link field's target is a builder table, or `self`, the table being created. */
+  private async requireTarget(
+    at: string,
+    field: FieldInput,
+    self: string,
+  ): Promise<void> {
+    if (field.kind !== 'link') return;
+    const target = field.target ?? '';
+    if (target !== self && !(await this.definition(target)))
+      throw linkTargetMissing(at, target);
+  }
+
   private async require(name: string): Promise<void> {
     if (!(await this.definition(name))) throw tableNotFound(name);
   }
@@ -364,19 +469,53 @@ export class VisualBuilderTables {
   }
 
   private view(name: string, definition: CollectionDefinition): TableView {
+    const all = definition.fields ?? [];
+    // A link's column is read through the link, so it is not a field of its own: the link takes its place.
+    const links = new Map(
+      all.flatMap((field) =>
+        field.type === 'belongsTo' && field.foreignKey
+          ? [[field.foreignKey, field] as const]
+          : [],
+      ),
+    );
+    const ordered = all.flatMap((field) =>
+      field.type === 'belongsTo' && field.foreignKey
+        ? []
+        : [links.get(field.name) ?? field],
+    );
+    const unique = new Set(
+      (definition.constraints ?? []).flatMap((constraint) =>
+        constraint.type === 'unique' && constraint.fields.length === 1
+          ? constraint.fields
+          : [],
+      ),
+    );
     const fields: FieldView[] = [];
-    for (const field of definition.fields ?? []) {
+    for (const field of ordered) {
       const system = (SYSTEM_FIELDS as readonly string[]).includes(field.name);
       const kind = system ? 'system' : kindOf(field);
       if (kind === undefined) continue;
       const values = 'values' in field ? field.values : undefined;
+      const target =
+        kind === 'link' && 'target' in field && typeof field.target === 'string'
+          ? tableNameFromCollection(field.target)
+          : undefined;
+      if (kind === 'link' && target === undefined) continue;
+      const column =
+        kind === 'link' && 'foreignKey' in field ? field.foreignKey : undefined;
+      const nullable =
+        kind === 'link'
+          ? all.find((item) => item.name === column)?.nullable
+          : field.nullable;
       fields.push({
         name: field.name,
         kind,
         title: field.title ?? field.name,
         ...(field.description ? { description: field.description } : {}),
-        required: field.nullable === false && !system,
+        required: nullable === false && !system,
         ...(kind === 'choice' ? { choices: [...(values ?? [])] } : {}),
+        ...(target === undefined ? {} : { target }),
+        ...(!system && unique.has(field.name) ? { unique: true } : {}),
       });
     }
     return {

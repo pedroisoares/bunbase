@@ -70,15 +70,44 @@ function blocksOf(value: unknown): PageBlock[] {
   return Array.isArray(parsed) ? (parsed as PageBlock[]) : [];
 }
 
-/** Every reason the blocks do not fit `table`. */
+/**
+ * Every reason the blocks do not fit `table`. A `related` block's fields are checked against its own table, found in
+ * `others` by name, whose `via` field must link to `table`.
+ */
 export function blockViolations(
   table: TableView,
   blocks: readonly PageBlock[],
+  others: ReadonlyMap<string, TableView> = new Map(),
 ): Violation[] {
-  const fields = new Map(table.fields.map((field) => [field.name, field]));
   const violations: Violation[] = [];
   blocks.forEach((block, index) => {
     const at = `blocks.${index}.fields`;
+    let shown = table;
+    if (block.kind === 'related') {
+      const other =
+        block.table === undefined ? undefined : others.get(block.table);
+      if (!other) {
+        violations.push({
+          field: `blocks.${index}.table`,
+          description: `The builder has no table "${block.table ?? ''}".`,
+        });
+        return;
+      }
+      const via = other.fields.find((field) => field.name === block.via);
+      if (via?.kind !== 'link' || via.target !== table.name) {
+        violations.push({
+          field: `blocks.${index}.via`,
+          description: `The table "${other.name}" has no field "${block.via ?? ''}" that links to "${table.name}".`,
+        });
+        return;
+      }
+      shown = other;
+    } else if (block.table !== undefined || block.via !== undefined)
+      violations.push({
+        field: `blocks.${index}.table`,
+        description: 'Only a related block lists another table.',
+      });
+    const fields = new Map(shown.fields.map((field) => [field.name, field]));
     for (const name of block.fields) {
       const field = fields.get(name);
       if (!field)
@@ -184,7 +213,18 @@ export class VisualBuilderPages {
         ]);
       throw error;
     });
-    const violations = blockViolations(table, blocks);
+    const others = new Map<string, TableView>();
+    for (const block of blocks)
+      if (block.kind === 'related' && block.table && !others.has(block.table))
+        try {
+          others.set(block.table, await this.tables.get(block.table));
+        } catch (error) {
+          if (!(
+            error instanceof ApiError && error.reason === 'TABLE_NOT_FOUND'
+          ))
+            throw error;
+        }
+    const violations = blockViolations(table, blocks, others);
     if (violations.length) throw invalidPage(violations);
   }
 
