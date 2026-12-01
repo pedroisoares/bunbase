@@ -34,7 +34,10 @@ const domain = VISUAL_BUILDER_NAMESPACE;
 type AnyFieldDefinition = FieldDefinition | RelationFieldDefinition;
 
 /** The database type of each field kind. */
-function definitionOf(field: FieldInput, required: boolean): FieldDefinition {
+export function definitionOf(
+  field: FieldInput,
+  required: boolean,
+): FieldDefinition {
   const base = {
     name: field.name,
     title: field.title,
@@ -390,7 +393,7 @@ export class VisualBuilderTables {
 }
 
 /** `loanRequests` as the database names it, `loan_requests`. */
-function snake(name: string): string {
+export function snake(name: string): string {
   return name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
 }
 

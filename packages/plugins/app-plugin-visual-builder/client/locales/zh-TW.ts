@@ -124,6 +124,7 @@ const zhTW: VisualBuilderResource = {
   actions: {
     cancel: '取消',
     save: '儲存',
+    close: '關閉',
   },
   errors: {
     PAGE_EXISTS: '已存在同名頁面。',
@@ -308,6 +309,31 @@ const zhTW: VisualBuilderResource = {
     everyTableHint: '包括之後建立的資料表。',
     droppedTable: '{{name}}（已刪除的資料表）',
     table: '資料表',
+  },
+  export: {
+    heading: '匯出為程式碼',
+    open: '匯出…',
+    summary:
+      '將資料表及展示它們的頁面寫成 TypeScript，供以預設範本建立的應用使用，讓成長起來的系統不必重建即可轉向程式碼方式（使用或不使用 AI）。',
+    title: '匯出為程式碼',
+    description:
+      '下載內容包含每張表的遷移、帶權限的記錄 API 以及頁面。在開發人員把檔案加入應用並執行遷移之前，這裡不會有任何變化。',
+    sectionTitle: '分組標題',
+    sectionTitleHint:
+      '這些資料表在「角色與權限」中所屬分組的標題，例如「借用」。',
+    module: '模組名稱',
+    moduleHint:
+      '使用駝峰命名。用於資料夾名稱、API 路徑（/api/{模組}）以及角色編輯器中的分組。',
+    tables: '資料表',
+    tablesHint: '展示所選資料表的頁面會一併匯出。規則不會匯出。',
+    noTables: '還沒有可匯出的資料表。',
+    download: '下載',
+    done: '已將 {{files}} 個檔案下載為 {{file}}。',
+    next: '在應用根目錄解壓縮，並依照其中的 {{guide}} 操作：它列出要加入的程式碼行、要執行的遷移和要授予的權限。遷移執行後，建構器不再列出這些資料表，請在這裡刪除它們的頁面和規則。',
+    rulesLeftOut:
+      '這些資料表上的 {{rules}} 條規則不會匯出：程式碼不會發送通知。',
+    fieldsLeftOut:
+      '頁面 {{page}} 顯示了其資料表已不存在的欄位（{{fields}}），這些欄位將被省略。',
   },
 };
 

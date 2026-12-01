@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+import {
+  MAX_EXPORT_TABLES,
+  MAX_MODULE_NAME_LENGTH,
+  type ExportRequest,
+  type ExportResult,
+} from '../../shared/export.js';
+
 import type { VisualBuilderMe } from '../../shared/access.js';
 import {
   MAX_RECORDS_PAGE_SIZE,
@@ -544,3 +551,65 @@ export const RecipientsQuery: z.ZodType<{ search?: string; ids?: string }> =
         description: 'User ids, separated by commas, to answer as people too.',
       }),
   });
+
+export const ExportRequestSchema: z.ZodType<ExportRequest> = z
+  .strictObject({
+    module: z
+      .string()
+      .max(MAX_MODULE_NAME_LENGTH)
+      .regex(
+        NAME_PATTERN,
+        'A module name is camel case: letters and digits, starting with a lower case letter.',
+      )
+      .meta({
+        description:
+          'The module the code goes in, in camel case: its folders, its API path (`/api/{module}`) and its section of the role editor.',
+      }),
+    title: Title.meta({
+      description: 'The title of the module’s section in the role editor.',
+    }),
+    tables: z
+      .array(TableName)
+      .min(1)
+      .max(MAX_EXPORT_TABLES)
+      .refine(
+        (tables) => new Set(tables).size === tables.length,
+        'Each table once.',
+      )
+      .meta({
+        description:
+          'The builder tables to export; the pages that show them go with them.',
+      }),
+  })
+  .meta({ ref: 'VisualBuilderExportRequest' });
+
+export const ExportResultSchema: z.ZodType<ExportResult> = z
+  .object({
+    files: z.array(
+      z.object({
+        path: z.string().meta({
+          description: 'The file’s path from the application’s root.',
+        }),
+        content: z.string(),
+      }),
+    ),
+    warnings: z
+      .array(
+        z.discriminatedUnion('code', [
+          z.object({
+            code: z.literal('rulesLeftOut'),
+            rules: z.number().int(),
+          }),
+          z.object({
+            code: z.literal('fieldsLeftOut'),
+            page: z.string(),
+            fields: z.array(z.string()),
+          }),
+        ]),
+      )
+      .meta({
+        description:
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), and the fields a page shows that its table no longer has (`fieldsLeftOut`).',
+      }),
+  })
+  .meta({ ref: 'VisualBuilderExportResult' });

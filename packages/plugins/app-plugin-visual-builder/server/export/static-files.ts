@@ -1,0 +1,1577 @@
+/**
+ * The files every export carries as they are, whatever was built: the records service, the authorization provider
+ * and the routes on the server, and the API hooks, blocks and page on the client. They read what was built from the
+ * `config.ts` the generator writes beside them. Each is written for an application made from the default template.
+ */
+
+/** The server files, by name, under `server/{module}/`. */
+export const SERVER_FILES: Readonly<Record<string, string>> = {
+  'records.ts': `/**
+ * The records of the exported tables. Every value a person sends is checked against the table's fields before it
+ * reaches the database, and \`id\`, \`createdAt\` and \`updatedAt\` are filled here and never accepted. Each method asks
+ * the authorization plugin for the table's business action first (\`view\`, \`create\`, \`edit\` or \`delete\`) and reads
+ * and writes only through the policy that action grants, so a role sees and changes exactly what it was given.
+ *
+ * Exported from the visual builder; the application owns this file from now on.
+ */
+import type { AuthorizationContext } from '@nocobase/app-plugin-authorization/server';
+import { ApiError } from '@nocobase/app-server/router';
+import type { DatabaseConnection, RepositoryPolicy } from '@nocobase/db';
+
+import {
+  MODULE,
+  type TableAction,
+  type TableConfig,
+  type TableField,
+} from './config.js';
+
+/** A stored value: text, a number, yes or no, a date (YYYY-MM-DD), an instant (ISO 8601) or nothing. */
+export type RecordValue = string | number | boolean | null;
+
+/** A record as the API answers it: its id, the instants the server keeps, and a value for each field. */
+export interface TableRecord {
+  readonly id: number;
+  readonly createdAt: string | null;
+  readonly updatedAt: string | null;
+  readonly [field: string]: RecordValue;
+}
+
+/** What the caller may do with the records beyond reading them. */
+export interface RecordPermissions {
+  readonly create: boolean;
+  readonly edit: boolean;
+  readonly delete: boolean;
+}
+
+const MAX_LONG_TEXT_LENGTH = 100000;
+const MAX_DECIMAL = 999999999999.99;
+const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+
+interface Violation {
+  readonly field: string;
+  readonly description: string;
+}
+
+function forbidden(): ApiError {
+  return new ApiError({
+    status: 'PERMISSION_DENIED',
+    reason: 'FORBIDDEN',
+    domain: MODULE,
+    message: 'Your role may not do this with these records.',
+  });
+}
+
+function notFound(table: string, id: number): ApiError {
+  return new ApiError({
+    status: 'NOT_FOUND',
+    reason: 'RECORD_NOT_FOUND',
+    domain: MODULE,
+    message: 'The table "' + table + '" has no record ' + String(id) + '.',
+  });
+}
+
+function invalidValues(violations: readonly Violation[]): ApiError {
+  return new ApiError({
+    status: 'INVALID_ARGUMENT',
+    reason: 'INVALID_INPUT',
+    domain: MODULE,
+    message: 'Some values do not fit the table’s fields.',
+    fieldViolations: violations.map(({ field, description }) => ({
+      field: 'values.' + field,
+      description,
+    })),
+  });
+}
+
+function isRealDate(value: string): boolean {
+  if (!DATE.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
+}
+
+/** Why \`value\` does not fit \`field\`, or undefined when it does; \`null\` is judged by the caller. */
+export function problemOf(
+  field: TableField,
+  value: RecordValue,
+): string | undefined {
+  switch (field.kind) {
+    case 'text':
+      return typeof value === 'string' && value.length <= 255
+        ? undefined
+        : 'Expected text of at most 255 characters.';
+    case 'longText':
+      return typeof value === 'string' && value.length <= MAX_LONG_TEXT_LENGTH
+        ? undefined
+        : 'Expected text of at most ' +
+            String(MAX_LONG_TEXT_LENGTH) +
+            ' characters.';
+    case 'integer':
+      return Number.isSafeInteger(value)
+        ? undefined
+        : 'Expected a whole number.';
+    case 'decimal':
+      return typeof value === 'number' &&
+        Number.isFinite(value) &&
+        Math.abs(value) <= MAX_DECIMAL &&
+        Math.abs(Math.round(value * 100) - value * 100) < 1e-6
+        ? undefined
+        : 'Expected a number with at most 2 decimal places.';
+    case 'boolean':
+      return typeof value === 'boolean' ? undefined : 'Expected true or false.';
+    case 'date':
+      return typeof value === 'string' && isRealDate(value)
+        ? undefined
+        : 'Expected a date as YYYY-MM-DD.';
+    case 'datetime':
+      return typeof value === 'string' &&
+        /^\\d{4}-\\d{2}-\\d{2}T/.test(value) &&
+        !Number.isNaN(Date.parse(value))
+        ? undefined
+        : 'Expected an instant in ISO 8601.';
+    case 'choice':
+      return typeof value === 'string' && field.choices?.includes(value)
+        ? undefined
+        : 'Expected one of: ' + (field.choices ?? []).join(', ') + '.';
+  }
+}
+
+/** A stored value as the API answers it. */
+function answered(
+  kind: TableField['kind'] | 'system',
+  value: unknown,
+): RecordValue {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date)
+    return kind === 'date'
+      ? value.toISOString().slice(0, 10)
+      : value.toISOString();
+  if (typeof value === 'bigint') return Number(value);
+  if ((kind === 'decimal' || kind === 'integer') && typeof value === 'string')
+    return Number(value);
+  if (kind === 'boolean' && typeof value === 'number') return value !== 0;
+  if (
+    (kind === 'datetime' || kind === 'system') &&
+    typeof value === 'string' &&
+    /^\\d{4}-/.test(value)
+  )
+    return new Date(value).toISOString();
+  if (
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  )
+    return value;
+  return JSON.stringify(value);
+}
+
+export class TableRecords {
+  private readonly policies = new Map<TableAction, RepositoryPolicy | null>();
+
+  public constructor(
+    private readonly table: TableConfig,
+    private readonly connection: DatabaseConnection,
+    private readonly authz: AuthorizationContext,
+  ) {}
+
+  /** Whether the caller holds \`action\` on the table. */
+  public async may(action: TableAction): Promise<boolean> {
+    return (await this.policy(action)) !== null;
+  }
+
+  /** What the caller may do beyond reading. */
+  public async permissions(): Promise<RecordPermissions> {
+    const [create, edit, remove] = await Promise.all([
+      this.may('create'),
+      this.may('edit'),
+      this.may('delete'),
+    ]);
+    return { create, edit, delete: remove };
+  }
+
+  /** One page of the records the caller may read, newest first. */
+  public async list(
+    page: number,
+    pageSize: number,
+  ): Promise<{ records: TableRecord[]; total: number }> {
+    const repository = await this.repository('view');
+    const [total, rows] = await Promise.all([
+      repository.count(),
+      repository.findMany({
+        sort: (sort) => sort.field('id').desc(),
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
+      }),
+    ]);
+    return { total, records: rows.map((row) => this.answer(row)) };
+  }
+
+  public async get(id: number): Promise<TableRecord> {
+    return this.answer(await this.find(await this.repository('view'), id));
+  }
+
+  /** Creates a record; every required field needs a value, and the others default to nothing. */
+  public async create(
+    values: Readonly<Record<string, RecordValue>>,
+  ): Promise<TableRecord> {
+    const repository = await this.repository('create');
+    const now = new Date();
+    const { record } = await repository.createOne({
+      values: {
+        ...this.checked(values, 'create'),
+        createdAt: now,
+        updatedAt: now,
+      } as never,
+    });
+    return this.answer(record);
+  }
+
+  /** Changes the fields \`values\` names and leaves the others as they are. */
+  public async update(
+    id: number,
+    values: Readonly<Record<string, RecordValue>>,
+  ): Promise<TableRecord> {
+    const repository = await this.repository('edit');
+    await this.find(repository, id);
+    const { record } = await repository.updateOne({
+      filter: { id } as never,
+      values: {
+        ...this.checked(values, 'update'),
+        updatedAt: new Date(),
+      } as never,
+    });
+    return this.answer(record);
+  }
+
+  public async delete(id: number): Promise<void> {
+    const repository = await this.repository('delete');
+    await this.find(repository, id);
+    await repository.deleteOne({ filter: { id } as never });
+  }
+
+  /** The policy \`action\` grants on the table, or null when the caller does not hold it. */
+  private async policy(action: TableAction): Promise<RepositoryPolicy | null> {
+    if (!this.policies.has(action)) {
+      const decision = await this.authz.authorize({
+        resource: { type: 'composite', id: this.table.resourceId },
+        action,
+      });
+      const policy =
+        decision.effect === 'deny'
+          ? undefined
+          : decision.conditions?.database?.[this.table.name];
+      this.policies.set(action, policy ?? null);
+    }
+    return this.policies.get(action) ?? null;
+  }
+
+  private async repository(action: TableAction) {
+    const policy = await this.policy(action);
+    if (!policy) throw forbidden();
+    return this.connection.repository(this.table.name).withPolicy(policy);
+  }
+
+  private async find(
+    repository: Awaited<ReturnType<TableRecords['repository']>>,
+    id: number,
+  ): Promise<Record<string, unknown>> {
+    const row = await repository.findOne({ filter: { id } as never });
+    if (!row) throw notFound(this.table.name, id);
+    return row;
+  }
+
+  /** The values as the database takes them, or every reason they do not fit. */
+  private checked(
+    values: Readonly<Record<string, RecordValue>>,
+    mode: 'create' | 'update',
+  ): Record<string, unknown> {
+    const fields = new Map(
+      this.table.fields.map((field) => [field.name, field]),
+    );
+    const violations: Violation[] = [];
+    const data: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(values)) {
+      const field = fields.get(name);
+      if (!field) {
+        violations.push({
+          field: name,
+          description: 'The table has no such field.',
+        });
+        continue;
+      }
+      if (value === null) {
+        if (field.required)
+          violations.push({ field: name, description: 'A value is required.' });
+        else data[name] = null;
+        continue;
+      }
+      const problem = problemOf(field, value);
+      if (problem) violations.push({ field: name, description: problem });
+      else if (field.required && field.kind === 'text' && value === '')
+        violations.push({ field: name, description: 'A value is required.' });
+      else
+        data[name] =
+          field.kind === 'datetime' ? new Date(value as string) : value;
+    }
+    if (mode === 'create')
+      for (const field of this.table.fields)
+        if (field.required && !(field.name in values))
+          violations.push({
+            field: field.name,
+            description: 'A value is required.',
+          });
+    if (violations.length) throw invalidValues(violations);
+    return data;
+  }
+
+  private answer(row: Record<string, unknown>): TableRecord {
+    const record: Record<string, RecordValue> = {
+      id: answered('system', row.id),
+      createdAt: answered('system', row.createdAt),
+      updatedAt: answered('system', row.updatedAt),
+    };
+    for (const field of this.table.fields)
+      record[field.name] = answered(field.kind, row[field.name]);
+    return record as unknown as TableRecord;
+  }
+}
+`,
+  'provider.ts': `/**
+ * Registers what a role may be granted on the exported tables: each table is a collection the authorization plugin
+ * knows, and a business object with four actions (View, Create, Edit, Delete) in its own section of the role editor.
+ * No role holds any of them until an administrator grants it.
+ *
+ * Exported from the visual builder; the application owns this file from now on.
+ */
+import {
+  authorizationToken,
+  defineDatabasePermission,
+} from '@nocobase/app-plugin-authorization/server';
+import type { Application } from '@nocobase/app-server/application';
+import { defineCompositeResource } from '@nocobase/authorization/core';
+import { ServiceProvider } from '@nocobase/service-provider';
+
+import { MODULE, SECTION, TABLES, type TableConfig } from './config.js';
+
+const SYSTEM_FIELDS = ['id', 'createdAt', 'updatedAt'];
+
+/** The business object of \`table\`: what each action lets a role read and write. */
+export function resourceOf(table: TableConfig) {
+  const fields = table.fields.map((field) => field.name);
+  const read = defineDatabasePermission((p) =>
+    p.collection(table.name).read([...SYSTEM_FIELDS, ...fields]),
+  );
+  return defineCompositeResource(table.resourceId, (r) =>
+    r
+      .title(table.title)
+      // The pages the actions take effect on; opening one turns View on in the role editor. Neither grants anything.
+      .usedOn(...table.pages)
+      .action('view', (a) =>
+        a
+          .title('View')
+          .defaultFor(...table.pages)
+          .grant(table.name, read),
+      )
+      .action('create', (a) =>
+        a
+          .title('Create')
+          .grant(
+            table.name,
+            read.create([...fields, 'createdAt', 'updatedAt']),
+          ),
+      )
+      .action('edit', (a) =>
+        a
+          .title('Edit')
+          .grant(table.name, read.update([...fields, 'updatedAt'])),
+      )
+      .action('delete', (a) =>
+        a.title('Delete').grant(table.name, read.delete()),
+      ),
+  );
+}
+
+export default class ExportedTablesProvider extends ServiceProvider<Application> {
+  public readonly name = 'app/' + MODULE;
+
+  public override async boot(): Promise<void> {
+    const authz = this.app.container.resolve(authorizationToken);
+    authz.ui.sections.add({ name: MODULE, title: SECTION, parent: 'business' });
+    for (const table of TABLES) {
+      authz.database.collections.add({ name: table.name, title: table.title });
+      authz.ui.place(
+        authz.compositeResources.define(resourceOf(table).build()),
+        { section: MODULE },
+      );
+    }
+  }
+}
+`,
+  'routes.ts': `/**
+ * The records API of the exported tables, one set of routes per table under /api/{module}/{table}. Every route needs
+ * a signed-in person, and each one asks for the table's business action before it reads anything, so a person
+ * without it gets 403 whatever the client shows.
+ *
+ * Exported from the visual builder; the application owns this file from now on.
+ */
+import {
+  authenticationToken,
+  type AuthEnv,
+} from '@nocobase/app-plugin-authentication';
+import {
+  authorizationToken,
+  type AuthorizationEnv,
+} from '@nocobase/app-plugin-authorization/server';
+import type { Application } from '@nocobase/app-server/application';
+import {
+  apiErrorHandler,
+  apiErrorResponse,
+  apiErrorResponses,
+  apiValidator,
+  dataResponse,
+  defineApiRoutes,
+  describeRoute,
+  emptyResponse,
+  listResponse,
+} from '@nocobase/app-server/router';
+import { databaseManagerToken } from '@nocobase/db';
+import { Hono } from 'hono';
+import { z } from 'zod';
+
+import { MODULE, TABLES } from './config.js';
+import { TableRecords } from './records.js';
+
+const PASCAL = MODULE.charAt(0).toUpperCase() + MODULE.slice(1);
+const tags = [PASCAL];
+
+const Value = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+const RecordSchema = z.record(z.string(), Value).meta({
+  ref: PASCAL + 'Record',
+  description:
+    'A record: its id, createdAt, updatedAt and a value for each field.',
+});
+const Values = z.strictObject({
+  values: z
+    .record(z.string(), Value)
+    .meta({ description: 'The values by field name.' }),
+});
+const Params = z.object({ id: z.coerce.number().int().min(1) });
+const Query = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+const Meta = z.object({
+  page: z.number(),
+  pageSize: z.number(),
+  total: z.number(),
+  permissions: z.object({
+    create: z.boolean(),
+    edit: z.boolean(),
+    delete: z.boolean(),
+  }),
+});
+
+const NOTE =
+  'Requires the business action of the table, which no role holds until an administrator grants it.';
+
+export const exportedRoutes = defineApiRoutes((app: Application) => {
+  const router = new Hono<AuthEnv & AuthorizationEnv>();
+  router.onError(apiErrorHandler);
+  router.use(
+    '/' + MODULE + '/*',
+    app.container.resolve(authenticationToken).required(),
+    app.container.resolve(authorizationToken).middleware(),
+  );
+  const connection = () =>
+    app.container.resolve(databaseManagerToken).connection();
+  for (const table of TABLES) {
+    const path = '/' + MODULE + '/' + table.name;
+    const Table = table.name.charAt(0).toUpperCase() + table.name.slice(1);
+    const records = (authz: AuthorizationEnv['Variables']['authz']) =>
+      new TableRecords(table, connection(), authz);
+
+    router.get(
+      path,
+      describeRoute({
+        tags,
+        operationId: MODULE + 'List' + Table,
+        summary: 'List the records of ' + table.title,
+        description:
+          NOTE +
+          ' Newest first; meta.permissions says what the caller may do beyond reading.',
+        responses: {
+          200: listResponse(RecordSchema, Meta),
+          ...apiErrorResponses,
+        },
+      }),
+      apiValidator('query', Query),
+      async (c) => {
+        const { page, pageSize } = c.req.valid('query');
+        const service = records(c.get('authz'));
+        const { records: data, total } = await service.list(page, pageSize);
+        return c.json({
+          data,
+          meta: {
+            page,
+            pageSize,
+            total,
+            permissions: await service.permissions(),
+          },
+        });
+      },
+    );
+    router.get(
+      path + '/:id',
+      describeRoute({
+        tags,
+        operationId: MODULE + 'Get' + Table,
+        summary: 'Read a record of ' + table.title,
+        description: NOTE,
+        responses: {
+          200: dataResponse(RecordSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', Params),
+      async (c) =>
+        c.json({
+          data: await records(c.get('authz')).get(c.req.valid('param').id),
+        }),
+    );
+    router.post(
+      path,
+      describeRoute({
+        tags,
+        operationId: MODULE + 'Create' + Table,
+        summary: 'Create a record of ' + table.title,
+        description:
+          NOTE +
+          ' Every required field needs a value; id, createdAt and updatedAt are filled by the server.',
+        responses: { 201: dataResponse(RecordSchema), ...apiErrorResponses },
+      }),
+      apiValidator('json', Values),
+      async (c) =>
+        c.json(
+          {
+            data: await records(c.get('authz')).create(
+              c.req.valid('json').values,
+            ),
+          },
+          201,
+        ),
+    );
+    router.patch(
+      path + '/:id',
+      describeRoute({
+        tags,
+        operationId: MODULE + 'Update' + Table,
+        summary: 'Change a record of ' + table.title,
+        description: NOTE + ' Only the fields the values name change.',
+        responses: {
+          200: dataResponse(RecordSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', Params),
+      apiValidator('json', Values),
+      async (c) =>
+        c.json({
+          data: await records(c.get('authz')).update(
+            c.req.valid('param').id,
+            c.req.valid('json').values,
+          ),
+        }),
+    );
+    router.delete(
+      path + '/:id',
+      describeRoute({
+        tags,
+        operationId: MODULE + 'Delete' + Table,
+        summary: 'Delete a record of ' + table.title,
+        description: NOTE,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', Params),
+      async (c) => {
+        await records(c.get('authz')).delete(c.req.valid('param').id);
+        return c.body(null, 204);
+      },
+    );
+  }
+  return new Hono().route('/', router);
+});
+
+export default exportedRoutes;
+`,
+};
+
+/** The client files, by name, under `client/pages/{module}/`. */
+export const CLIENT_FILES: Readonly<Record<string, string>> = {
+  'api.ts': `/**
+ * Reads and changes the records of the exported tables through /api/{module}/{table}.
+ *
+ * Exported from the visual builder; the application owns this file from now on.
+ */
+import { ApiClientError, useApiClient } from '@nocobase/app-client';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseMutationResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
+
+import { MODULE } from './config.js';
+
+/** A stored value: text, a number, yes or no, a date (YYYY-MM-DD), an instant (ISO 8601) or nothing. */
+export type RecordValue = string | number | boolean | null;
+
+export interface TableRecord {
+  readonly id: number;
+  readonly [field: string]: RecordValue;
+}
+
+export interface RecordPermissions {
+  readonly create: boolean;
+  readonly edit: boolean;
+  readonly delete: boolean;
+}
+
+export interface RecordsPage {
+  readonly records: readonly TableRecord[];
+  readonly total: number;
+  readonly permissions: RecordPermissions;
+}
+
+export const PAGE_SIZE = 20;
+
+const key = (table: string) => [MODULE, table];
+const path = (table: string) => MODULE + '/' + encodeURIComponent(table);
+
+/** One page of the records, newest first, with what the caller may do. */
+export function useRecords(
+  table: string,
+  page: number,
+): UseQueryResult<RecordsPage> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key(table), 'list', page],
+    queryFn: async () => {
+      const answer = await api.request<{
+        data: TableRecord[];
+        meta: { total: number; permissions: RecordPermissions };
+      }>({
+        path: path(table),
+        query: { page: String(page), pageSize: String(PAGE_SIZE) },
+      });
+      return {
+        records: answer.data,
+        total: answer.meta.total,
+        permissions: answer.meta.permissions,
+      };
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useRecord(
+  table: string,
+  id: number | undefined,
+): UseQueryResult<TableRecord> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key(table), 'one', id],
+    enabled: id !== undefined,
+    queryFn: async () =>
+      (
+        await api.request<{ data: TableRecord }>({
+          path: path(table) + '/' + String(id),
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type RecordAction =
+  | { readonly type: 'create'; readonly values: Record<string, RecordValue> }
+  | {
+      readonly type: 'update';
+      readonly id: number;
+      readonly values: Record<string, RecordValue>;
+    }
+  | { readonly type: 'delete'; readonly id: number };
+
+/** Creates, changes or deletes a record, then refreshes the table's records. */
+export function useRecordAction(
+  table: string,
+): UseMutationResult<TableRecord | undefined, Error, RecordAction> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: RecordAction) => {
+      switch (action.type) {
+        case 'create':
+          return (
+            await api.request<{ data: TableRecord }>({
+              path: path(table),
+              method: 'POST',
+              json: { values: action.values },
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: TableRecord }>({
+              path: path(table) + '/' + String(action.id),
+              method: 'PATCH',
+              json: { values: action.values },
+            })
+          ).data;
+        case 'delete':
+          await api.request({
+            path: path(table) + '/' + String(action.id),
+            method: 'DELETE',
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: key(table) }),
+  });
+}
+
+/** The translation key of a refusal. */
+export function errorKey(error: unknown): string {
+  const status = error instanceof ApiClientError ? error.status : undefined;
+  if (status === 403) return MODULE + '.ui.forbidden';
+  if (status === 404) return MODULE + '.ui.notFound';
+  if (status === 400) return MODULE + '.ui.invalid';
+  return MODULE + '.ui.failed';
+}
+
+/** The fields a refused record names, as fieldViolations lists them (values.name is name). */
+export function violatedFields(error: unknown): readonly string[] {
+  if (!(error instanceof ApiClientError)) return [];
+  const body = error.payload as {
+    error?: { fieldViolations?: readonly { field?: unknown }[] };
+  } | null;
+  return (body?.error?.fieldViolations ?? []).flatMap(({ field }) =>
+    typeof field === 'string' && field.startsWith('values.')
+      ? [field.slice('values.'.length)]
+      : [],
+  );
+}
+`,
+  'blocks.tsx': `/**
+ * The blocks of the exported pages: a table of records, a form that adds one, and the details of the selected record
+ * with edit and delete. Buttons follow what the person's role may do; the server checks again on every request.
+ *
+ * Exported from the visual builder; the application owns this file from now on.
+ */
+import { useLocale, useTranslation } from '@nocobase/i18n/client';
+import { Pencil, Trash2 } from 'lucide-react';
+import {
+  useId,
+  useMemo,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+
+import { Button } from '#components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '#components/ui/dialog';
+import { Input } from '#components/ui/input';
+
+import {
+  errorKey,
+  PAGE_SIZE,
+  useRecord,
+  useRecordAction,
+  useRecords,
+  violatedFields,
+  type RecordPermissions,
+  type RecordValue,
+  type TableRecord,
+} from './api.js';
+import {
+  MODULE,
+  type BlockConfig,
+  type FieldConfig,
+  type TableConfig,
+} from './config.js';
+
+type InputValue = string | boolean;
+
+const CONTROL_CLASS =
+  'w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30';
+
+const ui = (name: string) => MODULE + '.ui.' + name;
+
+/** The fields of \`names\` the table has, in that order. */
+function fieldsOf(table: TableConfig, names: readonly string[]): FieldConfig[] {
+  const byName = new Map(table.fields.map((field) => [field.name, field]));
+  return names.flatMap((name) => byName.get(name) ?? []);
+}
+
+function editable(fields: readonly FieldConfig[]): FieldConfig[] {
+  return fields.filter((field) => field.kind !== 'system');
+}
+
+function useFieldTitle(): (field: FieldConfig) => string {
+  const { t } = useTranslation();
+  return (field) =>
+    field.kind === 'system' ? t(MODULE + '.system.' + field.name) : field.title;
+}
+
+/** A stored value as a cell shows it, in the interface language. */
+function useFormat(): (
+  field: FieldConfig,
+  value: RecordValue | undefined,
+) => string {
+  const { t } = useTranslation();
+  const { locale } = useLocale();
+  const yes = t(ui('yes'));
+  const no = t(ui('no'));
+  return useMemo(() => {
+    const date = new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeZone: 'UTC',
+    });
+    const dateTime = new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    const decimal = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const integer = new Intl.NumberFormat(locale);
+    return (field, value) => {
+      if (value === null || value === undefined || value === '') return '—';
+      if (field.kind === 'boolean') return value === true ? yes : no;
+      if (field.kind === 'date') {
+        const parsed = new Date(String(value) + 'T00:00:00Z');
+        return Number.isNaN(parsed.getTime())
+          ? String(value)
+          : date.format(parsed);
+      }
+      if (
+        field.kind === 'datetime' ||
+        (field.kind === 'system' && field.name !== 'id')
+      ) {
+        const parsed = new Date(String(value));
+        return Number.isNaN(parsed.getTime())
+          ? String(value)
+          : dateTime.format(parsed);
+      }
+      if (field.kind === 'decimal' && typeof value === 'number')
+        return decimal.format(value);
+      if (field.kind === 'integer' && typeof value === 'number')
+        return integer.format(value);
+      return String(value);
+    };
+  }, [locale, yes, no]);
+}
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+function inputOf(
+  field: FieldConfig,
+  value: RecordValue | undefined,
+): InputValue {
+  if (field.kind === 'boolean') return value === true;
+  if (value === null || value === undefined) return '';
+  if (field.kind === 'datetime') {
+    const date = new Date(String(value));
+    if (Number.isNaN(date.getTime())) return '';
+    return (
+      String(date.getFullYear()) +
+      '-' +
+      pad(date.getMonth() + 1) +
+      '-' +
+      pad(date.getDate()) +
+      'T' +
+      pad(date.getHours()) +
+      ':' +
+      pad(date.getMinutes())
+    );
+  }
+  return String(value);
+}
+
+/** A control's content as the API takes it; undefined when it cannot be a value of the field's kind. */
+function valueOf(
+  field: FieldConfig,
+  input: InputValue,
+): RecordValue | undefined {
+  if (field.kind === 'boolean') return input === true;
+  const text = typeof input === 'string' ? input.trim() : '';
+  if (text === '') return null;
+  if (field.kind === 'integer') {
+    const number = Number(text);
+    return Number.isSafeInteger(number) ? number : undefined;
+  }
+  if (field.kind === 'decimal') {
+    const number = Number(text.replace(',', '.'));
+    return Number.isFinite(number) ? number : undefined;
+  }
+  if (field.kind === 'datetime') {
+    const date = new Date(text);
+    return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+  }
+  return typeof input === 'string' ? input : undefined;
+}
+
+function inputsOf(
+  fields: readonly FieldConfig[],
+  record?: TableRecord,
+): Record<string, InputValue> {
+  return Object.fromEntries(
+    fields.map((field) => [field.name, inputOf(field, record?.[field.name])]),
+  );
+}
+
+function valuesOf(
+  fields: readonly FieldConfig[],
+  inputs: Readonly<Record<string, InputValue>>,
+): { values: Record<string, RecordValue>; invalid: string[] } {
+  const values: Record<string, RecordValue> = {};
+  const invalid: string[] = [];
+  for (const field of fields) {
+    const value = valueOf(
+      field,
+      inputs[field.name] ?? inputOf(field, undefined),
+    );
+    if (
+      value === undefined ||
+      (field.required && (value === null || value === ''))
+    )
+      invalid.push(field.name);
+    else values[field.name] = value;
+  }
+  return { values, invalid };
+}
+
+function FieldControl(props: {
+  readonly field: FieldConfig;
+  readonly value: InputValue;
+  readonly invalid: boolean;
+  readonly onChange: (value: InputValue) => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  const id = useId();
+  const { field, value, invalid } = props;
+  const label = (
+    <span>
+      {field.title}
+      {field.required ? (
+        <span className='text-destructive' aria-hidden>
+          {' *'}
+        </span>
+      ) : null}
+    </span>
+  );
+  const text = typeof value === 'string' ? value : '';
+  const common = {
+    id,
+    'aria-invalid': invalid || undefined,
+    'aria-required': field.required || undefined,
+  };
+  if (field.kind === 'boolean')
+    return (
+      <label className='flex items-center gap-2 text-sm'>
+        <input
+          type='checkbox'
+          className='size-4'
+          checked={value === true}
+          onChange={(event) => props.onChange(event.target.checked)}
+        />
+        {label}
+      </label>
+    );
+  let control: ReactElement;
+  if (field.kind === 'longText')
+    control = (
+      <textarea
+        {...common}
+        rows={3}
+        className={CONTROL_CLASS}
+        value={text}
+        onChange={(event) => props.onChange(event.target.value)}
+      />
+    );
+  else if (field.kind === 'choice')
+    control = (
+      <select
+        {...common}
+        className={'h-8 ' + CONTROL_CLASS}
+        value={text}
+        onChange={(event) => props.onChange(event.target.value)}
+      >
+        <option value=''>{t(ui('none'))}</option>
+        {(field.choices ?? []).map((choice) => (
+          <option key={choice} value={choice}>
+            {choice}
+          </option>
+        ))}
+      </select>
+    );
+  else
+    control = (
+      <Input
+        {...common}
+        type={
+          field.kind === 'integer' || field.kind === 'decimal'
+            ? 'number'
+            : field.kind === 'date'
+              ? 'date'
+              : field.kind === 'datetime'
+                ? 'datetime-local'
+                : 'text'
+        }
+        step={
+          field.kind === 'decimal'
+            ? '0.01'
+            : field.kind === 'integer'
+              ? '1'
+              : undefined
+        }
+        maxLength={field.kind === 'text' ? 255 : undefined}
+        value={text}
+        onChange={(event) => props.onChange(event.target.value)}
+      />
+    );
+  return (
+    <div className='grid gap-1 text-sm'>
+      <label htmlFor={id}>{label}</label>
+      {control}
+      {field.description ? (
+        <span className='text-xs text-muted-foreground'>
+          {field.description}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** The controls of \`fields\`, the check of what they hold, and the message that names what is wrong. */
+function useRecordForm(
+  fields: readonly FieldConfig[],
+  error: unknown,
+  record?: TableRecord,
+) {
+  const { t } = useTranslation();
+  const [inputs, setInputs] = useState(() => inputsOf(fields, record));
+  const [touched, setTouched] = useState(false);
+  const { values, invalid } = valuesOf(fields, inputs);
+  const shown = new Set([
+    ...(touched ? invalid : []),
+    ...violatedFields(error),
+  ]);
+  const controls = fields.map((field) => (
+    <FieldControl
+      key={field.name}
+      field={field}
+      value={inputs[field.name] ?? ''}
+      invalid={shown.has(field.name)}
+      onChange={(value) => setInputs({ ...inputs, [field.name]: value })}
+    />
+  ));
+  const problem = shown.size ? (
+    <p role='alert' className='text-sm text-destructive'>
+      {t(ui('check'), {
+        fields: fields
+          .filter((field) => shown.has(field.name))
+          .map((field) => field.title)
+          .join(', '),
+      })}
+    </p>
+  ) : error ? (
+    <p role='alert' className='text-sm text-destructive'>
+      {t(errorKey(error))}
+    </p>
+  ) : null;
+  return {
+    controls,
+    problem,
+    values,
+    /** Marks the form as sent; answers whether it may go to the server. */
+    send: () => {
+      setTouched(true);
+      return invalid.length === 0;
+    },
+    reset: () => {
+      setInputs(inputsOf(fields));
+      setTouched(false);
+    },
+  };
+}
+
+function BlockCard(props: {
+  readonly title?: string;
+  readonly action?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <section className='rounded-lg border bg-card p-4 text-card-foreground sm:p-6'>
+      {props.title || props.action ? (
+        <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
+          {props.title ? (
+            <h2 className='text-base font-semibold'>{props.title}</h2>
+          ) : (
+            <span />
+          )}
+          {props.action}
+        </div>
+      ) : null}
+      {props.children}
+    </section>
+  );
+}
+
+/** The records, newest first, with the block's fields as columns; a row can be selected for a details block. */
+export function TableBlock(props: {
+  readonly table: TableConfig;
+  readonly block: BlockConfig;
+  readonly selectable: boolean;
+  readonly selected?: number;
+  readonly onSelect: (id: number) => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  const [page, setPage] = useState(1);
+  const records = useRecords(props.table.name, page);
+  const format = useFormat();
+  const title = useFieldTitle();
+  const columns = fieldsOf(props.table, props.block.fields);
+  const total = records.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  let body: ReactNode;
+  if (records.isError)
+    body = (
+      <p role='alert' className='text-sm text-destructive'>
+        {t(errorKey(records.error))}
+      </p>
+    );
+  else if (records.isPending)
+    body = (
+      <p role='status' className='text-sm text-muted-foreground'>
+        {t(ui('loading'))}
+      </p>
+    );
+  else if (records.data.records.length === 0)
+    body = (
+      <p className='py-6 text-center text-sm text-muted-foreground'>
+        {t(ui('empty'))}
+      </p>
+    );
+  else
+    body = (
+      <div className='overflow-x-auto'>
+        <table className='w-full text-sm'>
+          <thead>
+            <tr className='border-b text-left text-muted-foreground'>
+              {columns.map((field) => (
+                <th key={field.name} className='py-2 pr-3 font-medium'>
+                  {title(field)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {records.data.records.map((record) => {
+              const selected = props.selected === record.id;
+              const select = () => props.onSelect(record.id);
+              return (
+                <tr
+                  key={record.id}
+                  aria-selected={props.selectable ? selected : undefined}
+                  tabIndex={props.selectable ? 0 : undefined}
+                  className={
+                    !props.selectable
+                      ? 'border-b last:border-0'
+                      : selected
+                        ? 'cursor-pointer border-b bg-primary/10 last:border-0'
+                        : 'cursor-pointer border-b last:border-0 hover:bg-muted/50'
+                  }
+                  onClick={props.selectable ? select : undefined}
+                  onKeyDown={
+                    props.selectable
+                      ? (event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            select();
+                          }
+                        }
+                      : undefined
+                  }
+                >
+                  {columns.map((field) => (
+                    <td key={field.name} className='py-2 pr-3 align-top'>
+                      {format(field, record[field.name])}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  return (
+    <BlockCard
+      title={props.block.title}
+      action={
+        records.isSuccess ? (
+          <span className='text-sm text-muted-foreground'>
+            {t(ui('count'), { count: total })}
+          </span>
+        ) : undefined
+      }
+    >
+      {body}
+      {pages > 1 ? (
+        <div className='mt-3 flex items-center justify-end gap-2 text-sm'>
+          <Button
+            variant='outline'
+            size='sm'
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+          >
+            {t(ui('previous'))}
+          </Button>
+          <span>{t(ui('page'), { page, pages })}</span>
+          <Button
+            variant='outline'
+            size='sm'
+            disabled={page >= pages}
+            onClick={() => setPage(page + 1)}
+          >
+            {t(ui('next'))}
+          </Button>
+        </div>
+      ) : null}
+    </BlockCard>
+  );
+}
+
+/** A form with the block's fields that adds a record, for people who may create records in the table. */
+export function FormBlock(props: {
+  readonly table: TableConfig;
+  readonly block: BlockConfig;
+  readonly permissions?: RecordPermissions;
+}): ReactElement {
+  const { t } = useTranslation();
+  const action = useRecordAction(props.table.name);
+  const fields = editable(fieldsOf(props.table, props.block.fields));
+  const form = useRecordForm(fields, action.error);
+  const [created, setCreated] = useState<number>();
+  const title = props.block.title ?? t(ui('formTitle'));
+  if (props.permissions && !props.permissions.create)
+    return (
+      <BlockCard title={title}>
+        <p className='text-sm text-muted-foreground'>{t(ui('formNoAccess'))}</p>
+      </BlockCard>
+    );
+  return (
+    <BlockCard title={title}>
+      <form
+        className='grid gap-3'
+        onSubmit={(event) => {
+          event.preventDefault();
+          setCreated(undefined);
+          if (!form.send()) return;
+          action.mutate(
+            { type: 'create', values: form.values },
+            {
+              onSuccess: (record) => {
+                form.reset();
+                setCreated(record?.id);
+              },
+            },
+          );
+        }}
+      >
+        <div className='grid gap-3 sm:grid-cols-2'>{form.controls}</div>
+        {form.problem ??
+          (created !== undefined ? (
+            <p role='status' className='text-sm text-primary'>
+              {t(ui('created'), { id: created })}
+            </p>
+          ) : null)}
+        <div className='flex justify-end'>
+          <Button type='submit' disabled={action.isPending}>
+            {t(ui('add'))}
+          </Button>
+        </div>
+      </form>
+    </BlockCard>
+  );
+}
+
+function EditDialog(props: {
+  readonly table: TableConfig;
+  readonly record: TableRecord;
+  readonly fields: readonly FieldConfig[];
+  readonly onClose: () => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  const action = useRecordAction(props.table.name);
+  const form = useRecordForm(props.fields, action.error, props.record);
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+      <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-xl'>
+        <DialogHeader>
+          <DialogTitle>
+            {t(ui('editTitle'), { id: props.record.id })}
+          </DialogTitle>
+        </DialogHeader>
+        <div className='grid gap-3'>{form.controls}</div>
+        {form.problem}
+        <DialogFooter>
+          <Button variant='outline' onClick={props.onClose}>
+            {t(ui('cancel'))}
+          </Button>
+          <Button
+            disabled={action.isPending}
+            onClick={() => {
+              if (form.send())
+                action.mutate(
+                  { type: 'update', id: props.record.id, values: form.values },
+                  { onSuccess: props.onClose },
+                );
+            }}
+          >
+            {t(ui('save'))}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteDialog(props: {
+  readonly table: TableConfig;
+  readonly record: TableRecord;
+  readonly onClose: () => void;
+  readonly onDeleted: () => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  const action = useRecordAction(props.table.name);
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {t(ui('deleteTitle'), { id: props.record.id })}
+          </DialogTitle>
+          <DialogDescription>{t(ui('deleteWarning'))}</DialogDescription>
+        </DialogHeader>
+        {action.isError ? (
+          <p role='alert' className='text-sm text-destructive'>
+            {t(errorKey(action.error))}
+          </p>
+        ) : null}
+        <DialogFooter>
+          <Button variant='outline' onClick={props.onClose}>
+            {t(ui('cancel'))}
+          </Button>
+          <Button
+            variant='destructive'
+            disabled={action.isPending}
+            onClick={() =>
+              action.mutate(
+                { type: 'delete', id: props.record.id },
+                {
+                  onSuccess: () => {
+                    props.onClose();
+                    props.onDeleted();
+                  },
+                },
+              )
+            }
+          >
+            {t(ui('delete'))}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The block's fields of the record selected in a table block, with edit and delete as the person's role allows. */
+export function DetailsBlock(props: {
+  readonly table: TableConfig;
+  readonly block: BlockConfig;
+  readonly permissions?: RecordPermissions;
+  readonly selected?: number;
+  readonly onDeleted: () => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  const record = useRecord(props.table.name, props.selected);
+  const format = useFormat();
+  const title = useFieldTitle();
+  const [open, setOpen] = useState<'edit' | 'delete'>();
+  const fields = fieldsOf(props.table, props.block.fields);
+  const changeable = editable(fields);
+  let body: ReactNode;
+  if (props.selected === undefined)
+    body = (
+      <p className='text-sm text-muted-foreground'>{t(ui('selectRecord'))}</p>
+    );
+  else if (record.isError)
+    body = (
+      <p role='alert' className='text-sm text-destructive'>
+        {t(errorKey(record.error))}
+      </p>
+    );
+  else if (record.isPending)
+    body = (
+      <p role='status' className='text-sm text-muted-foreground'>
+        {t(ui('loading'))}
+      </p>
+    );
+  else
+    body = (
+      <dl className='grid gap-x-6 gap-y-3 sm:grid-cols-2'>
+        {fields.map((field) => (
+          <div key={field.name} className='min-w-0'>
+            <dt className='text-xs text-muted-foreground'>{title(field)}</dt>
+            <dd className='text-sm break-words whitespace-pre-wrap'>
+              {format(field, record.data[field.name])}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  const current = props.selected === undefined ? undefined : record.data;
+  return (
+    <BlockCard
+      title={props.block.title ?? t(ui('detailsTitle'))}
+      action={
+        current ? (
+          <div className='flex gap-1'>
+            {props.permissions?.edit && changeable.length ? (
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={() => setOpen('edit')}
+              >
+                <Pencil data-icon='inline-start' />
+                {t(ui('edit'))}
+              </Button>
+            ) : null}
+            {props.permissions?.delete ? (
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={() => setOpen('delete')}
+              >
+                <Trash2 data-icon='inline-start' />
+                {t(ui('delete'))}
+              </Button>
+            ) : null}
+          </div>
+        ) : undefined
+      }
+    >
+      {body}
+      {open === 'edit' && current ? (
+        <EditDialog
+          table={props.table}
+          record={current}
+          fields={changeable}
+          onClose={() => setOpen(undefined)}
+        />
+      ) : null}
+      {open === 'delete' && current ? (
+        <DeleteDialog
+          table={props.table}
+          record={current}
+          onClose={() => setOpen(undefined)}
+          onDeleted={props.onDeleted}
+        />
+      ) : null}
+    </BlockCard>
+  );
+}
+`,
+  'page.tsx': `/**
+ * An exported page: its title and description, and its blocks in order. A details block shows the row selected in
+ * a table block.
+ *
+ * Exported from the visual builder; the application owns this file from now on.
+ */
+import { useState, type ReactElement } from 'react';
+
+import { PageContainer } from '#components/page-container';
+import { PageHeader } from '#components/page-header';
+
+import { useRecords } from './api.js';
+import { DetailsBlock, FormBlock, TableBlock } from './blocks.js';
+import type { PageConfig } from './config.js';
+
+export function ExportedPage(props: {
+  readonly page: PageConfig;
+}): ReactElement {
+  const { page } = props;
+  const [selected, setSelected] = useState<number>();
+  // The first page of records also says what the person may do, which the form and details blocks follow.
+  const permissions = useRecords(page.table.name, 1).data?.permissions;
+  const selectable = page.blocks.some((block) => block.kind === 'details');
+  return (
+    <PageContainer>
+      <PageHeader title={page.title} description={page.description} />
+      <div className='flex flex-col gap-4'>
+        {page.blocks.map((block, index) => {
+          const key = String(index) + block.kind;
+          if (block.kind === 'table')
+            return (
+              <TableBlock
+                key={key}
+                table={page.table}
+                block={block}
+                selectable={selectable}
+                selected={selected}
+                onSelect={setSelected}
+              />
+            );
+          if (block.kind === 'form')
+            return (
+              <FormBlock
+                key={key}
+                table={page.table}
+                block={block}
+                permissions={permissions}
+              />
+            );
+          return (
+            <DetailsBlock
+              key={key}
+              table={page.table}
+              block={block}
+              permissions={permissions}
+              selected={selected}
+              onDeleted={() => setSelected(undefined)}
+            />
+          );
+        })}
+      </div>
+    </PageContainer>
+  );
+}
+`,
+};

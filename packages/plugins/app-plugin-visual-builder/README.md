@@ -74,6 +74,19 @@ A rule notifies the members of the roles it names (the people a permission set i
 
 Rules send through the notification plugin as the kind `visualBuilder.rule` (in-app required, push on, email off by default, as each person chooses), listed in the notification settings. They fire after the record routes have saved the change, so a failure to notify is logged and never fails the change. A holder of `use` builds rules under System settings › Data › Visual builder; rules are stored in the `visualBuilderRules` collection, which the plugin's second migration creates. A rule is checked against its table when saved; a rule whose condition field is later dropped never fires, and a placeholder whose field is dropped is left empty.
 
+## Export to code
+
+A holder of `use` and `manage` exports tables, and the pages that show them, as TypeScript for an application made from the default template, so a system that grew in the builder can move to the code path, with or without AI, without being rebuilt. System settings › Data › Visual builder › Export to code asks for a module name (camel case: the folders, the API path `/api/{module}` and the role editor section), the section's title and the tables, and downloads a ZIP archive the browser builds. Nothing changes in the running application until a developer adds the files and runs the migrations.
+
+The archive holds, relative to the application root:
+
+- `database/main/migrations/{stamp}_create_{table}.ts`, one per table, irreversible: it creates the table and, where the builder made it, copies the builder table's records in (oldest first, with their dates, numbered again from 1) and drops the builder table, so the builder stops listing it. A copy rather than a rename, because a collection with stored titles cannot be renamed atomically.
+- `server/{module}/`: `config.ts` with the tables, and `records.ts`, `routes.ts` and `provider.ts`, the same in every export. Each table becomes the composite business object `{module}.{table}` with `view`, `create`, `edit` and `delete` in the module's section, and the routes `GET`/`POST /api/{module}/{table}` and `GET`/`PATCH`/`DELETE /api/{module}/{table}/{id}`, which check values as the builder does and read and write only through the policy the action grants.
+- `client/pages/{module}/`: one page per exported page with its blocks, their routes (each its own page grant), `permissions.ts` for `client/pages/settings/permission-workspace.ts`, and `locales.ts` in English, Portuguese and Chinese.
+- `EXPORT-{module}.md`: the lines to add to the application, the commands to run, and what is left out.
+
+Rules are not exported: the generated code sends no notifications. Grants on the builder tables do not carry over to the business objects.
+
 ## Endpoints
 
 The builder routes require `use`; those marked _manage_ also require `manage`. `GET /api/visualBuilder/tables` also answers a holder of `authorization.permission-sets` `read`, so the role editor can list the tables. The data routes require only the named action on the table in the path, and the `pageViews` routes only a sign-in, answering what the caller may read.
@@ -110,6 +123,7 @@ The builder routes require `use`; those marked _manage_ also require `manage`. `
 | `PATCH /api/visualBuilder/rules/{rule}`                                       | The rule, changed as the request names; `null` clears `condition` or `page`.           |
 | `DELETE /api/visualBuilder/rules/{rule}`                                      | 204.                                                                                   |
 | `GET /api/visualBuilder/recipients?search=&ids=`                              | `{ data: { roles, users } }`: every role, and the people matching or named.            |
+| `POST /api/visualBuilder/exportCode` (_manage_)                               | `{ data: { files, warnings } }`: the code of `tables` for `module`, changing nothing.  |
 
 Failures use the standard `/api` error body: 401 without a sign-in, 403 (`AUTHORIZATION_DENIED`) without the action, 404 (`TABLE_NOT_FOUND`, `FIELD_NOT_FOUND`, `RECORD_NOT_FOUND`, `PAGE_NOT_FOUND`, `RULE_NOT_FOUND`), 409 (`TABLE_EXISTS`, `FIELD_EXISTS`, `PAGE_EXISTS`, `RULE_EXISTS`), and 400 with the reason `INVALID_INPUT` (naming each refused value in `fieldViolations`), `CHOICES_REMOVED` or `CONFIRMATION_REQUIRED`. A data route checks the grant before anything else, so a caller without it gets 403 whether or not the table exists.
 

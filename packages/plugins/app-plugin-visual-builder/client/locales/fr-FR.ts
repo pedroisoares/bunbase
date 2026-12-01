@@ -135,6 +135,7 @@ const frFR: VisualBuilderResource = {
   actions: {
     cancel: 'Annuler',
     save: 'Enregistrer',
+    close: 'Fermer',
   },
   errors: {
     PAGE_EXISTS: 'Une page porte déjà ce nom.',
@@ -333,6 +334,32 @@ const frFR: VisualBuilderResource = {
     everyTableHint: 'Y compris les tables créées plus tard.',
     droppedTable: '{{name}} (table supprimée)',
     table: 'Table',
+  },
+  export: {
+    heading: 'Exporter en code',
+    open: 'Exporter…',
+    summary:
+      'Écrit les tables et les pages qui les affichent en TypeScript pour une application créée à partir du modèle par défaut, afin qu’un système qui a grandi passe au code, avec ou sans IA, sans être refait.',
+    title: 'Exporter en code',
+    description:
+      'Le téléchargement contient une migration par table, une API d’enregistrements avec ses permissions, et les pages. Rien ne change ici tant qu’un développeur n’a pas ajouté les fichiers à l’application et lancé ses migrations.',
+    sectionTitle: 'Titre de la section',
+    sectionTitleHint:
+      'Le titre de la section que reçoivent les tables dans Rôles et permissions, par exemple Prêts.',
+    module: 'Nom du module',
+    moduleHint:
+      'En camel case. Nomme les dossiers, le chemin de l’API (/api/{module}) et la section de l’éditeur de rôles.',
+    tables: 'Tables',
+    tablesHint:
+      'Les pages qui affichent les tables choisies les accompagnent. Les règles ne sont pas exportées.',
+    noTables: 'Il n’y a encore aucune table à exporter.',
+    download: 'Télécharger',
+    done: '{{files}} fichiers téléchargés dans {{file}}.',
+    next: 'Décompressez-le à la racine de l’application et suivez le fichier {{guide}} qu’il contient : il indique les lignes à ajouter, la migration à lancer et les droits à accorder. Une fois la migration lancée, le constructeur ne liste plus ces tables : supprimez ici leurs pages et leurs règles.',
+    rulesLeftOut:
+      '{{rules}} règle(s) de ces tables ne sont pas exportées : le code n’envoie aucune notification.',
+    fieldsLeftOut:
+      'La page {{page}} affiche des champs que sa table n’a plus ({{fields}}) ; ils sont omis.',
   },
 };
 

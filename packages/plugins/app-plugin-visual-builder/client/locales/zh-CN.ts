@@ -124,6 +124,7 @@ const zhCN: VisualBuilderResource = {
   actions: {
     cancel: '取消',
     save: '保存',
+    close: '关闭',
   },
   errors: {
     PAGE_EXISTS: '已存在同名页面。',
@@ -308,6 +309,30 @@ const zhCN: VisualBuilderResource = {
     everyTableHint: '包括之后创建的数据表。',
     droppedTable: '{{name}}（已删除的表）',
     table: '数据表',
+  },
+  export: {
+    heading: '导出为代码',
+    open: '导出…',
+    summary:
+      '将数据表及展示它们的页面写成 TypeScript，供基于默认模板的应用使用，让成长起来的系统无需重建即可转向代码方式（使用或不使用 AI）。',
+    title: '导出为代码',
+    description:
+      '下载内容包含每张表的迁移、带权限的记录 API 以及页面。在开发人员把文件加入应用并运行迁移之前，这里不会有任何变化。',
+    sectionTitle: '分组标题',
+    sectionTitleHint:
+      '这些数据表在「角色和权限」中所属分组的标题，例如「借用」。',
+    module: '模块名',
+    moduleHint:
+      '使用驼峰命名。用于文件夹名、API 路径（/api/{模块}）以及角色编辑器中的分组。',
+    tables: '数据表',
+    tablesHint: '展示所选数据表的页面会一并导出。规则不会导出。',
+    noTables: '还没有可导出的数据表。',
+    download: '下载',
+    done: '已将 {{files}} 个文件下载为 {{file}}。',
+    next: '在应用根目录解压，并按其中的 {{guide}} 操作：它列出要添加的代码行、要运行的迁移和要授予的权限。迁移运行后，构建器不再列出这些数据表，请在这里删除它们的页面和规则。',
+    rulesLeftOut: '这些数据表上的 {{rules}} 条规则不会导出：代码不会发送通知。',
+    fieldsLeftOut:
+      '页面 {{page}} 显示了其数据表已不存在的字段（{{fields}}），这些字段将被省略。',
   },
 };
 

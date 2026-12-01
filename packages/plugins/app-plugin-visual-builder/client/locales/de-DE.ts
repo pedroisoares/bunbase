@@ -134,6 +134,7 @@ const deDE: VisualBuilderResource = {
   actions: {
     cancel: 'Abbrechen',
     save: 'Speichern',
+    close: 'Schließen',
   },
   errors: {
     PAGE_EXISTS: 'Eine Seite mit diesem Namen gibt es bereits.',
@@ -330,6 +331,32 @@ const deDE: VisualBuilderResource = {
     everyTableHint: 'Auch später erstellte Tabellen.',
     droppedTable: '{{name}} (gelöschte Tabelle)',
     table: 'Tabelle',
+  },
+  export: {
+    heading: 'In Code exportieren',
+    open: 'Exportieren…',
+    summary:
+      'Schreibt die Tabellen und die Seiten, die sie zeigen, als TypeScript für eine Anwendung aus der Standardvorlage, damit ein gewachsenes System ohne Neubau auf den Code-Weg wechseln kann, mit oder ohne KI.',
+    title: 'In Code exportieren',
+    description:
+      'Der Download enthält eine Migration pro Tabelle, eine Datensatz-API mit ihren Berechtigungen und die Seiten. Hier ändert sich nichts, bis jemand aus der Entwicklung die Dateien zur Anwendung hinzufügt und ihre Migrationen ausführt.',
+    sectionTitle: 'Titel des Abschnitts',
+    sectionTitleHint:
+      'Der Titel des Abschnitts, den die Tabellen unter Rollen und Berechtigungen erhalten, etwa Ausleihen.',
+    module: 'Modulname',
+    moduleHint:
+      'In camelCase. Benennt die Ordner, den API-Pfad (/api/{Modul}) und den Abschnitt im Rolleneditor.',
+    tables: 'Tabellen',
+    tablesHint:
+      'Die Seiten, die die gewählten Tabellen zeigen, werden mitexportiert. Regeln werden nicht exportiert.',
+    noTables: 'Es gibt noch keine Tabellen zum Exportieren.',
+    download: 'Herunterladen',
+    done: '{{files}} Dateien als {{file}} heruntergeladen.',
+    next: 'Entpacken Sie es im Stammverzeichnis der Anwendung und folgen Sie der enthaltenen {{guide}}: Sie nennt die hinzuzufügenden Zeilen, die auszuführende Migration und die zu vergebenden Berechtigungen. Nach der Migration listet der Builder diese Tabellen nicht mehr; löschen Sie hier ihre Seiten und Regeln.',
+    rulesLeftOut:
+      '{{rules}} Regel(n) dieser Tabellen werden nicht exportiert: Der Code sendet keine Benachrichtigungen.',
+    fieldsLeftOut:
+      'Die Seite {{page}} zeigt Felder, die ihre Tabelle nicht mehr hat ({{fields}}); sie werden weggelassen.',
   },
 };
 
