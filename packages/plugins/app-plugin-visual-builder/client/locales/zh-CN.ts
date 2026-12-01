@@ -320,6 +320,12 @@ const zhCN: VisualBuilderResource = {
     hint: '规则除通知外对记录执行的操作。',
     addSet: '填写字段',
     addCreate: '添加记录',
+    addUpdate: '修改关联的记录',
+    update: '修改关联的记录',
+    via: '通过关联字段',
+    chooseLink: '选择关联字段…',
+    updateHint:
+      '在更改保存后按人工修改的方式修改：仍须满足其表的必填要求和状态，且不会触发自身的规则。',
     set: '填写记录的字段',
     create: '向表中添加记录',
     field: '要填写的字段',
@@ -338,6 +344,7 @@ const zhCN: VisualBuilderResource = {
       now: '规则触发的时刻',
       record: '触发规则的记录',
       skip: '留空',
+      keep: '保持不变',
     },
   },
   rules: {

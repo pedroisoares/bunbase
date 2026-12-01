@@ -373,6 +373,63 @@ export function useRecordLabels(
   });
 }
 
+/** A record a link field links to, as its reader may read it, with its table and the names of its own links. */
+export interface LinkedRecord {
+  readonly table: DataTableView;
+  readonly record: BuilderRecord;
+  readonly labels: RecordLabels;
+}
+
+/**
+ * Reads the records that the link fields `links` of `record` link to, each with its table and labels, through the
+ * data routes, so that only what the caller may read is answered; a record they may not read is left out.
+ */
+export function useLinkedRecords(
+  table: TableView,
+  record: BuilderRecord,
+  links: readonly string[],
+): ReadonlyMap<string, LinkedRecord> {
+  const api = useApiClient();
+  const wanted = links.flatMap((name) => {
+    const field = table.fields.find((item) => item.name === name);
+    const id = record[name];
+    return field?.kind === 'link' && field.target && typeof id === 'number'
+      ? [{ name, target: field.target, id }]
+      : [];
+  });
+  return useQueries({
+    queries: wanted.map(({ target, id }) => ({
+      queryKey: [...dataKey(target), 'records', 'linked', id],
+      queryFn: async (): Promise<LinkedRecord | null> => {
+        const path = `${base}/data/${encodeURIComponent(target)}`;
+        try {
+          const [view, linked, labels] = await Promise.all([
+            api.request<{ data: DataTableView }>({ path }),
+            api.request<{ data: BuilderRecord }>({
+              path: `${path}/records/${String(id)}`,
+            }),
+            api.request<{ data: RecordLabels }>({
+              path: `${path}/records/${String(id)}/labels`,
+            }),
+          ]);
+          return { table: view.data, record: linked.data, labels: labels.data };
+        } catch {
+          return null;
+        }
+      },
+      retry: false,
+      refetchOnWindowFocus: false,
+    })),
+    combine: (results) =>
+      new Map(
+        results.flatMap((result, index) => {
+          const name = wanted[index]?.name;
+          return result.data && name ? [[name, result.data] as const] : [];
+        }),
+      ),
+  });
+}
+
 /** One page of a record's history, newest first, and how many changes it has. */
 export interface RecordChangesPage {
   readonly changes: readonly RecordChangeView[];

@@ -10,8 +10,8 @@ import {
   renderDocument,
   type DocumentView,
 } from '../../shared/documents.js';
-import type { TableView } from '../../shared/tables.js';
-import { useDocumentAction, useDocuments } from '../api.js';
+import type { FieldView, TableView } from '../../shared/tables.js';
+import { useDocumentAction, useDocuments, useTableViews } from '../api.js';
 import { errorKey, suggestName } from '../lib/names.js';
 import { DocumentSheet } from './document-print.js';
 import { Button } from './ui/button.js';
@@ -132,8 +132,34 @@ function DocumentDialog(props: {
   const fields = props.table.fields.filter(
     (field) => field.kind !== 'attachment',
   );
+  const links = fields.filter((field) => field.kind === 'link' && field.target);
+  const targets = useTableViews([
+    ...new Set(links.map((field) => field.target ?? '')),
+  ]);
+  // The fields of the records the link fields link to, each written `{{link.field}}`.
+  const linkedFields = links.map((link) => ({
+    link,
+    fields: (
+      targets.find((target) => target.name === link.target)?.fields ?? []
+    ).filter((field) => field.kind !== 'attachment'),
+  }));
+  const fieldTitle = (field: FieldView) =>
+    field.kind === 'system'
+      ? t(`table.systemTitles.${field.name}`)
+      : field.title;
   // The preview shows each placeholder by the title of its field.
-  const titles = new Map(fields.map((field) => [field.name, field.title]));
+  const titles = new Map<string, string>([
+    ...fields.map((field) => [field.name, fieldTitle(field)] as const),
+    ...linkedFields.flatMap(({ link, fields: linked }) =>
+      linked.map(
+        (field) =>
+          [
+            `${link.name}.${field.name}`,
+            `${link.title} › ${fieldTitle(field)}`,
+          ] as const,
+      ),
+    ),
+  ]);
   const preview = renderDocument(body, (placeholder) =>
     placeholder === TODAY
       ? `«${t('documents.today')}»`
@@ -218,12 +244,24 @@ function DocumentDialog(props: {
                 <option value=''>{t('documents.chooseField')}</option>
                 {fields.map((field) => (
                   <option key={field.name} value={field.name}>
-                    {field.kind === 'system'
-                      ? t(`table.systemTitles.${field.name}`)
-                      : field.title}
+                    {fieldTitle(field)}
                   </option>
                 ))}
                 <option value={TODAY}>{t('documents.today')}</option>
+                {linkedFields.map(({ link, fields: linked }) =>
+                  linked.length ? (
+                    <optgroup key={link.name} label={link.title}>
+                      {linked.map((field) => (
+                        <option
+                          key={field.name}
+                          value={`${link.name}.${field.name}`}
+                        >
+                          {`${link.title} › ${fieldTitle(field)}`}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null,
+                )}
               </select>
             </label>
             <p className='text-xs text-muted-foreground'>

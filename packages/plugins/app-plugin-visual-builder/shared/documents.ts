@@ -5,6 +5,7 @@
  * | Write                 | To get                                                                  |
  * | --------------------- | ----------------------------------------------------------------------- |
  * | `{{field}}`           | The record's value of `field`, as the pages show it                     |
+ * | `{{link.field}}`      | The value of `field` of the record the link field `link` links to       |
  * | `{{today}}`           | The date it is printed on                                               |
  * | `# Title`, `## Part`  | A heading, or a smaller one                                             |
  * | `**words**`           | Bold                                                                    |
@@ -14,10 +15,10 @@
  * A document grants nothing: it is printed by whoever reads the record, and shows only the fields they may read; a
  * placeholder of a field they may not read prints nothing.
  */
-import { placeholdersOf } from './rules.js';
+import { placeholderPath, placeholdersOf } from './rules.js';
 import { NAME_PATTERN } from './tables.js';
 
-export { placeholdersOf };
+export { placeholderPath, placeholdersOf };
 
 /** The collection the documents are stored in. */
 export const DOCUMENTS_COLLECTION = 'visualBuilderDocuments';
@@ -98,7 +99,7 @@ export function renderDocument(
   const fill = (spans: readonly DocumentSpan[]): DocumentSpan[] =>
     spans.flatMap((span) => {
       const text = span.text.replace(
-        /\{\{\s*([a-zA-Z][a-zA-Z0-9]*)\s*\}\}/g,
+        /\{\{\s*([a-zA-Z][a-zA-Z0-9]*(?:\.[a-zA-Z][a-zA-Z0-9]*)?)\s*\}\}/g,
         (_, name: string) => valueOf(name),
       );
       return text ? [{ text, ...(span.bold ? { bold: true } : {}) }] : [];

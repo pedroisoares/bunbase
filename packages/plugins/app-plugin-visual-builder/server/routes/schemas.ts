@@ -245,6 +245,16 @@ const AnyFieldName = z
   .regex(NAME_PATTERN)
   .meta({ description: 'A field of the table, by name.' });
 
+/** A field of the table, or `link.field`: a field of the record one of its link fields links to. */
+const FieldPath = z
+  .string()
+  .max(MAX_FIELD_NAME_LENGTH * 2 + 1)
+  .regex(/^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)?$/)
+  .meta({
+    description:
+      'A field of the table, or `link.field` for a field of the record the link field `link` links to.',
+  });
+
 const ConditionValue = z.union([z.string().max(255), z.number(), z.boolean()]);
 
 export const FieldConditionSchema: z.ZodType<FieldCondition> = z
@@ -996,6 +1006,24 @@ export const RuleActionSchema: z.ZodType<RuleAction> = z
         }),
     }),
     z.strictObject({
+      type: z.literal('update').meta({
+        description:
+          'Changes the record a link field of the record that set the rule off links to, once the change is saved; the changed record sets off no rules of its own.',
+      }),
+      via: AnyFieldName.meta({
+        description:
+          'The link field of the rule table whose record is changed.',
+      }),
+      values: z
+        .record(AnyFieldName, ActionValueSchema)
+        .refine((values) => Object.keys(values).length >= 1, {
+          message: 'At least one field.',
+        })
+        .refine((values) => Object.keys(values).length <= MAX_FIELDS, {
+          message: `At most ${MAX_FIELDS} fields.`,
+        }),
+    }),
+    z.strictObject({
       type: z.literal('email').meta({
         description:
           'Sends an e-mail once the change is saved, through the first e-mail channel of the notification settings.',
@@ -1005,9 +1033,9 @@ export const RuleActionSchema: z.ZodType<RuleAction> = z
           .array(z.string().trim().min(3).max(254))
           .max(MAX_EMAIL_ADDRESSES)
           .meta({ description: 'Addresses written here.' }),
-        fields: z.array(AnyFieldName).max(MAX_FIELDS).meta({
+        fields: z.array(FieldPath).max(MAX_FIELDS).meta({
           description:
-            'Text fields of the rule table whose values are addresses, such as the requester’s e-mail.',
+            'Text fields of the rule table, or of a record it links to (`link.field`), whose values are addresses, such as the requester’s e-mail.',
         }),
       }),
       subject: z.string().trim().min(1).max(MAX_EMAIL_SUBJECT_LENGTH).meta({

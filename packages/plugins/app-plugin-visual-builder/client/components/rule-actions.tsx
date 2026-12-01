@@ -20,6 +20,8 @@ import {
   addressFields,
   copyableFields,
   firstValue,
+  linkFields,
+  linkedTable,
   settableFields,
   sourcesFor,
   typedAddresses,
@@ -40,12 +42,28 @@ const TEXTAREA_CLASS =
 /** An e-mail a rule sends: to addresses written or held by the record, with a subject and text. */
 function EmailEditor(props: {
   readonly table: TableView | undefined;
+  readonly tableOf: TableOf;
   readonly action: Extract<ActionDraft, { type: 'email' }>;
   readonly onChange: (action: ActionDraft) => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { action } = props;
-  const fields = props.table ? addressFields(props.table) : [];
+  // The record's text fields, and those of the records its link fields link to, written `link.field`.
+  const fields = props.table
+    ? [
+        ...addressFields(props.table).map((field) => ({
+          name: field.name,
+          title: field.title,
+        })),
+        ...linkFields(props.table).flatMap((link) => {
+          const target = link.target ? props.tableOf(link.target) : undefined;
+          return (target ? addressFields(target) : []).map((field) => ({
+            name: `${link.name}.${field.name}`,
+            title: `${link.title} › ${field.title}`,
+          }));
+        }),
+      ]
+    : [];
   const { invalid } = typedAddresses(action.addresses);
   return (
     <>
@@ -124,12 +142,14 @@ function ValueEditor(props: {
   readonly target: FieldView;
   readonly source: TableView;
   readonly adding: boolean;
+  /** For a field of a linked record, which may be kept as it is. */
+  readonly changing?: boolean;
   readonly value: ValueDraft;
   readonly onChange: (value: ValueDraft) => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { target, source, value } = props;
-  const sources = sourcesFor(target, source, props.adding);
+  const sources = sourcesFor(target, source, props.adding, props.changing);
   return (
     <div className='grid gap-2 sm:grid-cols-2'>
       <select
@@ -145,7 +165,9 @@ function ValueEditor(props: {
       >
         {sources.map((item) => (
           <option key={item} value={item}>
-            {t(`ruleActions.sources.${item}`)}
+            {props.changing && item === 'skip'
+              ? t('ruleActions.sources.keep')
+              : t(`ruleActions.sources.${item}`)}
           </option>
         ))}
       </select>
@@ -195,8 +217,8 @@ function ValueEditor(props: {
 }
 
 /**
- * What a rule does to records: fill fields of the record that set it off, as part of the change, or add a record to
- * a table once the change is saved.
+ * What a rule does to records: fill fields of the record that set it off, as part of the change, add a record to a
+ * table or change the record it links to once the change is saved, or send an e-mail.
  */
 export function RuleActions(props: {
   readonly table: TableView | undefined;
@@ -301,6 +323,7 @@ export function RuleActions(props: {
               </div>
               <EmailEditor
                 table={table}
+                tableOf={props.tableOf}
                 action={action}
                 onChange={(next) => replace(index, next)}
               />
@@ -312,6 +335,65 @@ export function RuleActions(props: {
               </p>
             </div>
           );
+        if (action.type === 'update') {
+          const linked = linkedTable(table, action.via);
+          const target = linked ? props.tableOf(linked) : undefined;
+          return (
+            <div key={key} className='grid gap-2 rounded-md bg-muted/40 p-2'>
+              <div className='flex items-center justify-between gap-2'>
+                <p className='text-sm font-medium'>{t('ruleActions.update')}</p>
+                {remove}
+              </div>
+              <select
+                className={SELECT_CLASS}
+                aria-label={t('ruleActions.via')}
+                value={action.via}
+                onChange={(event) =>
+                  replace(index, {
+                    type: 'update',
+                    via: event.target.value,
+                    values: {},
+                  })
+                }
+              >
+                <option value=''>{t('ruleActions.chooseLink')}</option>
+                {(table ? linkFields(table) : []).map((field) => (
+                  <option key={field.name} value={field.name}>
+                    {field.title}
+                  </option>
+                ))}
+              </select>
+              {target && table
+                ? settableFields(target).map((field) => (
+                    <div key={field.name} className='grid gap-1 text-sm'>
+                      <span>{field.title}</span>
+                      <ValueEditor
+                        target={field}
+                        source={table}
+                        adding={false}
+                        changing
+                        value={
+                          action.values[field.name] ?? {
+                            ...EMPTY_VALUE,
+                            source: 'skip',
+                          }
+                        }
+                        onChange={(value) =>
+                          replace(index, {
+                            ...action,
+                            values: { ...action.values, [field.name]: value },
+                          })
+                        }
+                      />
+                    </div>
+                  ))
+                : null}
+              <p className='text-xs text-muted-foreground'>
+                {t('ruleActions.updateHint')}
+              </p>
+            </div>
+          );
+        }
         const target = action.table ? props.tableOf(action.table) : undefined;
         return (
           <div key={key} className='grid gap-2 rounded-md bg-muted/40 p-2'>
@@ -404,6 +486,21 @@ export function RuleActions(props: {
         >
           <Plus data-icon='inline-start' />
           {t('ruleActions.addCreate')}
+        </Button>
+        <Button
+          type='button'
+          size='sm'
+          variant='outline'
+          disabled={!table || full || !linkFields(table).length}
+          onClick={() =>
+            props.onChange([
+              ...actions,
+              { type: 'update', via: '', values: {} },
+            ])
+          }
+        >
+          <Plus data-icon='inline-start' />
+          {t('ruleActions.addUpdate')}
         </Button>
         <Button
           type='button'

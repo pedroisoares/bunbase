@@ -355,6 +355,12 @@ const frFR: VisualBuilderResource = {
     hint: 'Ce que la règle fait aux enregistrements en plus de notifier.',
     addSet: 'Remplir un champ',
     addCreate: 'Ajouter un enregistrement',
+    addUpdate: 'Modifier l’enregistrement lié',
+    update: 'Modifier l’enregistrement lié',
+    via: 'Par le lien',
+    chooseLink: 'Choisissez un champ de lien…',
+    updateHint:
+      'Modifié une fois la modification enregistrée, comme une personne le modifierait : il doit toujours respecter les exigences et les états de sa table, et ne déclenche pas de règles propres.',
     set: 'Remplir un champ de l’enregistrement',
     create: 'Ajouter un enregistrement à une table',
     field: 'Champ à remplir',
@@ -376,6 +382,7 @@ const frFR: VisualBuilderResource = {
       now: 'Le moment où la règle se déclenche',
       record: 'L’enregistrement qui a déclenché la règle',
       skip: 'Laisser vide',
+      keep: 'Laisser tel quel',
     },
   },
   rules: {

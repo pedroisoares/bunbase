@@ -14,6 +14,8 @@ import {
   MAX_EMAIL_ADDRESSES,
   MAX_SCHEDULE_DAYS,
   isEmailAddress,
+  placeholderPath,
+  placeholderProblem,
   placeholdersOf,
   type ActionValue,
   type RuleAction,
@@ -93,12 +95,40 @@ function valueKind(field: FieldView): string {
   return field.name === 'id' ? 'integer' : 'datetime';
 }
 
+/** The tables the link fields of `table` link to, read once, for the placeholders that reach into them. */
+export async function linkedTables(
+  table: TableView,
+  get: (name: string) => Promise<TableView | undefined>,
+): Promise<(name: string) => TableView | undefined> {
+  const found = new Map<string, TableView>();
+  for (const field of table.fields)
+    if (field.kind === 'link' && field.target && !found.has(field.target)) {
+      const target = await get(field.target);
+      if (target) found.set(field.target, target);
+    }
+  return (name) => found.get(name);
+}
+
+/** The field `name` names in `table`, or, as `link.field`, in the table one of its link fields links to. */
+function fieldAt(
+  table: TableView,
+  name: string,
+  linked: (table: string) => TableView | undefined,
+): FieldView | undefined {
+  const path = placeholderPath(name);
+  const field = table.fields.find((item) => item.name === path.field);
+  if (path.linked === undefined) return field;
+  if (field?.kind !== 'link' || !field.target) return undefined;
+  return linked(field.target)?.fields.find((item) => item.name === path.linked);
+}
+
 /** Why `field` cannot take the value `to` gives it, in a rule on `source`, or undefined when it can. */
 export function actionValueProblem(
   field: FieldView,
   to: ActionValue,
   source: TableView,
   adding: boolean,
+  linked: (table: string) => TableView | undefined = () => undefined,
 ): string | undefined {
   if ('value' in to) {
     if (to.value === null)
@@ -108,13 +138,11 @@ export function actionValueProblem(
   if ('template' in to) {
     if (field.kind !== 'text' && field.kind !== 'longText')
       return 'Only a text field takes text with placeholders.';
-    const fields = new Set(source.fields.map(({ name }) => name));
-    const missing = placeholdersOf(to.template).find(
-      (name) => !fields.has(name),
-    );
-    return missing === undefined
-      ? undefined
-      : `The table has no field "${missing}" to write in {{${missing}}}.`;
+    for (const name of placeholdersOf(to.template)) {
+      const problem = placeholderProblem(source, name, linked);
+      if (problem) return problem;
+    }
+    return undefined;
   }
   if ('field' in to) {
     const from = source.fields.find(({ name }) => name === to.field);
@@ -146,6 +174,7 @@ export async function actionViolations(
   event: RuleEvent,
   actions: readonly RuleAction[],
   table: (name: string) => Promise<TableView | undefined>,
+  linked: (table: string) => TableView | undefined = () => undefined,
 ): Promise<Violation[]> {
   const violations: Violation[] = [];
   const settable = (field: FieldView | undefined) =>
@@ -170,12 +199,24 @@ export async function actionViolations(
         });
         continue;
       }
-      const problem = actionValueProblem(field!, action.to, source, false);
+      const problem = actionValueProblem(
+        field!,
+        action.to,
+        source,
+        false,
+        linked,
+      );
       if (problem) violations.push({ field: `${at}.to`, description: problem });
       continue;
     }
     if (action.type === 'email') {
-      violations.push(...emailViolations(source, action, at));
+      violations.push(...emailViolations(source, action, at, linked));
+      continue;
+    }
+    if (action.type === 'update') {
+      violations.push(
+        ...(await updateViolations(source, action, at, table, linked)),
+      );
       continue;
     }
     const target = await table(action.table);
@@ -195,7 +236,7 @@ export async function actionViolations(
         });
         continue;
       }
-      const problem = actionValueProblem(field!, to, source, true);
+      const problem = actionValueProblem(field!, to, source, true, linked);
       if (problem)
         violations.push({
           field: `${at}.values.${name}`,
@@ -216,19 +257,58 @@ export async function actionViolations(
   return violations;
 }
 
-/** The placeholders of `template` that name no field of `table`, as violations at `at`. */
+/** Why an update action does not fit a rule on `source`. */
+async function updateViolations(
+  source: TableView,
+  action: Extract<RuleAction, { type: 'update' }>,
+  at: string,
+  table: (name: string) => Promise<TableView | undefined>,
+  linked: (table: string) => TableView | undefined,
+): Promise<Violation[]> {
+  const link = source.fields.find(({ name }) => name === action.via);
+  if (link?.kind !== 'link' || !link.target)
+    return [
+      {
+        field: `${at}.via`,
+        description: `The table has no link field "${action.via}".`,
+      },
+    ];
+  const target = await table(link.target);
+  if (!target)
+    return [
+      {
+        field: `${at}.via`,
+        description: `The builder has no table "${link.target}".`,
+      },
+    ];
+  const violations: Violation[] = [];
+  for (const [name, to] of Object.entries(action.values)) {
+    const field = target.fields.find((item) => item.name === name);
+    if (!field || field.kind === 'system' || field.kind === 'attachment') {
+      violations.push({
+        field: `${at}.values.${name}`,
+        description: `The table "${target.name}" has no field "${name}" a rule can fill.`,
+      });
+      continue;
+    }
+    const problem = actionValueProblem(field, to, source, false, linked);
+    if (problem)
+      violations.push({ field: `${at}.values.${name}`, description: problem });
+  }
+  return violations;
+}
+
+/** The placeholders of `template` that name no field of `table` or of a record it links to, as violations at `at`. */
 function placeholderViolations(
   table: TableView,
   template: string,
   at: string,
+  linked: (table: string) => TableView | undefined,
 ): Violation[] {
-  const fields = new Set(table.fields.map(({ name }) => name));
-  return [...new Set(placeholdersOf(template))]
-    .filter((name) => !fields.has(name))
-    .map((name) => ({
-      field: at,
-      description: `The table has no field "${name}" to write in {{${name}}}.`,
-    }));
+  return [...new Set(placeholdersOf(template))].flatMap((name) => {
+    const problem = placeholderProblem(table, name, linked);
+    return problem ? [{ field: at, description: problem }] : [];
+  });
 }
 
 /** Why an e-mail action does not fit a rule on `source`. */
@@ -236,6 +316,7 @@ function emailViolations(
   source: TableView,
   action: Extract<RuleAction, { type: 'email' }>,
   at: string,
+  linked: (table: string) => TableView | undefined,
 ): Violation[] {
   const violations: Violation[] = [];
   for (const address of action.to.addresses)
@@ -250,7 +331,7 @@ function emailViolations(
       description: `An e-mail goes to at most ${MAX_EMAIL_ADDRESSES} addresses written here.`,
     });
   for (const name of action.to.fields) {
-    const field = source.fields.find((item) => item.name === name);
+    const field = fieldAt(source, name, linked);
     if (field?.kind !== 'text')
       violations.push({
         field: `${at}.to.fields`,
@@ -268,8 +349,8 @@ function emailViolations(
       description: 'An e-mail has a subject.',
     });
   violations.push(
-    ...placeholderViolations(source, action.subject, `${at}.subject`),
-    ...placeholderViolations(source, action.body, `${at}.body`),
+    ...placeholderViolations(source, action.subject, `${at}.subject`, linked),
+    ...placeholderViolations(source, action.body, `${at}.body`, linked),
   );
   return violations;
 }
@@ -356,6 +437,7 @@ export function ruleViolations(
   table: TableView,
   condition: RuleCondition | undefined,
   message: RuleMessage | undefined,
+  linked: (table: string) => TableView | undefined = () => undefined,
 ): Violation[] {
   const fields = new Map(table.fields.map((field) => [field.name, field]));
   const violations: Violation[] = [];
@@ -378,12 +460,7 @@ export function ruleViolations(
     }
   }
   const check = (template: string, at: string) => {
-    for (const name of new Set(placeholdersOf(template)))
-      if (!fields.has(name))
-        violations.push({
-          field: at,
-          description: `The table has no field "${name}" to write in {{${name}}}.`,
-        });
+    violations.push(...placeholderViolations(table, template, at, linked));
   };
   if (message) {
     check(message.title, 'message.title');
@@ -531,7 +608,15 @@ export class VisualBuilderRules {
         ]);
       throw error;
     });
-    const violations = ruleViolations(table, rule.condition, rule.message);
+    const linked = await linkedTables(table, (name) =>
+      this.tables.get(name).catch(() => undefined),
+    );
+    const violations = ruleViolations(
+      table,
+      rule.condition,
+      rule.message,
+      linked,
+    );
     violations.push(...scheduleViolations(table, rule.event, rule.schedule));
     violations.push(
       ...(await actionViolations(
@@ -539,6 +624,7 @@ export class VisualBuilderRules {
         rule.event,
         rule.actions ?? [],
         (name) => this.tables.get(name).catch(() => undefined),
+        linked,
       )),
     );
     if (!rule.message && !rule.actions?.length)

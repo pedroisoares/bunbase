@@ -1,6 +1,7 @@
 /**
  * The builder's documents, stored in `visualBuilderDocuments`. A document is checked against its table when it is
- * saved: the table exists and every placeholder names one of its fields, or `today`. The table may change later; a
+ * saved: the table exists and every placeholder names one of its fields, a field of a record one of its link fields
+ * links to (`{{link.field}}`), or `today`. The table may change later; a
  * placeholder whose field is gone then prints nothing.
  */
 import { ApiError } from '@nocobase/app-server/router';
@@ -16,7 +17,9 @@ import {
   type DocumentPatch,
   type DocumentView,
 } from '../../shared/documents.js';
+import { placeholderProblem } from '../../shared/rules.js';
 import type { TableView } from '../../shared/tables.js';
+import { linkedTables } from '../rules/service.js';
 import type { VisualBuilderTables } from '../tables/service.js';
 
 const domain = VISUAL_BUILDER_NAMESPACE;
@@ -54,22 +57,19 @@ function instant(value: unknown): string {
     : new Date(String(value)).toISOString();
 }
 
-/** The placeholders of `body` that name no field of `table` that a document can print. */
+/**
+ * The placeholders of `body` that name no field of `table` that a document can print, nor one of a record its link
+ * fields link to, read from `linked`.
+ */
 export function documentViolations(
   table: TableView,
   body: string,
+  linked: (table: string) => TableView | undefined = () => undefined,
 ): Violation[] {
-  const printable = new Set(
-    table.fields
-      .filter((field) => field.kind !== 'attachment')
-      .map((field) => field.name),
-  );
-  return [...new Set(placeholdersOf(body))]
-    .filter((name) => name !== TODAY && !printable.has(name))
-    .map((name) => ({
-      field: 'body',
-      description: `The table has no field "${name}" to print.`,
-    }));
+  return [...new Set(placeholdersOf(body))].flatMap((name) => {
+    const problem = placeholderProblem(table, name, linked, [TODAY]);
+    return problem ? [{ field: 'body', description: problem }] : [];
+  });
 }
 
 export class VisualBuilderDocuments {
@@ -166,7 +166,13 @@ export class VisualBuilderDocuments {
         ]);
       throw error;
     });
-    const violations = documentViolations(table, body);
+    const violations = documentViolations(
+      table,
+      body,
+      await linkedTables(table, (name) =>
+        this.tables.get(name).catch(() => undefined),
+      ),
+    );
     if (violations.length) throw invalidDocument(violations);
   }
 

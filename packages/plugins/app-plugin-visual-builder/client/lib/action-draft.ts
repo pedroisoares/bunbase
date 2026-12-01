@@ -6,7 +6,10 @@ import {
 import type { FieldView, TableView } from '../../shared/tables.js';
 import { inputOf, valueOf, type InputValue } from './record-values.js';
 
-/** Where an action's value comes from, as its editor offers it; `skip` leaves a field of a new record empty. */
+/**
+ * Where an action's value comes from, as its editor offers it; `skip` leaves a field of a new record empty, and a field
+ * of a linked record as it is.
+ */
 export type ValueSource =
   'skip' | 'value' | 'template' | 'field' | 'now' | 'record';
 
@@ -29,6 +32,12 @@ export type ActionDraft =
   | {
       readonly type: 'create';
       readonly table: string;
+      readonly values: Readonly<Record<string, ValueDraft>>;
+    }
+  | {
+      readonly type: 'update';
+      /** The link field of the rule's table whose linked record is changed. */
+      readonly via: string;
       readonly values: Readonly<Record<string, ValueDraft>>;
     }
   | {
@@ -103,13 +112,17 @@ export function copyableFields(
   );
 }
 
-/** Where `target` can take its value from, in a rule on `source`, the first being the usual one. */
+/**
+ * Where `target` can take its value from, in a rule on `source`, the first being the usual one; `changing` for a field
+ * of a linked record, which may also be kept as it is.
+ */
 export function sourcesFor(
   target: FieldView,
   source: TableView,
   adding: boolean,
+  changing = false,
 ): ValueSource[] {
-  const sources: ValueSource[] = [];
+  const sources: ValueSource[] = changing ? ['skip'] : [];
   if (adding && target.kind === 'link' && target.target === source.name)
     sources.push('record');
   if (target.kind === 'datetime') sources.push('now');
@@ -176,6 +189,21 @@ export function valueDraftOf(
   };
 }
 
+/** The link fields of the rule's table whose linked record an action can change. */
+export function linkFields(table: TableView): FieldView[] {
+  return table.fields.filter((field) => field.kind === 'link' && field.target);
+}
+
+/** The table a link field of `table` named `via` links to. */
+export function linkedTable(
+  table: TableView | undefined,
+  via: string,
+): string | undefined {
+  return table?.fields.find(
+    (field) => field.name === via && field.kind === 'link',
+  )?.target;
+}
+
 /** The editor's draft of a saved action; `tables` gives the tables it names, once loaded. */
 export function actionDraftOf(
   action: RuleAction,
@@ -200,6 +228,23 @@ export function actionDraftOf(
       subject: action.subject,
       body: action.body,
     };
+  if (action.type === 'update') {
+    const name = linkedTable(table(ruleTable), action.via);
+    const target = name ? table(name) : undefined;
+    return {
+      type: 'update',
+      via: action.via,
+      values: Object.fromEntries(
+        Object.entries(action.values).map(([field, to]) => [
+          field,
+          valueDraftOf(
+            target?.fields.find((item) => item.name === field),
+            to,
+          ),
+        ]),
+      ),
+    };
+  }
   const target = table(action.table);
   return {
     type: 'create',
@@ -240,6 +285,22 @@ export function actionOf(
       subject: draft.subject.trim(),
       body: draft.body,
     };
+  }
+  if (draft.type === 'update') {
+    const source = table(ruleTable);
+    const name = linkedTable(source, draft.via);
+    const target = name ? table(name) : undefined;
+    if (!target || !source) return undefined;
+    const values: Record<string, ActionValue> = {};
+    for (const field of settableFields(target)) {
+      const value = draft.values[field.name];
+      if (!value || value.source === 'skip') continue;
+      const to = actionValueOf({ ...field, required: false }, value);
+      if (to === undefined) return undefined;
+      if (to !== null) values[field.name] = to;
+    }
+    if (!Object.keys(values).length) return undefined;
+    return { type: 'update', via: draft.via, values };
   }
   const target = table(draft.table);
   const source = table(ruleTable);

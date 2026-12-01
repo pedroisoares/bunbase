@@ -28,4 +28,12 @@ describe('a printed document', () => {
       { kind: 'paragraph', lines: [[]] },
     ]);
   });
+
+  it('fills the fields of a linked record, written with the link field', () => {
+    expect(
+      renderDocument('Local: {{ local.nome }}', (name) =>
+        name === 'local.nome' ? 'Protocolo' : '?',
+      ),
+    ).toEqual([{ kind: 'paragraph', lines: [[{ text: 'Local: Protocolo' }]] }]);
+  });
 });
