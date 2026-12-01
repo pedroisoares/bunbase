@@ -354,6 +354,12 @@ const deDE: VisualBuilderResource = {
     hint: 'Was die Regel außer Benachrichtigen mit Datensätzen tut.',
     addSet: 'Feld füllen',
     addCreate: 'Datensatz hinzufügen',
+    addUpdate: 'Verknüpften Datensatz ändern',
+    update: 'Verknüpften Datensatz ändern',
+    via: 'Über die Verknüpfung',
+    chooseLink: 'Verknüpfungsfeld wählen…',
+    updateHint:
+      'Wird geändert, sobald die Änderung gespeichert ist, wie eine Person ihn ändern würde: Er muss weiter die Anforderungen und Zustände seiner Tabelle erfüllen und löst keine eigenen Regeln aus.',
     set: 'Ein Feld des Datensatzes füllen',
     create: 'Einer Tabelle einen Datensatz hinzufügen',
     field: 'Zu füllendes Feld',
@@ -375,6 +381,7 @@ const deDE: VisualBuilderResource = {
       now: 'Der Zeitpunkt, an dem die Regel auslöst',
       record: 'Der Datensatz, der die Regel ausgelöst hat',
       skip: 'Leer lassen',
+      keep: 'Unverändert lassen',
     },
   },
   rules: {

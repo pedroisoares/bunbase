@@ -320,6 +320,12 @@ const zhTW: VisualBuilderResource = {
     hint: '規則除通知外對記錄執行的操作。',
     addSet: '填寫欄位',
     addCreate: '新增記錄',
+    addUpdate: '修改關聯的記錄',
+    update: '修改關聯的記錄',
+    via: '透過關聯欄位',
+    chooseLink: '選擇關聯欄位…',
+    updateHint:
+      '在變更儲存後按人工修改的方式修改：仍須符合其資料表的必填要求和狀態，且不會觸發自身的規則。',
     set: '填寫記錄的欄位',
     create: '在資料表中新增記錄',
     field: '要填寫的欄位',
@@ -338,6 +344,7 @@ const zhTW: VisualBuilderResource = {
       now: '規則觸發的時刻',
       record: '觸發規則的記錄',
       skip: '留空',
+      keep: '保持不變',
     },
   },
   rules: {

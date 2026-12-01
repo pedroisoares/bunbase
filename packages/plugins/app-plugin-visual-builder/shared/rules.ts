@@ -15,6 +15,7 @@ import {
   CONDITION_FIELD_KINDS,
   NAME_PATTERN,
   type FieldCondition,
+  type TableView,
 } from './tables.js';
 
 export { CONDITION_FIELD_KINDS };
@@ -133,6 +134,9 @@ export type ActionValue =
  *   «when Status becomes Closed, set Closed at to now». Only for records created or changed.
  * - `create` adds a record to a table, once the change is saved: «when Status changes, add a History entry linked to
  *   the ticket». The new record does not set off rules of its own.
+ * - `update` changes the record a link field of the record that set it off links to, once the change is saved: «when a
+ *   Closing is added, set its Ticket's Status to Closed». The changed record must still meet its table's requirements
+ *   and states, and sets off no rules of its own.
  * - `email` sends an e-mail, once the change is saved, to the addresses it names and those the record holds in the
  *   text fields it names («the requester's e-mail»), through the first e-mail channel of the notification plugin.
  *
@@ -150,6 +154,13 @@ export type RuleAction =
       readonly values: Readonly<Record<string, ActionValue>>;
     }
   | {
+      readonly type: 'update';
+      /** The link field of the rule's table whose linked record is changed. */
+      readonly via: string;
+      /** The fields of the linked record to change, each from a value, a text, a field of the rule's record or now. */
+      readonly values: Readonly<Record<string, ActionValue>>;
+    }
+  | {
       readonly type: 'email';
       /** Addresses written here, and text fields of the record that hold addresses. */
       readonly to: {
@@ -161,7 +172,7 @@ export type RuleAction =
       readonly body: string;
     };
 
-export const RULE_ACTION_TYPES = ['set', 'create', 'email'] as const;
+export const RULE_ACTION_TYPES = ['set', 'create', 'update', 'email'] as const;
 
 /** What the notification says. `{{field}}` is replaced by the record's value of that field, `{{id}}` by its id. */
 export interface RuleMessage {
@@ -236,17 +247,55 @@ export function isRuleName(name: string): boolean {
   return NAME_PATTERN.test(name) && name.length <= MAX_RULE_NAME_LENGTH;
 }
 
-const PLACEHOLDER = /\{\{\s*([a-zA-Z][a-zA-Z0-9]*)\s*\}\}/g;
+/** `{{field}}`, or `{{link.field}}` for a field of the record a link field links to. */
+const PLACEHOLDER =
+  /\{\{\s*([a-zA-Z][a-zA-Z0-9]*(?:\.[a-zA-Z][a-zA-Z0-9]*)?)\s*\}\}/g;
 
-/** The field names `template` refers to. */
+/** The field names `template` refers to, `link.field` for a field of a linked record. */
 export function placeholdersOf(template: string): string[] {
   return [...template.matchAll(PLACEHOLDER)].map((match) => match[1] ?? '');
 }
 
-/** `template` with each `{{field}}` replaced by `valueOf(field)`. */
+/** `template` with each `{{field}}` replaced by `valueOf(field)`, and each `{{link.field}}` by `valueOf('link.field')`. */
 export function fillTemplate(
   template: string,
   valueOf: (field: string) => string,
 ): string {
   return template.replace(PLACEHOLDER, (_, field: string) => valueOf(field));
+}
+
+/** A placeholder's parts: the field, or the link field and the field of the record it links to. */
+export function placeholderPath(name: string): {
+  readonly field: string;
+  readonly linked?: string;
+} {
+  const [field = '', linked] = name.split('.');
+  return linked === undefined ? { field } : { field, linked };
+}
+
+/**
+ * Why `name` names no field of `table` whose value a text can show, nor a field of the record one of its link fields
+ * links to, read from `linked`; undefined when it does. `extra` names placeholders that are not fields, such as `today`.
+ */
+export function placeholderProblem(
+  table: TableView,
+  name: string,
+  linked: (table: string) => TableView | undefined,
+  extra: readonly string[] = [],
+): string | undefined {
+  if (extra.includes(name)) return undefined;
+  const path = placeholderPath(name);
+  const field = table.fields.find((item) => item.name === path.field);
+  if (path.linked === undefined)
+    return field && field.kind !== 'attachment'
+      ? undefined
+      : `The table has no field "${name}" to write in {{${name}}}.`;
+  if (field?.kind !== 'link' || !field.target)
+    return `The table has no link field "${path.field}" to write {{${name}}}.`;
+  const target = linked(field.target);
+  return target?.fields.some(
+    (item) => item.name === path.linked && item.kind !== 'attachment',
+  )
+    ? undefined
+    : `The table "${field.target}" has no field "${path.linked}" to write in {{${name}}}.`;
 }

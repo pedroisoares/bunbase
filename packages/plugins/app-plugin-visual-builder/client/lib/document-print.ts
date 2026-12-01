@@ -4,12 +4,15 @@ import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import type { BuilderRecord, RecordLabels } from '../../shared/data.js';
 import {
   TODAY,
+  placeholderPath,
+  placeholdersOf,
   renderDocument,
   type DocumentPart,
   type DocumentSpan,
   type DocumentView,
 } from '../../shared/documents.js';
 import type { TableView } from '../../shared/tables.js';
+import type { LinkedRecord } from '../api.js';
 import { useRecordFormat } from './record-format.js';
 
 /** The page a printed document is laid out on: A4, in a serif face, black on white whatever the theme. */
@@ -82,13 +85,29 @@ export function printHtml(html: string): void {
   setTimeout(() => frame.remove(), 1000);
 }
 
-/** Fills a document with a record's values as the pages show them; a field the caller may not read prints nothing. */
+/** The link fields whose linked records `body` prints a field of, once each. */
+export function linksOf(body: string): string[] {
+  return [
+    ...new Set(
+      placeholdersOf(body)
+        .map(placeholderPath)
+        .filter(({ linked }) => linked !== undefined)
+        .map(({ field }) => field),
+    ),
+  ];
+}
+
+/**
+ * Fills a document with a record's values as the pages show them, and with those of the records it links to from
+ * `linked`; a field the caller may not read, or of a record they may not read, prints nothing.
+ */
 export function useDocumentFill(
   table: TableView,
 ): (
   document: Pick<DocumentView, 'body'>,
   record: BuilderRecord,
   labels?: RecordLabels,
+  linked?: ReadonlyMap<string, LinkedRecord>,
 ) => DocumentPart[] {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { locale } = useLocale();
@@ -97,12 +116,22 @@ export function useDocumentFill(
     no: t('records.no'),
   });
   const fields = new Map(table.fields.map((field) => [field.name, field]));
-  return (document, record, labels) => {
+  return (document, record, labels, linked) => {
     const today = new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(
       new Date(),
     );
     return renderDocument(document.body, (name) => {
       if (name === TODAY) return today;
+      const path = placeholderPath(name);
+      if (path.linked !== undefined) {
+        const target = linked?.get(path.field);
+        const field = target?.table.fields.find(
+          (item) => item.name === path.linked,
+        );
+        return target && field && field.kind !== 'attachment'
+          ? format(field, target.record[field.name], target.labels)
+          : '';
+      }
       const field = fields.get(name);
       return field && field.kind !== 'attachment'
         ? format(field, record[name], labels)

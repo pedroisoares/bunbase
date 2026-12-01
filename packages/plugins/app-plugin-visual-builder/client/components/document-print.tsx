@@ -10,9 +10,10 @@ import type {
   DocumentView,
 } from '../../shared/documents.js';
 import type { TableView } from '../../shared/tables.js';
-import { useTableDocuments } from '../api.js';
+import { useLinkedRecords, useTableDocuments } from '../api.js';
 import {
   documentHtml,
+  linksOf,
   printHtml,
   useDocumentFill,
 } from '../lib/document-print.js';
@@ -133,7 +134,14 @@ function PrintDialog(props: {
   const [chosen, setChosen] = useState(props.documents[0]?.name ?? '');
   const current =
     props.documents.find((item) => item.name === chosen) ?? props.documents[0];
-  const parts = current ? fill(current, props.record, props.labels) : [];
+  const linked = useLinkedRecords(
+    props.table,
+    props.record,
+    current ? linksOf(current.body) : [],
+  );
+  const parts = current
+    ? fill(current, props.record, props.labels, linked)
+    : [];
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
       <DialogContent className='max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl'>

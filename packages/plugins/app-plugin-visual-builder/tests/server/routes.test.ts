@@ -1195,6 +1195,47 @@ describe('/api/visualBuilder/documents', () => {
   });
 });
 
+describe('/api/visualBuilder/documents with linked records', () => {
+  test('lets a document print the fields of a record a link field links to', async ({
+    connection,
+  }) => {
+    const { router } = await application(
+      () => ({ signedIn: true, holds: ['use', 'manage'] }),
+      connection,
+    );
+    await router.request(
+      '/visualBuilder/tables',
+      json({
+        name: 'places',
+        title: 'Locais',
+        fields: [{ name: 'name', kind: 'text', title: 'Nome', required: true }],
+      }),
+    );
+    await router.request(
+      '/visualBuilder/tables',
+      json({
+        name: 'tickets',
+        title: 'Chamados',
+        fields: [
+          { name: 'summary', kind: 'text', title: 'Resumo', required: true },
+          { name: 'place', kind: 'link', title: 'Local', target: 'places' },
+        ],
+      }),
+    );
+    const document = (body: string) =>
+      router.request(
+        '/visualBuilder/documents',
+        json({ name: 'order', title: 'Ordem', table: 'tickets', body }),
+      );
+    for (const body of ['{{place.nothing}}', '{{summary.name}}', '{{x.name}}'])
+      expect({ body, status: (await document(body)).status }).toEqual({
+        body,
+        status: 400,
+      });
+    expect((await document('{{summary}} em {{place.name}}')).status).toBe(201);
+  });
+});
+
 /** The builder tables there are, by name: exporting changes none. */
 async function tables(connection: DatabaseConnection): Promise<string[]> {
   const { VisualBuilderTables } =

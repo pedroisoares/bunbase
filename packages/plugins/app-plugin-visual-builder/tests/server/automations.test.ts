@@ -353,3 +353,186 @@ test('rules fill fields as part of a change and add records once it is saved', a
   expect(quiet.message).toBeUndefined();
   expect(quiet.recipients).toEqual({ roles: [], users: [] });
 });
+
+test('a rule changes the record a link field links to once the change is saved', async ({
+  connection,
+}) => {
+  const { tables, rules, runner, records, change } = await desk(connection);
+  await tables.updateField('tickets', 'status', {
+    transitions: { Aberto: ['Fechado'], Fechado: [] },
+  });
+
+  // The link must be a link field of the rule's table, and each value must fit the linked table's field.
+  expect(
+    await failure(
+      rules.create({
+        name: 'broken',
+        title: 'Quebrada',
+        table: 'history',
+        event: 'created',
+        recipients: { roles: [], users: [] },
+        actions: [
+          { type: 'update', via: 'text', values: { status: { value: 'X' } } },
+          {
+            type: 'update',
+            via: 'ticket',
+            values: {
+              status: { value: 'Perdido' },
+              closedAt: { now: true },
+              nothing: { value: 1 },
+            },
+          },
+        ],
+        enabled: true,
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'actions.0.via',
+    'actions.1.values.status',
+    'actions.1.values.nothing',
+  ]);
+
+  await rules.create({
+    name: 'closing',
+    title: 'Fechamento',
+    table: 'history',
+    event: 'created',
+    condition: { field: 'text', equals: 'FECHAMENTO' },
+    recipients: { roles: [], users: [] },
+    actions: [
+      {
+        type: 'update',
+        via: 'ticket',
+        values: {
+          status: { value: 'Fechado' },
+          closedAt: { field: 'at' },
+          solution: { template: 'Fechado pelo histórico {{id}}' },
+        },
+      },
+    ],
+    enabled: true,
+  });
+  const ticket = await change('created', {
+    summary: 'Sem rede',
+    status: 'Aberto',
+  });
+  const add = async (values: Record<string, string | number>) => {
+    const entry = await records.create('history', values);
+    const errors: unknown[] = [];
+    await runner.fire(
+      { table: await tables.get('history'), event: 'created', after: entry },
+      (_, error) => errors.push(error),
+    );
+    return errors;
+  };
+
+  // An entry that does not meet the condition, or links to nothing, changes nothing.
+  expect(await add({ text: 'OBSERVACAO', ticket: ticket.id })).toEqual([]);
+  expect(await add({ text: 'FECHAMENTO' })).toEqual([]);
+  expect((await records.get('tickets', ticket.id)).status).toBe('Aberto');
+
+  expect(
+    await add({
+      text: 'FECHAMENTO',
+      ticket: ticket.id,
+      at: '2026-12-01T12:00:00.000Z',
+    }),
+  ).toEqual([]);
+  expect(await records.get('tickets', ticket.id)).toMatchObject({
+    status: 'Fechado',
+    closedAt: '2026-12-01T12:00:00.000Z',
+    solution: expect.stringMatching(/^Fechado pelo histórico \d+$/),
+  });
+
+  // The linked record must still meet its states: a closed ticket stays closed, and the failure is reported.
+  await rules.update('closing', {
+    actions: [
+      {
+        type: 'update',
+        via: 'ticket',
+        values: { status: { value: 'Aberto' } },
+      },
+    ],
+  });
+  const errors = await add({ text: 'FECHAMENTO', ticket: ticket.id });
+  expect(errors).toHaveLength(1);
+  expect((await records.get('tickets', ticket.id)).status).toBe('Fechado');
+});
+
+test('a rule writes the fields of the record a link field links to', async ({
+  connection,
+}) => {
+  const { tables, rules, runner, records, sent, change } =
+    await desk(connection);
+  expect(
+    await failure(
+      rules.create({
+        name: 'broken',
+        title: 'Quebrada',
+        table: 'history',
+        event: 'created',
+        recipients: { roles: ['support'], users: [] },
+        message: { title: '{{ticket.nothing}} {{text.summary}}' },
+        actions: [
+          {
+            type: 'email',
+            to: { addresses: [], fields: ['ticket.code'] },
+            subject: '{{ticket.summary}}',
+            body: '',
+          },
+        ],
+        enabled: true,
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'message.title',
+    'message.title',
+    'actions.0.to.fields',
+  ]);
+
+  await rules.create({
+    name: 'noted',
+    title: 'Anotado',
+    table: 'history',
+    event: 'created',
+    recipients: { roles: ['support'], users: [] },
+    message: {
+      title: 'Chamado {{ticket}}: {{ticket.summary}}',
+      body: '{{text}} ({{ticket.status}})',
+    },
+    actions: [
+      {
+        type: 'update',
+        via: 'ticket',
+        values: { solution: { template: '{{ticket.summary}}: {{text}}' } },
+      },
+    ],
+    enabled: true,
+  });
+  const ticket = await change('created', {
+    summary: 'Sem rede',
+    status: 'Aberto',
+  });
+  sent.length = 0;
+  const entry = await records.create('history', {
+    text: 'Cabo trocado',
+    ticket: ticket.id,
+  });
+  await runner.fire(
+    { table: await tables.get('history'), event: 'created', after: entry },
+    (_, error) => {
+      throw error;
+    },
+  );
+  expect(sent.map(({ data }) => data)).toEqual([
+    {
+      title: `Chamado ${String(ticket.id)}: Sem rede`,
+      body: 'Cabo trocado (Aberto)',
+    },
+  ]);
+  expect((await records.get('tickets', ticket.id)).solution).toBe(
+    'Sem rede: Cabo trocado',
+  );
+});

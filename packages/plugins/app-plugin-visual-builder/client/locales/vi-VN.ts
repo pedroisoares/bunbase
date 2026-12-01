@@ -343,6 +343,12 @@ const viVN: VisualBuilderResource = {
     hint: 'Những gì quy tắc làm với bản ghi ngoài việc thông báo.',
     addSet: 'Điền một trường',
     addCreate: 'Thêm một bản ghi',
+    addUpdate: 'Thay đổi bản ghi liên kết',
+    update: 'Thay đổi bản ghi liên kết',
+    via: 'Qua liên kết',
+    chooseLink: 'Chọn trường liên kết…',
+    updateHint:
+      'Được thay đổi sau khi thay đổi được lưu, như một người sẽ thay đổi: vẫn phải đáp ứng các yêu cầu và trạng thái của bảng, và không kích hoạt quy tắc riêng.',
     set: 'Điền một trường của bản ghi',
     create: 'Thêm một bản ghi vào bảng',
     field: 'Trường cần điền',
@@ -364,6 +370,7 @@ const viVN: VisualBuilderResource = {
       now: 'Thời điểm quy tắc chạy',
       record: 'Bản ghi đã kích hoạt quy tắc',
       skip: 'Để trống',
+      keep: 'Giữ nguyên',
     },
   },
   rules: {

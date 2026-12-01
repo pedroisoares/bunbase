@@ -22,6 +22,7 @@ import {
   useTableViews,
   useTables,
 } from '../api.js';
+import { linkedTable } from '../lib/action-draft.js';
 import { errorKey, suggestName } from '../lib/names.js';
 import {
   EMPTY_RULE,
@@ -395,11 +396,16 @@ export function RuleDialog(props: {
     ...new Set(
       [
         draft.table,
-        ...draft.actions.map((action) =>
-          action.type === 'create' ? action.table : '',
+        // The tables its link fields link to, for the fields of linked records its texts can show.
+        ...(table.data?.fields ?? []).map((field) =>
+          field.kind === 'link' ? (field.target ?? '') : '',
         ),
-        ...(props.rule?.actions ?? []).map((action) =>
-          action.type === 'create' ? action.table : '',
+        ...[...draft.actions, ...(props.rule?.actions ?? [])].map((action) =>
+          action.type === 'create'
+            ? action.table
+            : action.type === 'update'
+              ? (linkedTable(table.data, action.via) ?? '')
+              : '',
         ),
       ].filter(Boolean),
     ),
@@ -666,6 +672,23 @@ export function RuleDialog(props: {
                     {field.title}
                   </button>
                 ))}
+                {table.data.fields.flatMap((link) =>
+                  link.kind === 'link' && link.target
+                    ? (tableOf(link.target)?.fields ?? [])
+                        .filter((field) => field.kind !== 'attachment')
+                        .map((field) => (
+                          <button
+                            key={`${link.name}.${field.name}`}
+                            type='button'
+                            className='rounded-full border border-dashed px-2 py-0.5 text-xs hover:bg-muted'
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => insert(`${link.name}.${field.name}`)}
+                          >
+                            {`${link.title} › ${field.title}`}
+                          </button>
+                        ))
+                    : [],
+                )}
               </div>
             ) : null}
             <label className='grid gap-1 text-sm'>

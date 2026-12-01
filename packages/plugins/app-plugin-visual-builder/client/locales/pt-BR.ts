@@ -349,6 +349,12 @@ const ptBR: VisualBuilderResource = {
     hint: 'O que a regra faz nos registros além de avisar.',
     addSet: 'Preencher um campo',
     addCreate: 'Adicionar um registro',
+    addUpdate: 'Alterar o registro ligado',
+    update: 'Alterar o registro ligado',
+    via: 'Pela ligação',
+    chooseLink: 'Escolha um campo de ligação…',
+    updateHint:
+      'Alterado depois que a alteração é salva, como uma pessoa o alteraria: ele precisa continuar atendendo às exigências e situações da tabela dele, e não dispara regras próprias.',
     set: 'Preencher um campo do registro',
     create: 'Adicionar um registro em uma tabela',
     field: 'Campo a preencher',
@@ -370,6 +376,7 @@ const ptBR: VisualBuilderResource = {
       now: 'O momento em que a regra dispara',
       record: 'O registro que disparou a regra',
       skip: 'Deixar vazio',
+      keep: 'Manter como está',
     },
   },
   rules: {

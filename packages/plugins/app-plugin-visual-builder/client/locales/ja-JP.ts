@@ -346,6 +346,12 @@ const jaJP: VisualBuilderResource = {
     hint: '通知のほかにルールがレコードに対して行うこと。',
     addSet: '項目を入力',
     addCreate: 'レコードを追加',
+    addUpdate: 'リンク先のレコードを変更',
+    update: 'リンク先のレコードを変更',
+    via: 'リンク項目',
+    chooseLink: 'リンク項目を選択…',
+    updateHint:
+      '変更の保存後に、人が変更するのと同じように変更されます。テーブルの必須条件と状態を満たす必要があり、それ自体のルールは発動しません。',
     set: 'レコードの項目を入力',
     create: 'テーブルにレコードを追加',
     field: '入力する項目',
@@ -366,6 +372,7 @@ const jaJP: VisualBuilderResource = {
       now: 'ルールが動いた時刻',
       record: 'ルールを起動したレコード',
       skip: '空のまま',
+      keep: 'そのままにする',
     },
   },
   rules: {

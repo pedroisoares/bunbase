@@ -347,6 +347,12 @@ const esES: VisualBuilderResource = {
     hint: 'Lo que la regla hace en los registros además de avisar.',
     addSet: 'Rellenar un campo',
     addCreate: 'Añadir un registro',
+    addUpdate: 'Cambiar el registro vinculado',
+    update: 'Cambiar el registro vinculado',
+    via: 'A través del vínculo',
+    chooseLink: 'Elige un campo de vínculo…',
+    updateHint:
+      'Se cambia una vez guardado el cambio, como lo cambiaría una persona: debe seguir cumpliendo los requisitos y estados de su tabla, y no activa reglas propias.',
     set: 'Rellenar un campo del registro',
     create: 'Añadir un registro a una tabla',
     field: 'Campo que rellenar',
@@ -368,6 +374,7 @@ const esES: VisualBuilderResource = {
       now: 'El momento en que salta la regla',
       record: 'El registro que disparó la regla',
       skip: 'Dejar vacío',
+      keep: 'Dejar como está',
     },
   },
   rules: {

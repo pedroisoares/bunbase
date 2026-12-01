@@ -342,6 +342,12 @@ const enUS = {
     hint: 'What the rule does to records besides notifying.',
     addSet: 'Fill a field',
     addCreate: 'Add a record',
+    addUpdate: 'Change the linked record',
+    update: 'Change the linked record',
+    via: 'Through the link',
+    chooseLink: 'Choose a link field…',
+    updateHint:
+      'Changed once the change is saved, as a person would change it: it must still meet its table’s requirements and states, and does not set off rules of its own.',
     set: 'Fill a field of the record',
     create: 'Add a record to a table',
     field: 'Field to fill',
@@ -363,6 +369,7 @@ const enUS = {
       now: 'The moment the rule fires',
       record: 'The record that set off the rule',
       skip: 'Leave empty',
+      keep: 'Keep as it is',
     },
   },
   rules: {

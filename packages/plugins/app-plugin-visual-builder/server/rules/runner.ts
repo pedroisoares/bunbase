@@ -6,7 +6,8 @@
  *
  * Before the change is saved, `prepare()` answers the values the firing rules' `set` actions give the record, in the
  * order of the rules' names, each rule seeing the values the earlier ones set. Once it is saved, `fire()` adds the
- * records the `create` actions describe, which set off no rules of their own, and notifies, through `notify()`, the
+ * records the `create` actions describe and changes the linked records the `update` actions name, which set off no
+ * rules of their own, and notifies, through `notify()`, the
  * members of each rule's roles and the people it names who may read the table, never the person who made the change.
  *
  * A scheduled rule runs through `runScheduled()`, which the scheduler calls every few minutes: each rule that has been
@@ -26,6 +27,8 @@ import {
   MAX_SCHEDULED_RECORDS,
   fillTemplate,
   isEmailAddress,
+  placeholderPath,
+  placeholdersOf,
   type ActionValue,
   type RecordEvent,
   type RuleAction,
@@ -149,15 +152,19 @@ export function dateConditions(
       ];
 }
 
-/** The addresses an e-mail action sends to for `record`: those written, and those its fields hold, once each. */
+/**
+ * The addresses an e-mail action sends to for `record`: those written, and those its fields, or its linked records'
+ * fields, hold, once each.
+ */
 export function addressesOf(
   action: Extract<RuleAction, { type: 'email' }>,
   record: Readonly<Record<string, RecordValue>>,
+  raw: (name: string) => RecordValue = (name) => record[name] ?? null,
 ): string[] {
   const found = new Set<string>();
   for (const address of action.to.addresses) found.add(address.trim());
   for (const name of action.to.fields) {
-    const value = record[name];
+    const value = raw(name);
     if (typeof value !== 'string') continue;
     for (const part of value.split(/[\s,;]+/))
       if (isEmailAddress(part)) found.add(part);
@@ -190,16 +197,46 @@ export function actionValue(
   table: TableView,
   now: Date,
   target?: FieldView,
+  text: (name: string) => string = (name) =>
+    written(
+      table.fields.find((field) => field.name === name),
+      record[name],
+    ),
 ): RecordValue {
   if ('value' in to) return to.value;
   if ('field' in to) return record[to.field] ?? null;
   if ('now' in to) return now.toISOString();
   if ('record' in to) return record.id ?? null;
-  const fields = new Map(table.fields.map((field) => [field.name, field]));
-  const text = fillTemplate(to.template, (name) =>
-    written(fields.get(name), record[name]),
-  );
-  return target?.kind === 'text' ? text.slice(0, 255) : text;
+  const filled = fillTemplate(to.template, text);
+  return target?.kind === 'text' ? filled.slice(0, 255) : filled;
+}
+
+/** A record's values as a rule's texts and addresses read them, a linked record's included. */
+interface RecordReader {
+  /** The value of `name`, or of `link.field`, as a message writes it. */
+  readonly text: (name: string) => string;
+  /** The value of `name`, or of `link.field`, as it is held. */
+  readonly raw: (name: string) => RecordValue;
+}
+
+/** The templates of `rule`: its message, and the texts and addresses of its actions. */
+function templatesOf(rule: RuleView): string[] {
+  const texts: string[] = [];
+  if (rule.message) texts.push(rule.message.title, rule.message.body ?? '');
+  for (const action of rule.actions ?? []) {
+    if (action.type === 'email')
+      texts.push(
+        action.subject,
+        action.body,
+        ...action.to.fields.map((name) => `{{${name}}}`),
+      );
+    else if (action.type === 'set') {
+      if ('template' in action.to) texts.push(action.to.template);
+    } else
+      for (const to of Object.values(action.values))
+        if ('template' in to) texts.push(to.template);
+  }
+  return texts;
 }
 
 export class VisualBuilderRuleRunner {
@@ -228,10 +265,18 @@ export class VisualBuilderRuleRunner {
     for (const rule of rules) {
       if (!fires(rule, { event: change.event, before: change.before, after }))
         continue;
+      const reader = await this.reader(rule, change.table, after);
       for (const action of rule.actions ?? []) {
         const field = fields.get(action.type === 'set' ? action.field : '');
         if (action.type !== 'set' || !field) continue;
-        const value = actionValue(action.to, after, change.table, now, field);
+        const value = actionValue(
+          action.to,
+          after,
+          change.table,
+          now,
+          field,
+          reader.text,
+        );
         after[action.field] = value;
         set[action.field] = value;
       }
@@ -346,6 +391,7 @@ export class VisualBuilderRuleRunner {
       if (sets.length) {
         const values: Record<string, RecordValue> = {};
         const after: Record<string, RecordValue> = { ...record };
+        const reader = await this.reader(rule, table, record);
         for (const action of sets) {
           const value = actionValue(
             action.to,
@@ -353,6 +399,7 @@ export class VisualBuilderRuleRunner {
             table,
             now,
             fields.get(action.field),
+            reader.text,
           );
           after[action.field] = value;
           values[action.field] = value;
@@ -377,8 +424,8 @@ export class VisualBuilderRuleRunner {
   }
 
   /**
-   * Takes the rule's `create` and `email` actions and sends its notification, for `record`; answers whether it added
-   * or sent anything.
+   * Takes the rule's `create`, `update` and `email` actions and sends its notification, for `record`; answers whether it
+   * changed or sent anything.
    */
   private async act(
     rule: RuleView,
@@ -392,8 +439,8 @@ export class VisualBuilderRuleRunner {
     },
   ): Promise<boolean> {
     const { onError, at } = context;
-    const fields = new Map(table.fields.map((field) => [field.name, field]));
-    const valueOf = (name: string) => written(fields.get(name), record[name]);
+    const reader = await this.reader(rule, table, record);
+    const valueOf = reader.text;
     const key = [
       'visualBuilder',
       rule.name,
@@ -423,14 +470,40 @@ export class VisualBuilderRuleRunner {
               table,
               at,
               targetFields.get(name),
+              valueOf,
             );
           await records.create(action.table, values, {
             automate: false,
             rule: rule.name,
           });
           acted = true;
+        } else if (action.type === 'update' && this.records) {
+          const linked = record[action.via];
+          if (typeof linked !== 'number') continue;
+          const records = this.records();
+          const link = table.fields.find(({ name }) => name === action.via);
+          if (link?.kind !== 'link' || !link.target) continue;
+          const target = await records.table(link.target);
+          const targetFields = new Map(
+            target.fields.map((field) => [field.name, field]),
+          );
+          const values: Record<string, RecordValue> = {};
+          for (const [name, to] of Object.entries(action.values))
+            values[name] = actionValue(
+              to,
+              record,
+              table,
+              at,
+              targetFields.get(name),
+              valueOf,
+            );
+          await records.update(link.target, linked, values, {
+            automate: false,
+            rule: rule.name,
+          });
+          acted = true;
         } else if (action.type === 'email') {
-          const to = addressesOf(action, record);
+          const to = addressesOf(action, record, reader.raw);
           if (!to.length) continue;
           const mailer = this.mailer();
           if (!mailer)
@@ -467,6 +540,65 @@ export class VisualBuilderRuleRunner {
       idempotencyKey: key,
     });
     return true;
+  }
+
+  /**
+   * Reads `record` for the rule's texts: its own values, and those of the records its link fields link to that the
+   * rule's placeholders name, each read once. A linked record that cannot be read gives no values.
+   */
+  private async reader(
+    rule: RuleView,
+    table: TableView,
+    record: Readonly<Record<string, RecordValue>>,
+  ): Promise<RecordReader> {
+    const fields = new Map(table.fields.map((field) => [field.name, field]));
+    const linked = new Map<
+      string,
+      { readonly table: TableView; readonly record: BuilderRecord }
+    >();
+    const links = new Set(
+      templatesOf(rule)
+        .flatMap(placeholdersOf)
+        .map(placeholderPath)
+        .filter(({ linked: name }) => name !== undefined)
+        .map(({ field }) => field),
+    );
+    if (links.size && this.records) {
+      const records = this.records();
+      for (const name of links) {
+        const field = fields.get(name);
+        const id = record[name];
+        if (field?.kind !== 'link' || !field.target || typeof id !== 'number')
+          continue;
+        try {
+          linked.set(name, {
+            table: await records.table(field.target),
+            record: await records.get(field.target, id),
+          });
+        } catch {
+          // A record deleted since it was linked gives no values.
+        }
+      }
+    }
+    const find = (name: string) => {
+      const path = placeholderPath(name);
+      if (path.linked === undefined)
+        return { field: fields.get(name), value: record[name] ?? null };
+      const target = linked.get(path.field);
+      return {
+        field: target?.table.fields.find(
+          ({ name: item }) => item === path.linked,
+        ),
+        value: target?.record[path.linked] ?? null,
+      };
+    };
+    return {
+      text: (name) => {
+        const { field, value } = find(name);
+        return written(field, value);
+      },
+      raw: (name) => find(name).value,
+    };
   }
 
   /** The people the rule names, once each, who may read the table, without the actor. */

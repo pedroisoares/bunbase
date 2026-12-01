@@ -347,6 +347,12 @@ const idID: VisualBuilderResource = {
     hint: 'Apa yang dilakukan aturan pada catatan selain memberi tahu.',
     addSet: 'Isi bidang',
     addCreate: 'Tambah catatan',
+    addUpdate: 'Ubah rekaman tertaut',
+    update: 'Ubah rekaman tertaut',
+    via: 'Melalui tautan',
+    chooseLink: 'Pilih bidang tautan…',
+    updateHint:
+      'Diubah setelah perubahan disimpan, seperti seseorang mengubahnya: harus tetap memenuhi persyaratan dan status tabelnya, dan tidak memicu aturannya sendiri.',
     set: 'Isi bidang catatan',
     create: 'Tambah catatan ke tabel',
     field: 'Bidang yang diisi',
@@ -368,6 +374,7 @@ const idID: VisualBuilderResource = {
       now: 'Saat aturan berjalan',
       record: 'Catatan yang memicu aturan',
       skip: 'Biarkan kosong',
+      keep: 'Biarkan apa adanya',
     },
   },
   rules: {
