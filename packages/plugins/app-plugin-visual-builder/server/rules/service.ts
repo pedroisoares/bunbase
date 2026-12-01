@@ -11,6 +11,9 @@ import type { DatabaseConnection } from '@nocobase/db';
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
   CONDITION_FIELD_KINDS,
+  MAX_EMAIL_ADDRESSES,
+  MAX_SCHEDULE_DAYS,
+  isEmailAddress,
   placeholdersOf,
   type ActionValue,
   type RuleAction,
@@ -20,8 +23,10 @@ import {
   type RuleMessage,
   type RulePatch,
   type RuleRecipients,
+  type RuleSchedule,
   type RuleView,
 } from '../../shared/rules.js';
+import { isDateField, isTimeOfDay, isTimeZone } from '../../shared/schedule.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
 import type { VisualBuilderPages } from '../pages/service.js';
 import { problemOf } from '../tables/records.js';
@@ -169,6 +174,10 @@ export async function actionViolations(
       if (problem) violations.push({ field: `${at}.to`, description: problem });
       continue;
     }
+    if (action.type === 'email') {
+      violations.push(...emailViolations(source, action, at));
+      continue;
+    }
     const target = await table(action.table);
     if (!target) {
       violations.push({
@@ -203,6 +212,141 @@ export async function actionViolations(
           field: `${at}.values.${field.name}`,
           description: 'A value is required.',
         });
+  }
+  return violations;
+}
+
+/** The placeholders of `template` that name no field of `table`, as violations at `at`. */
+function placeholderViolations(
+  table: TableView,
+  template: string,
+  at: string,
+): Violation[] {
+  const fields = new Set(table.fields.map(({ name }) => name));
+  return [...new Set(placeholdersOf(template))]
+    .filter((name) => !fields.has(name))
+    .map((name) => ({
+      field: at,
+      description: `The table has no field "${name}" to write in {{${name}}}.`,
+    }));
+}
+
+/** Why an e-mail action does not fit a rule on `source`. */
+function emailViolations(
+  source: TableView,
+  action: Extract<RuleAction, { type: 'email' }>,
+  at: string,
+): Violation[] {
+  const violations: Violation[] = [];
+  for (const address of action.to.addresses)
+    if (!isEmailAddress(address))
+      violations.push({
+        field: `${at}.to.addresses`,
+        description: `"${address}" is not an e-mail address.`,
+      });
+  if (action.to.addresses.length > MAX_EMAIL_ADDRESSES)
+    violations.push({
+      field: `${at}.to.addresses`,
+      description: `An e-mail goes to at most ${MAX_EMAIL_ADDRESSES} addresses written here.`,
+    });
+  for (const name of action.to.fields) {
+    const field = source.fields.find((item) => item.name === name);
+    if (field?.kind !== 'text')
+      violations.push({
+        field: `${at}.to.fields`,
+        description: `The table has no text field "${name}" to hold addresses.`,
+      });
+  }
+  if (!action.to.addresses.length && !action.to.fields.length)
+    violations.push({
+      field: `${at}.to`,
+      description: 'An e-mail goes to an address or to a field holding one.',
+    });
+  if (!action.subject.trim())
+    violations.push({
+      field: `${at}.subject`,
+      description: 'An e-mail has a subject.',
+    });
+  violations.push(
+    ...placeholderViolations(source, action.subject, `${at}.subject`),
+    ...placeholderViolations(source, action.body, `${at}.body`),
+  );
+  return violations;
+}
+
+/** Why the schedule does not fit a rule on `table` for `event`. */
+export function scheduleViolations(
+  table: TableView,
+  event: RuleEvent,
+  schedule: RuleSchedule | undefined,
+): Violation[] {
+  if (event !== 'scheduled')
+    return schedule
+      ? [
+          {
+            field: 'schedule',
+            description: 'Only a scheduled rule has a schedule.',
+          },
+        ]
+      : [];
+  if (!schedule)
+    return [
+      { field: 'schedule', description: 'A scheduled rule has a schedule.' },
+    ];
+  const violations: Violation[] = [];
+  if (!isTimeOfDay(schedule.at))
+    violations.push({
+      field: 'schedule.at',
+      description: 'Give the time as HH:MM.',
+    });
+  if (
+    schedule.every === 'week' &&
+    !(
+      Number.isInteger(schedule.weekday) &&
+      schedule.weekday! >= 0 &&
+      schedule.weekday! <= 6
+    )
+  )
+    violations.push({
+      field: 'schedule.weekday',
+      description:
+        'A weekly rule runs on a day of the week, 0 for Sunday to 6.',
+    });
+  if (
+    schedule.every === 'month' &&
+    !(
+      Number.isInteger(schedule.day) &&
+      schedule.day! >= 1 &&
+      schedule.day! <= 28
+    )
+  )
+    violations.push({
+      field: 'schedule.day',
+      description: 'A monthly rule runs on a day from 1 to 28.',
+    });
+  if (!isTimeZone(schedule.timezone))
+    violations.push({
+      field: 'schedule.timezone',
+      description: `"${schedule.timezone}" is not a time zone.`,
+    });
+  if (schedule.date) {
+    const field = table.fields.find(
+      ({ name }) => name === schedule.date?.field,
+    );
+    if (!field || !isDateField(field))
+      violations.push({
+        field: 'schedule.date.field',
+        description: `The table has no date field "${schedule.date.field}".`,
+      });
+    if (
+      !Number.isInteger(schedule.date.days) ||
+      schedule.date.days < 0 ||
+      schedule.date.days > MAX_SCHEDULE_DAYS
+    )
+      violations.push({
+        field: 'schedule.date.days',
+        description: `Count from 0 to ${MAX_SCHEDULE_DAYS} days.`,
+      });
   }
   return violations;
 }
@@ -264,6 +408,22 @@ export class VisualBuilderRules {
       .sort((a, b) => a.title.localeCompare(b.title));
   }
 
+  /** The switched-on scheduled rules. */
+  public async scheduled(): Promise<RuleView[]> {
+    const rows = await this.repository().findMany({
+      filter: { event: 'scheduled' } as never,
+    });
+    return rows.map((row) => this.view(row)).filter((rule) => rule.enabled);
+  }
+
+  /** Records that the scheduled rule `name` ran on its schedule at `at`. */
+  public async ran(name: string, at: Date): Promise<void> {
+    await this.repository().updateOne({
+      filter: { name } as never,
+      values: { lastRunAt: at } as never,
+    });
+  }
+
   /** The switched-on rules of `table` for `event`. */
   public async active(table: string, event: RuleEvent): Promise<RuleView[]> {
     const rows = await this.repository().findMany({
@@ -290,6 +450,8 @@ export class VisualBuilderRules {
         event: input.event,
         condition: input.condition ?? null,
         ...stored(input),
+        // A scheduled rule first runs at the next time it is due, not for one already past.
+        lastRunAt: input.schedule ? now : null,
         page: input.page ?? null,
         enabled: input.enabled,
         createdAt: now,
@@ -309,13 +471,20 @@ export class VisualBuilderRules {
     const page = patch.page === null ? undefined : (patch.page ?? current.page);
     const message =
       patch.message === null ? undefined : (patch.message ?? current.message);
+    const event = patch.event ?? current.event;
+    // A rule that stops being scheduled drops its schedule; one it is given anyway is refused.
+    const schedule =
+      event !== 'scheduled' || patch.schedule === null
+        ? (patch.schedule ?? undefined)
+        : (patch.schedule ?? current.schedule);
     const actions = patch.actions ?? current.actions ?? [];
     const next: RuleInput = {
       name,
       title: patch.title ?? current.title,
       table: patch.table ?? current.table,
-      event: patch.event ?? current.event,
+      event,
       ...(condition ? { condition } : {}),
+      ...(schedule ? { schedule } : {}),
       recipients: patch.recipients ?? current.recipients,
       ...(message ? { message } : {}),
       ...(actions.length ? { actions } : {}),
@@ -323,6 +492,9 @@ export class VisualBuilderRules {
       enabled: patch.enabled ?? current.enabled,
     };
     await this.check(next);
+    const rescheduled =
+      JSON.stringify(next.schedule ?? null) !==
+      JSON.stringify(current.schedule ?? null);
     const { record } = await this.repository().updateOne({
       filter: { name } as never,
       values: {
@@ -331,6 +503,10 @@ export class VisualBuilderRules {
         event: next.event,
         condition: next.condition ?? null,
         ...stored(next),
+        // A changed schedule counts from now, so that it does not run for a time already past.
+        ...(rescheduled
+          ? { lastRunAt: next.schedule ? new Date() : null }
+          : {}),
         page: next.page ?? null,
         enabled: next.enabled,
         updatedAt: new Date(),
@@ -356,6 +532,7 @@ export class VisualBuilderRules {
       throw error;
     });
     const violations = ruleViolations(table, rule.condition, rule.message);
+    violations.push(...scheduleViolations(table, rule.event, rule.schedule));
     violations.push(
       ...(await actionViolations(
         table,
@@ -441,12 +618,14 @@ export class VisualBuilderRules {
     const recipients = json<RuleRecipients>(row.recipients);
     const message = json<RuleMessage>(row.message);
     const actions = json<RuleAction[]>(row.actions) ?? [];
+    const schedule = json<RuleSchedule>(row.schedule);
     return {
       name: String(row.name),
       title: String(row.title),
       table: String(row.builderTable),
       event: String(row.event) as RuleEvent,
       ...(condition ? { condition } : {}),
+      ...(schedule ? { schedule } : {}),
       recipients: {
         roles: recipients?.roles ?? [],
         users: recipients?.users ?? [],
@@ -457,6 +636,7 @@ export class VisualBuilderRules {
       enabled: row.enabled === true || row.enabled === 1 || row.enabled === '1',
       createdAt: instant(row.createdAt),
       updatedAt: instant(row.updatedAt),
+      ...(row.lastRunAt ? { lastRunAt: instant(row.lastRunAt) } : {}),
     };
   }
 }
@@ -467,5 +647,6 @@ function stored(rule: RuleInput): Record<string, unknown> {
     recipients: rule.message ? rule.recipients : { roles: [], users: [] },
     message: rule.message ?? { title: '' },
     actions: rule.actions?.length ? rule.actions : null,
+    schedule: rule.schedule ?? null,
   };
 }

@@ -11,7 +11,6 @@ import {
   serverFileRepositoryManagerToken,
   type DriveUploadLimit,
 } from '@nocobase/app-plugin-file/server';
-import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
 import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
 import { driveManagerToken } from '@nocobase/app-server/drive';
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
@@ -49,23 +48,16 @@ import {
   type TableDataAction,
 } from '../../shared/data.js';
 import type { OpenPageView } from '../../shared/pages.js';
-import { RULE_KIND, type RecipientOptions } from '../../shared/rules.js';
-import { generateExport } from '../export/generator.js';
-import { VisualBuilderPages } from '../pages/service.js';
-import { createRecipientDirectory } from '../rules/directory.js';
 import {
-  VisualBuilderRuleRunner,
-  type RecordChange,
-  type RuleNotifier,
-} from '../rules/runner.js';
-import { VisualBuilderRules } from '../rules/service.js';
+  MAX_SCHEDULED_RECORDS,
+  type RecipientOptions,
+} from '../../shared/rules.js';
+import { generateExport } from '../export/generator.js';
+import { visualBuilderServices } from '../services.js';
+import { createRecipientDirectory } from '../rules/directory.js';
+import type { RecordChange } from '../rules/runner.js';
 import { VisualBuilderFiles, contentHeaders } from '../tables/files.js';
 import { VisualBuilderImport } from '../tables/import.js';
-import {
-  VisualBuilderRecords,
-  type RecordAutomation,
-} from '../tables/records.js';
-import { VisualBuilderTables } from '../tables/service.js';
 import {
   BuilderRecordSchema,
   ChangePreviewSchema,
@@ -103,6 +95,7 @@ import {
   RecipientsQuery,
   RuleInputSchema,
   RuleParams,
+  RuleRunSchema,
   RulePatchSchema,
   RuleViewSchema,
   TableChangeSchema,
@@ -166,13 +159,8 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     const authorization = container.resolve(authorizationToken);
     const connection = () =>
       container.resolve(databaseManagerToken).connection();
-    const tables = new VisualBuilderTables(connection);
-    const records: VisualBuilderRecords = new VisualBuilderRecords(
-      tables,
-      connection,
-      (): RecordAutomation => (change) => runner.prepare(change),
-    );
-    const pages = new VisualBuilderPages(tables, connection);
+    const { tables, records, pages, rules, runner } =
+      visualBuilderServices(app);
     const importer = new VisualBuilderImport(tables, connection);
     const disk = () =>
       app.config.get<{ readonly default?: string }>('drive')?.default ??
@@ -209,22 +197,6 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           ? container.resolve(userManagementServiceToken)
           : undefined,
       );
-    const rules = new VisualBuilderRules(tables, pages, directory, connection);
-    const notifier = (): RuleNotifier | undefined => {
-      if (!container.has(notificationServiceToken)) return undefined;
-      const service = container.resolve(notificationServiceToken);
-      return async (notification) => {
-        await service.notify(RULE_KIND, notification);
-      };
-    };
-    const runner: VisualBuilderRuleRunner = new VisualBuilderRuleRunner(
-      rules,
-      pages,
-      directory,
-      notifier,
-      () => new Date(),
-      () => records,
-    );
     /** Fires the table's rules for a change already saved; a failure is logged, never answered. */
     const fire = async (
       authz: AuthorizationEnv['Variables']['authz'],
@@ -240,7 +212,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           },
           (rule: string, error: unknown) =>
             console.error(
-              `Visual builder rule "${rule}" could not add a record.`,
+              `Visual builder rule "${rule}" could not take an action.`,
               error,
             ),
         );
@@ -1264,6 +1236,41 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       async (context) => {
         await rules.delete(context.req.valid('param').rule);
         return context.body(null, 204);
+      },
+    );
+
+    routes.post(
+      '/rules/:rule/run',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Run a scheduled builder rule now',
+        operationId: 'visualBuilderRunRule',
+        description: `Runs a scheduled rule once, now, on every record that meets its conditions, at most ${MAX_SCHEDULED_RECORDS}, as its schedule would; its schedule does not move. Actions that fail are logged and the others go on. ${USE_NOTE}`,
+        responses: {
+          200: dataResponse(RuleRunSchema),
+          ...apiErrorResponses,
+          400: apiErrorResponse(400),
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RuleParams),
+      async (context) => {
+        const rule = await rules.get(context.req.valid('param').rule);
+        if (rule.event !== 'scheduled')
+          throw new ApiError({
+            status: 'FAILED_PRECONDITION',
+            reason: 'RULE_NOT_SCHEDULED',
+            domain: VISUAL_BUILDER_NAMESPACE,
+            message: 'Only a scheduled rule runs by hand.',
+          });
+        const records = await runner.run(rule, (name, error) =>
+          console.error(
+            `Visual builder rule "${name}" could not take an action.`,
+            error,
+          ),
+        );
+        return context.json({ data: { records } });
       },
     );
 

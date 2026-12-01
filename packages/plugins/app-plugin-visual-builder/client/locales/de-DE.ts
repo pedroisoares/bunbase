@@ -323,6 +323,17 @@ const deDE: VisualBuilderResource = {
     onlyWhen: 'Nur Pflicht, solange ein anderes Feld einen Wert hat',
   },
   ruleActions: {
+    setHintScheduled:
+      'Wird in jedem Datensatz gespeichert, auf den die Regel wirkt, ohne andere Regeln auszulösen.',
+    addEmail: 'E-Mail senden',
+    email: 'Eine E-Mail senden',
+    emailTo: 'An',
+    emailInvalid: 'Keine E-Mail-Adressen: {{addresses}}',
+    emailFields: 'Und die Adressen in den Feldern:',
+    emailSubject: 'Betreff',
+    emailBody: 'Text',
+    emailHint:
+      'Wird gesendet, sobald die Änderung gespeichert ist, über den E-Mail-Kanal der Benachrichtigungseinstellungen. Schreiben Sie {{example}}, um einen Wert des Datensatzes zu zeigen.',
     title: 'Aktionen',
     hint: 'Was die Regel außer Benachrichtigen mit Datensätzen tut.',
     addSet: 'Feld füllen',
@@ -371,11 +382,13 @@ const deDE: VisualBuilderResource = {
       created: 'angelegt',
       updated: 'geändert',
       deleted: 'gelöscht',
+      scheduled: 'nach Zeitplan geprüft',
     },
     summary: {
       created: 'Wenn ein Datensatz in {{table}} angelegt wird',
       updated: 'Wenn ein Datensatz in {{table}} geändert wird',
       deleted: 'Wenn ein Datensatz in {{table}} gelöscht wird',
+      scheduled: 'Nach Zeitplan, für die Datensätze von {{table}}',
     },
     onlyWhen: 'Nur wenn ein Feld einen Wert hat',
     conditionField: 'Feld',
@@ -407,6 +420,42 @@ const deDE: VisualBuilderResource = {
     confirmDelete: 'Endgültig löschen',
     deleteWarning:
       'Die Regel wird gelöscht und benachrichtigt niemanden mehr. Zum Bestätigen erneut klicken.',
+  },
+  schedule: {
+    every: 'Wiederholen',
+    weekday: 'Am',
+    day: 'Tag des Monats',
+    minute: 'Minuten nach der vollen Stunde',
+    at: 'Um',
+    timezone: 'Zeiten in {{timezone}}.',
+    next: 'Nächste Ausführung: {{at}}.',
+    last: 'Letzte Ausführung: {{at}}.',
+    dated: 'Nur Datensätze, deren Datum…',
+    dateField: 'Datum',
+    dateIs: 'Ist',
+    days: 'Tage',
+    hint: 'Jede Ausführung wirkt auf alle Datensätze, die die Bedingungen erfüllen, höchstens 500, und beginnt bis zu 5 Minuten nach der Uhrzeit.',
+    runNow: 'Jetzt ausführen',
+    runNowHint:
+      'Führt die Regel jetzt einmal aus, ohne ihren Zeitplan zu ändern.',
+    ran_one: 'Auf {{count}} Datensatz ausgeführt.',
+    ran_other: 'Auf {{count}} Datensätze ausgeführt.',
+    periods: {
+      hour: 'Jede Stunde',
+      day: 'Jeden Tag',
+      week: 'Jede Woche',
+      month: 'Jeden Monat',
+    },
+    relations: {
+      olderThan: 'ist vorbei seit mehr als',
+      within: 'fällt in die nächsten',
+    },
+    dateHints: {
+      olderThan:
+        'Zum Beispiel: vor mehr als 2 Tagen geöffnet. Mit 0 jedes bereits vergangene Datum.',
+      within:
+        'Zum Beispiel: fällig in den nächsten 3 Tagen, heute eingeschlossen.',
+    },
   },
   ruleKind: {
     contributor: 'Visueller Baukasten',

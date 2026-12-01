@@ -1,4 +1,8 @@
-import type { ActionValue, RuleAction } from '../../shared/rules.js';
+import {
+  isEmailAddress,
+  type ActionValue,
+  type RuleAction,
+} from '../../shared/rules.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
 import { inputOf, valueOf, type InputValue } from './record-values.js';
 
@@ -26,7 +30,41 @@ export type ActionDraft =
       readonly type: 'create';
       readonly table: string;
       readonly values: Readonly<Record<string, ValueDraft>>;
+    }
+  | {
+      readonly type: 'email';
+      /** Addresses as typed, separated by commas, semicolons or spaces. */
+      readonly addresses: string;
+      /** Text fields of the rule's table that hold addresses. */
+      readonly fields: readonly string[];
+      readonly subject: string;
+      readonly body: string;
     };
+
+export const EMPTY_EMAIL: ActionDraft = {
+  type: 'email',
+  addresses: '',
+  fields: [],
+  subject: '',
+  body: '',
+};
+
+/** The fields of the rule's table an e-mail can take addresses from: its text fields. */
+export function addressFields(table: TableView): FieldView[] {
+  return table.fields.filter((field) => field.kind === 'text');
+}
+
+/** The addresses typed into an e-mail action, and those that are not addresses. */
+export function typedAddresses(text: string): {
+  readonly valid: string[];
+  readonly invalid: string[];
+} {
+  const parts = text.split(/[\s,;]+/).filter(Boolean);
+  return {
+    valid: parts.filter(isEmailAddress),
+    invalid: parts.filter((part) => !isEmailAddress(part)),
+  };
+}
 
 export const EMPTY_VALUE: ValueDraft = {
   source: 'value',
@@ -154,6 +192,14 @@ export function actionDraftOf(
       to: valueDraftOf(field, action.to),
     };
   }
+  if (action.type === 'email')
+    return {
+      type: 'email',
+      addresses: action.to.addresses.join(', '),
+      fields: action.to.fields,
+      subject: action.subject,
+      body: action.body,
+    };
   const target = table(action.table);
   return {
     type: 'create',
@@ -183,6 +229,17 @@ export function actionOf(
     if (!field) return undefined;
     const to = actionValueOf(field, draft.to);
     return to ? { type: 'set', field: field.name, to } : undefined;
+  }
+  if (draft.type === 'email') {
+    const { valid, invalid } = typedAddresses(draft.addresses);
+    if (invalid.length || !draft.subject.trim()) return undefined;
+    if (!valid.length && !draft.fields.length) return undefined;
+    return {
+      type: 'email',
+      to: { addresses: [...new Set(valid)], fields: [...draft.fields] },
+      subject: draft.subject.trim(),
+      body: draft.body,
+    };
   }
   const target = table(draft.table);
   const source = table(ruleTable);

@@ -3,18 +3,26 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import { MAX_RULE_ACTIONS } from '../../shared/rules.js';
+import {
+  MAX_EMAIL_BODY_LENGTH,
+  MAX_EMAIL_SUBJECT_LENGTH,
+  MAX_RULE_ACTIONS,
+  type RuleEvent,
+} from '../../shared/rules.js';
 import type {
   FieldView,
   TableSummary,
   TableView,
 } from '../../shared/tables.js';
 import {
+  EMPTY_EMAIL,
   EMPTY_VALUE,
+  addressFields,
   copyableFields,
   firstValue,
   settableFields,
   sourcesFor,
+  typedAddresses,
   type ActionDraft,
   type ValueDraft,
   type ValueSource,
@@ -26,6 +34,90 @@ import { Input } from './ui/input.js';
 
 const SELECT_CLASS =
   'h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30';
+const TEXTAREA_CLASS =
+  'min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30';
+
+/** An e-mail a rule sends: to addresses written or held by the record, with a subject and text. */
+function EmailEditor(props: {
+  readonly table: TableView | undefined;
+  readonly action: Extract<ActionDraft, { type: 'email' }>;
+  readonly onChange: (action: ActionDraft) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { action } = props;
+  const fields = props.table ? addressFields(props.table) : [];
+  const { invalid } = typedAddresses(action.addresses);
+  return (
+    <>
+      <label className='grid gap-1 text-sm'>
+        {t('ruleActions.emailTo')}
+        <Input
+          value={action.addresses}
+          placeholder='nome@exemplo.com, equipe@exemplo.com'
+          aria-invalid={invalid.length ? true : undefined}
+          maxLength={2000}
+          onChange={(event) =>
+            props.onChange({ ...action, addresses: event.target.value })
+          }
+        />
+      </label>
+      {invalid.length ? (
+        <p role='alert' className='text-xs text-destructive'>
+          {t('ruleActions.emailInvalid', { addresses: invalid.join(', ') })}
+        </p>
+      ) : null}
+      {fields.length ? (
+        <div className='grid gap-1'>
+          <p className='text-xs font-medium'>{t('ruleActions.emailFields')}</p>
+          <div className='flex flex-wrap gap-x-4 gap-y-1'>
+            {fields.map((field) => (
+              <label
+                key={field.name}
+                className='flex items-center gap-2 text-sm'
+              >
+                <input
+                  type='checkbox'
+                  checked={action.fields.includes(field.name)}
+                  onChange={(event) =>
+                    props.onChange({
+                      ...action,
+                      fields: event.target.checked
+                        ? [...action.fields, field.name]
+                        : action.fields.filter((name) => name !== field.name),
+                    })
+                  }
+                />
+                {field.title}
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <label className='grid gap-1 text-sm'>
+        {t('ruleActions.emailSubject')}
+        <Input
+          value={action.subject}
+          maxLength={MAX_EMAIL_SUBJECT_LENGTH}
+          onChange={(event) =>
+            props.onChange({ ...action, subject: event.target.value })
+          }
+        />
+      </label>
+      <label className='grid gap-1 text-sm'>
+        {t('ruleActions.emailBody')}
+        <textarea
+          rows={4}
+          className={TEXTAREA_CLASS}
+          value={action.body}
+          maxLength={MAX_EMAIL_BODY_LENGTH}
+          onChange={(event) =>
+            props.onChange({ ...action, body: event.target.value })
+          }
+        />
+      </label>
+    </>
+  );
+}
 
 /** Where one field takes its value from, and the value. */
 function ValueEditor(props: {
@@ -108,7 +200,7 @@ function ValueEditor(props: {
  */
 export function RuleActions(props: {
   readonly table: TableView | undefined;
-  readonly event: 'created' | 'updated' | 'deleted';
+  readonly event: RuleEvent;
   readonly tables: readonly TableSummary[];
   readonly tableOf: TableOf;
   readonly actions: readonly ActionDraft[];
@@ -191,11 +283,35 @@ export function RuleActions(props: {
                 />
               ) : null}
               <p className='text-xs text-muted-foreground'>
-                {t('ruleActions.setHint')}
+                {t(
+                  props.event === 'scheduled'
+                    ? 'ruleActions.setHintScheduled'
+                    : 'ruleActions.setHint',
+                )}
               </p>
             </div>
           );
         }
+        if (action.type === 'email')
+          return (
+            <div key={key} className='grid gap-2 rounded-md bg-muted/40 p-2'>
+              <div className='flex items-center justify-between gap-2'>
+                <p className='text-sm font-medium'>{t('ruleActions.email')}</p>
+                {remove}
+              </div>
+              <EmailEditor
+                table={table}
+                action={action}
+                onChange={(next) => replace(index, next)}
+              />
+              <p className='text-xs text-muted-foreground'>
+                {t('ruleActions.emailHint', {
+                  example: `{{${table?.fields.find(({ kind }) => kind === 'text')?.name ?? 'id'}}}`,
+                  interpolation: { escapeValue: false },
+                })}
+              </p>
+            </div>
+          );
         const target = action.table ? props.tableOf(action.table) : undefined;
         return (
           <div key={key} className='grid gap-2 rounded-md bg-muted/40 p-2'>
@@ -288,6 +404,16 @@ export function RuleActions(props: {
         >
           <Plus data-icon='inline-start' />
           {t('ruleActions.addCreate')}
+        </Button>
+        <Button
+          type='button'
+          size='sm'
+          variant='outline'
+          disabled={!table || full}
+          onClick={() => props.onChange([...actions, EMPTY_EMAIL])}
+        >
+          <Plus data-icon='inline-start' />
+          {t('ruleActions.addEmail')}
         </Button>
       </div>
     </fieldset>

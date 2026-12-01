@@ -393,6 +393,88 @@ describe('visual builder page', () => {
     );
   });
 
+  it('creates a weekly rule that e-mails the addresses a record holds', async () => {
+    const { calls } = await renderPage({
+      me: { manageTables: false },
+      tables: [loans],
+      pages: [desk],
+      rules: [],
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'New rule' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Title'), {
+      target: { value: 'Weekly reminder' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Table'), {
+      target: { value: 'loanRequests' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('A record is'), {
+      target: { value: 'scheduled' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Repeat'), {
+      target: { value: 'week' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('On'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('At'), {
+      target: { value: '07:30' },
+    });
+    expect(within(dialog).getByText(/Next run:/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByLabelText('Notify people'));
+
+    const email = within(dialog).getByRole('button', {
+      name: 'Send an e-mail',
+    });
+    await waitFor(() => expect(email).toBeEnabled());
+    fireEvent.click(email);
+    fireEvent.change(within(dialog).getByLabelText('To'), {
+      target: { value: 'team@example.com, nope' },
+    });
+    expect(
+      within(dialog).getByText('Not e-mail addresses: nope'),
+    ).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText('To'), {
+      target: { value: 'team@example.com' },
+    });
+    fireEvent.click(within(dialog).getByLabelText('Borrower'));
+    fireEvent.change(within(dialog).getByLabelText('Subject'), {
+      target: { value: 'Still waiting: {{borrower}}' },
+    });
+    const create = within(dialog).getByRole('button', { name: 'Create rule' });
+    await waitFor(() => expect(create).toBeEnabled());
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(
+        calls.find(
+          (call) =>
+            call.path === 'visualBuilder/rules' && call.method === 'POST',
+        )?.json,
+      ).toEqual({
+        name: 'weeklyReminder',
+        title: 'Weekly reminder',
+        table: 'loanRequests',
+        event: 'scheduled',
+        schedule: {
+          every: 'week',
+          at: '07:30',
+          weekday: 1,
+          timezone: expect.any(String),
+        },
+        recipients: { roles: [], users: [] },
+        actions: [
+          {
+            type: 'email',
+            to: { addresses: ['team@example.com'], fields: ['borrower'] },
+            subject: 'Still waiting: {{borrower}}',
+            body: '',
+          },
+        ],
+        enabled: true,
+      }),
+    );
+  });
+
   it('says so when the permissions cannot be read', async () => {
     await renderPage({
       me: Response.json({ error: { message: 'Denied.' } }, { status: 403 }),

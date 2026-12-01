@@ -264,6 +264,7 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderGetRule',
       'visualBuilderUpdateRule',
       'visualBuilderDeleteRule',
+      'visualBuilderRunRule',
       'visualBuilderListRecipients',
       'visualBuilderExportCode',
     ]);

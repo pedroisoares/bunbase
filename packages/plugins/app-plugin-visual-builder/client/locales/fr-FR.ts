@@ -324,6 +324,17 @@ const frFR: VisualBuilderResource = {
     onlyWhen: 'Obligatoire seulement quand un autre champ a une valeur',
   },
   ruleActions: {
+    setHintScheduled:
+      'Enregistré dans chaque enregistrement sur lequel la règle agit, sans déclencher d’autres règles.',
+    addEmail: 'Envoyer un e-mail',
+    email: 'Envoyer un e-mail',
+    emailTo: 'À',
+    emailInvalid: 'Ce ne sont pas des adresses e-mail : {{addresses}}',
+    emailFields: 'Et les adresses des champs :',
+    emailSubject: 'Objet',
+    emailBody: 'Texte',
+    emailHint:
+      'Envoyé une fois la modification enregistrée, par le canal e-mail des paramètres de notification. Écrivez {{example}} pour afficher une valeur de l’enregistrement.',
     title: 'Actions',
     hint: 'Ce que la règle fait aux enregistrements en plus de notifier.',
     addSet: 'Remplir un champ',
@@ -372,11 +383,13 @@ const frFR: VisualBuilderResource = {
       created: 'créé',
       updated: 'modifié',
       deleted: 'supprimé',
+      scheduled: 'vérifié selon un horaire',
     },
     summary: {
       created: 'Quand un enregistrement de {{table}} est créé',
       updated: 'Quand un enregistrement de {{table}} est modifié',
       deleted: 'Quand un enregistrement de {{table}} est supprimé',
+      scheduled: 'Selon un horaire, pour les enregistrements de {{table}}',
     },
     onlyWhen: 'Seulement quand un champ a une valeur',
     conditionField: 'Champ',
@@ -408,6 +421,42 @@ const frFR: VisualBuilderResource = {
     confirmDelete: 'Supprimer définitivement',
     deleteWarning:
       'La règle est supprimée et ne prévient plus personne. Cliquez à nouveau pour confirmer.',
+  },
+  schedule: {
+    every: 'Répéter',
+    weekday: 'Le',
+    day: 'Jour du mois',
+    minute: 'Minutes après l’heure',
+    at: 'À',
+    timezone: 'Heures en {{timezone}}.',
+    next: 'Prochaine exécution : {{at}}.',
+    last: 'Dernière exécution : {{at}}.',
+    dated: 'Seulement les enregistrements dont la date…',
+    dateField: 'Date',
+    dateIs: 'Est',
+    days: 'Jours',
+    hint: 'Chaque exécution agit sur tous les enregistrements qui remplissent les conditions, 500 au plus, et commence jusqu’à 5 minutes après l’heure.',
+    runNow: 'Exécuter maintenant',
+    runNowHint:
+      'Exécute la règle une fois maintenant, sans changer son horaire.',
+    ran_one: 'Exécutée sur {{count}} enregistrement.',
+    ran_other: 'Exécutée sur {{count}} enregistrements.',
+    periods: {
+      hour: 'Toutes les heures',
+      day: 'Tous les jours',
+      week: 'Toutes les semaines',
+      month: 'Tous les mois',
+    },
+    relations: {
+      olderThan: 'est passée depuis plus de',
+      within: 'tombe dans les prochains',
+    },
+    dateHints: {
+      olderThan:
+        'Par exemple : ouvert depuis plus de 2 jours. Avec 0, toute date déjà passée.',
+      within:
+        'Par exemple : échéance dans les 3 prochains jours, aujourd’hui compris.',
+    },
   },
   ruleKind: {
     contributor: 'Constructeur visuel',

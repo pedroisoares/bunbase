@@ -317,6 +317,17 @@ const idID: VisualBuilderResource = {
     onlyWhen: 'Wajib hanya saat bidang lain memiliki nilai',
   },
   ruleActions: {
+    setHintScheduled:
+      'Disimpan di setiap catatan yang dikenai aturan, tanpa memicu aturan lain.',
+    addEmail: 'Kirim email',
+    email: 'Kirim email',
+    emailTo: 'Kepada',
+    emailInvalid: 'Bukan alamat email: {{addresses}}',
+    emailFields: 'Dan alamat di bidang:',
+    emailSubject: 'Subjek',
+    emailBody: 'Teks',
+    emailHint:
+      'Dikirim setelah perubahan disimpan, melalui saluran email di pengaturan notifikasi. Tulis {{example}} untuk menampilkan nilai catatan.',
     title: 'Tindakan',
     hint: 'Apa yang dilakukan aturan pada catatan selain memberi tahu.',
     addSet: 'Isi bidang',
@@ -365,11 +376,13 @@ const idID: VisualBuilderResource = {
       created: 'dibuat',
       updated: 'diubah',
       deleted: 'dihapus',
+      scheduled: 'diperiksa sesuai jadwal',
     },
     summary: {
       created: 'Saat catatan {{table}} dibuat',
       updated: 'Saat catatan {{table}} diubah',
       deleted: 'Saat catatan {{table}} dihapus',
+      scheduled: 'Sesuai jadwal, untuk catatan {{table}}',
     },
     onlyWhen: 'Hanya saat sebuah bidang bernilai tertentu',
     conditionField: 'Bidang',
@@ -401,6 +414,40 @@ const idID: VisualBuilderResource = {
     confirmDelete: 'Hapus permanen',
     deleteWarning:
       'Aturan dihapus dan tidak memberi tahu siapa pun lagi. Klik lagi untuk mengonfirmasi.',
+  },
+  schedule: {
+    every: 'Ulangi',
+    weekday: 'Pada',
+    day: 'Tanggal',
+    minute: 'Menit setelah jam',
+    at: 'Pukul',
+    timezone: 'Waktu dalam {{timezone}}.',
+    next: 'Jalan berikutnya: {{at}}.',
+    last: 'Jalan terakhir: {{at}}.',
+    dated: 'Hanya catatan yang tanggalnya…',
+    dateField: 'Tanggal',
+    dateIs: 'Adalah',
+    days: 'Hari',
+    hint: 'Setiap jalan mengenai semua catatan yang memenuhi syarat, paling banyak 500, dan mulai paling lambat 5 menit setelah waktunya.',
+    runNow: 'Jalankan sekarang',
+    runNowHint: 'Menjalankan aturan sekali sekarang, tanpa mengubah jadwalnya.',
+    ran_one: 'Dijalankan pada {{count}} catatan.',
+    ran_other: 'Dijalankan pada {{count}} catatan.',
+    periods: {
+      hour: 'Setiap jam',
+      day: 'Setiap hari',
+      week: 'Setiap minggu',
+      month: 'Setiap bulan',
+    },
+    relations: {
+      olderThan: 'lewat lebih dari',
+      within: 'jatuh dalam',
+    },
+    dateHints: {
+      olderThan:
+        'Contoh: dibuka lebih dari 2 hari lalu. Dengan 0, setiap tanggal yang sudah lewat.',
+      within: 'Contoh: jatuh tempo dalam 3 hari ke depan, termasuk hari ini.',
+    },
   },
   ruleKind: {
     contributor: 'Pembangun visual',

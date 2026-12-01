@@ -65,14 +65,22 @@ import {
   type PageView,
 } from '../../shared/pages.js';
 import {
+  DATE_RELATIONS,
+  MAX_EMAIL_ADDRESSES,
+  MAX_EMAIL_BODY_LENGTH,
+  MAX_EMAIL_SUBJECT_LENGTH,
   MAX_MESSAGE_BODY_LENGTH,
   MAX_MESSAGE_TITLE_LENGTH,
   MAX_RECIPIENTS,
   MAX_RULE_ACTIONS,
+  MAX_SCHEDULE_DAYS,
   RULE_EVENTS,
+  SCHEDULE_PERIODS,
   isRuleName,
   type ActionValue,
   type RuleAction,
+  type RuleRun,
+  type RuleSchedule,
   type RecipientOption,
   type RecipientOptions,
   type RuleCondition,
@@ -774,8 +782,53 @@ const RuleName = z
 
 const RuleEventSchema = z.enum(RULE_EVENTS).meta({
   description:
-    'When the rule fires: a record of the table is `created`, `updated` or `deleted`.',
+    'When the rule fires: a record of the table is `created`, `updated` or `deleted`, or `scheduled` at the times its `schedule` names.',
 });
+
+export const RuleScheduleSchema: z.ZodType<RuleSchedule> = z
+  .strictObject({
+    every: z.enum(SCHEDULE_PERIODS).meta({
+      description:
+        'How often the rule runs: every `hour`, `day`, `week` or `month`.',
+    }),
+    at: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .meta({
+        description:
+          'The time of day it runs, `HH:MM`; an hourly rule runs at its minutes past every hour.',
+      }),
+    weekday: z.number().int().min(0).max(6).optional().meta({
+      description:
+        'The day a weekly rule runs, 0 for Sunday to 6 for Saturday.',
+    }),
+    day: z.number().int().min(1).max(28).optional().meta({
+      description: 'The day of the month a monthly rule runs, 1 to 28.',
+    }),
+    timezone: z.string().min(1).max(64).meta({
+      description:
+        'The IANA time zone the times are in, such as `America/Sao_Paulo`.',
+    }),
+    date: z
+      .strictObject({
+        field: AnyFieldName.meta({
+          description:
+            'A date or date and time field of the rule table, or `createdAt` or `updatedAt`.',
+        }),
+        is: z.enum(DATE_RELATIONS).meta({
+          description:
+            '`olderThan`: the date passed more than `days` days ago (0: it has passed); `within`: it falls between now and `days` days from now.',
+        }),
+        days: z.number().int().min(0).max(MAX_SCHEDULE_DAYS),
+      })
+      .optional()
+      .meta({ description: 'Acts only on the records whose date meets this.' }),
+  })
+  .meta({
+    ref: 'VisualBuilderRuleSchedule',
+    description:
+      'When a scheduled rule runs. Each run acts on every record of the table that meets the condition and the date condition.',
+  });
 
 export const RuleConditionSchema: z.ZodType<RuleCondition> = z
   .strictObject({
@@ -892,6 +945,29 @@ export const RuleActionSchema: z.ZodType<RuleAction> = z
           message: `At most ${MAX_FIELDS} fields.`,
         }),
     }),
+    z.strictObject({
+      type: z.literal('email').meta({
+        description:
+          'Sends an e-mail once the change is saved, through the first e-mail channel of the notification settings.',
+      }),
+      to: z.strictObject({
+        addresses: z
+          .array(z.string().trim().min(3).max(254))
+          .max(MAX_EMAIL_ADDRESSES)
+          .meta({ description: 'Addresses written here.' }),
+        fields: z.array(AnyFieldName).max(MAX_FIELDS).meta({
+          description:
+            'Text fields of the rule table whose values are addresses, such as the requester’s e-mail.',
+        }),
+      }),
+      subject: z.string().trim().min(1).max(MAX_EMAIL_SUBJECT_LENGTH).meta({
+        description:
+          '`{{field}}` is replaced by the record’s value of that field.',
+      }),
+      body: z.string().max(MAX_EMAIL_BODY_LENGTH).meta({
+        description: 'Plain text; `{{field}}` is replaced as in the subject.',
+      }),
+    }),
   ])
   .meta({ ref: 'VisualBuilderRuleAction' });
 
@@ -911,6 +987,7 @@ export const RuleInputSchema: z.ZodType<RuleInput> = z
     table: TableName,
     event: RuleEventSchema,
     condition: RuleConditionSchema.optional(),
+    schedule: RuleScheduleSchema.optional(),
     recipients: RuleRecipientsSchema.default({ roles: [], users: [] }),
     message: RuleMessageSchema.optional().meta({
       description:
@@ -928,6 +1005,7 @@ export const RulePatchSchema: z.ZodType<RulePatch> = z
     table: TableName.optional(),
     event: RuleEventSchema.optional(),
     condition: RuleConditionSchema.nullable().optional(),
+    schedule: RuleScheduleSchema.nullable().optional(),
     recipients: RuleRecipientsSchema.optional(),
     message: RuleMessageSchema.nullable().optional(),
     actions: RuleActions.optional(),
@@ -945,6 +1023,7 @@ export const RuleViewSchema: z.ZodType<RuleView> = z
       .meta({ description: 'The builder table the rule watches.' }),
     event: z.enum(RULE_EVENTS),
     condition: RuleConditionSchema.optional(),
+    schedule: RuleScheduleSchema.optional(),
     recipients: RuleRecipientsSchema,
     message: RuleMessageSchema.optional(),
     actions: z.array(RuleActionSchema).optional(),
@@ -952,8 +1031,21 @@ export const RuleViewSchema: z.ZodType<RuleView> = z
     enabled: z.boolean(),
     createdAt: z.string(),
     updatedAt: z.string(),
+    lastRunAt: z.string().optional().meta({
+      description:
+        'When a scheduled rule last ran on its schedule, or the moment its schedule was set.',
+    }),
   })
   .meta({ ref: 'VisualBuilderRule' });
+
+export const RuleRunSchema: z.ZodType<RuleRun> = z
+  .object({
+    records: z
+      .number()
+      .int()
+      .meta({ description: 'How many records the run acted on.' }),
+  })
+  .meta({ ref: 'VisualBuilderRuleRun' });
 
 export const RuleParams: z.ZodType<{ rule: string }> = z.strictObject({
   rule: RuleName,
