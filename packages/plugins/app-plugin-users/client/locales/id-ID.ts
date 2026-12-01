@@ -105,6 +105,12 @@ const idID: LocaleResource<typeof enUS> = {
       'Pengguna ini tetap dapat masuk dan menggunakan fitur dasar akun. Peran tidak memberikan akses bisnis apa pun.',
     noRolesFound: 'Peran tidak ditemukan.',
     password: 'Kata sandi awal',
+    nameHint:
+      'Nama lengkap orang tersebut, seperti yang dilihat orang lain, misalnya Ani Wijaya.',
+    usernameHint:
+      'Opsional. Dapat dipakai untuk masuk sebagai ganti email: huruf tanpa aksen, angka, titik, dan garis bawah, tanpa spasi, misalnya ani.wijaya.',
+    usernamePolicy:
+      'Gunakan 3 sampai 30 huruf tanpa aksen, angka, titik, atau garis bawah, tanpa spasi, misalnya ani.wijaya.',
     passwordPolicy: 'Kata sandi tidak memenuhi kebijakan kata sandi saat ini.',
     required: 'Isi bidang ini',
     retry: 'Coba lagi',
@@ -200,6 +206,8 @@ const idID: LocaleResource<typeof enUS> = {
       password: 'Kata sandi tidak memenuhi persyaratan.',
       usernameConflict:
         'Nama ini sudah digunakan sebagai nama pengguna atau email. Pilih nama lain.',
+      usernameInvalid:
+        'Gunakan 3 sampai 30 huruf tanpa aksen, angka, titik, atau garis bawah, tanpa spasi, misalnya ani.wijaya.',
       accountConflict: 'Akun dengan alamat ini tidak dapat dibuat.',
       failed: 'Ada yang tidak beres. Silakan coba lagi.',
     },

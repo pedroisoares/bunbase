@@ -621,6 +621,37 @@ describe('@nocobase/app-plugin-users API routes', () => {
     await expect(response.text()).resolves.not.toContain('INVALID_INPUT');
   });
 
+  it('returns 400 when an administrator gives a username the sign-in rules refuse', async () => {
+    const service = userService();
+    vi.mocked(service.create).mockRejectedValue(
+      new UserAdministrationError('USERNAME_INVALID', 'Username is invalid'),
+    );
+    const router = await apiRoutes.createRouter(
+      createApplication('allowed', service),
+    );
+
+    const response = await router.request('/users', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Pedro Soares',
+        username: 'Pedro Soares',
+        email: 'pedro@example.com',
+        password: 'secret123',
+        roleScopes: { hub: 'hub-viewer' },
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: {
+        code: 400,
+        status: 'INVALID_ARGUMENT',
+        reason: 'USERNAME_INVALID',
+      },
+    });
+  });
+
   it('returns 409 when an administrator creates a duplicate identity', async () => {
     const service = userService();
     vi.mocked(service.create).mockRejectedValue(

@@ -96,6 +96,11 @@ const zhCN: UsersResource = {
     noRoleAccess: '此用户仍可登录并使用账号基础功能，角色未授予业务访问。',
     noRolesFound: '没有匹配的角色。',
     password: '初始密码',
+    nameHint: '对其他人显示的完整姓名，例如 张三。',
+    usernameHint:
+      '可选。可代替邮箱用于登录：只能使用不带重音的字母、数字、点和下划线，不能有空格，例如 zhang.san。',
+    usernamePolicy:
+      '请使用 3 到 30 个不带重音的字母、数字、点或下划线，不含空格，例如 zhang.san。',
     passwordPolicy: '密码不符合当前密码策略。',
     required: '请填写此字段',
     retry: '重试',
@@ -183,6 +188,8 @@ const zhCN: UsersResource = {
       revoked: '这个邀请已被撤销。',
       password: '密码不符合要求。',
       usernameConflict: '此用户名已被用作用户名或邮箱，请换一个。',
+      usernameInvalid:
+        '请使用 3 到 30 个不带重音的字母、数字、点或下划线，不含空格，例如 zhang.san。',
       accountConflict: '无法用这个邮箱创建账号。',
       failed: '出了点问题，请重试。',
     },

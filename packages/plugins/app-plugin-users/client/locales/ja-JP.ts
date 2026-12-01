@@ -106,6 +106,11 @@ const jaJP: LocaleResource<typeof enUS> = {
       'このユーザーは引き続きサインインしてアカウントの基本機能を使用できます。ロールによる業務アクセスは付与されていません。',
     noRolesFound: '該当するロールがありません。',
     password: '初期パスワード',
+    nameHint: 'ほかの人に表示されるフルネームです。例: 山田 花子',
+    usernameHint:
+      '任意。メールアドレスの代わりにサインインに使えます。アクセントのない英字、数字、ドット、アンダースコアのみで、スペースは使えません。例: hanako.yamada',
+    usernamePolicy:
+      'アクセントのない英字、数字、ドット、アンダースコアを 3〜30 文字で、スペースなしで入力してください。例: hanako.yamada',
     passwordPolicy: 'パスワードが現在のパスワードポリシーを満たしていません。',
     required: 'この項目を入力してください',
     retry: '再試行',
@@ -203,6 +208,8 @@ const jaJP: LocaleResource<typeof enUS> = {
       password: 'パスワードが要件を満たしていません。',
       usernameConflict:
         'このユーザー名はユーザー名またはメールアドレスとして使用されています。別の名前を選んでください。',
+      usernameInvalid:
+        'アクセントのない英字、数字、ドット、アンダースコアを 3〜30 文字で、スペースなしで入力してください。例: hanako.yamada',
       accountConflict: 'このアドレスではアカウントを作成できません。',
       failed: '問題が発生しました。もう一度試してください。',
     },

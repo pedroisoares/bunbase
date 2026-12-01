@@ -104,6 +104,12 @@ const viVN: LocaleResource<typeof enUS> = {
       'Người dùng này vẫn có thể đăng nhập và dùng các chức năng cơ bản của tài khoản. Vai trò không cấp quyền truy cập nghiệp vụ nào.',
     noRolesFound: 'Không tìm thấy vai trò.',
     password: 'Mật khẩu ban đầu',
+    nameHint:
+      'Họ tên đầy đủ của người dùng, như người khác nhìn thấy, ví dụ Nguyễn Văn An.',
+    usernameHint:
+      'Không bắt buộc. Dùng để đăng nhập thay cho email: chữ cái không dấu, chữ số, dấu chấm và dấu gạch dưới, không có khoảng trắng, ví dụ an.nguyen.',
+    usernamePolicy:
+      'Dùng từ 3 đến 30 chữ cái không dấu, chữ số, dấu chấm hoặc dấu gạch dưới, không có khoảng trắng, ví dụ an.nguyen.',
     passwordPolicy: 'Mật khẩu không đáp ứng chính sách mật khẩu hiện tại.',
     required: 'Hãy nhập giá trị cho trường này',
     retry: 'Thử lại',
@@ -199,6 +205,8 @@ const viVN: LocaleResource<typeof enUS> = {
       password: 'Mật khẩu không đáp ứng yêu cầu.',
       usernameConflict:
         'Tên này đã được dùng làm tên người dùng hoặc email. Hãy chọn tên khác.',
+      usernameInvalid:
+        'Dùng từ 3 đến 30 chữ cái không dấu, chữ số, dấu chấm hoặc dấu gạch dưới, không có khoảng trắng, ví dụ an.nguyen.',
       accountConflict: 'Không thể tạo tài khoản có địa chỉ này.',
       failed: 'Đã xảy ra lỗi. Vui lòng thử lại.',
     },

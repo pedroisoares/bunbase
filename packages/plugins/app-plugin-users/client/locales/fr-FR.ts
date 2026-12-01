@@ -108,6 +108,12 @@ const frFR: LocaleResource<typeof enUS> = {
       'Cet utilisateur peut toujours se connecter et utiliser les fonctions de base du compte. Aucun accès métier n’est accordé par des rôles.',
     noRolesFound: 'Aucun rôle trouvé.',
     password: 'Mot de passe initial',
+    nameHint:
+      'Le nom complet de la personne, tel que les autres le voient, par exemple Anne Martin.',
+    usernameHint:
+      'Facultatif. Permet de se connecter avec lui au lieu de l’e-mail : lettres sans accents, chiffres, points et tirets bas, sans espaces, par exemple anne.martin.',
+    usernamePolicy:
+      'Utilisez de 3 à 30 lettres sans accents, chiffres, points ou tirets bas, sans espaces, par exemple anne.martin.',
     passwordPolicy:
       'Le mot de passe ne respecte pas la politique de mot de passe actuelle.',
     required: 'Renseignez ce champ',
@@ -205,6 +211,8 @@ const frFR: LocaleResource<typeof enUS> = {
       password: 'Le mot de passe ne répond pas aux exigences.',
       usernameConflict:
         'Ce nom est déjà utilisé comme nom d’utilisateur ou adresse e-mail. Choisissez-en un autre.',
+      usernameInvalid:
+        'Utilisez de 3 à 30 lettres sans accents, chiffres, points ou tirets bas, sans espaces, par exemple anne.martin.',
       accountConflict: 'Un compte avec cette adresse ne peut pas être créé.',
       failed: "Quelque chose s'est mal passé. Veuillez réessayer.",
     },
