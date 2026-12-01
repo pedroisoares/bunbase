@@ -273,6 +273,12 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderDeletePage',
       'visualBuilderListPageViews',
       'visualBuilderGetPageView',
+      'visualBuilderListDocuments',
+      'visualBuilderCreateDocument',
+      'visualBuilderGetDocument',
+      'visualBuilderUpdateDocument',
+      'visualBuilderDeleteDocument',
+      'visualBuilderListTableDocuments',
       'visualBuilderListRules',
       'visualBuilderCreateRule',
       'visualBuilderGetRule',
@@ -1110,6 +1116,82 @@ describe('record owners, restricted fields and history', () => {
         { event: 'created' },
       ],
     });
+  });
+});
+
+describe('/api/visualBuilder/documents', () => {
+  test('lets a holder of «Use» write documents for a table, and whoever reads it list them', async ({
+    connection,
+  }) => {
+    let holds: readonly string[] = ['use', 'manage'];
+    const { router } = await application(
+      () => ({ signedIn: true, holds }),
+      connection,
+    );
+    await router.request('/visualBuilder/tables', json(loans));
+    const document = {
+      name: 'receipt',
+      title: 'Recibo',
+      table: 'loanRequests',
+      body: '# Recibo {{id}}\n\n**Quem pegou:** {{borrower}}\n{{today}}',
+    };
+    const created = await router.request(
+      '/visualBuilder/documents',
+      json(document),
+    );
+    expect(created.status).toBe(201);
+    expect(await created.json()).toMatchObject({ data: document });
+    expect(
+      (await router.request('/visualBuilder/documents', json(document))).status,
+    ).toBe(409);
+    const wrong = await router.request(
+      '/visualBuilder/documents',
+      json({ ...document, name: 'other', body: '{{nothing}}' }),
+    );
+    expect(wrong.status).toBe(400);
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/documents/receipt',
+          json({ title: 'Recibo de empréstimo' }, 'PATCH'),
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      await (
+        await router.request('/visualBuilder/documents?table=loanRequests')
+      ).json(),
+    ).toMatchObject({ data: [{ title: 'Recibo de empréstimo' }] });
+
+    // Printing needs only reading the table.
+    holds = ['loanRequests.readOwn'];
+    expect((await router.request('/visualBuilder/documents')).status).toBe(403);
+    expect(
+      await (
+        await router.request('/visualBuilder/data/loanRequests/documents')
+      ).json(),
+    ).toMatchObject({ data: [{ name: 'receipt' }], meta: { total: 1 } });
+    holds = [];
+    expect(
+      (await router.request('/visualBuilder/data/loanRequests/documents'))
+        .status,
+    ).toBe(403);
+
+    // Dropping the table drops its documents.
+    holds = ['use', 'manage'];
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/tables/loanRequests?confirm=loanRequests',
+          {
+            method: 'DELETE',
+          },
+        )
+      ).status,
+    ).toBe(204);
+    expect(
+      (await router.request('/visualBuilder/documents/receipt')).status,
+    ).toBe(404);
   });
 });
 

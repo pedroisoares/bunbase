@@ -62,6 +62,7 @@ const viVN: VisualBuilderResource = {
   table: {
     linksTo: 'Liên kết đến {{table}}',
     tabs: {
+      documents: 'Tài liệu',
       fields: 'Trường',
       records: 'Bản ghi',
     },
@@ -157,6 +158,8 @@ const viVN: VisualBuilderResource = {
     close: 'Đóng',
   },
   errors: {
+    DOCUMENT_EXISTS: 'Đã có tài liệu với tên này.',
+    DOCUMENT_NOT_FOUND: 'Tài liệu không còn tồn tại.',
     NOT_RECORD_OWNER: 'Bạn chỉ có thể sửa các bản ghi do bạn tạo.',
     FIELD_NOT_CHANGEABLE: 'Bạn không thể sửa trường này.',
     FILE_TOO_LARGE: 'Tệp lớn hơn mức kho lưu trữ cho phép.',
@@ -593,6 +596,8 @@ const viVN: VisualBuilderResource = {
     table: 'Bảng',
   },
   export: {
+    documentsLeftOut:
+      '{{documents}} tài liệu in của các bảng này không được xuất.',
     restrictedLeftOut:
       'Một số trường của «{{table}}» ({{fields}}) bị hạn chế; mã được tạo cho mọi người đọc bảng thấy chúng và không lưu lịch sử.',
     behavioursLeftOut:
@@ -642,6 +647,26 @@ const viVN: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Hiện thêm {{count}} thay đổi',
     more_other: 'Hiện thêm {{count}} thay đổi',
+  },
+  documents: {
+    title: 'Tài liệu',
+    description:
+      'Tài liệu in từ một bản ghi của bảng này, như phiếu công việc hay biên nhận, điền bằng giá trị của bản ghi. Ai đọc được bản ghi thì in được, và chỉ thấy các trường mình được đọc.',
+    new: 'Tài liệu mới',
+    edit: 'Sửa «{{title}}»',
+    delete: 'Xóa «{{title}}»',
+    empty: 'Chưa có tài liệu.',
+    body: 'Nội dung',
+    insert: 'Chèn',
+    chooseField: 'Chọn một trường…',
+    today: 'Ngày hôm nay',
+    syntax:
+      'Viết {{field}} cho một giá trị của bản ghi, # hoặc ## ở đầu dòng cho tiêu đề, **từ** để in đậm và --- cho một đường kẻ.',
+    preview: 'Xem trước',
+    print: 'In',
+    printRecord: 'In bản ghi {{id}}',
+    printTitle: 'In bản ghi {{id}}',
+    document: 'Tài liệu',
   },
 };
 

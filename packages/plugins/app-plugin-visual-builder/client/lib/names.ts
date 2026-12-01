@@ -37,6 +37,8 @@ export function errorKey(error: unknown): string {
     case 'PAGE_EXISTS':
     case 'PAGE_NOT_FOUND':
     case 'RULE_EXISTS':
+    case 'DOCUMENT_EXISTS':
+    case 'DOCUMENT_NOT_FOUND':
     case 'RULE_NOT_FOUND':
     case 'TABLE_LINKED':
     case 'RECORD_LINKED':

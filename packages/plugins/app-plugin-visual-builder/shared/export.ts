@@ -32,6 +32,8 @@ export interface ExportFile {
 export type ExportWarning =
   /** The rules on the exported tables, which the generated code does not send. */
   | { readonly code: 'rulesLeftOut'; readonly rules: number }
+  /** The printable documents of the exported tables, which the generated code does not print. */
+  | { readonly code: 'documentsLeftOut'; readonly documents: number }
   /** The fields a page's block shows that its table no longer has. */
   | {
       readonly code: 'fieldsLeftOut';

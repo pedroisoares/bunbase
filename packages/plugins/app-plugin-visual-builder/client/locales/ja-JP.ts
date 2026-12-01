@@ -62,6 +62,7 @@ const jaJP: VisualBuilderResource = {
   table: {
     linksTo: '{{table}} へのリンク',
     tabs: {
+      documents: 'ドキュメント',
       fields: 'フィールド',
       records: 'レコード',
     },
@@ -156,6 +157,8 @@ const jaJP: VisualBuilderResource = {
     close: '閉じる',
   },
   errors: {
+    DOCUMENT_EXISTS: 'この名前のドキュメントは既にあります。',
+    DOCUMENT_NOT_FOUND: 'ドキュメントはもう存在しません。',
     NOT_RECORD_OWNER: '変更できるのは自分が作成したレコードだけです。',
     FIELD_NOT_CHANGEABLE: 'この項目は変更できません。',
     FILE_TOO_LARGE: 'ファイルがストレージの上限を超えています。',
@@ -596,6 +599,8 @@ const jaJP: VisualBuilderResource = {
     table: 'テーブル',
   },
   export: {
+    documentsLeftOut:
+      'これらのテーブルの印刷用ドキュメント {{documents}} 件はエクスポートされません。',
     restrictedLeftOut:
       '「{{table}}」の一部の項目（{{fields}}）は制限付きです。生成されたコードではテーブルを読める人全員に表示され、履歴も残りません。',
     behavioursLeftOut:
@@ -645,6 +650,26 @@ const jaJP: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'さらに {{count}} 件の変更を表示',
     more_other: 'さらに {{count}} 件の変更を表示',
+  },
+  documents: {
+    title: 'ドキュメント',
+    description:
+      'このテーブルのレコードから印刷するドキュメント（作業指示書や受領書など）。レコードの値が差し込まれます。レコードを読める人は印刷でき、読める項目だけが表示されます。',
+    new: '新しいドキュメント',
+    edit: '「{{title}}」を編集',
+    delete: '「{{title}}」を削除',
+    empty: 'まだドキュメントはありません。',
+    body: '本文',
+    insert: '挿入',
+    chooseField: '項目を選択…',
+    today: '今日の日付',
+    syntax:
+      'レコードの値は {{field}}、見出しは行頭に # または ##、太字は **語句**、線は --- と書きます。',
+    preview: 'プレビュー',
+    print: '印刷',
+    printRecord: 'レコード {{id}} を印刷',
+    printTitle: 'レコード {{id}} を印刷',
+    document: 'ドキュメント',
   },
 };
 

@@ -63,6 +63,7 @@ const frFR: VisualBuilderResource = {
   table: {
     linksTo: 'Lié à {{table}}',
     tabs: {
+      documents: 'Documents',
       fields: 'Champs',
       records: 'Enregistrements',
     },
@@ -161,6 +162,8 @@ const frFR: VisualBuilderResource = {
     close: 'Fermer',
   },
   errors: {
+    DOCUMENT_EXISTS: 'Un document porte déjà ce nom.',
+    DOCUMENT_NOT_FOUND: 'Le document n’existe plus.',
     NOT_RECORD_OWNER:
       'Vous ne pouvez modifier que les enregistrements que vous avez créés.',
     FIELD_NOT_CHANGEABLE: 'Vous ne pouvez pas modifier ce champ.',
@@ -611,6 +614,8 @@ const frFR: VisualBuilderResource = {
     table: 'Table',
   },
   export: {
+    documentsLeftOut:
+      '{{documents}} document(s) imprimable(s) de ces tables ne sont pas exportés.',
     restrictedLeftOut:
       'Certains champs de «{{table}}» ({{fields}}) sont restreints ; le code généré les montre à quiconque lit la table et ne garde pas d’historique.',
     behavioursLeftOut:
@@ -660,6 +665,26 @@ const frFR: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Afficher {{count}} modification de plus',
     more_other: 'Afficher {{count}} modifications de plus',
+  },
+  documents: {
+    title: 'Documents',
+    description:
+      'Documents qu’un enregistrement de cette table imprime, comme un bon d’intervention ou un reçu, remplis avec ses valeurs. Qui lit un enregistrement peut l’imprimer et ne voit que les champs qu’il peut lire.',
+    new: 'Nouveau document',
+    edit: 'Modifier «{{title}}»',
+    delete: 'Supprimer «{{title}}»',
+    empty: 'Aucun document pour l’instant.',
+    body: 'Texte',
+    insert: 'Insérer',
+    chooseField: 'Choisissez un champ…',
+    today: 'Date du jour',
+    syntax:
+      'Écrivez {{field}} pour une valeur de l’enregistrement, # ou ## en début de ligne pour un titre, **mots** pour le gras et --- pour une ligne.',
+    preview: 'Aperçu',
+    print: 'Imprimer',
+    printRecord: 'Imprimer l’enregistrement {{id}}',
+    printTitle: 'Imprimer l’enregistrement {{id}}',
+    document: 'Document',
   },
 };
 

@@ -16,6 +16,7 @@ import {
   useRecords,
 } from '../api.js';
 import { errorKey } from '../lib/names.js';
+import { PrintButton } from './document-print.js';
 import { useRecordFormat } from '../lib/record-format.js';
 import { editableFields } from '../lib/record-values.js';
 import { ImportDialog } from './import-dialog.js';
@@ -241,6 +242,12 @@ function RecordsList(props: { readonly view: DataTableView }): ReactElement {
                   </td>
                   <td className='py-2 text-right align-top'>
                     <div className='flex justify-end gap-1'>
+                      <PrintButton
+                        table={view}
+                        record={record}
+                        labels={records.data.labels}
+                        size='icon-sm'
+                      />
                       {mayChange(permissions, 'update', record) ? (
                         <Button
                           size='icon-sm'

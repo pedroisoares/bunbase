@@ -31,6 +31,8 @@ export interface ExportInput {
   readonly pages: readonly PageView[];
   /** The number of rules on the exported tables, which are not exported. */
   readonly rules?: number;
+  /** The number of documents of the exported tables, which are not exported. */
+  readonly documents?: number;
   readonly now: Date;
 }
 
@@ -714,6 +716,8 @@ function describeWarning(warning: ExportWarning): string {
       return `The attachment fields of "${warning.table}" (${warning.fields.join(', ')}) are not exported, nor their files: the generated table has no column for them. Add them with the file plugin's repository, as a file collection related to the table.`;
     case 'behavioursLeftOut':
       return `The fields of "${warning.table}" (${warning.fields.join(', ')}) allow only some changes between their choices, or are required only under a condition; the generated records API does not check this. Check it in \`records.ts\` before saving.`;
+    case 'documentsLeftOut':
+      return `${warning.documents} printable document(s) of these tables are not exported. Print them from a page of the application, filling the text with the record's values.`;
     case 'restrictedLeftOut':
       return `The fields of "${warning.table}" (${warning.fields.join(', ')}) are restricted to some roles; the generated records API lets whoever reads the table read and change them, and keeps neither who created each record nor its history. Check the fields in \`records.ts\`.`;
     case 'viewsLeftOut':
@@ -836,6 +840,8 @@ export function generateExport(source: ExportInput): ExportResult {
   );
   const dropName = `${stamp}${pad(ordered.length + 1)}_drop_builder_tables`;
   if (input.rules) warnings.push({ code: 'rulesLeftOut', rules: input.rules });
+  if (input.documents)
+    warnings.push({ code: 'documentsLeftOut', documents: input.documents });
   // Who may read the restricted fields, which the generated API does not know.
   const restricted = source.tables.flatMap((table) => {
     const fields = table.fields.filter((field) => field.restricted);

@@ -63,6 +63,7 @@ const deDE: VisualBuilderResource = {
   table: {
     linksTo: 'Verknüpft mit {{table}}',
     tabs: {
+      documents: 'Dokumente',
       fields: 'Felder',
       records: 'Datensätze',
     },
@@ -160,6 +161,8 @@ const deDE: VisualBuilderResource = {
     close: 'Schließen',
   },
   errors: {
+    DOCUMENT_EXISTS: 'Es gibt bereits ein Dokument mit diesem Namen.',
+    DOCUMENT_NOT_FOUND: 'Das Dokument existiert nicht mehr.',
     NOT_RECORD_OWNER:
       'Sie dürfen nur Datensätze ändern, die Sie angelegt haben.',
     FIELD_NOT_CHANGEABLE: 'Sie dürfen dieses Feld nicht ändern.',
@@ -610,6 +613,8 @@ const deDE: VisualBuilderResource = {
     table: 'Tabelle',
   },
   export: {
+    documentsLeftOut:
+      '{{documents}} druckbare(s) Dokument(e) dieser Tabellen werden nicht exportiert.',
     restrictedLeftOut:
       'Einige Felder von «{{table}}» ({{fields}}) sind eingeschränkt; der erzeugte Code zeigt sie allen, die die Tabelle lesen, und führt keinen Verlauf.',
     behavioursLeftOut:
@@ -659,6 +664,26 @@ const deDE: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: '{{count}} weitere Änderung anzeigen',
     more_other: '{{count}} weitere Änderungen anzeigen',
+  },
+  documents: {
+    title: 'Dokumente',
+    description:
+      'Dokumente, die ein Datensatz dieser Tabelle druckt, etwa ein Arbeitsauftrag oder eine Quittung, mit seinen Werten gefüllt. Wer einen Datensatz liest, darf ihn drucken und sieht nur die Felder, die er lesen darf.',
+    new: 'Neues Dokument',
+    edit: '«{{title}}» bearbeiten',
+    delete: '«{{title}}» löschen',
+    empty: 'Noch keine Dokumente.',
+    body: 'Text',
+    insert: 'Einfügen',
+    chooseField: 'Feld wählen…',
+    today: 'Heutiges Datum',
+    syntax:
+      'Schreiben Sie {{field}} für einen Wert des Datensatzes, # oder ## am Zeilenanfang für eine Überschrift, **Wörter** für Fettdruck und --- für eine Linie.',
+    preview: 'Vorschau',
+    print: 'Drucken',
+    printRecord: 'Datensatz {{id}} drucken',
+    printTitle: 'Datensatz {{id}} drucken',
+    document: 'Dokument',
   },
 };
 

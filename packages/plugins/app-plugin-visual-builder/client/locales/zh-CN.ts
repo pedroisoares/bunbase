@@ -61,6 +61,7 @@ const zhCN: VisualBuilderResource = {
   table: {
     linksTo: '关联到 {{table}}',
     tabs: {
+      documents: '文档',
       fields: '字段',
       records: '记录',
     },
@@ -147,6 +148,8 @@ const zhCN: VisualBuilderResource = {
     close: '关闭',
   },
   errors: {
+    DOCUMENT_EXISTS: '已存在同名文档。',
+    DOCUMENT_NOT_FOUND: '文档已不存在。',
     NOT_RECORD_OWNER: '你只能修改自己创建的记录。',
     FIELD_NOT_CHANGEABLE: '你不能修改此字段。',
     FILE_TOO_LARGE: '文件超出了存储允许的大小。',
@@ -563,6 +566,7 @@ const zhCN: VisualBuilderResource = {
     table: '数据表',
   },
   export: {
+    documentsLeftOut: '这些表的 {{documents}} 个打印文档不会导出。',
     restrictedLeftOut:
       '“{{table}}”的部分字段（{{fields}}）受限；生成的代码会让所有能读取该表的人看到它们，且不保留历史。',
     behavioursLeftOut:
@@ -609,6 +613,26 @@ const zhCN: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: '再显示 {{count}} 条变更',
     more_other: '再显示 {{count}} 条变更',
+  },
+  documents: {
+    title: '文档',
+    description:
+      '由本表记录打印的文档，如工单或收据，会填入记录的值。能读取记录的人即可打印，且只显示其可读取的字段。',
+    new: '新建文档',
+    edit: '编辑“{{title}}”',
+    delete: '删除“{{title}}”',
+    empty: '暂无文档。',
+    body: '正文',
+    insert: '插入',
+    chooseField: '选择字段…',
+    today: '今天的日期',
+    syntax:
+      '用 {{field}} 表示记录的值，行首写 # 或 ## 表示标题，**文字** 表示加粗，--- 表示分隔线。',
+    preview: '预览',
+    print: '打印',
+    printRecord: '打印记录 {{id}}',
+    printTitle: '打印记录 {{id}}',
+    document: '文档',
   },
 };
 

@@ -69,6 +69,11 @@ import {
   ChangePreviewSchema,
   ChangesMetaSchema,
   ChangesQuery,
+  DocumentInputSchema,
+  DocumentParams,
+  DocumentPatchSchema,
+  DocumentViewSchema,
+  DocumentsQuery,
   RecordChangeSchema,
   DataTableSummarySchema,
   DataTableViewSchema,
@@ -168,7 +173,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     const authorization = container.resolve(authorizationToken);
     const connection = () =>
       container.resolve(databaseManagerToken).connection();
-    const { tables, records, pages, rules, runner } =
+    const { tables, records, pages, rules, runner, documents } =
       visualBuilderServices(app);
     const importer = new VisualBuilderImport(tables, connection);
     const disk = () =>
@@ -573,6 +578,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           context.req.valid('query').confirm,
         );
         await files.removeAll(table);
+        await documents.deleteTable(table);
         return context.body(null, 204);
       },
     );
@@ -1357,6 +1363,138 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     );
 
     routes.get(
+      '/documents',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'List the builder documents',
+        operationId: 'visualBuilderListDocuments',
+        description: `Lists the documents the visual builder prints from records, by title, or those of one table. ${USE_NOTE}`,
+        responses: {
+          200: listResponse(DocumentViewSchema, TablesMetaSchema),
+          ...apiErrorResponses,
+        },
+      }),
+      apiValidator('query', DocumentsQuery),
+      async (context) => {
+        const data = await documents.list(context.req.valid('query').table);
+        return context.json({ data, meta: { total: data.length } });
+      },
+    );
+
+    routes.post(
+      '/documents',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Create a builder document',
+        operationId: 'visualBuilderCreateDocument',
+        description: `Creates a document printed from the records of a builder table: text whose placeholders name fields of the table, or \`today\`. A document grants nothing: whoever reads a record may print it, and sees only the fields they may read. ${USE_NOTE}`,
+        responses: {
+          201: dataResponse(DocumentViewSchema),
+          ...apiErrorResponses,
+          409: apiErrorResponse(409),
+        },
+      }),
+      apiValidator('json', DocumentInputSchema),
+      async (context) =>
+        context.json(
+          { data: await documents.create(context.req.valid('json')) },
+          201,
+        ),
+    );
+
+    routes.get(
+      '/documents/:document',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Read a builder document',
+        operationId: 'visualBuilderGetDocument',
+        description: `Reads a document. ${USE_NOTE}`,
+        responses: {
+          200: dataResponse(DocumentViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', DocumentParams),
+      async (context) =>
+        context.json({
+          data: await documents.get(context.req.valid('param').document),
+        }),
+    );
+
+    routes.patch(
+      '/documents/:document',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Update a builder document',
+        operationId: 'visualBuilderUpdateDocument',
+        description: `Changes a document's title or text; the text is checked against its table. ${USE_NOTE}`,
+        responses: {
+          200: dataResponse(DocumentViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', DocumentParams),
+      apiValidator('json', DocumentPatchSchema),
+      async (context) =>
+        context.json({
+          data: await documents.update(
+            context.req.valid('param').document,
+            context.req.valid('json'),
+          ),
+        }),
+    );
+
+    routes.delete(
+      '/documents/:document',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Delete a builder document',
+        operationId: 'visualBuilderDeleteDocument',
+        description: `Deletes a document. ${USE_NOTE}`,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', DocumentParams),
+      async (context) => {
+        await documents.delete(context.req.valid('param').document);
+        return context.body(null, 204);
+      },
+    );
+
+    routes.get(
+      '/data/:table/documents',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'List the documents a record of a table prints',
+        operationId: 'visualBuilderListTableDocuments',
+        description: `Lists, by title, the documents written for a builder table, which whoever reads its records may print from them. ${dataNote('read')}`,
+        responses: {
+          200: listResponse(DocumentViewSchema, TablesMetaSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        await tables.get(table);
+        const data = await documents.list(table);
+        return context.json({ data, meta: { total: data.length } });
+      },
+    );
+
+    routes.get(
       '/rules',
       ...reader,
       describeRoute({
@@ -1556,6 +1694,9 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           pages: await pages.list(),
           rules: (await rules.list()).filter((rule) => names.has(rule.table))
             .length,
+          documents: (await documents.list()).filter((document) =>
+            names.has(document.table),
+          ).length,
           now: new Date(),
         });
         return context.json({ data });
