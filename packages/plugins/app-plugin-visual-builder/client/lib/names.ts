@@ -42,6 +42,12 @@ export function errorKey(error: unknown): string {
     case 'RECORD_LINKED':
     case 'VALUES_NOT_UNIQUE':
     case 'LINK_TARGET_NOT_EXPORTED':
+    case 'FILE_TOO_LARGE':
+    case 'FILES_UNAVAILABLE':
+    case 'TOO_MANY_FILES':
+    case 'INVALID_FILE':
+    case 'FILE_NOT_FOUND':
+    case 'IMPORT_TOO_LARGE':
       return `errors.${reason}`;
     default:
       return 'errors.unknown';

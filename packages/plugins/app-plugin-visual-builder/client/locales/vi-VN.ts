@@ -75,6 +75,8 @@ const viVN: VisualBuilderResource = {
     loadFailed: 'Không thể tải bảng này. Có thể bảng đã bị xóa.',
   },
   fields: {
+    attachmentHint:
+      'Chứa tệp; không bao giờ bắt buộc. Tệp được gửi khi lưu bản ghi.',
     indexed: 'Tìm kiếm nhanh',
     indexedHint:
       'Giữ một chỉ mục để lọc và sắp xếp theo trường này vẫn nhanh trên bảng lớn.',
@@ -107,6 +109,7 @@ const viVN: VisualBuilderResource = {
     date: 'Ngày',
     datetime: 'Ngày giờ',
     choice: 'Lựa chọn',
+    attachment: 'Tệp đính kèm',
   },
   create: {
     title: 'Bảng mới',
@@ -144,6 +147,13 @@ const viVN: VisualBuilderResource = {
     close: 'Đóng',
   },
   errors: {
+    FILE_TOO_LARGE: 'Tệp lớn hơn mức kho lưu trữ cho phép.',
+    FILES_UNAVAILABLE:
+      'Ứng dụng này không lưu tệp. Hãy nhờ quản trị viên thiết lập kho lưu trữ tệp.',
+    TOO_MANY_FILES: 'Trường này đã có số tệp tối đa (20).',
+    INVALID_FILE: 'Không đọc được tệp. Hãy chọn lại.',
+    FILE_NOT_FOUND: 'Tệp này không còn tồn tại.',
+    IMPORT_TOO_LARGE: 'Tệp quá lớn để nhập (tối đa 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
       'Hãy xuất cả các bảng mà các trường này liên kết đến.',
     TABLE_LINKED:
@@ -167,6 +177,74 @@ const viVN: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Bạn không có quyền «Trình dựng trực quan · Quản lý bảng».',
     unknown: 'Đã xảy ra lỗi. Hãy thử lại.',
+  },
+  files: {
+    usage: 'Tệp đính kèm của trình tạo trực quan',
+    count_one: '{{count}} tệp',
+    count_other: '{{count}} tệp',
+    download: 'Tải xuống {{name}}',
+    remove: 'Xóa {{name}}',
+    openFailed: 'Không mở được tệp.',
+    add: 'Thêm tệp',
+    uploading: 'Đang gửi tệp…',
+    afterSave: 'Được gửi khi lưu.',
+    notAllStored:
+      'Bản ghi {{id}} đã được lưu nhưng một số tệp thì chưa. Hãy thêm lại tại đây.',
+  },
+  import: {
+    button: 'Nhập CSV',
+    title: 'Nhập vào {{table}}',
+    description:
+      'Thêm một bản ghi cho mỗi dòng của tệp CSV có dòng đầu đặt tên các trường, tối đa {{max}} dòng. Hoặc thêm tất cả các dòng, hoặc không dòng nào.',
+    choose: 'Chọn tệp CSV',
+    chooseAnother: 'Chọn tệp khác',
+    template: 'Tải mẫu',
+    formats:
+      'Cột được ghép với trường theo tiêu đề. Ngày như 31/12/2026, số như 1.234,56, có hoặc không như true/false, và liên kết theo tên bản ghi.',
+    checking: 'Đang kiểm tra tệp…',
+    importing: 'Đang nhập…',
+    done_one: 'Đã nhập {{count}} bản ghi.',
+    done_other: 'Đã nhập {{count}} bản ghi.',
+    rows_one: 'Tệp có {{count}} dòng.',
+    rows_other: 'Tệp có {{count}} dòng.',
+    columns: 'Cột',
+    ignored: 'bỏ qua',
+    problemsTitle_one: '{{count}} ô không thể nhập',
+    problemsTitle_other: '{{count}} ô không thể nhập',
+    line: 'Dòng',
+    field: 'Trường',
+    value: 'Giá trị',
+    problem: 'Vấn đề',
+    moreProblems_one: 'Và {{count}} nữa.',
+    moreProblems_other: 'Và {{count}} nữa.',
+    fixAndRetry: 'Chưa nhập gì. Hãy sửa tệp và chọn lại.',
+    close: 'Đóng',
+    submit_one: 'Nhập {{count}} bản ghi',
+    submit_other: 'Nhập {{count}} bản ghi',
+    problems: {
+      missingColumn: 'Tệp không có cột cho trường bắt buộc này.',
+      required: 'Cần có giá trị.',
+      invalid: 'Cần {{expected}}.',
+      tooLong: 'Quá dài cho trường này.',
+      unknownChoice: 'Không phải một lựa chọn của trường.',
+      linkNotFound: 'Không có bản ghi nào của bảng liên kết mang tên này.',
+      linkAmbiguous:
+        'Có nhiều bản ghi của bảng liên kết mang tên này; hãy dùng #id.',
+      repeatedInFile: 'Trùng giá trị của dòng khác; trường này là duy nhất.',
+      alreadyExists: 'Bản ghi khác đã có giá trị này; trường này là duy nhất.',
+    },
+    expected: {
+      text: 'văn bản',
+      longText: 'văn bản',
+      integer: 'số nguyên',
+      decimal: 'một số, như 1.234,56',
+      boolean: 'có hoặc không',
+      date: 'ngày, như 31/12/2026',
+      datetime: 'ngày giờ, như 31/12/2026 14:30',
+      choice: 'một trong các lựa chọn',
+      link: 'tên một bản ghi',
+      attachment: 'không gì',
+    },
   },
   records: {
     search: 'Tìm bản ghi',
@@ -405,6 +483,8 @@ const viVN: VisualBuilderResource = {
     table: 'Bảng',
   },
   export: {
+    attachmentsLeftOut:
+      'Các trường đính kèm của «{{table}}» ({{fields}}) và tệp của chúng không được xuất.',
     heading: 'Xuất ra mã',
     open: 'Xuất…',
     summary:

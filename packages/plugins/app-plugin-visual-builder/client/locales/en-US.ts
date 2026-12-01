@@ -75,6 +75,8 @@ const enUS = {
     loadFailed: 'This table could not be loaded. It may have been deleted.',
   },
   fields: {
+    attachmentHint:
+      'Holds files; never required. Files are added when the record is saved.',
     indexed: 'Fast search',
     indexedHint:
       'Keeps an index so that filtering and ordering by this field stay fast on large tables.',
@@ -107,6 +109,7 @@ const enUS = {
     date: 'Date',
     datetime: 'Date and time',
     choice: 'Choice',
+    attachment: 'Attachments (files)',
   },
   create: {
     title: 'New table',
@@ -144,6 +147,13 @@ const enUS = {
     close: 'Close',
   },
   errors: {
+    FILE_TOO_LARGE: 'The file is larger than the file storage allows.',
+    FILES_UNAVAILABLE:
+      'This application stores no files. Ask an administrator to set up file storage.',
+    TOO_MANY_FILES: 'This field already holds as many files as it can (20).',
+    INVALID_FILE: 'The file could not be read. Choose it again.',
+    FILE_NOT_FOUND: 'This file no longer exists.',
+    IMPORT_TOO_LARGE: 'The file is too large to import (at most 20 MB).',
     LINK_TARGET_NOT_EXPORTED: 'Export the tables these fields link to as well.',
     TABLE_LINKED:
       'Other tables link to this one. Delete their link fields first.',
@@ -164,6 +174,75 @@ const enUS = {
       'Some values are not valid. Check the names, titles and choices.',
     AUTHORIZATION_DENIED: 'You do not have «Visual builder · Manage tables».',
     unknown: 'Something went wrong. Try again.',
+  },
+  files: {
+    usage: 'Visual builder attachments',
+    count_one: '{{count}} file',
+    count_other: '{{count}} files',
+    download: 'Download {{name}}',
+    remove: 'Remove {{name}}',
+    openFailed: 'The file could not be opened.',
+    add: 'Add files',
+    uploading: 'Sending files…',
+    afterSave: 'Sent when you save.',
+    notAllStored:
+      'Record {{id}} was saved, but some files were not. Add them again here.',
+  },
+  import: {
+    button: 'Import CSV',
+    title: 'Import into {{table}}',
+    description:
+      'Adds a record for each row of a CSV file whose first row names the fields, at most {{max}} rows. Every row is added, or none.',
+    choose: 'Choose CSV file',
+    chooseAnother: 'Choose another file',
+    template: 'Download template',
+    formats:
+      'Columns are matched to fields by title. Dates as 31/12/2026, numbers as 1.234,56 or 1234.56, yes or no as yes/no, and a link by the name of the record.',
+    checking: 'Checking the file…',
+    importing: 'Importing…',
+    done_one: '{{count}} record imported.',
+    done_other: '{{count}} records imported.',
+    rows_one: 'The file has {{count}} row.',
+    rows_other: 'The file has {{count}} rows.',
+    columns: 'Columns',
+    ignored: 'ignored',
+    problemsTitle_one: '{{count}} cell cannot be imported',
+    problemsTitle_other: '{{count}} cells cannot be imported',
+    line: 'Line',
+    field: 'Field',
+    value: 'Value',
+    problem: 'Problem',
+    moreProblems_one: 'And {{count}} more.',
+    moreProblems_other: 'And {{count}} more.',
+    fixAndRetry: 'Nothing was imported. Correct the file and choose it again.',
+    close: 'Close',
+    submit_one: 'Import {{count}} record',
+    submit_other: 'Import {{count}} records',
+    problems: {
+      missingColumn: 'The file has no column for this required field.',
+      required: 'A value is required.',
+      invalid: 'Expected {{expected}}.',
+      tooLong: 'Too long for this field.',
+      unknownChoice: 'Not one of the field’s choices.',
+      linkNotFound: 'No record of the linked table has this name.',
+      linkAmbiguous:
+        'More than one record of the linked table has this name; use #id.',
+      repeatedInFile: 'Repeats a value of another row; this field is unique.',
+      alreadyExists:
+        'Another record already holds this value; this field is unique.',
+    },
+    expected: {
+      text: 'text',
+      longText: 'text',
+      integer: 'a whole number',
+      decimal: 'a number, such as 1234.56',
+      boolean: 'yes or no',
+      date: 'a date, such as 31/12/2026',
+      datetime: 'a date and time, such as 31/12/2026 14:30',
+      choice: 'one of the choices',
+      link: 'the name of a record',
+      attachment: 'nothing',
+    },
   },
   records: {
     search: 'Search records',
@@ -405,6 +484,8 @@ const enUS = {
     table: 'Table',
   },
   export: {
+    attachmentsLeftOut:
+      'The attachment fields of «{{table}}» ({{fields}}) and their files are not exported.',
     heading: 'Export to code',
     open: 'Export…',
     summary:

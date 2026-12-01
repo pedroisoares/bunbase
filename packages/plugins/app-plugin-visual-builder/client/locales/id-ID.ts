@@ -76,6 +76,8 @@ const idID: VisualBuilderResource = {
     loadFailed: 'Tabel ini tidak dapat dimuat. Mungkin sudah dihapus.',
   },
   fields: {
+    attachmentHint:
+      'Menyimpan berkas; tidak pernah wajib. Berkas dikirim saat catatan disimpan.',
     indexed: 'Pencarian cepat',
     indexedHint:
       'Menyimpan indeks agar penyaringan dan pengurutan menurut kolom ini tetap cepat pada tabel besar.',
@@ -108,6 +110,7 @@ const idID: VisualBuilderResource = {
     date: 'Tanggal',
     datetime: 'Tanggal dan waktu',
     choice: 'Pilihan',
+    attachment: 'Lampiran (berkas)',
   },
   create: {
     title: 'Tabel baru',
@@ -146,6 +149,14 @@ const idID: VisualBuilderResource = {
     close: 'Tutup',
   },
   errors: {
+    FILE_TOO_LARGE: 'Berkas lebih besar dari yang diizinkan penyimpanan.',
+    FILES_UNAVAILABLE:
+      'Aplikasi ini tidak menyimpan berkas. Minta administrator menyiapkan penyimpanan berkas.',
+    TOO_MANY_FILES: 'Kolom ini sudah berisi berkas maksimum (20).',
+    INVALID_FILE: 'Berkas tidak dapat dibaca. Pilih lagi.',
+    FILE_NOT_FOUND: 'Berkas ini sudah tidak ada.',
+    IMPORT_TOO_LARGE:
+      'Berkas terlalu besar untuk diimpor (paling banyak 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
       'Ekspor juga tabel yang ditautkan oleh kolom-kolom ini.',
     TABLE_LINKED:
@@ -169,6 +180,74 @@ const idID: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Anda tidak memiliki «Pembangun visual · Kelola tabel».',
     unknown: 'Terjadi kesalahan. Coba lagi.',
+  },
+  files: {
+    usage: 'Lampiran pembuat visual',
+    count_one: '{{count}} berkas',
+    count_other: '{{count}} berkas',
+    download: 'Unduh {{name}}',
+    remove: 'Hapus {{name}}',
+    openFailed: 'Berkas tidak dapat dibuka.',
+    add: 'Tambah berkas',
+    uploading: 'Mengirim berkas…',
+    afterSave: 'Dikirim saat disimpan.',
+    notAllStored:
+      'Catatan {{id}} tersimpan, tetapi sebagian berkas tidak. Tambahkan lagi di sini.',
+  },
+  import: {
+    button: 'Impor CSV',
+    title: 'Impor ke {{table}}',
+    description:
+      'Menambahkan satu catatan untuk setiap baris berkas CSV yang baris pertamanya menamai kolom, paling banyak {{max}} baris. Semua baris ditambahkan, atau tidak sama sekali.',
+    choose: 'Pilih berkas CSV',
+    chooseAnother: 'Pilih berkas lain',
+    template: 'Unduh templat',
+    formats:
+      'Kolom dicocokkan dengan bidang menurut judulnya. Tanggal seperti 31/12/2026, angka seperti 1.234,56, ya atau tidak sebagai ya/tidak, dan tautan menurut nama catatan.',
+    checking: 'Memeriksa berkas…',
+    importing: 'Mengimpor…',
+    done_one: '{{count}} catatan diimpor.',
+    done_other: '{{count}} catatan diimpor.',
+    rows_one: 'Berkas berisi {{count}} baris.',
+    rows_other: 'Berkas berisi {{count}} baris.',
+    columns: 'Kolom',
+    ignored: 'diabaikan',
+    problemsTitle_one: '{{count}} sel tidak dapat diimpor',
+    problemsTitle_other: '{{count}} sel tidak dapat diimpor',
+    line: 'Baris',
+    field: 'Bidang',
+    value: 'Nilai',
+    problem: 'Masalah',
+    moreProblems_one: 'Dan {{count}} lagi.',
+    moreProblems_other: 'Dan {{count}} lagi.',
+    fixAndRetry: 'Tidak ada yang diimpor. Perbaiki berkas dan pilih lagi.',
+    close: 'Tutup',
+    submit_one: 'Impor {{count}} catatan',
+    submit_other: 'Impor {{count}} catatan',
+    problems: {
+      missingColumn: 'Berkas tidak punya kolom untuk bidang wajib ini.',
+      required: 'Nilai wajib diisi.',
+      invalid: 'Seharusnya {{expected}}.',
+      tooLong: 'Terlalu panjang untuk bidang ini.',
+      unknownChoice: 'Bukan salah satu pilihan bidang.',
+      linkNotFound: 'Tidak ada catatan tabel tertaut dengan nama ini.',
+      linkAmbiguous:
+        'Lebih dari satu catatan tabel tertaut bernama ini; gunakan #id.',
+      repeatedInFile: 'Mengulang nilai baris lain; bidang ini unik.',
+      alreadyExists: 'Catatan lain sudah punya nilai ini; bidang ini unik.',
+    },
+    expected: {
+      text: 'teks',
+      longText: 'teks',
+      integer: 'bilangan bulat',
+      decimal: 'angka, seperti 1.234,56',
+      boolean: 'ya atau tidak',
+      date: 'tanggal, seperti 31/12/2026',
+      datetime: 'tanggal dan waktu, seperti 31/12/2026 14:30',
+      choice: 'salah satu pilihan',
+      link: 'nama sebuah catatan',
+      attachment: 'tidak ada',
+    },
   },
   records: {
     search: 'Cari catatan',
@@ -410,6 +489,8 @@ const idID: VisualBuilderResource = {
     table: 'Tabel',
   },
   export: {
+    attachmentsLeftOut:
+      'Kolom lampiran «{{table}}» ({{fields}}) dan berkasnya tidak diekspor.',
     heading: 'Ekspor ke kode',
     open: 'Ekspor…',
     summary:

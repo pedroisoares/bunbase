@@ -9,6 +9,11 @@ export function editableFields(fields: readonly FieldView[]): FieldView[] {
   return fields.filter((field) => field.kind !== 'system');
 }
 
+/** The fields a form sends as values: every field a person fills in but the attachment fields, whose files are uploaded. */
+export function valueFields(fields: readonly FieldView[]): FieldView[] {
+  return editableFields(fields).filter((field) => field.kind !== 'attachment');
+}
+
 const pad = (value: number) => String(value).padStart(2, '0');
 
 /** An instant as a `datetime-local` control shows it, in the browser's time zone. */
@@ -69,7 +74,7 @@ export function recordValuesOf(
 } {
   const values: Record<string, RecordValue> = {};
   const invalid: string[] = [];
-  for (const field of editableFields(fields)) {
+  for (const field of valueFields(fields)) {
     const value = valueOf(
       field,
       inputs[field.name] ?? inputOf(field, undefined),
@@ -90,7 +95,7 @@ export function inputsOf(
   record?: BuilderRecord,
 ): Record<string, InputValue> {
   return Object.fromEntries(
-    editableFields(fields).map((field) => [
+    valueFields(fields).map((field) => [
       field.name,
       inputOf(field, record?.[field.name]),
     ]),

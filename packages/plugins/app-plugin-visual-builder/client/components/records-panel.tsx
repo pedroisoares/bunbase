@@ -1,6 +1,6 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import { ApiClientError } from '@nocobase/app-client';
-import { Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { FileUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
@@ -14,6 +14,7 @@ import {
 import { errorKey } from '../lib/names.js';
 import { useRecordFormat } from '../lib/record-format.js';
 import { editableFields } from '../lib/record-values.js';
+import { ImportDialog } from './import-dialog.js';
 import { RecordDialog } from './record-dialog.js';
 import { useRecordQuery } from '../lib/use-record-query.js';
 import { QueryBar, SortHeader } from './record-query.js';
@@ -79,6 +80,7 @@ export function DeleteRecordDialog(props: {
 
 type Open =
   | { readonly kind: 'create' }
+  | { readonly kind: 'import' }
   | { readonly kind: 'edit'; readonly record: BuilderRecord }
   | { readonly kind: 'delete'; readonly record: BuilderRecord };
 
@@ -126,6 +128,7 @@ function RecordsList(props: { readonly view: DataTableView }): ReactElement {
   const format = useRecordFormat({
     yes: t('records.yes'),
     no: t('records.no'),
+    files: (count) => t('files.count', { count }),
   });
   const columns = editableFields(view.fields);
   const id = view.fields.find((field) => field.name === 'id');
@@ -142,10 +145,20 @@ function RecordsList(props: { readonly view: DataTableView }): ReactElement {
           {records.isSuccess ? t('records.count', { count: total }) : ''}
         </p>
         {permissions.create ? (
-          <Button size='sm' onClick={() => setOpen({ kind: 'create' })}>
-            <Plus data-icon='inline-start' />
-            {t('records.new')}
-          </Button>
+          <div className='flex gap-2'>
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={() => setOpen({ kind: 'import' })}
+            >
+              <FileUp data-icon='inline-start' />
+              {t('import.button')}
+            </Button>
+            <Button size='sm' onClick={() => setOpen({ kind: 'create' })}>
+              <Plus data-icon='inline-start' />
+              {t('records.new')}
+            </Button>
+          </div>
         ) : null}
       </div>
       <QueryBar {...state.bar} />
@@ -279,6 +292,9 @@ function RecordsList(props: { readonly view: DataTableView }): ReactElement {
       ) : null}
       {open?.kind === 'create' ? (
         <RecordDialog table={view} onClose={close} />
+      ) : null}
+      {open?.kind === 'import' ? (
+        <ImportDialog table={view} onClose={close} />
       ) : null}
       {open?.kind === 'edit' ? (
         <RecordDialog table={view} record={open.record} onClose={close} />

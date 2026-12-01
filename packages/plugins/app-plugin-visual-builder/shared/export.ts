@@ -44,6 +44,12 @@ export type ExportWarning =
       readonly page: string;
       readonly blocks: number;
     }
+  /** The attachment fields of a table, whose files stay in the builder's file storage. */
+  | {
+      readonly code: 'attachmentsLeftOut';
+      readonly table: string;
+      readonly fields: readonly string[];
+    }
   /** The saved views of a page's table blocks, which the exported pages do not have. */
   | {
       readonly code: 'viewsLeftOut';

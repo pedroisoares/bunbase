@@ -46,11 +46,17 @@ export const MAX_CHOICE_LENGTH = 64;
  * | `datetime` | date and time, as an instant               |
  * | `choice`   | one of a fixed list of choices (`choices`) |
  * | `link`     | a record of another builder table (`target`)  |
+ * | `attachment` | files, kept apart from the table (no column) |
  *
  * A `link` field holds the id of a record of its target table, in a column named after the field with `Id` (`place`
  * is stored as `place_id`). The database keeps no foreign key: the records API checks that the record exists, and
  * refuses to delete a record that other records link to. A record shows the record it links to by its label, the
  * value of the target table's first short text field (`labelFieldOf`).
+ *
+ * An `attachment` field holds files, stored through the application's file storage in `FILES_COLLECTION`: the table
+ * keeps no column for it, only a relation by the record's id that says the field exists. A record answers how many
+ * files the field holds; the files are listed, uploaded, downloaded and deleted through the record's `files` routes.
+ * An attachment field is never required, unique or indexed, and is set only through those routes.
  */
 export const FIELD_KINDS = [
   'text',
@@ -62,9 +68,16 @@ export const FIELD_KINDS = [
   'datetime',
   'choice',
   'link',
+  'attachment',
 ] as const;
 
 export type FieldKind = (typeof FIELD_KINDS)[number];
+
+/** The collection that keeps the files of every builder table's attachment fields. */
+export const FILES_COLLECTION = 'visualBuilderFiles';
+
+/** The most files one attachment field of one record holds. */
+export const MAX_FILES_PER_FIELD = 20;
 
 /** The fields every builder table has, which the builder fills and nobody adds, changes or drops. */
 export const SYSTEM_FIELDS = ['id', 'createdAt', 'updatedAt'] as const;

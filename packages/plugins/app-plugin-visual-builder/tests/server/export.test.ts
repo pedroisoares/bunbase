@@ -133,6 +133,41 @@ describe('generateExport', () => {
     ]);
   });
 
+  it('leaves attachment fields and their files out, wherever a page shows them', () => {
+    const { files, warnings } = generateExport({
+      module: 'loanDesk',
+      title: 'Empréstimos',
+      tables: [
+        {
+          ...loans,
+          fields: [
+            ...loans.fields,
+            {
+              name: 'photos',
+              kind: 'attachment',
+              title: 'Fotos',
+              required: false,
+            },
+          ],
+        },
+      ],
+      pages: [
+        {
+          ...desk,
+          blocks: [{ kind: 'details', fields: ['borrower', 'photos'] }],
+        },
+      ],
+      rules: 0,
+      now: new Date('2026-11-30T14:05:00Z'),
+    });
+    expect(warnings).toEqual([
+      { code: 'attachmentsLeftOut', table: 'Empréstimos', fields: ['Fotos'] },
+    ]);
+    expect(files.map((file) => file.content).join('\n')).not.toContain(
+      'photos',
+    );
+  });
+
   it('names the business object, the page grant and the route after the module', () => {
     const { files } = exported();
     const content = (suffix: string) =>

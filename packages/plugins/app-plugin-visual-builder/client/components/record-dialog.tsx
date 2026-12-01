@@ -2,9 +2,18 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useId, useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import type { BuilderRecord, RecordLabels } from '../../shared/data.js';
+import type {
+  BuilderRecord,
+  DataTableView,
+  RecordLabels,
+} from '../../shared/data.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
-import { useLinkOptions, useRecordAction, useRecordLabels } from '../api.js';
+import {
+  useLinkOptions,
+  useRecordAction,
+  useRecordFiles,
+  useRecordLabels,
+} from '../api.js';
 import { errorKey, violatedFields } from '../lib/names.js';
 import {
   chosenFields,
@@ -12,6 +21,8 @@ import {
   recordValuesOf,
   type InputValue,
 } from '../lib/record-values.js';
+import { FileField } from './record-files.js';
+import { useUploadQueued, type QueuedFiles } from '../lib/use-upload-queued.js';
 import { Button } from './ui/button.js';
 import {
   Dialog,
@@ -196,7 +207,7 @@ export function FieldControl(props: {
       );
   }
   return (
-    <div className='grid gap-1 text-sm'>
+    <div className='grid content-start gap-1 text-sm'>
       <label htmlFor={id}>{label}</label>
       {control}
       {field.description ? (
@@ -222,16 +233,32 @@ export function RecordDialog(props: {
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const action = useRecordAction(props.table.name);
+  const uploadQueued = useUploadQueued(props.table.name);
+  // Files are uploaded with `update` on the table; a table without grants, in the builder, allows it.
+  const mayUpload =
+    (props.table as Partial<DataTableView>).permissions?.update ?? true;
   const fields = chosenFields(props.table, props.fields).filter(
-    (field) => !(props.preset && field.name in props.preset),
+    (field) =>
+      !(props.preset && field.name in props.preset) &&
+      (field.kind !== 'attachment' || mayUpload),
   );
   const links = useRecordLabels(
     props.table.name,
     props.record?.id,
     fields.some((field) => field.kind === 'link'),
   );
+  // A new record whose files could not all be uploaded stays open as saved, so they can be added again.
+  const [saved, setSaved] = useState<number>();
+  const recordId = props.record?.id ?? saved;
+  const files = useRecordFiles(
+    props.table.name,
+    recordId,
+    fields.some((field) => field.kind === 'attachment'),
+  );
+  const [queued, setQueued] = useState<QueuedFiles>({});
   const [inputs, setInputs] = useState(() => inputsOf(fields, props.record));
   const [touched, setTouched] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const { values, invalid } = recordValuesOf(fields, inputs);
   const refused = violatedFields(action.error);
   const shown = new Set([...(touched ? invalid : []), ...refused]);
@@ -240,11 +267,28 @@ export function RecordDialog(props: {
     setTouched(true);
     if (invalid.length) return;
     action.mutate(
-      props.record
-        ? { type: 'update', id: props.record.id, values }
+      recordId !== undefined
+        ? { type: 'update', id: recordId, values }
         : { type: 'create', values: { ...values, ...props.preset } },
-      { onSuccess: props.onClose },
+      {
+        onSuccess: (record) => void afterCreate(record),
+      },
     );
+  };
+
+  const afterCreate = async (record: BuilderRecord | undefined) => {
+    if (recordId !== undefined || !record) {
+      props.onClose();
+      return;
+    }
+    setUploading(true);
+    const stored = await uploadQueued(record.id, queued);
+    setUploading(false);
+    if (stored) props.onClose();
+    else {
+      setQueued({});
+      setSaved(record.id);
+    }
   };
 
   return (
@@ -252,25 +296,50 @@ export function RecordDialog(props: {
       <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-xl'>
         <DialogHeader>
           <DialogTitle>
-            {props.record
-              ? t('records.editTitle', { id: props.record.id })
+            {recordId !== undefined
+              ? t('records.editTitle', { id: recordId })
               : t('records.newTitle', { table: props.table.title })}
           </DialogTitle>
         </DialogHeader>
         <div className='grid gap-3'>
-          {fields.map((field) => (
-            <FieldControl
-              key={field.name}
-              field={field}
-              value={inputs[field.name] ?? ''}
-              invalid={shown.has(field.name)}
-              {...(links.data ? { labels: links.data } : {})}
-              onChange={(value) =>
-                setInputs({ ...inputs, [field.name]: value })
-              }
-            />
-          ))}
+          {fields.map((field) =>
+            field.kind === 'attachment' ? (
+              <FileField
+                key={field.name}
+                table={props.table.name}
+                field={field}
+                {...(recordId === undefined
+                  ? {
+                      queued: queued[field.name] ?? [],
+                      onQueue: (chosen) =>
+                        setQueued({ ...queued, [field.name]: chosen }),
+                    }
+                  : {
+                      record: recordId,
+                      files: (files.data ?? []).filter(
+                        (file) => file.field === field.name,
+                      ),
+                    })}
+              />
+            ) : (
+              <FieldControl
+                key={field.name}
+                field={field}
+                value={inputs[field.name] ?? ''}
+                invalid={shown.has(field.name)}
+                {...(links.data ? { labels: links.data } : {})}
+                onChange={(value) =>
+                  setInputs({ ...inputs, [field.name]: value })
+                }
+              />
+            ),
+          )}
         </div>
+        {saved !== undefined ? (
+          <p role='alert' className='text-sm text-destructive'>
+            {t('files.notAllStored', { id: saved })}
+          </p>
+        ) : null}
         {shown.size ? (
           <p role='alert' className='text-sm text-destructive'>
             {t('records.invalid', {
@@ -289,8 +358,8 @@ export function RecordDialog(props: {
           <Button variant='outline' onClick={props.onClose}>
             {t('actions.cancel')}
           </Button>
-          <Button disabled={action.isPending} onClick={submit}>
-            {t('actions.save')}
+          <Button disabled={action.isPending || uploading} onClick={submit}>
+            {uploading ? t('files.uploading') : t('actions.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

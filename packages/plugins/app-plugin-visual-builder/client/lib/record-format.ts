@@ -11,13 +11,19 @@ import type { FieldView } from '../../shared/tables.js';
 export function useRecordFormat(labels: {
   readonly yes: string;
   readonly no: string;
+  /** How many files an attachment field holds, such as «2 files». */
+  readonly files?: (count: number) => string;
 }): (
   field: FieldView,
   value: RecordValue | undefined,
   links?: RecordLabels,
 ) => string {
   const { locale } = useLocale();
-  return useMemo(() => {
+  const format = useMemo((): ((
+    field: FieldView,
+    value: RecordValue | undefined,
+    links?: RecordLabels,
+  ) => string) => {
     const date = new Intl.DateTimeFormat(locale, {
       dateStyle: 'medium',
       timeZone: 'UTC',
@@ -66,4 +72,11 @@ export function useRecordFormat(labels: {
       }
     };
   }, [locale, labels.yes, labels.no]);
+  const files = labels.files;
+  return (field, value, links) =>
+    field.kind === 'attachment'
+      ? !value
+        ? '—'
+        : (files?.(Number(value)) ?? String(value))
+      : format(field, value, links);
 }

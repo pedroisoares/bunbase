@@ -16,7 +16,10 @@ import {
 import type {
   BuilderRecord,
   DataTableView,
+  ImportRequest,
+  ImportResult,
   LinkOption,
+  RecordFile,
   RecordQuery,
   RecordLabels,
   RecordValues,
@@ -426,6 +429,118 @@ export function useRecordAction(
       queryClient.invalidateQueries({
         queryKey: [...dataKey(table), 'records'],
       }),
+  });
+}
+
+/** Reads `GET /api/visualBuilder/data/{table}/records/{id}/files`: the files of every attachment field of a record. */
+export function useRecordFiles(
+  name: string,
+  id: number | undefined,
+  enabled = true,
+): UseQueryResult<readonly RecordFile[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...dataKey(name), 'records', 'files', id],
+    enabled: enabled && id !== undefined,
+    queryFn: async () =>
+      (
+        await api.request<{ data: RecordFile[] }>({
+          path: `${base}/data/${encodeURIComponent(name)}/records/${String(id)}/files`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type FileAction =
+  | {
+      readonly type: 'upload';
+      readonly id: number;
+      readonly field: string;
+      readonly file: File;
+    }
+  | { readonly type: 'delete'; readonly id: number; readonly fileId: string };
+
+/** Uploads a file to a record's attachment field, or deletes one, then refreshes the record's files and the records. */
+export function useFileAction(
+  table: string,
+): UseMutationResult<RecordFile | undefined, Error, FileAction> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: FileAction) => {
+      const record = `${base}/data/${encodeURIComponent(table)}/records/${action.id}`;
+      if (action.type === 'delete') {
+        await api.request({
+          path: `${record}/files/${encodeURIComponent(action.fileId)}`,
+          method: 'DELETE',
+        });
+        return undefined;
+      }
+      const body = new FormData();
+      body.append('file', action.file);
+      return (
+        await api.request<{ data: RecordFile }>({
+          path: `${record}/files/${encodeURIComponent(action.field)}`,
+          method: 'POST',
+          body,
+        })
+      ).data;
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: [...dataKey(table), 'records'],
+      }),
+  });
+}
+
+/** Downloads a record's file, or opens an image in a new tab, through the signed-in request. */
+export function useOpenFile(
+  table: string,
+): (id: number, file: RecordFile) => Promise<void> {
+  const api = useApiClient();
+  return async (id, file) => {
+    const stream = await api.stream({
+      path: `${base}/data/${encodeURIComponent(table)}/records/${id}/files/${encodeURIComponent(file.id)}/content`,
+      query: { download: 'true' },
+    });
+    const blob = new Blob([await new Response(stream).arrayBuffer()], {
+      type: file.mimeType,
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.filename;
+    link.rel = 'noopener';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+}
+
+/** Imports records into `table` from CSV with `POST /api/visualBuilder/data/{table}/records/import`. */
+export function useImportRecords(
+  table: string,
+): UseMutationResult<ImportResult, Error, ImportRequest> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: ImportRequest) =>
+      (
+        await api.request<{ data: ImportResult }>({
+          path: `${base}/data/${encodeURIComponent(table)}/records/import`,
+          method: 'POST',
+          json: request,
+        })
+      ).data,
+    onSuccess: (result) =>
+      result.created
+        ? queryClient.invalidateQueries({
+            queryKey: [...dataKey(table), 'records'],
+          })
+        : undefined,
   });
 }
 

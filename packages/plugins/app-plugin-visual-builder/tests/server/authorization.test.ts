@@ -65,6 +65,7 @@ describe('the «Visual builder» permission', () => {
     expect(serviceProviders.map((provider) => provider.name)).toEqual([
       'VisualBuilderAuthorizationProvider',
       'VisualBuilderRulesProvider',
+      'VisualBuilderFilesProvider',
     ]);
   });
 });

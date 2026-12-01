@@ -13,6 +13,7 @@ import type {
 import { ApiError } from '@nocobase/app-server/router';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
+import { isValueField } from '../../shared/data.js';
 import type { PageView } from '../../shared/pages.js';
 import {
   linkColumnOf,
@@ -709,6 +710,8 @@ function describeWarning(warning: ExportWarning): string {
       return `The page "${warning.page}" shows fields its table no longer has (${warning.fields.join(', ')}); they are left out.`;
     case 'relatedLeftOut':
       return `The page "${warning.page}" lists related records in ${warning.blocks} block(s), which are not exported. Add them to the page with the table block and a filter on the link.`;
+    case 'attachmentsLeftOut':
+      return `The attachment fields of "${warning.table}" (${warning.fields.join(', ')}) are not exported, nor their files: the generated table has no column for them. Add them with the file plugin's repository, as a file collection related to the table.`;
     case 'viewsLeftOut':
       return `The page "${warning.page}" offers ${warning.views} saved view(s) (${warning.titles.join(', ')}), which are not exported, nor are its search and column ordering. Add them to the generated table block as filters on the records API.`;
   }
@@ -754,8 +757,35 @@ ${warnings.length ? `\n## Left out\n\n${warnings.map((warning) => `- ${describeW
 }
 
 /** The files of an export, and what it leaves out. */
-export function generateExport(input: ExportInput): ExportResult {
-  const { module, title } = input;
+export function generateExport(source: ExportInput): ExportResult {
+  const { module, title } = source;
+  // Attachment fields keep their files in the builder's file storage, which the generated code does not use.
+  const attachments = source.tables.flatMap((table) => {
+    const fields = table.fields.filter((field) => !isValueField(field));
+    return fields.length
+      ? [
+          {
+            code: 'attachmentsLeftOut' as const,
+            table: table.title,
+            fields: fields.map((field) => field.title),
+          },
+        ]
+      : [];
+  });
+  const hidden = new Set(
+    source.tables.flatMap((table) =>
+      table.fields
+        .filter((field) => !isValueField(field))
+        .map((field) => `${table.name}.${field.name}`),
+    ),
+  );
+  const input: ExportInput = {
+    ...source,
+    tables: source.tables.map((table) => ({
+      ...table,
+      fields: table.fields.filter(isValueField),
+    })),
+  };
   const base = kebab(module);
   const names = new Set(input.tables.map((table) => table.name));
   const missing = input.tables.flatMap((table) =>
@@ -787,6 +817,7 @@ export function generateExport(input: ExportInput): ExportResult {
   );
   const dropName = `${stamp}${pad(ordered.length + 1)}_drop_builder_tables`;
   if (input.rules) warnings.push({ code: 'rulesLeftOut', rules: input.rules });
+  warnings.push(...attachments);
 
   const files: ExportFile[] = [];
   ordered.forEach((table, index) => {
@@ -833,12 +864,15 @@ export function generateExport(input: ExportInput): ExportResult {
       });
     const blocks = page.blocks.flatMap((block) => {
       if (block.kind === 'related') return [];
-      const fields = block.fields.filter((field) => known.has(field));
-      if (fields.length < block.fields.length)
+      const shown = block.fields.filter(
+        (field) => !hidden.has(`${page.table}.${field}`),
+      );
+      const fields = shown.filter((field) => known.has(field));
+      if (fields.length < shown.length)
         warnings.push({
           code: 'fieldsLeftOut',
           page: page.title,
-          fields: block.fields.filter((field) => !known.has(field)),
+          fields: shown.filter((field) => !known.has(field)),
         });
       return [
         {

@@ -16,6 +16,7 @@ import { ApiError } from '@nocobase/app-server/router';
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
   BUILDER_TABLE_PREFIX,
+  FILES_COLLECTION,
   SYSTEM_FIELDS,
   UNIQUE_KINDS,
   INDEX_KINDS,
@@ -55,6 +56,18 @@ export function definitionOf(
       : {}),
   };
   switch (field.kind) {
+    case 'attachment':
+      // No column: the files point at the record. The relation only says the field exists, and what it is called.
+      return {
+        name: field.name,
+        title: field.title,
+        ...(field.description ? { description: field.description } : {}),
+        type: 'hasMany',
+        target: FILES_COLLECTION,
+        foreignKey: 'recordId',
+        sourceKey: 'id',
+        constraints: false,
+      };
     case 'link':
       return {
         name: field.name,
@@ -117,6 +130,10 @@ function kindOf(field: AnyFieldDefinition): FieldKind | undefined {
       return 'choice';
     case 'belongsTo':
       return 'link';
+    case 'hasMany':
+      return 'target' in field && field.target === FILES_COLLECTION
+        ? 'attachment'
+        : undefined;
     default:
       return undefined;
   }
@@ -604,6 +621,12 @@ export class VisualBuilderTables {
           : {}),
       });
     }
+    // The database lists relations without a column after the columns; the instants every table has stay last.
+    const stamps = ['createdAt', 'updatedAt'];
+    fields.sort(
+      (a, b) =>
+        Number(stamps.includes(a.name)) - Number(stamps.includes(b.name)),
+    );
     return {
       name,
       collection: collectionNameOf(name),

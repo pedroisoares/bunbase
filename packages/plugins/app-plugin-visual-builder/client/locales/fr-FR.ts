@@ -77,6 +77,8 @@ const frFR: VisualBuilderResource = {
       'Cette table n’a pas pu être chargée. Elle a peut-être été supprimée.',
   },
   fields: {
+    attachmentHint:
+      'Contient des fichiers ; jamais obligatoire. Les fichiers sont envoyés à l’enregistrement.',
     indexed: 'Recherche rapide',
     indexedHint:
       'Conserve un index pour que filtrer et trier par ce champ restent rapides sur les grandes tables.',
@@ -109,6 +111,7 @@ const frFR: VisualBuilderResource = {
     date: 'Date',
     datetime: 'Date et heure',
     choice: 'Choix',
+    attachment: 'Pièces jointes (fichiers)',
   },
   create: {
     title: 'Nouvelle table',
@@ -148,6 +151,14 @@ const frFR: VisualBuilderResource = {
     close: 'Fermer',
   },
   errors: {
+    FILE_TOO_LARGE: 'Le fichier dépasse la taille permise par le stockage.',
+    FILES_UNAVAILABLE:
+      'Cette application ne stocke pas de fichiers. Demandez à un administrateur de configurer le stockage de fichiers.',
+    TOO_MANY_FILES: 'Ce champ contient déjà le maximum de fichiers (20).',
+    INVALID_FILE: 'Le fichier n’a pas pu être lu. Choisissez-le de nouveau.',
+    FILE_NOT_FOUND: 'Ce fichier n’existe plus.',
+    IMPORT_TOO_LARGE:
+      'Le fichier est trop volumineux pour être importé (20 Mo au plus).',
     LINK_TARGET_NOT_EXPORTED:
       'Exportez aussi les tables auxquelles ces champs sont liés.',
     TABLE_LINKED:
@@ -171,6 +182,77 @@ const frFR: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Vous n’avez pas « Constructeur visuel · Gérer les tables ».',
     unknown: 'Une erreur est survenue. Réessayez.',
+  },
+  files: {
+    usage: 'Pièces jointes du constructeur visuel',
+    count_one: '{{count}} fichier',
+    count_other: '{{count}} fichiers',
+    download: 'Télécharger {{name}}',
+    remove: 'Retirer {{name}}',
+    openFailed: 'Le fichier n’a pas pu être ouvert.',
+    add: 'Ajouter des fichiers',
+    uploading: 'Envoi des fichiers…',
+    afterSave: 'Envoyés à l’enregistrement.',
+    notAllStored:
+      'L’enregistrement {{id}} a été créé, mais certains fichiers non. Ajoutez-les de nouveau ici.',
+  },
+  import: {
+    button: 'Importer un CSV',
+    title: 'Importer dans {{table}}',
+    description:
+      'Ajoute un enregistrement par ligne d’un fichier CSV dont la première ligne nomme les champs, {{max}} lignes au plus. Toutes les lignes sont ajoutées, ou aucune.',
+    choose: 'Choisir un fichier CSV',
+    chooseAnother: 'Choisir un autre fichier',
+    template: 'Télécharger le modèle',
+    formats:
+      'Les colonnes sont associées aux champs par leur titre. Dates comme 31/12/2026, nombres comme 1 234,56 ou 1234.56, oui ou non comme oui/non, et un lien par le nom de l’enregistrement.',
+    checking: 'Vérification du fichier…',
+    importing: 'Importation…',
+    done_one: '{{count}} enregistrement importé.',
+    done_other: '{{count}} enregistrements importés.',
+    rows_one: 'Le fichier contient {{count}} ligne.',
+    rows_other: 'Le fichier contient {{count}} lignes.',
+    columns: 'Colonnes',
+    ignored: 'ignorée',
+    problemsTitle_one: '{{count}} cellule ne peut pas être importée',
+    problemsTitle_other: '{{count}} cellules ne peuvent pas être importées',
+    line: 'Ligne',
+    field: 'Champ',
+    value: 'Valeur',
+    problem: 'Problème',
+    moreProblems_one: 'Et {{count}} de plus.',
+    moreProblems_other: 'Et {{count}} de plus.',
+    fixAndRetry:
+      'Rien n’a été importé. Corrigez le fichier et choisissez-le de nouveau.',
+    close: 'Fermer',
+    submit_one: 'Importer {{count}} enregistrement',
+    submit_other: 'Importer {{count}} enregistrements',
+    problems: {
+      missingColumn: 'Le fichier n’a pas de colonne pour ce champ obligatoire.',
+      required: 'Une valeur est obligatoire.',
+      invalid: 'Attendu : {{expected}}.',
+      tooLong: 'Trop long pour ce champ.',
+      unknownChoice: 'Ne fait pas partie des choix du champ.',
+      linkNotFound: 'Aucun enregistrement de la table liée ne porte ce nom.',
+      linkAmbiguous:
+        'Plusieurs enregistrements de la table liée portent ce nom ; utilisez #id.',
+      repeatedInFile:
+        'Répète la valeur d’une autre ligne ; ce champ est unique.',
+      alreadyExists:
+        'Un autre enregistrement a déjà cette valeur ; ce champ est unique.',
+    },
+    expected: {
+      text: 'du texte',
+      longText: 'du texte',
+      integer: 'un nombre entier',
+      decimal: 'un nombre, comme 1 234,56',
+      boolean: 'oui ou non',
+      date: 'une date, comme 31/12/2026',
+      datetime: 'une date et une heure, comme 31/12/2026 14:30',
+      choice: 'l’un des choix',
+      link: 'le nom d’un enregistrement',
+      attachment: 'rien',
+    },
   },
   records: {
     search: 'Rechercher des enregistrements',
@@ -415,6 +497,8 @@ const frFR: VisualBuilderResource = {
     table: 'Table',
   },
   export: {
+    attachmentsLeftOut:
+      'Les champs de pièces jointes de « {{table}} » ({{fields}}) et leurs fichiers ne sont pas exportés.',
     heading: 'Exporter en code',
     open: 'Exporter…',
     summary:
