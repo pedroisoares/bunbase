@@ -1,11 +1,16 @@
 import type { PageView } from '../../shared/pages.js';
 import {
   CONDITION_FIELD_KINDS,
+  MAX_SCHEDULE_DAYS,
+  type DateRelation,
   type RuleEvent,
+  type RuleSchedule,
+  type SchedulePeriod,
   type RuleInput,
   type RulePatch,
   type RuleView,
 } from '../../shared/rules.js';
+import { isDateField, isTimeOfDay } from '../../shared/schedule.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
 import { actionDraftOf, actionOf, type ActionDraft } from './action-draft.js';
 import { inputOf, valueOf, type InputValue } from './record-values.js';
@@ -23,6 +28,17 @@ export interface RuleDraft {
   readonly conditional: boolean;
   readonly conditionField: string;
   readonly conditionInput: InputValue;
+  /** When a scheduled rule runs. */
+  readonly every: SchedulePeriod;
+  readonly at: string;
+  readonly weekday: number;
+  readonly day: number;
+  readonly timezone: string;
+  /** Whether a scheduled rule acts only on records whose date meets a condition. */
+  readonly dated: boolean;
+  readonly dateField: string;
+  readonly dateIs: DateRelation;
+  readonly dateDays: string;
   /** Whether the rule notifies people; a rule that does not only acts. */
   readonly notify: boolean;
   readonly roles: readonly string[];
@@ -36,6 +52,15 @@ export interface RuleDraft {
   readonly enabled: boolean;
 }
 
+/** The time zone of this browser, which a new schedule is in. */
+export function localTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
 export const EMPTY_RULE: RuleDraft = {
   title: '',
   name: '',
@@ -44,6 +69,15 @@ export const EMPTY_RULE: RuleDraft = {
   conditional: false,
   conditionField: '',
   conditionInput: '',
+  every: 'day',
+  at: '08:00',
+  weekday: 1,
+  day: 1,
+  timezone: localTimeZone(),
+  dated: false,
+  dateField: '',
+  dateIs: 'olderThan',
+  dateDays: '0',
   notify: true,
   roles: [],
   users: [],
@@ -60,6 +94,11 @@ export function conditionFields(table: TableView): FieldView[] {
   return table.fields.filter((field) =>
     CONDITION_FIELD_KINDS.includes(field.kind),
   );
+}
+
+/** The fields a scheduled rule may compare with the moment it runs. */
+export function dateFields(table: TableView): FieldView[] {
+  return table.fields.filter(isDateField);
 }
 
 /**
@@ -85,6 +124,15 @@ export function draftOf(
       rule.condition && field
         ? inputOf(field, rule.condition.equals)
         : String(rule.condition?.equals ?? ''),
+    every: rule.schedule?.every ?? EMPTY_RULE.every,
+    at: rule.schedule?.at ?? EMPTY_RULE.at,
+    weekday: rule.schedule?.weekday ?? EMPTY_RULE.weekday,
+    day: rule.schedule?.day ?? EMPTY_RULE.day,
+    timezone: rule.schedule?.timezone ?? EMPTY_RULE.timezone,
+    dated: !!rule.schedule?.date,
+    dateField: rule.schedule?.date?.field ?? '',
+    dateIs: rule.schedule?.date?.is ?? EMPTY_RULE.dateIs,
+    dateDays: String(rule.schedule?.date?.days ?? 0),
     notify: !!rule.message,
     roles: rule.recipients.roles,
     users: rule.recipients.users,
@@ -120,6 +168,11 @@ export function draftProblems(
     const value = field ? valueOf(field, draft.conditionInput) : undefined;
     if (value === undefined || value === null) problems.push('condition');
   }
+  if (draft.event === 'scheduled') {
+    if (!isTimeOfDay(draft.at)) problems.push('schedule');
+    if (draft.dated && (draftDays(draft) === undefined || !draft.dateField))
+      problems.push('date');
+  }
   if (draft.notify) {
     if (!draft.roles.length && !draft.users.length) problems.push('recipients');
     if (!draft.messageTitle.trim()) problems.push('message');
@@ -131,6 +184,29 @@ export function draftProblems(
   )
     problems.push('actions');
   return problems;
+}
+
+/** The days of the draft's date condition, or undefined while they are not a whole number in range. */
+function draftDays(draft: RuleDraft): number | undefined {
+  const days = Number(draft.dateDays);
+  return /^\d+$/.test(draft.dateDays.trim()) && days <= MAX_SCHEDULE_DAYS
+    ? days
+    : undefined;
+}
+
+/** The schedule the draft describes. */
+export function scheduleOf(draft: RuleDraft): RuleSchedule {
+  const days = draftDays(draft);
+  return {
+    every: draft.every,
+    at: draft.at,
+    ...(draft.every === 'week' ? { weekday: draft.weekday } : {}),
+    ...(draft.every === 'month' ? { day: draft.day } : {}),
+    timezone: draft.timezone,
+    ...(draft.dated && draft.dateField && days !== undefined
+      ? { date: { field: draft.dateField, is: draft.dateIs, days } }
+      : {}),
+  };
 }
 
 /** The rule the draft describes, without its name; undefined while it has problems. */
@@ -152,6 +228,7 @@ function contentOf(
     ...(draft.conditional && field && equals !== undefined && equals !== null
       ? { condition: { field: field.name, equals } }
       : {}),
+    ...(draft.event === 'scheduled' ? { schedule: scheduleOf(draft) } : {}),
     recipients: draft.notify
       ? { roles: [...draft.roles], users: [...draft.users] }
       : { roles: [], users: [] },
@@ -195,6 +272,7 @@ export function rulePatchOf(
   return {
     ...content,
     condition: content.condition ?? null,
+    schedule: content.schedule ?? null,
     message: content.message ?? null,
     actions: content.actions ?? [],
     page: content.page ?? null,

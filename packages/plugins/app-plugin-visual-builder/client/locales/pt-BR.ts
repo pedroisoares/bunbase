@@ -319,6 +319,17 @@ const ptBR: VisualBuilderResource = {
     onlyWhen: 'Obrigatório só quando outro campo tiver um valor',
   },
   ruleActions: {
+    setHintScheduled:
+      'Salvo em cada registro em que a regra age, sem disparar outras regras.',
+    addEmail: 'Enviar e-mail',
+    email: 'Enviar um e-mail',
+    emailTo: 'Para',
+    emailInvalid: 'Não são endereços de e-mail: {{addresses}}',
+    emailFields: 'E os endereços nos campos:',
+    emailSubject: 'Assunto',
+    emailBody: 'Texto',
+    emailHint:
+      'Enviado depois que a alteração é salva, pelo canal de e-mail das configurações de notificação. Escreva {{example}} para mostrar um valor do registro.',
     title: 'Ações',
     hint: 'O que a regra faz nos registros além de avisar.',
     addSet: 'Preencher um campo',
@@ -367,11 +378,13 @@ const ptBR: VisualBuilderResource = {
       created: 'criado',
       updated: 'alterado',
       deleted: 'excluído',
+      scheduled: 'verificado em horários agendados',
     },
     summary: {
       created: 'Quando um registro de {{table}} é criado',
       updated: 'Quando um registro de {{table}} é alterado',
       deleted: 'Quando um registro de {{table}} é excluído',
+      scheduled: 'Em horários agendados, para os registros de {{table}}',
     },
     onlyWhen: 'Só quando um campo tiver um valor',
     conditionField: 'Campo',
@@ -403,6 +416,40 @@ const ptBR: VisualBuilderResource = {
     confirmDelete: 'Excluir de vez',
     deleteWarning:
       'A regra é excluída e não avisa mais ninguém. Clique de novo para confirmar.',
+  },
+  schedule: {
+    every: 'Repetir',
+    weekday: 'No dia',
+    day: 'Dia do mês',
+    minute: 'Minutos após a hora',
+    at: 'Às',
+    timezone: 'Horários em {{timezone}}.',
+    next: 'Próxima execução: {{at}}.',
+    last: 'Última execução: {{at}}.',
+    dated: 'Só registros cuja data…',
+    dateField: 'Data',
+    dateIs: 'Está',
+    days: 'Dias',
+    hint: 'Cada execução age em todos os registros que atendem às condições, no máximo 500, e começa até 5 minutos depois do horário.',
+    runNow: 'Executar agora',
+    runNowHint: 'Executa a regra uma vez agora, sem mudar a agenda.',
+    ran_one: 'Executada em {{count}} registro.',
+    ran_other: 'Executada em {{count}} registros.',
+    periods: {
+      hour: 'A cada hora',
+      day: 'Todo dia',
+      week: 'Toda semana',
+      month: 'Todo mês',
+    },
+    relations: {
+      olderThan: 'passou há mais de',
+      within: 'vence nos próximos',
+    },
+    dateHints: {
+      olderThan:
+        'Por exemplo: aberto há mais de 2 dias. Com 0, toda data que já passou.',
+      within: 'Por exemplo: vence nos próximos 3 dias, contando hoje.',
+    },
   },
   ruleKind: {
     contributor: 'Construtor visual',

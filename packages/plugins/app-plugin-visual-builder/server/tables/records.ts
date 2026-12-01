@@ -518,11 +518,15 @@ export class VisualBuilderRecords {
     return this.answer(table, record);
   }
 
-  /** Changes the fields `values` names and leaves the others as they are. */
+  /**
+   * Changes the fields `values` names and leaves the others as they are. Unless `automate` is false, the rules'
+   * automations fill in their values first.
+   */
   public async update(
     name: string,
     id: number,
     input: RecordValues,
+    options: { readonly automate?: boolean } = {},
   ): Promise<BuilderRecord> {
     const table = await this.tables.get(name);
     const before = this.answer(
@@ -530,7 +534,13 @@ export class VisualBuilderRecords {
       await this.find(table, id),
       await this.fileCounts(table, [id]),
     );
-    const values = await this.automated(table, 'updated', before, input);
+    const values = await this.automated(
+      table,
+      'updated',
+      before,
+      input,
+      options.automate,
+    );
     const data = this.checked(table, values, 'update', before);
     await this.checkReferences(table, values, id);
     const { record } = await this.connection()

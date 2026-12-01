@@ -312,6 +312,17 @@ const enUS = {
     onlyWhen: 'Required only while another field holds a value',
   },
   ruleActions: {
+    setHintScheduled:
+      'Saved in each record the rule acts on, without setting off other rules.',
+    addEmail: 'Send an e-mail',
+    email: 'Send an e-mail',
+    emailTo: 'To',
+    emailInvalid: 'Not e-mail addresses: {{addresses}}',
+    emailFields: 'And the addresses in the fields:',
+    emailSubject: 'Subject',
+    emailBody: 'Text',
+    emailHint:
+      'Sent once the change is saved, through the e-mail channel of the notification settings. Write {{example}} to show a value of the record.',
     title: 'Actions',
     hint: 'What the rule does to records besides notifying.',
     addSet: 'Fill a field',
@@ -360,11 +371,13 @@ const enUS = {
       created: 'created',
       updated: 'changed',
       deleted: 'deleted',
+      scheduled: 'checked on a schedule',
     },
     summary: {
       created: 'When a record of {{table}} is created',
       updated: 'When a record of {{table}} is changed',
       deleted: 'When a record of {{table}} is deleted',
+      scheduled: 'On a schedule, for the records of {{table}}',
     },
     onlyWhen: 'Only when a field has a value',
     conditionField: 'Field',
@@ -396,6 +409,40 @@ const enUS = {
     confirmDelete: 'Delete for good',
     deleteWarning:
       'The rule is deleted and notifies no one again. Click again to confirm.',
+  },
+  schedule: {
+    every: 'Repeat',
+    weekday: 'On',
+    day: 'Day of the month',
+    minute: 'Minutes past the hour',
+    at: 'At',
+    timezone: 'Times in {{timezone}}.',
+    next: 'Next run: {{at}}.',
+    last: 'Last run: {{at}}.',
+    dated: 'Only records whose date…',
+    dateField: 'Date',
+    dateIs: 'Is',
+    days: 'Days',
+    hint: 'Each run acts on every record that meets the conditions, at most 500, and starts up to 5 minutes after the time.',
+    runNow: 'Run now',
+    runNowHint: 'Runs the rule once now, without changing its schedule.',
+    ran_one: 'Ran on {{count}} record.',
+    ran_other: 'Ran on {{count}} records.',
+    periods: {
+      hour: 'Every hour',
+      day: 'Every day',
+      week: 'Every week',
+      month: 'Every month',
+    },
+    relations: {
+      olderThan: 'passed more than',
+      within: 'falls within the next',
+    },
+    dateHints: {
+      olderThan:
+        'For example: opened more than 2 days ago. With 0, every date that has already passed.',
+      within: 'For example: due within the next 3 days, today included.',
+    },
   },
   ruleKind: {
     contributor: 'Visual builder',

@@ -9,21 +9,31 @@
  * records the `create` actions describe, which set off no rules of their own, and notifies, through `notify()`, the
  * members of each rule's roles and the people it names who may read the table, never the person who made the change.
  *
+ * A scheduled rule runs through `runScheduled()`, which the scheduler calls every few minutes: each rule that has been
+ * due since it last ran acts on every record that meets its condition and date condition, as if each had just set it
+ * off. Its `set` actions save the record, without setting off other rules.
+ *
  * Firing never fails the change that caused it: the record is already saved, so the routes log what fails here.
  */
 import type {
   BuilderRecord,
+  RecordCondition,
   RecordValue,
   RecordValues,
 } from '../../shared/data.js';
 import { OPEN_PAGES_PATH } from '../../shared/pages.js';
 import {
+  MAX_SCHEDULED_RECORDS,
   fillTemplate,
+  isEmailAddress,
   type ActionValue,
+  type RecordEvent,
+  type RuleAction,
   type RuleCondition,
-  type RuleEvent,
+  type RuleDateCondition,
   type RuleView,
 } from '../../shared/rules.js';
+import { addDays, dayText, lastDue, wallTime } from '../../shared/schedule.js';
 import {
   meetsCondition,
   type FieldView,
@@ -45,10 +55,22 @@ export interface RuleNotification {
 
 export type RuleNotifier = (notification: RuleNotification) => Promise<void>;
 
+/** An e-mail a rule sends, one per address. */
+export interface RuleMail {
+  readonly to: readonly string[];
+  readonly subject: string;
+  readonly text: string;
+  readonly source: { readonly type: string; readonly referenceId: string };
+  readonly idempotencyKey: string;
+}
+
+/** Sends a rule's e-mail; absent while the application has no e-mail channel. */
+export type RuleMailer = (mail: RuleMail) => Promise<void>;
+
 /** A record change, as the routes saw it. */
 export interface RecordChange {
   readonly table: TableView;
-  readonly event: RuleEvent;
+  readonly event: RecordEvent;
   /** The record before the change; absent for a creation. */
   readonly before?: BuilderRecord;
   /** The record after the change; absent for a deletion. */
@@ -84,6 +106,63 @@ export function fires(
     case 'updated':
       return meets(change.after, condition) && !meets(change.before, condition);
   }
+}
+
+const DAY = 86_400_000;
+
+/**
+ * The conditions a record's date meets for a scheduled rule running at `now`: a date field compared by whole days in
+ * the rule's time zone, any other date by the instant.
+ */
+export function dateConditions(
+  table: TableView,
+  date: RuleDateCondition,
+  now: Date,
+  timezone: string,
+): RecordCondition[] {
+  const field = table.fields.find(({ name }) => name === date.field);
+  if (!field) return [];
+  const bounds: [string, string] =
+    field.kind === 'date'
+      ? (() => {
+          const today = wallTime(now, timezone);
+          return [
+            dayText(addDays(today, -date.days)),
+            dayText(addDays(today, date.days)),
+          ];
+        })()
+      : [
+          new Date(now.getTime() - date.days * DAY).toISOString(),
+          new Date(now.getTime() + date.days * DAY).toISOString(),
+        ];
+  const today =
+    field.kind === 'date'
+      ? dayText(wallTime(now, timezone))
+      : now.toISOString();
+  // Instants compare only before (`lt`) or from (`gte`) a moment; days take both ends.
+  const upTo = field.kind === 'date' ? 'lte' : 'lt';
+  return date.is === 'olderThan'
+    ? [{ field: field.name, op: upTo, value: bounds[0] }]
+    : [
+        { field: field.name, op: 'gte', value: today },
+        { field: field.name, op: upTo, value: bounds[1] },
+      ];
+}
+
+/** The addresses an e-mail action sends to for `record`: those written, and those its fields hold, once each. */
+export function addressesOf(
+  action: Extract<RuleAction, { type: 'email' }>,
+  record: Readonly<Record<string, RecordValue>>,
+): string[] {
+  const found = new Set<string>();
+  for (const address of action.to.addresses) found.add(address.trim());
+  for (const name of action.to.fields) {
+    const value = record[name];
+    if (typeof value !== 'string') continue;
+    for (const part of value.split(/[\s,;]+/))
+      if (isEmailAddress(part)) found.add(part);
+  }
+  return [...found].filter(isEmailAddress);
 }
 
 /** A value as a message writes it: an instant to the minute, in UTC, and yes or no as ✓ or ✗. */
@@ -131,6 +210,7 @@ export class VisualBuilderRuleRunner {
     private readonly notify: () => RuleNotifier | undefined,
     private readonly now: () => Date = () => new Date(),
     private readonly records?: () => VisualBuilderRecords,
+    private readonly mailer: () => RuleMailer | undefined = () => undefined,
   ) {}
 
   /** The values the `set` actions of the rules `change` fires give the record, before it is saved. */
@@ -160,8 +240,8 @@ export class VisualBuilderRuleRunner {
   }
 
   /**
-   * Adds the records and sends the notifications of every rule `change` fires; answers the names of the rules that
-   * added or sent something. An action that fails is logged through `onError` and the others go on.
+   * Adds the records, sends the e-mails and the notifications of every rule `change` fires; answers the names of the
+   * rules that added or sent something. An action that fails is logged through `onError` and the others go on.
    */
   public async fire(
     change: RecordChange,
@@ -169,91 +249,236 @@ export class VisualBuilderRuleRunner {
   ): Promise<string[]> {
     const record = change.after ?? change.before;
     if (!record) return [];
-    const notify = this.notify();
     const done: string[] = [];
     for (const rule of await this.rules.active(
       change.table.name,
       change.event,
     )) {
       if (!fires(rule, change)) continue;
-      let acted = false;
-      for (const action of rule.actions ?? []) {
-        if (action.type !== 'create' || !this.records) continue;
+      if (
+        await this.act(rule, change.table, record, {
+          ...(change.actor ? { actor: change.actor } : {}),
+          event: change.event,
+          at: this.now(),
+          onError,
+        })
+      )
+        done.push(rule.name);
+    }
+    return done;
+  }
+
+  /**
+   * Runs every switched-on scheduled rule that has been due since it last ran, once, and records that it ran; answers
+   * the names of the rules it ran. A rule that fails is logged through `onError` and the others go on.
+   */
+  public async runScheduled(
+    onError: (rule: string, error: unknown) => void = () => undefined,
+  ): Promise<string[]> {
+    const now = this.now();
+    const ran: string[] = [];
+    for (const rule of await this.rules.scheduled()) {
+      if (!rule.schedule) continue;
+      const since = new Date(rule.lastRunAt ?? rule.updatedAt);
+      if (lastDue(rule.schedule, now).getTime() <= since.getTime()) continue;
+      await this.rules.ran(rule.name, now);
+      try {
+        await this.run(rule, onError, now);
+        ran.push(rule.name);
+      } catch (error) {
+        onError(rule.name, error);
+      }
+    }
+    return ran;
+  }
+
+  /**
+   * Runs the scheduled rule once, now, on every record that meets its conditions, at most `MAX_SCHEDULED_RECORDS`;
+   * answers how many records it acted on. Running it by hand does not move its schedule.
+   */
+  public async run(
+    rule: RuleView,
+    onError: (rule: string, error: unknown) => void = () => undefined,
+    now: Date = this.now(),
+  ): Promise<number> {
+    if (!rule.schedule || !this.records) return 0;
+    const records = this.records();
+    const table = await records.table(rule.table);
+    const conditions: RecordCondition[] = [
+      ...(rule.condition
+        ? [
+            {
+              field: rule.condition.field,
+              op: 'eq' as const,
+              value: rule.condition.equals,
+            },
+          ]
+        : []),
+      ...(rule.schedule.date
+        ? dateConditions(table, rule.schedule.date, now, rule.schedule.timezone)
+        : []),
+    ];
+    if (
+      (rule.condition &&
+        !table.fields.some(({ name }) => name === rule.condition?.field)) ||
+      (rule.schedule.date && conditions.length === (rule.condition ? 1 : 0))
+    )
+      return 0;
+    // Every record first, so that records the actions change still count once.
+    const found: BuilderRecord[] = [];
+    for (let page = 1; found.length < MAX_SCHEDULED_RECORDS; page++) {
+      const { records: rows } = await records.list(rule.table, {
+        conditions,
+        sort: { field: 'id', direction: 'asc' },
+        page,
+        pageSize: 100,
+      });
+      found.push(...rows);
+      if (rows.length < 100) break;
+    }
+    const sets = (rule.actions ?? []).filter(
+      (action): action is Extract<RuleAction, { type: 'set' }> =>
+        action.type === 'set',
+    );
+    const fields = new Map(table.fields.map((field) => [field.name, field]));
+    for (const original of found.slice(0, MAX_SCHEDULED_RECORDS)) {
+      let record: BuilderRecord = original;
+      if (sets.length) {
+        const values: Record<string, RecordValue> = {};
+        const after: Record<string, RecordValue> = { ...record };
+        for (const action of sets) {
+          const value = actionValue(
+            action.to,
+            after,
+            table,
+            now,
+            fields.get(action.field),
+          );
+          after[action.field] = value;
+          values[action.field] = value;
+        }
         try {
+          record = await records.update(rule.table, record.id, values, {
+            automate: false,
+          });
+        } catch (error) {
+          onError(rule.name, error);
+          continue;
+        }
+      }
+      await this.act(rule, table, record, {
+        event: 'scheduled',
+        at: now,
+        onError,
+      });
+    }
+    return Math.min(found.length, MAX_SCHEDULED_RECORDS);
+  }
+
+  /**
+   * Takes the rule's `create` and `email` actions and sends its notification, for `record`; answers whether it added
+   * or sent anything.
+   */
+  private async act(
+    rule: RuleView,
+    table: TableView,
+    record: Readonly<Record<string, RecordValue>>,
+    context: {
+      readonly actor?: string;
+      readonly event: string;
+      readonly at: Date;
+      readonly onError: (rule: string, error: unknown) => void;
+    },
+  ): Promise<boolean> {
+    const { onError, at } = context;
+    const fields = new Map(table.fields.map((field) => [field.name, field]));
+    const valueOf = (name: string) => written(fields.get(name), record[name]);
+    const key = [
+      'visualBuilder',
+      rule.name,
+      table.name,
+      record.id,
+      context.event,
+      at.getTime(),
+    ].join(':');
+    const source = {
+      type: 'visualBuilder.record',
+      referenceId: `${table.name}:${String(record.id)}`,
+    };
+    let acted = false;
+    for (const [index, action] of (rule.actions ?? []).entries()) {
+      try {
+        if (action.type === 'create' && this.records) {
           const records = this.records();
           const target = await records.table(action.table);
-          const fields = new Map(
+          const targetFields = new Map(
             target.fields.map((field) => [field.name, field]),
           );
           const values: Record<string, RecordValue> = {};
-          const now = this.now();
           for (const [name, to] of Object.entries(action.values))
             values[name] = actionValue(
               to,
               record,
-              change.table,
-              now,
-              fields.get(name),
+              table,
+              at,
+              targetFields.get(name),
             );
           await records.create(action.table, values, { automate: false });
           acted = true;
-        } catch (error) {
-          onError(rule.name, error);
+        } else if (action.type === 'email') {
+          const to = addressesOf(action, record);
+          if (!to.length) continue;
+          const mailer = this.mailer();
+          if (!mailer)
+            throw new Error(
+              'No e-mail channel is configured in the notification settings.',
+            );
+          await mailer({
+            to,
+            subject: fillTemplate(action.subject, valueOf).slice(0, 255),
+            text: fillTemplate(action.body, valueOf),
+            source,
+            idempotencyKey: `${key}:email:${index}`,
+          });
+          acted = true;
         }
+      } catch (error) {
+        onError(rule.name, error);
       }
-      if (!rule.message || !notify) {
-        if (acted) done.push(rule.name);
-        continue;
-      }
-      const message = rule.message;
-      const to = await this.recipients(rule, change);
-      if (!to.length) {
-        if (acted) done.push(rule.name);
-        continue;
-      }
-      const fields = new Map(
-        change.table.fields.map((field) => [field.name, field]),
-      );
-      const valueOf = (name: string) => written(fields.get(name), record[name]);
-      const target = await this.target(rule);
-      await notify({
-        to,
-        data: {
-          title: fillTemplate(message.title, valueOf),
-          body: message.body ? fillTemplate(message.body, valueOf) : '',
-        },
-        ...(target ? { target } : {}),
-        source: {
-          type: 'visualBuilder.record',
-          referenceId: `${change.table.name}:${record.id}`,
-        },
-        idempotencyKey: [
-          'visualBuilder',
-          rule.name,
-          change.table.name,
-          record.id,
-          change.event,
-          this.now().getTime(),
-        ].join(':'),
-      });
-      done.push(rule.name);
     }
-    return done;
+    const notify = this.notify();
+    if (!rule.message || !notify) return acted;
+    const message = rule.message;
+    const to = await this.recipients(rule, table.name, context.actor);
+    if (!to.length) return acted;
+    const target = await this.target(rule);
+    await notify({
+      to,
+      data: {
+        title: fillTemplate(message.title, valueOf),
+        body: message.body ? fillTemplate(message.body, valueOf) : '',
+      },
+      ...(target ? { target } : {}),
+      source,
+      idempotencyKey: key,
+    });
+    return true;
   }
 
   /** The people the rule names, once each, who may read the table, without the actor. */
   private async recipients(
     rule: RuleView,
-    change: RecordChange,
+    table: string,
+    actor: string | undefined,
   ): Promise<string[]> {
     const directory = this.directory();
     const ids = new Set(rule.recipients.users);
     for (const role of rule.recipients.roles)
       for (const id of await directory.membersOf(role)) ids.add(id);
-    if (change.actor) ids.delete(change.actor);
+    if (actor) ids.delete(actor);
     const allowed: string[] = [];
     for (const id of ids)
-      if (await directory.mayRead(id, change.table.name)) allowed.push(id);
+      if (await directory.mayRead(id, table)) allowed.push(id);
     return allowed;
   }
 

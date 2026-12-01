@@ -35,6 +35,7 @@ import type {
   RecipientOptions,
   RuleInput,
   RulePatch,
+  RuleRun,
   RuleView,
 } from '../shared/rules.js';
 import type {
@@ -719,6 +720,33 @@ export function useRuleAction(): UseMutationResult<
       }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: rulesKey }),
+  });
+}
+
+/** Runs a scheduled rule now, through `POST /api/visualBuilder/rules/{rule}/run`; answers how many records it acted on. */
+export function useRunRule(): UseMutationResult<RuleRun, Error, string> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) =>
+      (
+        await api.request<{ data: RuleRun }>({
+          path: `${base}/rules/${encodeURIComponent(name)}/run`,
+          method: 'POST',
+        })
+      ).data,
+    // The rule may have changed or added records of any table.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: rulesKey }),
+        queryClient.invalidateQueries({
+          predicate: ({ queryKey }) =>
+            queryKey[0] === 'visualBuilder' &&
+            queryKey[1] === 'tables' &&
+            queryKey[3] === 'data' &&
+            queryKey[4] === 'records',
+        }),
+      ]),
   });
 }
 

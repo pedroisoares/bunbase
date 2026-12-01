@@ -22,9 +22,60 @@ export { CONDITION_FIELD_KINDS };
 /** The notification kind every rule sends as. */
 export const RULE_KIND = 'visualBuilder.rule';
 
-export const RULE_EVENTS = ['created', 'updated', 'deleted'] as const;
+/** When a rule fires: a record is created, changed or deleted, or at the times its schedule names. */
+export const RULE_EVENTS = [
+  'created',
+  'updated',
+  'deleted',
+  'scheduled',
+] as const;
 
 export type RuleEvent = (typeof RULE_EVENTS)[number];
+
+/** The events a change to a record sets off. */
+export type RecordEvent = Exclude<RuleEvent, 'scheduled'>;
+
+/** How often a scheduled rule runs. */
+export const SCHEDULE_PERIODS = ['hour', 'day', 'week', 'month'] as const;
+
+export type SchedulePeriod = (typeof SCHEDULE_PERIODS)[number];
+
+/** How a scheduled rule compares a date of each record with the moment it runs. */
+export const DATE_RELATIONS = ['olderThan', 'within'] as const;
+
+export type DateRelation = (typeof DATE_RELATIONS)[number];
+
+/** The most days a scheduled rule's date condition counts. */
+export const MAX_SCHEDULE_DAYS = 365;
+
+/** The most records one run of a scheduled rule acts on. */
+export const MAX_SCHEDULED_RECORDS = 500;
+
+/**
+ * Which records a scheduled rule acts on by one of their dates: `olderThan` those whose date passed more than `days`
+ * days ago («opened more than 2 days ago»; 0 for any date already passed), `within` those whose date falls between now
+ * and `days` days from now («due within 3 days»). A date field compares whole days, a date and time field instants.
+ */
+export interface RuleDateCondition {
+  readonly field: string;
+  readonly is: DateRelation;
+  readonly days: number;
+}
+
+/**
+ * When a scheduled rule runs, in the time zone it names: every hour at minute `at`'s minutes, every day at `at`
+ * (`HH:MM`), every week on `weekday` (0 for Sunday) at `at`, or every month on `day` (1 to 28) at `at`. Each run acts
+ * on every record that meets the rule's condition and date condition, at most `MAX_SCHEDULED_RECORDS`.
+ */
+export interface RuleSchedule {
+  readonly every: SchedulePeriod;
+  readonly at: string;
+  readonly weekday?: number;
+  readonly day?: number;
+  /** An IANA time zone, such as `America/Sao_Paulo`. */
+  readonly timezone: string;
+  readonly date?: RuleDateCondition;
+}
 
 /** The longest rule name, and the most roles and people a rule notifies. */
 export const MAX_RULE_NAME_LENGTH = 40;
@@ -46,6 +97,18 @@ export interface RuleRecipients {
 
 /** The most actions one rule takes. */
 export const MAX_RULE_ACTIONS = 10;
+
+/** The most addresses an e-mail action writes, and the longest subject and text it sends. */
+export const MAX_EMAIL_ADDRESSES = 20;
+export const MAX_EMAIL_SUBJECT_LENGTH = 200;
+export const MAX_EMAIL_BODY_LENGTH = 5000;
+
+/** Whether `value` reads as one e-mail address. */
+export function isEmailAddress(value: string): boolean {
+  return (
+    /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value) && value.length <= 254
+  );
+}
 
 /**
  * Where an action takes a value from:
@@ -70,6 +133,10 @@ export type ActionValue =
  *   «when Status becomes Closed, set Closed at to now». Only for records created or changed.
  * - `create` adds a record to a table, once the change is saved: «when Status changes, add a History entry linked to
  *   the ticket». The new record does not set off rules of its own.
+ * - `email` sends an e-mail, once the change is saved, to the addresses it names and those the record holds in the
+ *   text fields it names («the requester's e-mail»), through the first e-mail channel of the notification plugin.
+ *
+ * A scheduled rule's `set` actions change each record it acts on, without setting off other rules.
  */
 export type RuleAction =
   | {
@@ -81,9 +148,20 @@ export type RuleAction =
       readonly type: 'create';
       readonly table: string;
       readonly values: Readonly<Record<string, ActionValue>>;
+    }
+  | {
+      readonly type: 'email';
+      /** Addresses written here, and text fields of the record that hold addresses. */
+      readonly to: {
+        readonly addresses: readonly string[];
+        readonly fields: readonly string[];
+      };
+      /** With `{{field}}` placeholders, as a notification's message. */
+      readonly subject: string;
+      readonly body: string;
     };
 
-export const RULE_ACTION_TYPES = ['set', 'create'] as const;
+export const RULE_ACTION_TYPES = ['set', 'create', 'email'] as const;
 
 /** What the notification says. `{{field}}` is replaced by the record's value of that field, `{{id}}` by its id. */
 export interface RuleMessage {
@@ -98,6 +176,8 @@ export interface RuleInput {
   readonly table: string;
   readonly event: RuleEvent;
   readonly condition?: RuleCondition;
+  /** When a scheduled rule runs, and which records it acts on by date; only for the `scheduled` event. */
+  readonly schedule?: RuleSchedule;
   /** Whom the rule notifies; empty for a rule without a message. */
   readonly recipients: RuleRecipients;
   /** What the notification says; a rule without one notifies nobody and only acts. */
@@ -110,12 +190,13 @@ export interface RuleInput {
   readonly enabled: boolean;
 }
 
-/** A change to a rule: anything but its name. `null` clears the condition, the message or the page. */
+/** A change to a rule: anything but its name. `null` clears the condition, the schedule, the message or the page. */
 export interface RulePatch {
   readonly title?: string;
   readonly table?: string;
   readonly event?: RuleEvent;
   readonly condition?: RuleCondition | null;
+  readonly schedule?: RuleSchedule | null;
   readonly recipients?: RuleRecipients;
   readonly message?: RuleMessage | null;
   readonly actions?: readonly RuleAction[];
@@ -126,6 +207,13 @@ export interface RulePatch {
 export interface RuleView extends RuleInput {
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** When a scheduled rule last ran on its schedule, or was scheduled from. */
+  readonly lastRunAt?: string;
+}
+
+/** What running a scheduled rule did: the records it acted on. */
+export interface RuleRun {
+  readonly records: number;
 }
 
 /** Someone a rule may notify, as the builder offers them. */

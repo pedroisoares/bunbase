@@ -4,15 +4,20 @@ import { useState, type ReactElement, type ReactNode } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
+  DATE_RELATIONS,
+  MAX_SCHEDULE_DAYS,
   RULE_EVENTS,
+  SCHEDULE_PERIODS,
   isRuleName,
   type RecipientOption,
   type RuleView,
 } from '../../shared/rules.js';
+import { isTimeOfDay, nextDue } from '../../shared/schedule.js';
 import {
   usePages,
   useRecipients,
   useRuleAction,
+  useRunRule,
   useTable,
   useTableViews,
   useTables,
@@ -21,11 +26,13 @@ import { errorKey, suggestName } from '../lib/names.js';
 import {
   EMPTY_RULE,
   conditionFields,
+  dateFields,
   draftOf,
   draftProblems,
   pagesOf,
   ruleInputOf,
   rulePatchOf,
+  scheduleOf,
   type RuleDraft,
 } from '../lib/rule-draft.js';
 import { FieldControl } from './record-dialog.js';
@@ -40,6 +47,7 @@ import {
   DialogTitle,
 } from './ui/dialog.js';
 import { Input } from './ui/input.js';
+import type { TableView } from '../../shared/tables.js';
 
 const SELECT_CLASS =
   'h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30';
@@ -178,6 +186,190 @@ function Recipients(props: {
   );
 }
 
+/** A moment as this browser shows it, to the minute. */
+function shown(instant: Date | string, locale: string): string {
+  return new Date(instant).toLocaleString(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
+
+/** When a scheduled rule runs, and which records it acts on by one of their dates. */
+function ScheduleEditor(props: {
+  readonly draft: RuleDraft;
+  readonly table: TableView | undefined;
+  readonly lastRunAt?: string;
+  readonly onChange: (draft: RuleDraft) => void;
+}): ReactElement {
+  const { t, i18n } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { draft } = props;
+  const set = (change: Partial<RuleDraft>) =>
+    props.onChange({ ...draft, ...change });
+  const fields = props.table ? dateFields(props.table) : [];
+  const weekdays = Array.from({ length: 7 }, (_, day) =>
+    new Date(Date.UTC(2026, 10, 1 + day)).toLocaleDateString(i18n.language, {
+      weekday: 'long',
+      timeZone: 'UTC',
+    }),
+  );
+  // The next run counts from when the dialog opened.
+  const [opened] = useState(() => new Date());
+  const next = isTimeOfDay(draft.at)
+    ? nextDue(scheduleOf(draft), opened)
+    : undefined;
+  return (
+    <div className='grid gap-3'>
+      <div className='grid gap-3 sm:grid-cols-3'>
+        <label className='grid gap-1 text-sm'>
+          {t('schedule.every')}
+          <select
+            className={SELECT_CLASS}
+            value={draft.every}
+            onChange={(event) =>
+              set({ every: event.target.value as RuleDraft['every'] })
+            }
+          >
+            {SCHEDULE_PERIODS.map((period) => (
+              <option key={period} value={period}>
+                {t(`schedule.periods.${period}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {draft.every === 'week' ? (
+          <label className='grid gap-1 text-sm'>
+            {t('schedule.weekday')}
+            <select
+              className={SELECT_CLASS}
+              value={draft.weekday}
+              onChange={(event) => set({ weekday: Number(event.target.value) })}
+            >
+              {weekdays.map((name, day) => (
+                <option key={name} value={day}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {draft.every === 'month' ? (
+          <label className='grid gap-1 text-sm'>
+            {t('schedule.day')}
+            <select
+              className={SELECT_CLASS}
+              value={draft.day}
+              onChange={(event) => set({ day: Number(event.target.value) })}
+            >
+              {Array.from({ length: 28 }, (_, index) => index + 1).map(
+                (day) => (
+                  <option key={day} value={day}>
+                    {day}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+        ) : null}
+        {draft.every === 'hour' ? (
+          <label className='grid gap-1 text-sm'>
+            {t('schedule.minute')}
+            <Input
+              type='number'
+              min={0}
+              max={59}
+              value={Number(draft.at.slice(3, 5)) || 0}
+              onChange={(event) => {
+                const minute = Math.min(
+                  59,
+                  Math.max(0, Math.trunc(Number(event.target.value) || 0)),
+                );
+                set({ at: `00:${String(minute).padStart(2, '0')}` });
+              }}
+            />
+          </label>
+        ) : (
+          <label className='grid gap-1 text-sm'>
+            {t('schedule.at')}
+            <Input
+              type='time'
+              value={draft.at}
+              aria-invalid={isTimeOfDay(draft.at) ? undefined : true}
+              onChange={(event) => set({ at: event.target.value })}
+            />
+          </label>
+        )}
+      </div>
+      <p className='text-xs text-muted-foreground'>
+        {t('schedule.timezone', { timezone: draft.timezone })}
+        {next
+          ? ` ${t('schedule.next', { at: shown(next, i18n.language) })}`
+          : ''}
+        {props.lastRunAt
+          ? ` ${t('schedule.last', { at: shown(props.lastRunAt, i18n.language) })}`
+          : ''}
+      </p>
+      <label className='flex items-center gap-2 text-sm'>
+        <input
+          type='checkbox'
+          checked={draft.dated}
+          disabled={!fields.length}
+          onChange={(event) => set({ dated: event.target.checked })}
+        />
+        {t('schedule.dated')}
+      </label>
+      {draft.dated ? (
+        <div className='grid gap-3 sm:grid-cols-3'>
+          <label className='grid gap-1 text-sm'>
+            {t('schedule.dateField')}
+            <select
+              className={SELECT_CLASS}
+              value={draft.dateField}
+              onChange={(event) => set({ dateField: event.target.value })}
+            >
+              <option value=''>{t('rules.chooseField')}</option>
+              {fields.map((field) => (
+                <option key={field.name} value={field.name}>
+                  {field.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className='grid gap-1 text-sm'>
+            {t('schedule.dateIs')}
+            <select
+              className={SELECT_CLASS}
+              value={draft.dateIs}
+              onChange={(event) =>
+                set({ dateIs: event.target.value as RuleDraft['dateIs'] })
+              }
+            >
+              {DATE_RELATIONS.map((relation) => (
+                <option key={relation} value={relation}>
+                  {t(`schedule.relations.${relation}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className='grid gap-1 text-sm'>
+            {t('schedule.days')}
+            <Input
+              type='number'
+              min={0}
+              max={MAX_SCHEDULE_DAYS}
+              value={draft.dateDays}
+              onChange={(event) => set({ dateDays: event.target.value })}
+            />
+          </label>
+          <p className='text-xs text-muted-foreground sm:col-span-3'>
+            {t(`schedule.dateHints.${draft.dateIs}`)}
+          </p>
+        </div>
+      ) : null}
+      <p className='text-xs text-muted-foreground'>{t('schedule.hint')}</p>
+    </div>
+  );
+}
+
 /**
  * Creates a rule, or edits `rule`: when a record of a table is created, changed or deleted, and optionally only when
  * a field holds a value, notify roles and people with a message that can show the record's values, and act on
@@ -189,6 +381,7 @@ export function RuleDialog(props: {
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const action = useRuleAction();
+  const run = useRunRule();
   const tables = useTables();
   const pages = usePages();
   const [draft, setDraft] = useState<RuleDraft>(() =>
@@ -345,6 +538,16 @@ export function RuleDialog(props: {
               </select>
             </label>
           </div>
+          {draft.event === 'scheduled' ? (
+            <ScheduleEditor
+              draft={draft}
+              table={table.data}
+              {...(props.rule?.lastRunAt
+                ? { lastRunAt: props.rule.lastRunAt }
+                : {})}
+              onChange={setDraft}
+            />
+          ) : null}
           <label className='flex items-center gap-2 text-sm'>
             <input
               type='checkbox'
@@ -510,6 +713,34 @@ export function RuleDialog(props: {
           <p role='alert' className='text-sm text-destructive'>
             {t(errorKey(action.error))}
           </p>
+        ) : null}
+        {props.rule?.event === 'scheduled' ? (
+          <div className='flex flex-wrap items-center gap-2'>
+            <Button
+              type='button'
+              size='sm'
+              variant='outline'
+              disabled={run.isPending}
+              onClick={() => {
+                if (props.rule) run.mutate(props.rule.name);
+              }}
+            >
+              {t('schedule.runNow')}
+            </Button>
+            {run.isSuccess ? (
+              <p role='status' className='text-sm text-muted-foreground'>
+                {t('schedule.ran', { count: run.data.records })}
+              </p>
+            ) : run.isError ? (
+              <p role='alert' className='text-sm text-destructive'>
+                {t(errorKey(run.error))}
+              </p>
+            ) : (
+              <p className='text-xs text-muted-foreground'>
+                {t('schedule.runNowHint')}
+              </p>
+            )}
+          </div>
         ) : null}
         {confirmDelete ? (
           <p role='alert' className='text-sm text-destructive'>

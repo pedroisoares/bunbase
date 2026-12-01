@@ -113,3 +113,25 @@ describeMigration('202612010050_visual_builder_add_rule_actions', {
     await expectCollection('visualBuilderRules').not.toHaveField('actions');
   },
 });
+
+describeMigration('202612010060_visual_builder_add_rule_schedules', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderRules').toHaveField('schedule', {
+      type: 'json',
+      nullable: true,
+    });
+    await expectCollection('visualBuilderRules').toHaveField('lastRunAt', {
+      nullable: true,
+    });
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderRules').not.toHaveField('schedule');
+    await expectCollection('visualBuilderRules').not.toHaveField('lastRunAt');
+  },
+});

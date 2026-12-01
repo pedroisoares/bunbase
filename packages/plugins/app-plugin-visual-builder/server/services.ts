@@ -1,0 +1,116 @@
+/**
+ * The builder's services for one application, made once and shared by its routes and its scheduled rules: every one
+ * reads the application's default database connection, and the rules notify and send e-mail through the notification
+ * plugin when the application has it.
+ */
+import { authorizationToken } from '@nocobase/app-plugin-authorization';
+import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
+import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
+import type { AppPluginApplication } from '@nocobase/app-server/plugins';
+import { databaseManagerToken } from '@nocobase/db';
+
+import { RULE_KIND } from '../shared/rules.js';
+import { VisualBuilderPages } from './pages/service.js';
+import { createRecipientDirectory } from './rules/directory.js';
+import {
+  VisualBuilderRuleRunner,
+  type RuleMailer,
+  type RuleNotifier,
+} from './rules/runner.js';
+import { VisualBuilderRules } from './rules/service.js';
+import {
+  VisualBuilderRecords,
+  type RecordAutomation,
+} from './tables/records.js';
+import { VisualBuilderTables } from './tables/service.js';
+
+export interface VisualBuilderServices {
+  readonly tables: VisualBuilderTables;
+  readonly records: VisualBuilderRecords;
+  readonly pages: VisualBuilderPages;
+  readonly rules: VisualBuilderRules;
+  readonly runner: VisualBuilderRuleRunner;
+}
+
+/** The channel types that deliver e-mail. */
+const EMAIL_CHANNEL_TYPES = new Set(['email', 'smtp', 'resend']);
+
+/** The first switched-on e-mail channel of the notification configuration, which rules send their e-mail through. */
+export function emailChannelOf(config: unknown): string | undefined {
+  const channels =
+    config && typeof config === 'object' && 'channels' in config
+      ? (config as { channels?: unknown }).channels
+      : undefined;
+  if (!channels || typeof channels !== 'object') return undefined;
+  for (const [name, channel] of Object.entries(channels)) {
+    if (!channel || typeof channel !== 'object') continue;
+    const { type, provider, enabled } = channel as Record<string, unknown>;
+    if (enabled === false) continue;
+    if (EMAIL_CHANNEL_TYPES.has(String(type ?? provider))) return name;
+  }
+  return undefined;
+}
+
+const made = new WeakMap<AppPluginApplication, VisualBuilderServices>();
+
+export function visualBuilderServices(
+  app: AppPluginApplication,
+): VisualBuilderServices {
+  const found = made.get(app);
+  if (found) return found;
+  const { container } = app;
+  const connection = () => container.resolve(databaseManagerToken).connection();
+  const tables = new VisualBuilderTables(connection);
+  const records: VisualBuilderRecords = new VisualBuilderRecords(
+    tables,
+    connection,
+    (): RecordAutomation => (change) => runner.prepare(change),
+  );
+  const pages = new VisualBuilderPages(tables, connection);
+  const directory = () =>
+    createRecipientDirectory(
+      container.resolve(authorizationToken),
+      container.has(userManagementServiceToken)
+        ? container.resolve(userManagementServiceToken)
+        : undefined,
+    );
+  const rules = new VisualBuilderRules(tables, pages, directory, connection);
+  const notifier = (): RuleNotifier | undefined => {
+    if (!container.has(notificationServiceToken)) return undefined;
+    const service = container.resolve(notificationServiceToken);
+    return async (notification) => {
+      await service.notify(RULE_KIND, notification);
+    };
+  };
+  const mailer = (): RuleMailer | undefined => {
+    if (!container.has(notificationServiceToken)) return undefined;
+    const channel = emailChannelOf(app.config.get<unknown>('notification'));
+    if (!channel) return undefined;
+    const service = container.resolve(notificationServiceToken);
+    return async (mail) => {
+      await service.send({
+        idempotencyKey: mail.idempotencyKey,
+        source: mail.source,
+        messages: {
+          [channel]: {
+            to: [...mail.to],
+            subject: mail.subject,
+            text: mail.text,
+          },
+        },
+      });
+    };
+  };
+  const runner: VisualBuilderRuleRunner = new VisualBuilderRuleRunner(
+    rules,
+    pages,
+    directory,
+    notifier,
+    () => new Date(),
+    () => records,
+    mailer,
+  );
+  const services = { tables, records, pages, rules, runner };
+  made.set(app, services);
+  return services;
+}
