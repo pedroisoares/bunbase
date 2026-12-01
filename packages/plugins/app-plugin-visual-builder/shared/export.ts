@@ -56,6 +56,12 @@ export type ExportWarning =
       readonly table: string;
       readonly fields: readonly string[];
     }
+  /** The restricted fields of a table, which the generated records API lets whoever reads the table read and change. */
+  | {
+      readonly code: 'restrictedLeftOut';
+      readonly table: string;
+      readonly fields: readonly string[];
+    }
   /** The saved views of a page's table blocks, which the exported pages do not have. */
   | {
       readonly code: 'viewsLeftOut';

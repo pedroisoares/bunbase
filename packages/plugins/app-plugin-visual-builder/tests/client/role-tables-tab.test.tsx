@@ -13,7 +13,10 @@ const table = (id: string, ...actions: string[]): PermissionGrant => ({
   actions: actions.map((action) => ({ action })),
 });
 
-async function renderTab(value: readonly PermissionGrant[]) {
+async function renderTab(
+  value: readonly PermissionGrant[],
+  restricted?: readonly { name: string; title: string }[],
+) {
   const onChange = vi.fn();
   await renderWithApp(
     <QueryClientProvider client={new QueryClient()}>
@@ -35,6 +38,7 @@ async function renderTab(value: readonly PermissionGrant[]) {
             collection: 'bbLoanRequests',
             tableName: 'bb_loan_requests',
             title: 'Loan requests',
+            ...(restricted ? { restricted } : {}),
           },
         ],
         meta: { total: 1 },
@@ -64,18 +68,53 @@ describe('the Builder tables tab of a role', () => {
       table('oldTable', 'read', 'update'),
     ]);
 
-    const inherited = screen.getByRole('checkbox', {
+    const inherited = screen.getByRole('combobox', {
       name: 'Loan requests: View',
     });
-    expect(inherited).toBeChecked();
+    expect(inherited).toHaveValue('all');
     expect(inherited).toBeDisabled();
     expect(screen.getByText('oldTable (deleted table)')).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('checkbox', { name: 'oldTable (deleted table): View' }),
+    fireEvent.change(
+      screen.getByRole('combobox', { name: 'oldTable (deleted table): View' }),
+      { target: { value: 'none' } },
     );
     expect(onChange).toHaveBeenLastCalledWith(
       [table('*', 'read')],
+      expect.any(Function),
+    );
+  });
+
+  it('lets a role change only the records its people created, reading them included', async () => {
+    const { onChange } = await renderTab([]);
+
+    fireEvent.change(
+      screen.getByRole('combobox', { name: 'Loan requests: Edit' }),
+      { target: { value: 'own' } },
+    );
+    expect(onChange).toHaveBeenLastCalledWith(
+      [table('loanRequests', 'readOwn', 'updateOwn')],
+      expect.any(Function),
+    );
+  });
+
+  it('grants the restricted fields apart, changing one including reading it', async () => {
+    const { onChange } = await renderTab(
+      [table('loanRequests', 'read')],
+      [{ name: 'salary', title: 'Salary' }],
+    );
+
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Loan requests · Salary: Edit' }),
+    );
+    expect(onChange).toHaveBeenLastCalledWith(
+      [
+        table('loanRequests', 'read'),
+        {
+          resource: { type: 'visualBuilder.field', id: 'loanRequests.salary' },
+          actions: [{ action: 'read' }, { action: 'update' }],
+        },
+      ],
       expect.any(Function),
     );
   });

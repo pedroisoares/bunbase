@@ -135,3 +135,33 @@ describeMigration('202612010060_visual_builder_add_rule_schedules', {
     await expectCollection('visualBuilderRules').not.toHaveField('lastRunAt');
   },
 });
+
+describeMigration('202612010070_visual_builder_create_record_changes', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderRecordChanges').toExist();
+    await expectCollection('visualBuilderRecordChanges').toHaveField(
+      'changes',
+      { type: 'json', nullable: false },
+    );
+    await expectCollection('visualBuilderRecordChanges').toHaveField(
+      'actorId',
+      { nullable: true },
+    );
+    await expectCollection('visualBuilderFieldBehaviours').toHaveField(
+      'restricted',
+      { type: 'boolean', nullable: true },
+    );
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderRecordChanges').not.toExist();
+    await expectCollection('visualBuilderFieldBehaviours').not.toHaveField(
+      'restricted',
+    );
+  },
+});

@@ -3,10 +3,11 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import type {
-  BuilderRecord,
-  DataTableView,
-  RecordCondition,
+import {
+  mayChange,
+  type BuilderRecord,
+  type DataTableView,
+  type RecordCondition,
 } from '../../shared/data.js';
 import type { PageBlock } from '../../shared/pages.js';
 import type { FieldView } from '../../shared/tables.js';
@@ -27,6 +28,7 @@ import {
   recordValuesOf,
 } from '../lib/record-values.js';
 import { FieldControl, RecordDialog } from './record-dialog.js';
+import { RecordHistory } from './record-history.js';
 import { FileField, FileList } from './record-files.js';
 import { useUploadQueued, type QueuedFiles } from '../lib/use-upload-queued.js';
 import { useRecordQuery } from '../lib/use-record-query.js';
@@ -427,7 +429,7 @@ export function DetailsBlock(props: {
       action={
         current ? (
           <div className='flex gap-1'>
-            {permissions.update && editable.length ? (
+            {mayChange(permissions, 'update', current) && editable.length ? (
               <Button
                 size='sm'
                 variant='outline'
@@ -437,7 +439,7 @@ export function DetailsBlock(props: {
                 {t('openPages.edit')}
               </Button>
             ) : null}
-            {permissions.delete ? (
+            {mayChange(permissions, 'delete', current) ? (
               <Button
                 size='sm'
                 variant='outline'
@@ -452,6 +454,11 @@ export function DetailsBlock(props: {
       }
     >
       {body}
+      {current ? (
+        <div className='mt-3'>
+          <RecordHistory table={props.table} record={current.id} />
+        </div>
+      ) : null}
       {open === 'edit' && current ? (
         <RecordDialog
           table={props.table}

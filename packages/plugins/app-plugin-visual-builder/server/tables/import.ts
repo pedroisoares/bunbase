@@ -27,9 +27,11 @@ import {
 import {
   labelFieldOf,
   linkColumnOf,
+  OWNER_COLUMN,
   type FieldView,
   type TableView,
 } from '../../shared/tables.js';
+import type { RecordAccess } from './records.js';
 import type { VisualBuilderTables } from './service.js';
 
 /** How many records one insert adds. */
@@ -244,11 +246,27 @@ export class VisualBuilderImport {
     private readonly connection: () => DatabaseConnection,
   ) {}
 
+  /**
+   * Imports `request` into the table `name` as `actor`, who becomes the creator of every record; the columns of fields
+   * the caller may not change (`access.hidden` and `access.readOnly`) are ignored like columns that name no field.
+   */
   public async run(
     name: string,
     request: ImportRequest,
+    options: { readonly actor?: string; readonly access?: RecordAccess } = {},
   ): Promise<ImportResult> {
-    const table = await this.tables.get(name);
+    const all = await this.tables.get(name);
+    const closed = new Set([
+      ...(options.access?.hidden ?? []),
+      ...(options.access?.readOnly ?? []),
+    ]);
+    const table = closed.size
+      ? {
+          ...all,
+          fields: all.fields.filter((field) => !closed.has(field.name)),
+        }
+      : all;
+    await this.tables.ensureOwnerColumn(name);
     const [header = [], ...rows] = parseCsv(request.csv);
     const columns = columnsOf(table, header);
     const offset = request.timeZoneOffset ?? 0;
@@ -358,9 +376,12 @@ export class VisualBuilderImport {
     await this.connection().transaction(async (connection) => {
       const repository = connection.repository(table.collection);
       for (let start = 0; start < records.length; start += BATCH) {
-        const batch = records
-          .slice(start, start + BATCH)
-          .map((record) => ({ ...record, createdAt: now, updatedAt: now }));
+        const batch = records.slice(start, start + BATCH).map((record) => ({
+          ...record,
+          createdAt: now,
+          updatedAt: now,
+          [OWNER_COLUMN]: options.actor ?? null,
+        }));
         await repository.createMany({ values: batch as never });
       }
     });

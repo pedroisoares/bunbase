@@ -13,6 +13,13 @@ const jaJP: VisualBuilderResource = {
       create: '作成',
       update: '編集',
       delete: '削除',
+      readOwn: '自分のものを表示',
+      updateOwn: '自分のものを編集',
+      deleteOwn: '自分のものを削除',
+    },
+    fieldActions: {
+      read: '表示',
+      update: '編集',
     },
     section: 'ビジュアルビルダー',
     settings: {
@@ -76,6 +83,9 @@ const jaJP: VisualBuilderResource = {
       'このテーブルを読み込めませんでした。削除された可能性があります。',
   },
   fields: {
+    restricted: '制限付き項目',
+    restrictedHint:
+      'ロールと権限 › ビルダーのテーブル で許可されたロールだけがこの項目を表示・変更できます。',
     attachmentHint:
       'ファイルを保持します。必須にはできません。ファイルはレコードの保存時に送信されます。',
     indexed: '高速検索',
@@ -146,6 +156,8 @@ const jaJP: VisualBuilderResource = {
     close: '閉じる',
   },
   errors: {
+    NOT_RECORD_OWNER: '変更できるのは自分が作成したレコードだけです。',
+    FIELD_NOT_CHANGEABLE: 'この項目は変更できません。',
     FILE_TOO_LARGE: 'ファイルがストレージの上限を超えています。',
     FILES_UNAVAILABLE:
       'このアプリケーションはファイルを保存しません。管理者にファイルストレージの設定を依頼してください。',
@@ -563,6 +575,18 @@ const jaJP: VisualBuilderResource = {
     add: 'ビューを追加',
   },
   roleTab: {
+    levels: {
+      none: 'なし',
+      own: '自分のもののみ',
+      all: 'すべて',
+    },
+    levelsHint:
+      '「自分のもののみ」は本人が作成したレコードに及びます。ルールが作成したレコードや、作成者を記録する前のレコードには所有者がいません。',
+    fieldsTitle: '制限付き項目',
+    fieldsDescription:
+      'ここでチェックしたロールだけが、テーブルに対する権限にかかわらず、これらの項目を表示・変更できます。',
+    field: '項目',
+    droppedField: '{{name}}（削除された項目）',
     title: 'ビルダーのテーブル',
     description:
       'このロールが、ビジュアルビルダーで作成したテーブルのレコードに対してできること。テーブルの構築はビジュアルビルダーで別に付与します。',
@@ -572,6 +596,8 @@ const jaJP: VisualBuilderResource = {
     table: 'テーブル',
   },
   export: {
+    restrictedLeftOut:
+      '「{{table}}」の一部の項目（{{fields}}）は制限付きです。生成されたコードではテーブルを読める人全員に表示され、履歴も残りません。',
     behavioursLeftOut:
       '「{{table}}」の一部の項目（{{fields}}）は特定の変更のみ許可するか、条件付きで必須です。生成コードはこれを確認しません。',
     attachmentsLeftOut:
@@ -604,6 +630,21 @@ const jaJP: VisualBuilderResource = {
       'ページ {{page}} の保存済みビュー（{{views}}）、検索、列の並べ替えはエクスポートされません。',
     relatedLeftOut:
       'ページ {{page}} の関連レコードのブロック（{{blocks}} 件）はエクスポートされません。',
+  },
+  history: {
+    title: '履歴',
+    byRule: 'ルール「{{rule}}」',
+    bySystem: 'システム',
+    loadFailed: '履歴を読み込めませんでした。',
+    empty: 'まだ変更の記録はありません。',
+    events: {
+      created: 'がレコードを作成',
+      updated: 'が変更',
+      deleted: 'がレコードを削除',
+    },
+    fromTo: '{{from}} → {{to}}',
+    more_one: 'さらに {{count}} 件の変更を表示',
+    more_other: 'さらに {{count}} 件の変更を表示',
   },
 };
 

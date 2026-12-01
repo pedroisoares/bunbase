@@ -2,7 +2,9 @@
  * The records of the builder's tables. Every value a person sends is checked against the table's fields as they are
  * now (kind, whether it is required, its choices) before it reaches the database, and the fields every table has
  * (`id`, `createdAt`, `updatedAt`) are filled by the server and never accepted. Who may read or change a table's
- * records is decided by the routes, per table; this service assumes the caller may.
+ * records is decided by the routes, per table, and passed in as a `RecordAccess`: whether the caller reaches only the
+ * records they created, and which restricted fields they may not read or change. Every change a person or a rule makes
+ * is kept in the record's history.
  */
 import { ApiError } from '@nocobase/app-server/router';
 import type {
@@ -27,9 +29,12 @@ import {
   type RecordLabels,
   type RecordValue,
   type RecordValues,
+  type FieldChange,
 } from '../../shared/data.js';
 import {
   FILES_COLLECTION,
+  OWNER_COLUMN,
+  RECORD_CHANGES_COLLECTION,
   labelFieldOf,
   meetsCondition,
   linkColumnOf,
@@ -423,6 +428,88 @@ export function behaviourViolations(
   return violations;
 }
 
+/**
+ * What the caller reaches of a table's records: with `owner`, only the records that user created; never the fields of
+ * `hidden`, and never a change to those of `readOnly`. The rules and the system act with no access, which reaches all.
+ */
+export interface RecordAccess {
+  readonly owner?: string;
+  readonly hidden?: ReadonlySet<string>;
+  readonly readOnly?: ReadonlySet<string>;
+}
+
+/** Who makes a change, for the record's history: a user, a rule, or neither for the system. */
+export interface RecordWriter {
+  readonly actor?: string;
+  readonly rule?: string;
+}
+
+/** One change of a record's history as it is kept, before the actor is named. */
+export interface StoredChange {
+  readonly id: number;
+  readonly event: 'created' | 'updated' | 'deleted';
+  readonly at: string;
+  readonly actorId?: string;
+  readonly rule?: string;
+  readonly changes: readonly FieldChange[];
+}
+
+function notOwner(table: string, id: number): ApiError {
+  return new ApiError({
+    status: 'PERMISSION_DENIED',
+    reason: 'NOT_RECORD_OWNER',
+    domain,
+    message: `Record ${id} of "${table}" was created by someone else, and you may change only your own.`,
+  });
+}
+
+/** `table` without the fields the caller may not read. */
+export function visibleTable(
+  table: TableView,
+  access: RecordAccess = {},
+): TableView {
+  const hidden = access.hidden;
+  return hidden?.size
+    ? {
+        ...table,
+        fields: table.fields.filter((field) => !hidden.has(field.name)),
+      }
+    : table;
+}
+
+/** The fields of `values` the caller may not change, as violations. */
+function forbiddenViolations(
+  values: RecordValues,
+  access: RecordAccess,
+): Violation[] {
+  return Object.keys(values).flatMap((name) =>
+    access.hidden?.has(name) || access.readOnly?.has(name)
+      ? [{ field: name, description: 'You may not change this field.' }]
+      : [],
+  );
+}
+
+/** The fields whose value differs between `before` and `after`; either may be absent for a created or deleted record. */
+export function changesOf(
+  table: TableView,
+  before: Readonly<Record<string, RecordValue>> | undefined,
+  after: Readonly<Record<string, RecordValue>> | undefined,
+): FieldChange[] {
+  const changes: FieldChange[] = [];
+  for (const field of table.fields) {
+    if (field.kind === 'system' || field.kind === 'attachment') continue;
+    const from = before?.[field.name] ?? null;
+    const to = after?.[field.name] ?? null;
+    if (from === to) continue;
+    changes.push({
+      field: field.name,
+      ...(before && from !== null ? { from } : {}),
+      ...(after && to !== null ? { to } : {}),
+    });
+  }
+  return changes;
+}
+
 export class VisualBuilderRecords {
   public constructor(
     private readonly tables: VisualBuilderTables,
@@ -442,10 +529,17 @@ export class VisualBuilderRecords {
       readonly page: number;
       readonly pageSize: number;
     },
+    access: RecordAccess = {},
   ): Promise<RecordPage> {
-    const table = await this.tables.get(name);
+    const table = visibleTable(await this.tables.get(name), access);
+    await this.tables.ensureOwnerColumn(name);
     const repository = this.connection().repository(table.collection);
-    const where = this.where(table, page.conditions ?? [], page.search);
+    const where = this.where(
+      table,
+      page.conditions ?? [],
+      page.search,
+      access.owner,
+    );
     const sort = this.sortOf(table, page.sort);
     const filter =
       where === undefined
@@ -484,13 +578,62 @@ export class VisualBuilderRecords {
     return this.tables.get(name);
   }
 
-  public async get(name: string, id: number): Promise<BuilderRecord> {
-    const table = await this.tables.get(name);
-    return this.answer(
-      table,
-      await this.find(table, id),
-      await this.fileCounts(table, [id]),
-    );
+  /** One record; with `access.owner`, only one that user created (404 otherwise). */
+  public async get(
+    name: string,
+    id: number,
+    access: RecordAccess = {},
+  ): Promise<BuilderRecord> {
+    const table = visibleTable(await this.tables.get(name), access);
+    await this.tables.ensureOwnerColumn(name);
+    const row = await this.find(table, id);
+    if (access.owner !== undefined && row[OWNER_COLUMN] !== access.owner)
+      throw recordNotFound(name, id);
+    return this.answer(table, row, await this.fileCounts(table, [id]));
+  }
+
+  /**
+   * One page of the history of a record, newest first, without the fields of `access.hidden`; the history of a deleted
+   * record is kept, so it is read without the record.
+   */
+  public async changes(
+    name: string,
+    id: number,
+    page: { readonly page: number; readonly pageSize: number },
+    access: RecordAccess = {},
+  ): Promise<{ readonly changes: StoredChange[]; readonly total: number }> {
+    const repository = this.connection().repository(RECORD_CHANGES_COLLECTION);
+    const filter = { builderTable: name, recordId: id } as never;
+    const [total, rows] = await Promise.all([
+      repository.count({ filter }),
+      repository.findMany({
+        filter,
+        sort: (builder) => [builder.field('id').desc()],
+        limit: page.pageSize,
+        offset: (page.page - 1) * page.pageSize,
+      }),
+    ]);
+    return {
+      total,
+      changes: rows.map((row) => {
+        const kept =
+          typeof row.changes === 'string'
+            ? (JSON.parse(row.changes) as FieldChange[])
+            : ((row.changes ?? []) as FieldChange[]);
+        return {
+          id: Number(row.id),
+          event: row.event as StoredChange['event'],
+          at: new Date(row.at as string | Date).toISOString(),
+          ...(typeof row.actorId === 'string' && row.actorId
+            ? { actorId: row.actorId }
+            : {}),
+          ...(typeof row.rule === 'string' && row.rule
+            ? { rule: row.rule }
+            : {}),
+          changes: kept.filter((change) => !access.hidden?.has(change.field)),
+        };
+      }),
+    };
   }
 
   /**
@@ -500,9 +643,15 @@ export class VisualBuilderRecords {
   public async create(
     name: string,
     input: RecordValues,
-    options: { readonly automate?: boolean } = {},
+    options: RecordWriter & {
+      readonly automate?: boolean;
+      readonly access?: RecordAccess;
+    } = {},
   ): Promise<BuilderRecord> {
     const table = await this.tables.get(name);
+    const forbidden = forbiddenViolations(input, options.access ?? {});
+    if (forbidden.length) throw invalidValues(forbidden);
+    await this.tables.ensureOwnerColumn(name);
     const values = await this.automated(
       table,
       'created',
@@ -514,8 +663,12 @@ export class VisualBuilderRecords {
     await this.checkReferences(table, values);
     const { record } = await this.connection()
       .repository(table.collection)
-      .createOne({ values: data as never });
-    return this.answer(table, record);
+      .createOne({
+        values: { ...data, [OWNER_COLUMN]: options.actor ?? null } as never,
+      });
+    const created = this.answer(table, record);
+    await this.keep(table, created.id, 'created', undefined, created, options);
+    return this.answer(visibleTable(table, options.access), record);
   }
 
   /**
@@ -526,14 +679,20 @@ export class VisualBuilderRecords {
     name: string,
     id: number,
     input: RecordValues,
-    options: { readonly automate?: boolean } = {},
+    options: RecordWriter & {
+      readonly automate?: boolean;
+      readonly access?: RecordAccess;
+    } = {},
   ): Promise<BuilderRecord> {
     const table = await this.tables.get(name);
-    const before = this.answer(
-      table,
-      await this.find(table, id),
-      await this.fileCounts(table, [id]),
-    );
+    await this.tables.ensureOwnerColumn(name);
+    const access = options.access ?? {};
+    const row = await this.find(table, id);
+    if (access.owner !== undefined && row[OWNER_COLUMN] !== access.owner)
+      throw notOwner(name, id);
+    const forbidden = forbiddenViolations(input, access);
+    if (forbidden.length) throw invalidValues(forbidden);
+    const before = this.answer(table, row, await this.fileCounts(table, [id]));
     const values = await this.automated(
       table,
       'updated',
@@ -549,13 +708,33 @@ export class VisualBuilderRecords {
         filter: { id } as never,
         values: { ...data, updatedAt: new Date() } as never,
       });
-    return this.answer(table, record, await this.fileCounts(table, [id]));
+    const counts = await this.fileCounts(table, [id]);
+    await this.keep(
+      table,
+      id,
+      'updated',
+      before,
+      this.answer(table, record, counts),
+      options,
+    );
+    return this.answer(visibleTable(table, access), record, counts);
   }
 
-  /** Deletes a record that no other record links to. */
-  public async delete(name: string, id: number): Promise<void> {
+  /**
+   * Deletes a record that no other record links to; with `owner`, only one that user created (403 otherwise). Its
+   * history is kept.
+   */
+  public async delete(
+    name: string,
+    id: number,
+    options: RecordWriter & { readonly owner?: string } = {},
+  ): Promise<void> {
     const table = await this.tables.get(name);
-    await this.find(table, id);
+    await this.tables.ensureOwnerColumn(name);
+    const row = await this.find(table, id);
+    if (options.owner !== undefined && row[OWNER_COLUMN] !== options.owner)
+      throw notOwner(name, id);
+    const before = this.answer(table, row);
     const linked: string[] = [];
     for (const link of await this.tables.linksTo(name)) {
       const source = await this.tables.get(link.table);
@@ -581,16 +760,43 @@ export class VisualBuilderRecords {
     await this.connection()
       .repository(table.collection)
       .deleteOne({ filter: { id } as never });
+    await this.keep(table, id, 'deleted', before, undefined, options);
+  }
+
+  /** Keeps a change in the record's history; an update that changed no field leaves none. */
+  private async keep(
+    table: TableView,
+    id: number,
+    event: 'created' | 'updated' | 'deleted',
+    before: Readonly<Record<string, RecordValue>> | undefined,
+    after: Readonly<Record<string, RecordValue>> | undefined,
+    writer: RecordWriter,
+  ): Promise<void> {
+    const changes = changesOf(table, before, after);
+    if (event === 'updated' && !changes.length) return;
+    await this.connection()
+      .repository(RECORD_CHANGES_COLLECTION)
+      .createOne({
+        values: {
+          builderTable: table.name,
+          recordId: id,
+          event,
+          actorId: writer.actor ?? null,
+          rule: writer.rule ?? null,
+          changes,
+          at: new Date(),
+        } as never,
+      });
   }
 
   /**
-   * The labels of the records `records` link to, by link field and id, for the link fields whose target `mayRead`
-   * allows.
+   * The labels of the records `records` link to, by link field and id, for the link fields whose target the caller
+   * reaches, as `reach` answers: only the records they reach are named, by a field they may read.
    */
   public async labels(
     table: TableView,
     records: readonly BuilderRecord[],
-    mayRead: (table: string) => Promise<boolean>,
+    reach: (table: string) => Promise<RecordAccess | undefined>,
   ): Promise<RecordLabels> {
     const labels: Record<string, Record<string, string>> = {};
     for (const field of table.fields) {
@@ -603,13 +809,23 @@ export class VisualBuilderRecords {
           }),
         ),
       ];
-      if (!ids.length || !(await mayRead(field.target))) continue;
-      const target = await this.tables.get(field.target);
+      if (!ids.length) continue;
+      const access = await reach(field.target);
+      if (!access) continue;
+      const target = visibleTable(await this.tables.get(field.target), access);
+      if (access.owner !== undefined)
+        await this.tables.ensureOwnerColumn(field.target);
+      const owner = access.owner;
       const rows = await this.connection()
         .repository(target.collection)
         .findMany({
           filter: (filter) =>
-            filter.or(ids.map((id) => filter.number('id').eq(id))),
+            filter.and([
+              filter.or(ids.map((id) => filter.number('id').eq(id))),
+              ...(owner === undefined
+                ? []
+                : [filter.string(OWNER_COLUMN).eq(owner)]),
+            ]),
         });
       labels[field.name] = Object.fromEntries(
         rows.map((row) => [String(Number(row.id)), labelOf(target, row)]),
@@ -619,25 +835,36 @@ export class VisualBuilderRecords {
   }
 
   /** The records a link to `name` may choose, by label: those whose label contains `search`, or the newest. */
-  public async options(name: string, search?: string): Promise<LinkOption[]> {
-    const table = await this.tables.get(name);
+  public async options(
+    name: string,
+    search?: string,
+    access: RecordAccess = {},
+  ): Promise<LinkOption[]> {
+    const table = visibleTable(await this.tables.get(name), access);
     const label = labelFieldOf(table);
+    const owner = access.owner;
+    if (owner !== undefined) await this.tables.ensureOwnerColumn(name);
     const rows = await this.connection()
       .repository(table.collection)
       .findMany({
-        ...(search && label
-          ? {
-              filter: (filter) =>
-                filter.or([
-                  filter.string(label).includes(search),
-                  ...(/^\d+$/.test(search)
-                    ? [filter.number('id').eq(Number(search))]
-                    : []),
-                ]),
-            }
-          : search && /^\d+$/.test(search)
-            ? { filter: { id: Number(search) } as never }
-            : {}),
+        filter: (filter) =>
+          filter.and([
+            ...(search && label
+              ? [
+                  filter.or([
+                    filter.string(label).includes(search),
+                    ...(/^\d+$/.test(search)
+                      ? [filter.number('id').eq(Number(search))]
+                      : []),
+                  ]),
+                ]
+              : search && /^\d+$/.test(search)
+                ? [filter.number('id').eq(Number(search))]
+                : []),
+            ...(owner === undefined
+              ? []
+              : [filter.string(OWNER_COLUMN).eq(owner)]),
+          ]),
         sort: (sort) =>
           label ? sort.field(label).asc() : sort.field('id').desc(),
         limit: MAX_LINK_OPTIONS,
@@ -656,6 +883,7 @@ export class VisualBuilderRecords {
     table: TableView,
     conditions: readonly RecordCondition[],
     search: string | undefined,
+    owner?: string,
   ): ((builder: FilterBuilder) => FilterNode[]) | undefined {
     const fields = new Map(table.fields.map((field) => [field.name, field]));
     const violations = conditionViolations(table, conditions);
@@ -671,12 +899,13 @@ export class VisualBuilderRecords {
         })),
       });
     const text = search?.trim() ?? '';
-    if (!conditions.length && !text) return undefined;
+    if (!conditions.length && !text && owner === undefined) return undefined;
     return (builder) => [
       ...conditions.map((condition) =>
         nodeOf(builder, fields.get(condition.field)!, condition),
       ),
       ...(text ? [this.searchNode(builder, table, text)] : []),
+      ...(owner === undefined ? [] : [builder.string(OWNER_COLUMN).eq(owner)]),
     ];
   }
 
@@ -912,6 +1141,10 @@ export class VisualBuilderRecords {
         field.kind === 'attachment'
           ? (counts.get(`${Number(row.id)}:${field.name}`) ?? 0)
           : answered(field, row[columnOf(field)]);
+    if (OWNER_COLUMN in row) {
+      const owner = row[OWNER_COLUMN];
+      record[OWNER_COLUMN] = typeof owner === 'string' ? owner : null;
+    }
     return record as unknown as BuilderRecord;
   }
 }

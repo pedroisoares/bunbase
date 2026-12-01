@@ -13,6 +13,13 @@ const enUS = {
       create: 'Create',
       update: 'Edit',
       delete: 'Delete',
+      readOwn: 'View own',
+      updateOwn: 'Edit own',
+      deleteOwn: 'Delete own',
+    },
+    fieldActions: {
+      read: 'View',
+      update: 'Edit',
     },
     section: 'Visual builder',
     settings: {
@@ -75,6 +82,9 @@ const enUS = {
     loadFailed: 'This table could not be loaded. It may have been deleted.',
   },
   fields: {
+    restricted: 'Restricted field',
+    restrictedHint:
+      'Only the roles granted it in Roles and permissions › Builder tables see or change this field.',
     attachmentHint:
       'Holds files; never required. Files are added when the record is saved.',
     indexed: 'Fast search',
@@ -147,6 +157,8 @@ const enUS = {
     close: 'Close',
   },
   errors: {
+    NOT_RECORD_OWNER: 'You may change only the records you created.',
+    FIELD_NOT_CHANGEABLE: 'You may not change this field.',
     FILE_TOO_LARGE: 'The file is larger than the file storage allows.',
     FILES_UNAVAILABLE:
       'This application stores no files. Ask an administrator to set up file storage.',
@@ -562,6 +574,18 @@ const enUS = {
     add: 'Add view',
   },
   roleTab: {
+    levels: {
+      none: 'No',
+      own: 'Own only',
+      all: 'All',
+    },
+    levelsHint:
+      '«Own only» reaches the records the person created. A record created by a rule, or before the builder kept its creator, has no owner.',
+    fieldsTitle: 'Restricted fields',
+    fieldsDescription:
+      'Only the roles ticked here see or change these fields, whatever they may do with the table.',
+    field: 'Field',
+    droppedField: '{{name}} (deleted field)',
     title: 'Builder tables',
     description:
       'What this role may do with the records of the tables built in the visual builder. Building tables is granted apart, under Visual builder.',
@@ -571,6 +595,8 @@ const enUS = {
     table: 'Table',
   },
   export: {
+    restrictedLeftOut:
+      'Some fields of «{{table}}» ({{fields}}) are restricted; the generated code lets everyone who reads the table see them, and keeps no history.',
     behavioursLeftOut:
       'Some fields of «{{table}}» ({{fields}}) allow only some changes or are required under a condition; the generated code does not check this.',
     attachmentsLeftOut:
@@ -603,6 +629,21 @@ const enUS = {
       'The page {{page}} has saved views ({{views}}), a search and column ordering, which are not exported.',
     relatedLeftOut:
       'The page {{page}} lists related records in {{blocks}} block(s), which are not exported.',
+  },
+  history: {
+    title: 'History',
+    byRule: 'Rule «{{rule}}»',
+    bySystem: 'System',
+    loadFailed: 'The history could not be loaded.',
+    empty: 'No changes recorded yet.',
+    events: {
+      created: 'created the record',
+      updated: 'changed',
+      deleted: 'deleted the record',
+    },
+    fromTo: '{{from}} → {{to}}',
+    more_one: 'Show {{count}} more change',
+    more_other: 'Show {{count}} more changes',
   },
 };
 

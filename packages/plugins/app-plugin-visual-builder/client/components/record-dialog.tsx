@@ -23,6 +23,7 @@ import {
   type InputValue,
 } from '../lib/record-values.js';
 import { FileField } from './record-files.js';
+import { RecordHistory } from './record-history.js';
 import { useUploadQueued, type QueuedFiles } from '../lib/use-upload-queued.js';
 import { Button } from './ui/button.js';
 import {
@@ -241,7 +242,7 @@ export function RecordDialog(props: {
   const allFields = chosenFields(props.table, props.fields).filter(
     (field) =>
       !(props.preset && field.name in props.preset) &&
-      (field.kind !== 'attachment' || mayUpload),
+      (field.kind !== 'attachment' || (mayUpload && !field.readOnly)),
   );
   const links = useRecordLabels(
     props.table.name,
@@ -261,7 +262,11 @@ export function RecordDialog(props: {
   const fields = fieldsNow(allFields, inputs, props.record);
   const [touched, setTouched] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const { values, invalid } = recordValuesOf(fields, inputs);
+  // A field the caller may read but not change is shown, and never sent.
+  const { values, invalid } = recordValuesOf(
+    fields.filter((field) => !field.readOnly),
+    inputs,
+  );
   const refused = violatedFields(action.error);
   const shown = new Set([...(touched ? invalid : []), ...refused]);
 
@@ -324,19 +329,27 @@ export function RecordDialog(props: {
                     })}
               />
             ) : (
-              <FieldControl
+              <fieldset
                 key={field.name}
-                field={field}
-                value={inputs[field.name] ?? ''}
-                invalid={shown.has(field.name)}
-                {...(links.data ? { labels: links.data } : {})}
-                onChange={(value) =>
-                  setInputs({ ...inputs, [field.name]: value })
-                }
-              />
+                disabled={field.readOnly}
+                className='contents'
+              >
+                <FieldControl
+                  field={field}
+                  value={inputs[field.name] ?? ''}
+                  invalid={shown.has(field.name)}
+                  {...(links.data ? { labels: links.data } : {})}
+                  onChange={(value) =>
+                    setInputs({ ...inputs, [field.name]: value })
+                  }
+                />
+              </fieldset>
             ),
           )}
         </div>
+        {props.record ? (
+          <RecordHistory table={props.table} record={props.record.id} />
+        ) : null}
         {saved !== undefined ? (
           <p role='alert' className='text-sm text-destructive'>
             {t('files.notAllStored', { id: saved })}

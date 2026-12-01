@@ -20,6 +20,7 @@ import type {
   ImportResult,
   LinkOption,
   RecordFile,
+  RecordChangeView,
   RecordQuery,
   RecordLabels,
   RecordValues,
@@ -146,6 +147,7 @@ export type TableAction =
         readonly indexed?: boolean;
         readonly transitions?: FieldTransitions | null;
         readonly requiredWhen?: FieldCondition | null;
+        readonly restricted?: boolean;
       };
     }
   | {
@@ -361,6 +363,37 @@ export function useRecordLabels(
           path: `${base}/data/${encodeURIComponent(name)}/records/${String(id)}/labels`,
         })
       ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** One page of a record's history, newest first, and how many changes it has. */
+export interface RecordChangesPage {
+  readonly changes: readonly RecordChangeView[];
+  readonly total: number;
+}
+
+/** Reads `GET /api/visualBuilder/data/{table}/records/{id}/changes`: the latest changes of one record. */
+export function useRecordChanges(
+  name: string,
+  id: number | undefined,
+  pageSize = 20,
+): UseQueryResult<RecordChangesPage> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...dataKey(name), 'records', 'changes', id, pageSize],
+    enabled: id !== undefined,
+    queryFn: async () => {
+      const answer = await api.request<{
+        data: RecordChangeView[];
+        meta: { total: number };
+      }>({
+        path: `${base}/data/${encodeURIComponent(name)}/records/${String(id)}/changes`,
+        query: { pageSize: String(pageSize) },
+      });
+      return { changes: answer.data, total: answer.meta.total };
+    },
     retry: false,
     refetchOnWindowFocus: false,
   });

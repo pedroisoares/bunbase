@@ -169,6 +169,11 @@ export interface TableSummary {
   readonly tableName: string;
   readonly title: string;
   readonly description?: string;
+  /** In the list of tables: the restricted fields, which a role is granted apart from the table. */
+  readonly restricted?: readonly {
+    readonly name: string;
+    readonly title: string;
+  }[];
 }
 
 /** One field of a builder table. */
@@ -190,6 +195,13 @@ export interface FieldView {
   readonly transitions?: FieldTransitions;
   /** For a field that is not always required, the condition under which a record must have a value. */
   readonly requiredWhen?: FieldCondition;
+  /**
+   * Present, and true, when only the roles granted it read the field (`visualBuilder.field` `read` on
+   * `{table}.{field}`) and only those granted `update` change it.
+   */
+  readonly restricted?: boolean;
+  /** Present, and true, in a table read for its records when the caller may read the field but not change it. */
+  readonly readOnly?: boolean;
 }
 
 /**
@@ -218,11 +230,18 @@ export interface FieldCondition {
  */
 export type FieldTransitions = Readonly<Record<string, readonly string[]>>;
 
-/** What the builder keeps about a field beside its definition: its states and when it is required. */
+/** What the builder keeps about a field beside its definition: its states, when it is required, who reads it. */
 export interface FieldBehaviour {
   readonly transitions?: FieldTransitions;
   readonly requiredWhen?: FieldCondition;
+  readonly restricted?: boolean;
 }
+
+/** The column every builder table keeps the creator of each record in; it is not a field. */
+export const OWNER_COLUMN = 'createdById';
+
+/** The collection the history of the builder tables' records is kept in. */
+export const RECORD_CHANGES_COLLECTION = 'visualBuilderRecordChanges';
 
 /** Whether `record` meets `condition`: the field holds exactly that value. */
 export function meetsCondition(
@@ -265,7 +284,8 @@ export function isFieldName(name: string): boolean {
   return (
     NAME_PATTERN.test(name) &&
     name.length <= MAX_FIELD_NAME_LENGTH &&
-    !(SYSTEM_FIELDS as readonly string[]).includes(name)
+    !(SYSTEM_FIELDS as readonly string[]).includes(name) &&
+    name !== 'createdById'
   );
 }
 

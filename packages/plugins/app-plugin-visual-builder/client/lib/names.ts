@@ -48,6 +48,8 @@ export function errorKey(error: unknown): string {
     case 'INVALID_FILE':
     case 'FILE_NOT_FOUND':
     case 'IMPORT_TOO_LARGE':
+    case 'NOT_RECORD_OWNER':
+    case 'FIELD_NOT_CHANGEABLE':
       return `errors.${reason}`;
     default:
       return 'errors.unknown';

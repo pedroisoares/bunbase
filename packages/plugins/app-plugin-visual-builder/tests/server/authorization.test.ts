@@ -46,10 +46,28 @@ describe('the «Visual builder» permission', () => {
     );
     expect(authz.resourceTypes.add).toHaveBeenCalledWith({
       type: 'visualBuilder.table',
-      actions: ['read', 'create', 'update', 'delete'].map((name) => ({
+      actions: [
+        'read',
+        'create',
+        'update',
+        'delete',
+        'readOwn',
+        'updateOwn',
+        'deleteOwn',
+      ].map((name) => ({
         name,
         title: {
           key: `access.tableActions.${name}`,
+          ns: VISUAL_BUILDER_PACKAGE,
+        },
+      })),
+    });
+    expect(authz.resourceTypes.add).toHaveBeenCalledWith({
+      type: 'visualBuilder.field',
+      actions: ['read', 'update'].map((name) => ({
+        name,
+        title: {
+          key: `access.fieldActions.${name}`,
           ns: VISUAL_BUILDER_PACKAGE,
         },
       })),

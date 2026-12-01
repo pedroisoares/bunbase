@@ -4,7 +4,7 @@ import { authorizationSettingsToken } from '@nocobase/app-plugin-authorization/c
 import { ServiceProvider } from '@nocobase/service-provider';
 
 import { VISUAL_BUILDER_PACKAGE } from '../shared/access.js';
-import { TABLE_RESOURCE_TYPE } from '../shared/data.js';
+import { FIELD_RESOURCE_TYPE, TABLE_RESOURCE_TYPE } from '../shared/data.js';
 
 /** Adds «Builder tables» to a role in Roles and permissions: what the role may do with each builder table's records. */
 export class VisualBuilderRoleTabProvider extends ServiceProvider<ClientApplication> {
@@ -18,7 +18,7 @@ export class VisualBuilderRoleTabProvider extends ServiceProvider<ClientApplicat
       key: 'visual-builder-tables',
       title: { key: 'roleTab.title', ns: VISUAL_BUILDER_PACKAGE },
       order: 50,
-      resourceTypes: [TABLE_RESOURCE_TYPE],
+      resourceTypes: [TABLE_RESOURCE_TYPE, FIELD_RESOURCE_TYPE],
       component: () => import('./components/role-tables-tab.js'),
     });
     return Promise.resolve();
