@@ -301,7 +301,47 @@ const viVN: VisualBuilderResource = {
     tableMissing:
       'Bảng mà trang này hiển thị không còn tồn tại. Hãy xóa trang hoặc tạo lại bảng.',
   },
+  behaviour: {
+    states: 'Trạng thái',
+    limitChanges: 'Giới hạn thay đổi giữa các lựa chọn',
+    statesHint:
+      'Đánh dấu các lựa chọn mà bản ghi có thể chuyển sang từ mỗi lựa chọn. Lựa chọn không có dấu nào là cuối cùng: bản ghi giữ nó. Bản ghi mới có thể bắt đầu với bất kỳ lựa chọn nào.',
+    from: 'Từ → sang',
+    final: 'cuối',
+    allow: 'Cho phép từ {{from}} sang {{to}}',
+    requiredWhen: 'Đôi khi bắt buộc',
+    onlyWhen: 'Chỉ bắt buộc khi trường khác có giá trị',
+  },
+  ruleActions: {
+    title: 'Hành động',
+    hint: 'Những gì quy tắc làm với bản ghi ngoài việc thông báo.',
+    addSet: 'Điền một trường',
+    addCreate: 'Thêm một bản ghi',
+    set: 'Điền một trường của bản ghi',
+    create: 'Thêm một bản ghi vào bảng',
+    field: 'Trường cần điền',
+    table: 'Bảng',
+    remove: 'Xóa hành động',
+    sourceOf: 'Nguồn giá trị của {{field}}',
+    valueOf: 'Giá trị của {{field}}',
+    templatePlaceholder: 'Văn bản, với các trường như {{example}}',
+    setHint:
+      'Được điền trong cùng thay đổi, trước khi bản ghi được kiểm tra và lưu.',
+    createHint:
+      'Được thêm sau khi thay đổi được lưu. Bản ghi mới không kích hoạt quy tắc.',
+    deletedHint:
+      'Bản ghi đã xóa không có trường để điền; hãy xóa hành động này hoặc chọn sự kiện khác.',
+    sources: {
+      value: 'Một giá trị',
+      template: 'Văn bản có trường',
+      field: 'Giá trị của một trường',
+      now: 'Thời điểm quy tắc chạy',
+      record: 'Bản ghi đã kích hoạt quy tắc',
+      skip: 'Để trống',
+    },
+  },
   rules: {
+    notify: 'Thông báo cho mọi người',
     heading: 'Quy tắc',
     new: 'Quy tắc mới',
     empty: 'Chưa có quy tắc nào',
@@ -483,6 +523,8 @@ const viVN: VisualBuilderResource = {
     table: 'Bảng',
   },
   export: {
+    behavioursLeftOut:
+      'Một số trường của «{{table}}» ({{fields}}) chỉ cho phép một số thay đổi hoặc bắt buộc theo điều kiện; mã được tạo không kiểm tra điều này.',
     attachmentsLeftOut:
       'Các trường đính kèm của «{{table}}» ({{fields}}) và tệp của chúng không được xuất.',
     heading: 'Xuất ra mã',

@@ -23,6 +23,7 @@ import { useRecordFormat } from '../lib/record-format.js';
 import {
   chosenFields,
   inputsOf,
+  fieldsNow,
   recordValuesOf,
 } from '../lib/record-values.js';
 import { FieldControl, RecordDialog } from './record-dialog.js';
@@ -230,10 +231,11 @@ export function FormBlock(props: {
   const action = useRecordAction(props.table.name);
   const uploadQueued = useUploadQueued(props.table.name);
   // Files are uploaded with `update` on the table.
-  const fields = chosenFields(props.table, props.block.fields).filter(
+  const allFields = chosenFields(props.table, props.block.fields).filter(
     (field) => field.kind !== 'attachment' || props.table.permissions.update,
   );
-  const [inputs, setInputs] = useState(() => inputsOf(fields));
+  const [inputs, setInputs] = useState(() => inputsOf(allFields));
+  const fields = fieldsNow(allFields, inputs);
   const [queued, setQueued] = useState<QueuedFiles>({});
   const [touched, setTouched] = useState(false);
   const [uploading, setUploading] = useState(false);

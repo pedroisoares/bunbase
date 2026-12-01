@@ -305,7 +305,47 @@ const esES: VisualBuilderResource = {
     tableMissing:
       'La tabla que muestra esta página ya no existe. Elimina la página o vuelve a crear la tabla.',
   },
+  behaviour: {
+    states: 'Estados',
+    limitChanges: 'Limitar los cambios entre opciones',
+    statesHint:
+      'Marca a qué opciones puede cambiar un registro desde cada una. Una opción sin nada marcado es final: el registro que la tiene se queda con ella. Un registro nuevo puede empezar con cualquier opción.',
+    from: 'De → a',
+    final: 'final',
+    allow: 'Permitir de {{from}} a {{to}}',
+    requiredWhen: 'Obligatorio a veces',
+    onlyWhen: 'Obligatorio solo cuando otro campo tenga un valor',
+  },
+  ruleActions: {
+    title: 'Acciones',
+    hint: 'Lo que la regla hace en los registros además de avisar.',
+    addSet: 'Rellenar un campo',
+    addCreate: 'Añadir un registro',
+    set: 'Rellenar un campo del registro',
+    create: 'Añadir un registro a una tabla',
+    field: 'Campo que rellenar',
+    table: 'Tabla',
+    remove: 'Quitar acción',
+    sourceOf: 'De dónde toma {{field}} su valor',
+    valueOf: 'Valor de {{field}}',
+    templatePlaceholder: 'Texto, con campos como {{example}}',
+    setHint:
+      'Se rellena en el mismo cambio, antes de comprobar y guardar el registro.',
+    createHint:
+      'Se añade una vez guardado el cambio. El nuevo registro no dispara reglas.',
+    deletedHint:
+      'Un registro eliminado no tiene campos que rellenar; quita esta acción o elige otro evento.',
+    sources: {
+      value: 'Un valor',
+      template: 'Texto con campos',
+      field: 'El valor de un campo',
+      now: 'El momento en que salta la regla',
+      record: 'El registro que disparó la regla',
+      skip: 'Dejar vacío',
+    },
+  },
   rules: {
+    notify: 'Avisar a personas',
     heading: 'Reglas',
     new: 'Nueva regla',
     empty: 'Aún no hay reglas',
@@ -490,6 +530,8 @@ const esES: VisualBuilderResource = {
     table: 'Tabla',
   },
   export: {
+    behavioursLeftOut:
+      'Algunos campos de «{{table}}» ({{fields}}) solo permiten ciertos cambios o son obligatorios según una condición; el código generado no lo comprueba.',
     attachmentsLeftOut:
       'Los campos de adjuntos de «{{table}}» ({{fields}}) y sus archivos no se exportan.',
     heading: 'Exportar a código',

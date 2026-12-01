@@ -279,7 +279,44 @@ const zhCN: VisualBuilderResource = {
     saved: '页面已保存。',
     tableMissing: '此页面展示的数据表已不存在。请删除页面或重新创建数据表。',
   },
+  behaviour: {
+    states: '状态',
+    limitChanges: '限制选项之间的变更',
+    statesHint:
+      '勾选每个选项可以变更为哪些选项。没有勾选的选项是终态：持有它的记录保持不变。新记录可以从任意选项开始。',
+    from: '从 → 到',
+    final: '终态',
+    allow: '允许从 {{from}} 变为 {{to}}',
+    requiredWhen: '有条件必填',
+    onlyWhen: '仅当另一字段有值时必填',
+  },
+  ruleActions: {
+    title: '动作',
+    hint: '规则除通知外对记录执行的操作。',
+    addSet: '填写字段',
+    addCreate: '添加记录',
+    set: '填写记录的字段',
+    create: '向表中添加记录',
+    field: '要填写的字段',
+    table: '表',
+    remove: '移除动作',
+    sourceOf: '{{field}} 的取值来源',
+    valueOf: '{{field}} 的值',
+    templatePlaceholder: '文本，可包含 {{example}} 等字段',
+    setHint: '在同一次变更中、记录校验和保存之前填写。',
+    createHint: '变更保存后添加。新记录不会触发规则。',
+    deletedHint: '已删除的记录没有可填写的字段；请移除此动作或选择其他事件。',
+    sources: {
+      value: '一个值',
+      template: '含字段的文本',
+      field: '某个字段的值',
+      now: '规则触发的时刻',
+      record: '触发规则的记录',
+      skip: '留空',
+    },
+  },
   rules: {
+    notify: '通知人员',
     heading: '规则',
     new: '新建规则',
     empty: '还没有规则',
@@ -457,6 +494,8 @@ const zhCN: VisualBuilderResource = {
     table: '数据表',
   },
   export: {
+    behavioursLeftOut:
+      '「{{table}}」的部分字段（{{fields}}）只允许特定变更或按条件必填；生成的代码不检查这些。',
     attachmentsLeftOut:
       '「{{table}}」的附件字段（{{fields}}）及其文件不会导出。',
     heading: '导出为代码',

@@ -42,7 +42,9 @@ import {
   isFieldName,
   isTableName,
   type ChangePreview,
+  type FieldCondition,
   type FieldInput,
+  type FieldTransitions,
   type FieldView,
   type TableChange,
   type TableSummary,
@@ -66,8 +68,11 @@ import {
   MAX_MESSAGE_BODY_LENGTH,
   MAX_MESSAGE_TITLE_LENGTH,
   MAX_RECIPIENTS,
+  MAX_RULE_ACTIONS,
   RULE_EVENTS,
   isRuleName,
+  type ActionValue,
+  type RuleAction,
   type RecipientOption,
   type RecipientOptions,
   type RuleCondition,
@@ -217,10 +222,48 @@ export const TablePatchSchema: z.ZodType<TitlesPatch> = z
   })
   .meta({ ref: 'VisualBuilderTablePatch' });
 
+const AnyFieldName = z
+  .string()
+  .max(MAX_FIELD_NAME_LENGTH)
+  .regex(NAME_PATTERN)
+  .meta({ description: 'A field of the table, by name.' });
+
+const ConditionValue = z.union([z.string().max(255), z.number(), z.boolean()]);
+
+export const FieldConditionSchema: z.ZodType<FieldCondition> = z
+  .strictObject({
+    field: AnyFieldName.meta({
+      description: 'A text, choice, number, yes or no, or date field.',
+    }),
+    equals: ConditionValue.meta({
+      description:
+        'The value the field holds: text and choices as text, numbers, `true` or `false`, dates as `YYYY-MM-DD`.',
+    }),
+  })
+  .meta({
+    ref: 'VisualBuilderFieldCondition',
+    description: 'A field of the record holding a value.',
+  });
+
+const Choice = z.string().trim().min(1).max(MAX_CHOICE_LENGTH);
+
+export const FieldTransitionsSchema: z.ZodType<FieldTransitions> = z
+  .record(Choice, z.array(Choice).max(MAX_CHOICES))
+  .refine((transitions) => Object.keys(transitions).length <= MAX_CHOICES, {
+    message: `At most ${MAX_CHOICES} choices.`,
+  })
+  .meta({
+    ref: 'VisualBuilderFieldTransitions',
+    description:
+      'For each choice, the choices a saved record holding it may change to. A choice without an entry, or with an empty one, is final. A new record, or one without a value, may take any choice.',
+  });
+
 export const FieldPatchSchema: z.ZodType<
   TitlesPatch & {
     readonly choices?: readonly string[];
     readonly indexed?: boolean;
+    readonly transitions?: FieldTransitions | null;
+    readonly requiredWhen?: FieldCondition | null;
   }
 > = z
   .strictObject({
@@ -233,6 +276,14 @@ export const FieldPatchSchema: z.ZodType<
     indexed: z.boolean().optional().meta({
       description:
         'Adds or drops the index of a text, number, date, date and time, choice or yes or no field that is not unique.',
+    }),
+    transitions: FieldTransitionsSchema.nullable().optional().meta({
+      description:
+        'The states of a choice field; `null` allows any change again.',
+    }),
+    requiredWhen: FieldConditionSchema.nullable().optional().meta({
+      description:
+        'Makes a field that is not always required required while another field of the record holds a value; `null` drops the condition.',
     }),
   })
   .meta({ ref: 'VisualBuilderFieldPatch' });
@@ -282,6 +333,11 @@ export const FieldViewSchema: z.ZodType<FieldView> = z
     indexed: z.literal(true).optional().meta({
       description:
         'Present when the database keeps an index of the field; links and unique fields always have one.',
+    }),
+    transitions: FieldTransitionsSchema.optional(),
+    requiredWhen: FieldConditionSchema.optional().meta({
+      description:
+        'Present when the field is required only while the record meets this condition.',
     }),
   })
   .meta({ ref: 'VisualBuilderFieldView' });
@@ -727,7 +783,7 @@ export const RuleConditionSchema: z.ZodType<RuleCondition> = z
       description:
         'A text, choice, number, yes or no, or date field of the rule table.',
     }),
-    equals: z.union([z.string().max(255), z.number(), z.boolean()]).meta({
+    equals: ConditionValue.meta({
       description:
         'The value the field holds: text and choices as text, numbers, `true` or `false`, dates as `YYYY-MM-DD`.',
     }),
@@ -770,6 +826,79 @@ export const RuleMessageSchema: z.ZodType<RuleMessage> = z
       'What the notification says. `{{field}}` is replaced by the record’s value of that field.',
   });
 
+export const ActionValueSchema: z.ZodType<ActionValue> = z
+  .union([
+    z.strictObject({
+      value: z
+        .union([
+          z.string().max(MAX_MESSAGE_BODY_LENGTH),
+          z.number(),
+          z.boolean(),
+        ])
+        .nullable()
+        .meta({
+          description:
+            'A value as the field holds it (dates as `YYYY-MM-DD`, instants in ISO 8601, links by record id), or `null` for none.',
+        }),
+    }),
+    z.strictObject({
+      template: z.string().min(1).max(MAX_MESSAGE_BODY_LENGTH).meta({
+        description:
+          'Text for a text field; `{{field}}` is replaced by the value of that field of the record that set the rule off.',
+      }),
+    }),
+    z.strictObject({
+      field: AnyFieldName.meta({
+        description:
+          'A field of the record that set the rule off whose value is copied; it holds the same kind of value.',
+      }),
+    }),
+    z.strictObject({
+      now: z.literal(true).meta({
+        description: 'The moment the rule fires, for a date and time field.',
+      }),
+    }),
+    z.strictObject({
+      record: z.literal(true).meta({
+        description:
+          'The record that set the rule off, for a link field to its table; only when adding a record.',
+      }),
+    }),
+  ])
+  .meta({
+    ref: 'VisualBuilderActionValue',
+    description: 'Where an action takes a field’s value from.',
+  });
+
+export const RuleActionSchema: z.ZodType<RuleAction> = z
+  .discriminatedUnion('type', [
+    z.strictObject({
+      type: z.literal('set').meta({
+        description:
+          'Fills a field of the record that set the rule off, as part of the same change, before it is checked and saved; not for deleted records.',
+      }),
+      field: AnyFieldName,
+      to: ActionValueSchema,
+    }),
+    z.strictObject({
+      type: z.literal('create').meta({
+        description:
+          'Adds a record to a table once the change is saved; the new record sets off no rules of its own.',
+      }),
+      table: TableName,
+      values: z
+        .record(AnyFieldName, ActionValueSchema)
+        .refine((values) => Object.keys(values).length <= MAX_FIELDS, {
+          message: `At most ${MAX_FIELDS} fields.`,
+        }),
+    }),
+  ])
+  .meta({ ref: 'VisualBuilderRuleAction' });
+
+const RuleActions = z.array(RuleActionSchema).max(MAX_RULE_ACTIONS).meta({
+  description: 'What the rule does to records besides notifying.',
+});
+
 const RulePage = PageName.meta({
   description:
     'A builder page of the same table that the notification opens; without it the notification opens nothing.',
@@ -782,8 +911,12 @@ export const RuleInputSchema: z.ZodType<RuleInput> = z
     table: TableName,
     event: RuleEventSchema,
     condition: RuleConditionSchema.optional(),
-    recipients: RuleRecipientsSchema,
-    message: RuleMessageSchema,
+    recipients: RuleRecipientsSchema.default({ roles: [], users: [] }),
+    message: RuleMessageSchema.optional().meta({
+      description:
+        'What the notification says; without it the rule notifies nobody and only acts.',
+    }),
+    actions: RuleActions.optional(),
     page: RulePage.optional(),
     enabled: z.boolean().default(true),
   })
@@ -796,7 +929,8 @@ export const RulePatchSchema: z.ZodType<RulePatch> = z
     event: RuleEventSchema.optional(),
     condition: RuleConditionSchema.nullable().optional(),
     recipients: RuleRecipientsSchema.optional(),
-    message: RuleMessageSchema.optional(),
+    message: RuleMessageSchema.nullable().optional(),
+    actions: RuleActions.optional(),
     page: RulePage.nullable().optional(),
     enabled: z.boolean().optional(),
   })
@@ -812,7 +946,8 @@ export const RuleViewSchema: z.ZodType<RuleView> = z
     event: z.enum(RULE_EVENTS),
     condition: RuleConditionSchema.optional(),
     recipients: RuleRecipientsSchema,
-    message: RuleMessageSchema,
+    message: RuleMessageSchema.optional(),
+    actions: z.array(RuleActionSchema).optional(),
     page: z.string().optional(),
     enabled: z.boolean(),
     createdAt: z.string(),
@@ -917,6 +1052,11 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             fields: z.array(z.string()),
           }),
           z.object({
+            code: z.literal('behavioursLeftOut'),
+            table: z.string(),
+            fields: z.array(z.string()),
+          }),
+          z.object({
             code: z.literal('viewsLeftOut'),
             page: z.string(),
             views: z.number().int(),
@@ -926,7 +1066,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), and the saved views of its table blocks (`viewsLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), and the saved views of its table blocks (`viewsLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });

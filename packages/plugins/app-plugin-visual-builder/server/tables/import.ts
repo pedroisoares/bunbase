@@ -254,8 +254,12 @@ export class VisualBuilderImport {
     const offset = request.timeZoneOffset ?? 0;
     const problems: ImportProblem[] = [];
     let problemCount = 0;
+    const flagged = new Set<string>();
+    const problemAt = (row: number, field: string) =>
+      flagged.has(`${row}:${field}`);
     const problem = (item: ImportProblem) => {
       problemCount += 1;
+      flagged.add(`${item.row}:${item.field}`);
       if (problems.length < MAX_IMPORT_PROBLEMS) problems.push(item);
     };
     const result = (created: number): ImportResult => ({
@@ -330,6 +334,18 @@ export class VisualBuilderImport {
         record[field.kind === 'link' ? linkColumnOf(field.name) : field.name] =
           cell.value;
       });
+      for (const field of table.fields) {
+        const condition = field.requiredWhen;
+        const key =
+          field.kind === 'link' ? linkColumnOf(field.name) : field.name;
+        if (
+          condition &&
+          record[condition.field] === condition.equals &&
+          (record[key] === undefined || record[key] === '') &&
+          !problemAt(line, field.name)
+        )
+          problem({ row: line, field: field.name, code: 'required' });
+      }
       records.push(record);
     });
 

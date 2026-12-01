@@ -279,7 +279,44 @@ const zhTW: VisualBuilderResource = {
     saved: '頁面已儲存。',
     tableMissing: '此頁面呈現的資料表已不存在。請刪除頁面或重新建立資料表。',
   },
+  behaviour: {
+    states: '狀態',
+    limitChanges: '限制選項之間的變更',
+    statesHint:
+      '勾選每個選項可以變更為哪些選項。沒有勾選的選項是最終狀態：持有它的記錄保持不變。新記錄可以從任何選項開始。',
+    from: '從 → 到',
+    final: '最終',
+    allow: '允許從 {{from}} 變為 {{to}}',
+    requiredWhen: '有條件必填',
+    onlyWhen: '僅當另一欄位有值時必填',
+  },
+  ruleActions: {
+    title: '動作',
+    hint: '規則除通知外對記錄執行的操作。',
+    addSet: '填寫欄位',
+    addCreate: '新增記錄',
+    set: '填寫記錄的欄位',
+    create: '在資料表中新增記錄',
+    field: '要填寫的欄位',
+    table: '資料表',
+    remove: '移除動作',
+    sourceOf: '{{field}} 的取值來源',
+    valueOf: '{{field}} 的值',
+    templatePlaceholder: '文字，可包含 {{example}} 等欄位',
+    setHint: '在同一次變更中、記錄檢查和儲存之前填寫。',
+    createHint: '變更儲存後新增。新記錄不會觸發規則。',
+    deletedHint: '已刪除的記錄沒有可填寫的欄位；請移除此動作或選擇其他事件。',
+    sources: {
+      value: '一個值',
+      template: '含欄位的文字',
+      field: '某個欄位的值',
+      now: '規則觸發的時刻',
+      record: '觸發規則的記錄',
+      skip: '留空',
+    },
+  },
   rules: {
+    notify: '通知人員',
     heading: '規則',
     new: '新增規則',
     empty: '還沒有規則',
@@ -457,6 +494,8 @@ const zhTW: VisualBuilderResource = {
     table: '資料表',
   },
   export: {
+    behavioursLeftOut:
+      '「{{table}}」的部分欄位（{{fields}}）只允許特定變更或依條件必填；產生的程式碼不檢查這些。',
     attachmentsLeftOut:
       '「{{table}}」的附件欄位（{{fields}}）及其檔案不會匯出。',
     heading: '匯出為程式碼',

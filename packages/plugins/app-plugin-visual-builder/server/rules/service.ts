@@ -12,6 +12,8 @@ import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
   CONDITION_FIELD_KINDS,
   placeholdersOf,
+  type ActionValue,
+  type RuleAction,
   type RuleCondition,
   type RuleEvent,
   type RuleInput,
@@ -20,7 +22,7 @@ import {
   type RuleRecipients,
   type RuleView,
 } from '../../shared/rules.js';
-import type { TableView } from '../../shared/tables.js';
+import type { FieldView, TableView } from '../../shared/tables.js';
 import type { VisualBuilderPages } from '../pages/service.js';
 import { problemOf } from '../tables/records.js';
 import type { VisualBuilderTables } from '../tables/service.js';
@@ -80,11 +82,136 @@ function json<T>(value: unknown): T | undefined {
   return (typeof value === 'string' ? JSON.parse(value) : value) as T;
 }
 
+/** The kind a field's values have, a system field's included, for copying them into another field. */
+function valueKind(field: FieldView): string {
+  if (field.kind !== 'system') return field.kind;
+  return field.name === 'id' ? 'integer' : 'datetime';
+}
+
+/** Why `field` cannot take the value `to` gives it, in a rule on `source`, or undefined when it can. */
+export function actionValueProblem(
+  field: FieldView,
+  to: ActionValue,
+  source: TableView,
+  adding: boolean,
+): string | undefined {
+  if ('value' in to) {
+    if (to.value === null)
+      return field.required ? 'A value is required.' : undefined;
+    return problemOf(field, to.value);
+  }
+  if ('template' in to) {
+    if (field.kind !== 'text' && field.kind !== 'longText')
+      return 'Only a text field takes text with placeholders.';
+    const fields = new Set(source.fields.map(({ name }) => name));
+    const missing = placeholdersOf(to.template).find(
+      (name) => !fields.has(name),
+    );
+    return missing === undefined
+      ? undefined
+      : `The table has no field "${missing}" to write in {{${missing}}}.`;
+  }
+  if ('field' in to) {
+    const from = source.fields.find(({ name }) => name === to.field);
+    if (!from || from.kind === 'attachment')
+      return `The table has no field "${to.field}" to copy.`;
+    if (valueKind(from) !== valueKind(field))
+      return `"${to.field}" holds another kind of value.`;
+    if (field.kind === 'link' && from.target !== field.target)
+      return `"${to.field}" links to another table.`;
+    if (
+      field.kind === 'choice' &&
+      (from.choices ?? []).some((choice) => !field.choices?.includes(choice))
+    )
+      return `"${to.field}" has choices this field does not offer.`;
+    return undefined;
+  }
+  if ('now' in to)
+    return field.kind === 'datetime'
+      ? undefined
+      : 'Only a date and time field takes the moment the rule fires.';
+  return adding && field.kind === 'link' && field.target === source.name
+    ? undefined
+    : `Only a link field to "${source.name}" takes the record that set the rule off.`;
+}
+
+/** Every reason the actions do not fit a rule on `source` for `event`; `table` finds any other table. */
+export async function actionViolations(
+  source: TableView,
+  event: RuleEvent,
+  actions: readonly RuleAction[],
+  table: (name: string) => Promise<TableView | undefined>,
+): Promise<Violation[]> {
+  const violations: Violation[] = [];
+  const settable = (field: FieldView | undefined) =>
+    field !== undefined &&
+    field.kind !== 'system' &&
+    field.kind !== 'attachment';
+  for (const [index, action] of actions.entries()) {
+    const at = `actions.${index}`;
+    if (action.type === 'set') {
+      if (event === 'deleted') {
+        violations.push({
+          field: at,
+          description: 'A deleted record has no fields to fill.',
+        });
+        continue;
+      }
+      const field = source.fields.find(({ name }) => name === action.field);
+      if (!settable(field)) {
+        violations.push({
+          field: `${at}.field`,
+          description: `The table has no field "${action.field}" a rule can fill.`,
+        });
+        continue;
+      }
+      const problem = actionValueProblem(field!, action.to, source, false);
+      if (problem) violations.push({ field: `${at}.to`, description: problem });
+      continue;
+    }
+    const target = await table(action.table);
+    if (!target) {
+      violations.push({
+        field: `${at}.table`,
+        description: `The builder has no table "${action.table}".`,
+      });
+      continue;
+    }
+    for (const [name, to] of Object.entries(action.values)) {
+      const field = target.fields.find((item) => item.name === name);
+      if (!settable(field)) {
+        violations.push({
+          field: `${at}.values.${name}`,
+          description: `The table "${target.name}" has no field "${name}" a rule can fill.`,
+        });
+        continue;
+      }
+      const problem = actionValueProblem(field!, to, source, true);
+      if (problem)
+        violations.push({
+          field: `${at}.values.${name}`,
+          description: problem,
+        });
+    }
+    for (const field of target.fields)
+      if (
+        field.required &&
+        field.kind !== 'system' &&
+        !(field.name in action.values)
+      )
+        violations.push({
+          field: `${at}.values.${field.name}`,
+          description: 'A value is required.',
+        });
+  }
+  return violations;
+}
+
 /** Every reason the condition and message do not fit `table`. */
 export function ruleViolations(
   table: TableView,
   condition: RuleCondition | undefined,
-  message: RuleMessage,
+  message: RuleMessage | undefined,
 ): Violation[] {
   const fields = new Map(table.fields.map((field) => [field.name, field]));
   const violations: Violation[] = [];
@@ -114,8 +241,10 @@ export function ruleViolations(
           description: `The table has no field "${name}" to write in {{${name}}}.`,
         });
   };
-  check(message.title, 'message.title');
-  if (message.body) check(message.body, 'message.body');
+  if (message) {
+    check(message.title, 'message.title');
+    if (message.body) check(message.body, 'message.body');
+  }
   return violations;
 }
 
@@ -160,8 +289,7 @@ export class VisualBuilderRules {
         builderTable: input.table,
         event: input.event,
         condition: input.condition ?? null,
-        recipients: input.recipients,
-        message: input.message,
+        ...stored(input),
         page: input.page ?? null,
         enabled: input.enabled,
         createdAt: now,
@@ -179,6 +307,9 @@ export class VisualBuilderRules {
         ? undefined
         : (patch.condition ?? current.condition);
     const page = patch.page === null ? undefined : (patch.page ?? current.page);
+    const message =
+      patch.message === null ? undefined : (patch.message ?? current.message);
+    const actions = patch.actions ?? current.actions ?? [];
     const next: RuleInput = {
       name,
       title: patch.title ?? current.title,
@@ -186,7 +317,8 @@ export class VisualBuilderRules {
       event: patch.event ?? current.event,
       ...(condition ? { condition } : {}),
       recipients: patch.recipients ?? current.recipients,
-      message: patch.message ?? current.message,
+      ...(message ? { message } : {}),
+      ...(actions.length ? { actions } : {}),
       ...(page ? { page } : {}),
       enabled: patch.enabled ?? current.enabled,
     };
@@ -198,8 +330,7 @@ export class VisualBuilderRules {
         builderTable: next.table,
         event: next.event,
         condition: next.condition ?? null,
-        recipients: next.recipients,
-        message: next.message,
+        ...stored(next),
         page: next.page ?? null,
         enabled: next.enabled,
         updatedAt: new Date(),
@@ -225,6 +356,19 @@ export class VisualBuilderRules {
       throw error;
     });
     const violations = ruleViolations(table, rule.condition, rule.message);
+    violations.push(
+      ...(await actionViolations(
+        table,
+        rule.event,
+        rule.actions ?? [],
+        (name) => this.tables.get(name).catch(() => undefined),
+      )),
+    );
+    if (!rule.message && !rule.actions?.length)
+      violations.push({
+        field: 'message',
+        description: 'A rule notifies, acts, or both.',
+      });
     if (rule.page) {
       const page = await this.pages.get(rule.page).catch(() => undefined);
       if (!page)
@@ -238,7 +382,8 @@ export class VisualBuilderRules {
           description: `The page "${rule.page}" shows another table.`,
         });
     }
-    violations.push(...(await this.recipientViolations(rule.recipients)));
+    if (rule.message)
+      violations.push(...(await this.recipientViolations(rule.recipients)));
     if (violations.length) throw invalidRule(violations);
   }
 
@@ -294,6 +439,8 @@ export class VisualBuilderRules {
     const condition = json<RuleCondition>(row.condition);
     const page = row.page;
     const recipients = json<RuleRecipients>(row.recipients);
+    const message = json<RuleMessage>(row.message);
+    const actions = json<RuleAction[]>(row.actions) ?? [];
     return {
       name: String(row.name),
       title: String(row.title),
@@ -304,11 +451,21 @@ export class VisualBuilderRules {
         roles: recipients?.roles ?? [],
         users: recipients?.users ?? [],
       },
-      message: json<RuleMessage>(row.message) ?? { title: '' },
+      ...(message?.title ? { message } : {}),
+      ...(actions.length ? { actions } : {}),
       ...(typeof page === 'string' && page ? { page } : {}),
       enabled: row.enabled === true || row.enabled === 1 || row.enabled === '1',
       createdAt: instant(row.createdAt),
       updatedAt: instant(row.updatedAt),
     };
   }
+}
+
+/** The rule's notification and actions as the columns keep them: a rule that only acts keeps an empty message. */
+function stored(rule: RuleInput): Record<string, unknown> {
+  return {
+    recipients: rule.message ? rule.recipients : { roles: [], users: [] },
+    message: rule.message ?? { title: '' },
+    actions: rule.actions?.length ? rule.actions : null,
+  };
 }

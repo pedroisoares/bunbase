@@ -76,6 +76,9 @@ export type FieldKind = (typeof FIELD_KINDS)[number];
 /** The collection that keeps the files of every builder table's attachment fields. */
 export const FILES_COLLECTION = 'visualBuilderFiles';
 
+/** The collection that keeps each field's states and the condition under which it is required. */
+export const FIELD_BEHAVIOURS_COLLECTION = 'visualBuilderFieldBehaviours';
+
 /** The most files one attachment field of one record holds. */
 export const MAX_FILES_PER_FIELD = 20;
 
@@ -183,6 +186,62 @@ export interface FieldView {
   readonly unique?: boolean;
   /** Present, and true, when the database keeps an index of the field (links and unique fields always have one). */
   readonly indexed?: boolean;
+  /** For a choice field, the changes a record may make (`FieldTransitions`); absent when any change is allowed. */
+  readonly transitions?: FieldTransitions;
+  /** For a field that is not always required, the condition under which a record must have a value. */
+  readonly requiredWhen?: FieldCondition;
+}
+
+/**
+ * The field kinds a condition may compare: an instant or a long text is never meant to be matched exactly.
+ */
+export const CONDITION_FIELD_KINDS: readonly string[] = [
+  'text',
+  'choice',
+  'integer',
+  'decimal',
+  'boolean',
+  'date',
+];
+
+/** A field holding a value: text and choices as text, numbers, `true` or `false`, dates as `YYYY-MM-DD`. */
+export interface FieldCondition {
+  readonly field: string;
+  readonly equals: string | number | boolean;
+}
+
+/**
+ * The states of a choice field: for each choice, the choices a saved record holding it may change to. A choice with
+ * no entry, or an empty one, is final: a record that holds it keeps it. A new record may start with any choice, and
+ * a record without a value may take any. «Fechado» → [] makes a closed ticket stay closed; «Aberto» → [«Em
+ * atendimento», «Fechado»] lets an open ticket be taken or closed.
+ */
+export type FieldTransitions = Readonly<Record<string, readonly string[]>>;
+
+/** What the builder keeps about a field beside its definition: its states and when it is required. */
+export interface FieldBehaviour {
+  readonly transitions?: FieldTransitions;
+  readonly requiredWhen?: FieldCondition;
+}
+
+/** Whether `record` meets `condition`: the field holds exactly that value. */
+export function meetsCondition(
+  record: Readonly<Record<string, unknown>> | undefined,
+  condition: FieldCondition,
+): boolean {
+  if (!record || !(condition.field in record)) return false;
+  return record[condition.field] === condition.equals;
+}
+
+/** The choices a record holding `current` may be given: itself and its transitions, or every choice. */
+export function choicesFrom(
+  field: Pick<FieldView, 'choices' | 'transitions'>,
+  current: unknown,
+): readonly string[] {
+  const all = field.choices ?? [];
+  if (!field.transitions || typeof current !== 'string' || !current) return all;
+  const next = new Set([current, ...(field.transitions[current] ?? [])]);
+  return all.filter((choice) => next.has(choice));
 }
 
 /** One builder table with its fields. */

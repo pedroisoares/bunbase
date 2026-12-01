@@ -31,6 +31,7 @@ import {
 import {
   FILES_COLLECTION,
   labelFieldOf,
+  meetsCondition,
   linkColumnOf,
   type FieldView,
   type TableView,
@@ -362,10 +363,73 @@ function labelOf(table: TableView, row: Record<string, unknown>): string {
     : `#${Number(row.id)}`;
 }
 
+/**
+ * A record about to be created or changed, as automations see it: the values the person sent, and the record as it
+ * will be once they are saved.
+ */
+export interface PendingChange {
+  readonly table: TableView;
+  readonly event: 'created' | 'updated';
+  readonly before?: BuilderRecord;
+  readonly values: RecordValues;
+  readonly after: Readonly<Record<string, RecordValue>>;
+}
+
+/** Answers the values automations add to a change before it is saved, which win over the person's. */
+export type RecordAutomation = (change: PendingChange) => Promise<RecordValues>;
+
+/** Whether a stored value counts as no value: nothing, or empty text. */
+function isEmpty(value: RecordValue | undefined): boolean {
+  return value === null || value === undefined || value === '';
+}
+
+/**
+ * Why the record as it will be (`after`) breaks the table's states or conditional requirements: a choice changed to
+ * one its previous choice does not lead to, or a field without a value while the record meets its condition.
+ */
+export function behaviourViolations(
+  table: TableView,
+  before: BuilderRecord | undefined,
+  values: RecordValues,
+  after: Readonly<Record<string, RecordValue>>,
+): Violation[] {
+  const violations: Violation[] = [];
+  for (const field of table.fields) {
+    if (field.transitions && before && field.name in values) {
+      const from = before[field.name];
+      const to = after[field.name];
+      if (
+        typeof from === 'string' &&
+        from !== '' &&
+        typeof to === 'string' &&
+        to !== from &&
+        !(field.transitions[from] ?? []).includes(to)
+      )
+        violations.push({
+          field: field.name,
+          description: `A record cannot change from "${from}" to "${to}".`,
+        });
+    }
+    if (
+      field.requiredWhen &&
+      meetsCondition(after, field.requiredWhen) &&
+      isEmpty(after[field.name])
+    )
+      violations.push({
+        field: field.name,
+        description: 'A value is required.',
+      });
+  }
+  return violations;
+}
+
 export class VisualBuilderRecords {
   public constructor(
     private readonly tables: VisualBuilderTables,
     private readonly connection: () => DatabaseConnection,
+    /** Fills in what the builder's rules set when a record is created or changed. */
+    private readonly automation: () => RecordAutomation | undefined = () =>
+      undefined,
   ) {}
 
   /**
@@ -415,6 +479,11 @@ export class VisualBuilderRecords {
     };
   }
 
+  /** The table `name`, as records are checked against it. */
+  public table(name: string): Promise<TableView> {
+    return this.tables.get(name);
+  }
+
   public async get(name: string, id: number): Promise<BuilderRecord> {
     const table = await this.tables.get(name);
     return this.answer(
@@ -424,12 +493,23 @@ export class VisualBuilderRecords {
     );
   }
 
-  /** Creates a record; every required field needs a value, and the others default to nothing. */
+  /**
+   * Creates a record; every required field needs a value, and the others default to nothing. Unless `automate` is
+   * false, the rules' automations fill in their values first.
+   */
   public async create(
     name: string,
-    values: RecordValues,
+    input: RecordValues,
+    options: { readonly automate?: boolean } = {},
   ): Promise<BuilderRecord> {
     const table = await this.tables.get(name);
+    const values = await this.automated(
+      table,
+      'created',
+      undefined,
+      input,
+      options.automate,
+    );
     const data = this.checked(table, values, 'create');
     await this.checkReferences(table, values);
     const { record } = await this.connection()
@@ -442,11 +522,16 @@ export class VisualBuilderRecords {
   public async update(
     name: string,
     id: number,
-    values: RecordValues,
+    input: RecordValues,
   ): Promise<BuilderRecord> {
     const table = await this.tables.get(name);
-    await this.find(table, id);
-    const data = this.checked(table, values, 'update');
+    const before = this.answer(
+      table,
+      await this.find(table, id),
+      await this.fileCounts(table, [id]),
+    );
+    const values = await this.automated(table, 'updated', before, input);
+    const data = this.checked(table, values, 'update', before);
     await this.checkReferences(table, values, id);
     const { record } = await this.connection()
       .repository(table.collection)
@@ -677,11 +762,47 @@ export class VisualBuilderRecords {
     return row;
   }
 
+  /** `values` with what the rules' automations add to the change, which win over the person's. */
+  private async automated(
+    table: TableView,
+    event: 'created' | 'updated',
+    before: BuilderRecord | undefined,
+    values: RecordValues,
+    automate = true,
+  ): Promise<RecordValues> {
+    const automation = automate ? this.automation() : undefined;
+    if (!automation) return values;
+    const added = await automation({
+      table,
+      event,
+      ...(before ? { before } : {}),
+      values,
+      after: this.after(table, before, values),
+    });
+    return Object.keys(added).length ? { ...values, ...added } : values;
+  }
+
+  /** The record as it will be once `values` are saved over `before`, or over an empty record. */
+  private after(
+    table: TableView,
+    before: BuilderRecord | undefined,
+    values: RecordValues,
+  ): Record<string, RecordValue> {
+    const after: Record<string, RecordValue> = {};
+    for (const field of table.fields)
+      after[field.name] =
+        field.name in values
+          ? (values[field.name] ?? null)
+          : (before?.[field.name] ?? null);
+    return after;
+  }
+
   /** The values as the database takes them, or every reason they do not fit. */
   private checked(
     table: TableView,
     values: RecordValues,
     mode: 'create' | 'update',
+    before?: BuilderRecord,
   ): Record<string, unknown> {
     const fields = new Map(table.fields.map((field) => [field.name, field]));
     const violations: Violation[] = [];
@@ -725,6 +846,15 @@ export class VisualBuilderRecords {
             field: field.name,
             description: 'A value is required.',
           });
+    if (!violations.length)
+      violations.push(
+        ...behaviourViolations(
+          table,
+          before,
+          values,
+          this.after(table, before, values),
+        ),
+      );
     if (violations.length) throw invalidValues(violations);
     if (mode === 'create') {
       const now = new Date();

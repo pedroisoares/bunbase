@@ -304,7 +304,46 @@ const jaJP: VisualBuilderResource = {
     tableMissing:
       'このページが表示するテーブルはもうありません。ページを削除するか、テーブルを作り直してください。',
   },
+  behaviour: {
+    states: '状態',
+    limitChanges: '選択肢間の変更を制限する',
+    statesHint:
+      '各選択肢から変更できる選択肢にチェックを付けます。何もチェックがない選択肢は最終状態で、その値のレコードは変更できません。新しいレコードはどの選択肢からでも始められます。',
+    from: '変更元 → 変更先',
+    final: '最終',
+    allow: '{{from}} から {{to}} への変更を許可',
+    requiredWhen: '条件付きで必須',
+    onlyWhen: '別の項目に値があるときだけ必須',
+  },
+  ruleActions: {
+    title: 'アクション',
+    hint: '通知のほかにルールがレコードに対して行うこと。',
+    addSet: '項目を入力',
+    addCreate: 'レコードを追加',
+    set: 'レコードの項目を入力',
+    create: 'テーブルにレコードを追加',
+    field: '入力する項目',
+    table: 'テーブル',
+    remove: 'アクションを削除',
+    sourceOf: '{{field}} の値の取得元',
+    valueOf: '{{field}} の値',
+    templatePlaceholder: '{{example}} のような項目を含むテキスト',
+    setHint: '同じ変更の中で、レコードの確認と保存の前に入力されます。',
+    createHint:
+      '変更の保存後に追加されます。追加されたレコードはルールを起動しません。',
+    deletedHint:
+      '削除されたレコードには入力する項目がありません。このアクションを削除するか、別のイベントを選んでください。',
+    sources: {
+      value: '値',
+      template: '項目を含むテキスト',
+      field: '項目の値',
+      now: 'ルールが動いた時刻',
+      record: 'ルールを起動したレコード',
+      skip: '空のまま',
+    },
+  },
   rules: {
+    notify: '通知する',
     heading: 'ルール',
     new: '新しいルール',
     empty: 'ルールはまだありません',
@@ -487,6 +526,8 @@ const jaJP: VisualBuilderResource = {
     table: 'テーブル',
   },
   export: {
+    behavioursLeftOut:
+      '「{{table}}」の一部の項目（{{fields}}）は特定の変更のみ許可するか、条件付きで必須です。生成コードはこれを確認しません。',
     attachmentsLeftOut:
       '「{{table}}」の添付項目（{{fields}}）とそのファイルはエクスポートされません。',
     heading: 'コードにエクスポート',

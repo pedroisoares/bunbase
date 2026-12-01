@@ -17,6 +17,13 @@ import {
   isFieldReady,
   type FieldDraft,
 } from '../lib/field-draft.js';
+import {
+  mayRequireWhen,
+  requiredWhenDraftOf,
+  requiredWhenOf,
+  transitionsOf,
+} from '../lib/field-behaviour.js';
+import { RequiredWhenEditor, TransitionsEditor } from './field-behaviour.js';
 import { FieldEditor } from './field-editor.js';
 import { Button } from './ui/button.js';
 import {
@@ -223,6 +230,14 @@ export function EditDialog(props: {
     (props.field?.choices ?? []).join('\n'),
   );
   const [indexed, setIndexed] = useState(!!props.field?.indexed);
+  const [transitions, setTransitions] = useState(props.field?.transitions);
+  const [requiredWhen, setRequiredWhen] = useState(() =>
+    props.field
+      ? requiredWhenDraftOf(props.table, props.field)
+      : { on: false, field: '', input: '' },
+  );
+  const conditional = props.field !== undefined && mayRequireWhen(props.field);
+  const condition = requiredWhenOf(props.table, requiredWhen);
   const indexable =
     props.field !== undefined &&
     props.field.kind !== 'system' &&
@@ -235,11 +250,14 @@ export function EditDialog(props: {
   const kept = (props.field?.choices ?? []).every((choice) =>
     choiceList.includes(choice),
   );
-  const ready = title.trim() !== '' && (props.field?.kind !== 'choice' || kept);
+  const ready =
+    title.trim() !== '' &&
+    (props.field?.kind !== 'choice' || kept) &&
+    (!conditional || condition !== undefined);
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
-      <DialogContent>
+      <DialogContent className='max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl'>
         <DialogHeader>
           <DialogTitle>{t('edit.title', { title: subject.title })}</DialogTitle>
         </DialogHeader>
@@ -279,6 +297,22 @@ export function EditDialog(props: {
             </span>
           </label>
         ) : null}
+        {props.field?.kind === 'choice' ? (
+          <TransitionsEditor
+            choices={choiceList}
+            value={transitions}
+            onChange={setTransitions}
+          />
+        ) : null}
+        {conditional && props.field ? (
+          <RequiredWhenEditor
+            table={props.table}
+            field={props.field}
+            value={requiredWhen}
+            invalid={requiredWhen.field !== '' && condition === undefined}
+            onChange={setRequiredWhen}
+          />
+        ) : null}
         {indexable ? (
           <label className='grid gap-1 text-sm'>
             <span className='flex items-center gap-2'>
@@ -315,7 +349,16 @@ export function EditDialog(props: {
                       patch: {
                         ...patch,
                         ...(props.field.kind === 'choice'
-                          ? { choices: choiceList }
+                          ? {
+                              choices: choiceList,
+                              transitions: transitionsOf(
+                                transitions,
+                                choiceList,
+                              ),
+                            }
+                          : {}),
+                        ...(conditional && condition !== undefined
+                          ? { requiredWhen: condition }
                           : {}),
                         ...(indexable && indexed !== !!props.field.indexed
                           ? { indexed }

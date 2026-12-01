@@ -1,21 +1,36 @@
 /**
- * Fires the builder's rules after a record of a builder table is created, changed or deleted. Each switched-on rule of
- * the table and event whose condition the change meets notifies, through `notify()`, the members of its roles and the
- * people it names who may read the table, never the person who made the change. A change rule with a condition fires
- * when the record comes to meet it: the record before the change did not, the record after it does.
+ * Fires the builder's rules when a record of a builder table is created, changed or deleted. A rule fires for a
+ * change when it is switched on, watches the table and the event, and the change meets its condition: a change rule
+ * with a condition fires when the record comes to meet it (the record before the change did not, the record after it
+ * does).
+ *
+ * Before the change is saved, `prepare()` answers the values the firing rules' `set` actions give the record, in the
+ * order of the rules' names, each rule seeing the values the earlier ones set. Once it is saved, `fire()` adds the
+ * records the `create` actions describe, which set off no rules of their own, and notifies, through `notify()`, the
+ * members of each rule's roles and the people it names who may read the table, never the person who made the change.
  *
  * Firing never fails the change that caused it: the record is already saved, so the routes log what fails here.
  */
-import type { BuilderRecord, RecordValue } from '../../shared/data.js';
+import type {
+  BuilderRecord,
+  RecordValue,
+  RecordValues,
+} from '../../shared/data.js';
 import { OPEN_PAGES_PATH } from '../../shared/pages.js';
 import {
   fillTemplate,
+  type ActionValue,
   type RuleCondition,
   type RuleEvent,
   type RuleView,
 } from '../../shared/rules.js';
-import type { FieldView, TableView } from '../../shared/tables.js';
+import {
+  meetsCondition,
+  type FieldView,
+  type TableView,
+} from '../../shared/tables.js';
 import type { VisualBuilderPages } from '../pages/service.js';
+import type { PendingChange, VisualBuilderRecords } from '../tables/records.js';
 import type { RecipientDirectory } from './directory.js';
 import type { VisualBuilderRules } from './service.js';
 
@@ -44,15 +59,20 @@ export interface RecordChange {
 
 /** Whether `record` meets `condition`. */
 export function meets(
-  record: BuilderRecord | undefined,
+  record: Readonly<Record<string, RecordValue>> | undefined,
   condition: RuleCondition,
 ): boolean {
-  if (!record || !(condition.field in record)) return false;
-  return record[condition.field] === condition.equals;
+  return meetsCondition(record, condition);
 }
 
 /** Whether `change` fires `rule`. */
-export function fires(rule: RuleView, change: RecordChange): boolean {
+export function fires(
+  rule: RuleView,
+  change: Pick<RecordChange, 'event'> & {
+    readonly before?: Readonly<Record<string, RecordValue>>;
+    readonly after?: Readonly<Record<string, RecordValue>>;
+  },
+): boolean {
   if (!rule.enabled || rule.event !== change.event) return false;
   const { condition } = rule;
   if (!condition) return true;
@@ -84,6 +104,25 @@ export function written(
   return String(value);
 }
 
+/** The value `to` gives a field, for `record` of `table` at `now`. */
+export function actionValue(
+  to: ActionValue,
+  record: Readonly<Record<string, RecordValue>>,
+  table: TableView,
+  now: Date,
+  target?: FieldView,
+): RecordValue {
+  if ('value' in to) return to.value;
+  if ('field' in to) return record[to.field] ?? null;
+  if ('now' in to) return now.toISOString();
+  if ('record' in to) return record.id ?? null;
+  const fields = new Map(table.fields.map((field) => [field.name, field]));
+  const text = fillTemplate(to.template, (name) =>
+    written(fields.get(name), record[name]),
+  );
+  return target?.kind === 'text' ? text.slice(0, 255) : text;
+}
+
 export class VisualBuilderRuleRunner {
   public constructor(
     private readonly rules: VisualBuilderRules,
@@ -91,22 +130,87 @@ export class VisualBuilderRuleRunner {
     private readonly directory: () => RecipientDirectory,
     private readonly notify: () => RuleNotifier | undefined,
     private readonly now: () => Date = () => new Date(),
+    private readonly records?: () => VisualBuilderRecords,
   ) {}
 
-  /** Notifies for every rule `change` fires; answers the names of the rules that sent something. */
-  public async fire(change: RecordChange): Promise<string[]> {
-    const notify = this.notify();
-    if (!notify) return [];
+  /** The values the `set` actions of the rules `change` fires give the record, before it is saved. */
+  public async prepare(change: PendingChange): Promise<RecordValues> {
+    const rules = (await this.rules.active(change.table.name, change.event))
+      .filter((rule) => rule.actions?.some(({ type }) => type === 'set'))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (!rules.length) return {};
+    const fields = new Map(
+      change.table.fields.map((field) => [field.name, field]),
+    );
+    const after: Record<string, RecordValue> = { ...change.after };
+    const set: Record<string, RecordValue> = {};
+    const now = this.now();
+    for (const rule of rules) {
+      if (!fires(rule, { event: change.event, before: change.before, after }))
+        continue;
+      for (const action of rule.actions ?? []) {
+        const field = fields.get(action.type === 'set' ? action.field : '');
+        if (action.type !== 'set' || !field) continue;
+        const value = actionValue(action.to, after, change.table, now, field);
+        after[action.field] = value;
+        set[action.field] = value;
+      }
+    }
+    return set;
+  }
+
+  /**
+   * Adds the records and sends the notifications of every rule `change` fires; answers the names of the rules that
+   * added or sent something. An action that fails is logged through `onError` and the others go on.
+   */
+  public async fire(
+    change: RecordChange,
+    onError: (rule: string, error: unknown) => void = () => undefined,
+  ): Promise<string[]> {
     const record = change.after ?? change.before;
     if (!record) return [];
-    const sent: string[] = [];
+    const notify = this.notify();
+    const done: string[] = [];
     for (const rule of await this.rules.active(
       change.table.name,
       change.event,
     )) {
       if (!fires(rule, change)) continue;
+      let acted = false;
+      for (const action of rule.actions ?? []) {
+        if (action.type !== 'create' || !this.records) continue;
+        try {
+          const records = this.records();
+          const target = await records.table(action.table);
+          const fields = new Map(
+            target.fields.map((field) => [field.name, field]),
+          );
+          const values: Record<string, RecordValue> = {};
+          const now = this.now();
+          for (const [name, to] of Object.entries(action.values))
+            values[name] = actionValue(
+              to,
+              record,
+              change.table,
+              now,
+              fields.get(name),
+            );
+          await records.create(action.table, values, { automate: false });
+          acted = true;
+        } catch (error) {
+          onError(rule.name, error);
+        }
+      }
+      if (!rule.message || !notify) {
+        if (acted) done.push(rule.name);
+        continue;
+      }
+      const message = rule.message;
       const to = await this.recipients(rule, change);
-      if (!to.length) continue;
+      if (!to.length) {
+        if (acted) done.push(rule.name);
+        continue;
+      }
       const fields = new Map(
         change.table.fields.map((field) => [field.name, field]),
       );
@@ -115,10 +219,8 @@ export class VisualBuilderRuleRunner {
       await notify({
         to,
         data: {
-          title: fillTemplate(rule.message.title, valueOf),
-          body: rule.message.body
-            ? fillTemplate(rule.message.body, valueOf)
-            : '',
+          title: fillTemplate(message.title, valueOf),
+          body: message.body ? fillTemplate(message.body, valueOf) : '',
         },
         ...(target ? { target } : {}),
         source: {
@@ -134,9 +236,9 @@ export class VisualBuilderRuleRunner {
           this.now().getTime(),
         ].join(':'),
       });
-      sent.push(rule.name);
+      done.push(rule.name);
     }
-    return sent;
+    return done;
   }
 
   /** The people the rule names, once each, who may read the table, without the actor. */

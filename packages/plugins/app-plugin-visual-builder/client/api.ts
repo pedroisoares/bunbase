@@ -39,7 +39,9 @@ import type {
 } from '../shared/rules.js';
 import type {
   ChangePreview,
+  FieldCondition,
   FieldInput,
+  FieldTransitions,
   TableChange,
   TableSummary,
   TableView,
@@ -141,6 +143,8 @@ export type TableAction =
       readonly patch: TitlesPatch & {
         readonly choices?: readonly string[];
         readonly indexed?: boolean;
+        readonly transitions?: FieldTransitions | null;
+        readonly requiredWhen?: FieldCondition | null;
       };
     }
   | {
@@ -425,9 +429,14 @@ export function useRecordAction(
           return undefined;
       }
     },
+    // A rule may fill in fields or add records to other tables, so every table's records are read again.
     onSuccess: () =>
       queryClient.invalidateQueries({
-        queryKey: [...dataKey(table), 'records'],
+        predicate: ({ queryKey }) =>
+          queryKey[0] === 'visualBuilder' &&
+          queryKey[1] === 'tables' &&
+          queryKey[3] === 'data' &&
+          queryKey[4] === 'records',
       }),
   });
 }

@@ -17,6 +17,7 @@ import {
 import { errorKey, violatedFields } from '../lib/names.js';
 import {
   chosenFields,
+  fieldsNow,
   inputsOf,
   recordValuesOf,
   type InputValue,
@@ -237,7 +238,7 @@ export function RecordDialog(props: {
   // Files are uploaded with `update` on the table; a table without grants, in the builder, allows it.
   const mayUpload =
     (props.table as Partial<DataTableView>).permissions?.update ?? true;
-  const fields = chosenFields(props.table, props.fields).filter(
+  const allFields = chosenFields(props.table, props.fields).filter(
     (field) =>
       !(props.preset && field.name in props.preset) &&
       (field.kind !== 'attachment' || mayUpload),
@@ -245,7 +246,7 @@ export function RecordDialog(props: {
   const links = useRecordLabels(
     props.table.name,
     props.record?.id,
-    fields.some((field) => field.kind === 'link'),
+    allFields.some((field) => field.kind === 'link'),
   );
   // A new record whose files could not all be uploaded stays open as saved, so they can be added again.
   const [saved, setSaved] = useState<number>();
@@ -253,10 +254,11 @@ export function RecordDialog(props: {
   const files = useRecordFiles(
     props.table.name,
     recordId,
-    fields.some((field) => field.kind === 'attachment'),
+    allFields.some((field) => field.kind === 'attachment'),
   );
   const [queued, setQueued] = useState<QueuedFiles>({});
-  const [inputs, setInputs] = useState(() => inputsOf(fields, props.record));
+  const [inputs, setInputs] = useState(() => inputsOf(allFields, props.record));
+  const fields = fieldsNow(allFields, inputs, props.record);
   const [touched, setTouched] = useState(false);
   const [uploading, setUploading] = useState(false);
   const { values, invalid } = recordValuesOf(fields, inputs);

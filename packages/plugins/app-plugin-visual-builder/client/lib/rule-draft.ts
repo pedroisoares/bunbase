@@ -7,7 +7,11 @@ import {
   type RuleView,
 } from '../../shared/rules.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
+import { actionDraftOf, actionOf, type ActionDraft } from './action-draft.js';
 import { inputOf, valueOf, type InputValue } from './record-values.js';
+
+/** Finds a table the draft names, once it has loaded. */
+export type TableOf = (name: string) => TableView | undefined;
 
 /** A rule as its dialog edits it. */
 export interface RuleDraft {
@@ -19,11 +23,16 @@ export interface RuleDraft {
   readonly conditional: boolean;
   readonly conditionField: string;
   readonly conditionInput: InputValue;
+  /** Whether the rule notifies people; a rule that does not only acts. */
+  readonly notify: boolean;
   readonly roles: readonly string[];
   readonly users: readonly string[];
   readonly messageTitle: string;
   readonly messageBody: string;
   readonly page: string;
+  readonly actions: readonly ActionDraft[];
+  /** Whether the saved actions have been read again with their tables, so their values show in their controls. */
+  readonly actionsLoaded: boolean;
   readonly enabled: boolean;
 }
 
@@ -35,11 +44,14 @@ export const EMPTY_RULE: RuleDraft = {
   conditional: false,
   conditionField: '',
   conditionInput: '',
+  notify: true,
   roles: [],
   users: [],
   messageTitle: '',
   messageBody: '',
   page: '',
+  actions: [],
+  actionsLoaded: true,
   enabled: true,
 };
 
@@ -50,8 +62,15 @@ export function conditionFields(table: TableView): FieldView[] {
   );
 }
 
-/** The draft of a saved rule; `table` is its table, when it still exists, to show the condition value. */
-export function draftOf(rule: RuleView, table?: TableView): RuleDraft {
+/**
+ * The draft of a saved rule; `table` is its table, when it still exists, to show the condition value, and `tableOf`
+ * finds the tables its actions name, to show their values.
+ */
+export function draftOf(
+  rule: RuleView,
+  table?: TableView,
+  tableOf?: TableOf,
+): RuleDraft {
   const field = rule.condition
     ? table?.fields.find(({ name }) => name === rule.condition?.field)
     : undefined;
@@ -66,11 +85,16 @@ export function draftOf(rule: RuleView, table?: TableView): RuleDraft {
       rule.condition && field
         ? inputOf(field, rule.condition.equals)
         : String(rule.condition?.equals ?? ''),
+    notify: !!rule.message,
     roles: rule.recipients.roles,
     users: rule.recipients.users,
-    messageTitle: rule.message.title,
-    messageBody: rule.message.body ?? '',
+    messageTitle: rule.message?.title ?? '',
+    messageBody: rule.message?.body ?? '',
     page: rule.page ?? '',
+    actions: (rule.actions ?? []).map((action) =>
+      actionDraftOf(action, tableOf ?? (() => undefined), rule.table),
+    ),
+    actionsLoaded: !!tableOf,
     enabled: rule.enabled,
   };
 }
@@ -84,6 +108,7 @@ export function pagesOf(pages: readonly PageView[], table: string): PageView[] {
 export function draftProblems(
   draft: RuleDraft,
   table: TableView | undefined,
+  tableOf: TableOf = () => undefined,
 ): string[] {
   const problems: string[] = [];
   if (!draft.title.trim()) problems.push('title');
@@ -95,8 +120,16 @@ export function draftProblems(
     const value = field ? valueOf(field, draft.conditionInput) : undefined;
     if (value === undefined || value === null) problems.push('condition');
   }
-  if (!draft.roles.length && !draft.users.length) problems.push('recipients');
-  if (!draft.messageTitle.trim()) problems.push('message');
+  if (draft.notify) {
+    if (!draft.roles.length && !draft.users.length) problems.push('recipients');
+    if (!draft.messageTitle.trim()) problems.push('message');
+  } else if (!draft.actions.length) problems.push('nothing');
+  if (
+    draft.actions.some(
+      (action) => actionOf(action, tableOf, draft.table) === undefined,
+    )
+  )
+    problems.push('actions');
   return problems;
 }
 
@@ -104,8 +137,9 @@ export function draftProblems(
 function contentOf(
   draft: RuleDraft,
   table: TableView,
+  tableOf: TableOf,
 ): Omit<RuleInput, 'name'> | undefined {
-  if (draftProblems(draft, table).length) return undefined;
+  if (draftProblems(draft, table, tableOf).length) return undefined;
   const field = conditionFields(table).find(
     ({ name }) => name === draft.conditionField,
   );
@@ -118,12 +152,25 @@ function contentOf(
     ...(draft.conditional && field && equals !== undefined && equals !== null
       ? { condition: { field: field.name, equals } }
       : {}),
-    recipients: { roles: [...draft.roles], users: [...draft.users] },
-    message: {
-      title: draft.messageTitle.trim(),
-      ...(body ? { body } : {}),
-    },
-    ...(draft.page ? { page: draft.page } : {}),
+    recipients: draft.notify
+      ? { roles: [...draft.roles], users: [...draft.users] }
+      : { roles: [], users: [] },
+    ...(draft.notify
+      ? {
+          message: {
+            title: draft.messageTitle.trim(),
+            ...(body ? { body } : {}),
+          },
+        }
+      : {}),
+    ...(draft.actions.length
+      ? {
+          actions: draft.actions.flatMap(
+            (action) => actionOf(action, tableOf, draft.table) ?? [],
+          ),
+        }
+      : {}),
+    ...(draft.notify && draft.page ? { page: draft.page } : {}),
     enabled: draft.enabled,
   };
 }
@@ -131,21 +178,25 @@ function contentOf(
 export function ruleInputOf(
   draft: RuleDraft,
   table: TableView,
+  tableOf: TableOf,
 ): RuleInput | undefined {
-  const content = contentOf(draft, table);
+  const content = contentOf(draft, table, tableOf);
   return content ? { name: draft.name, ...content } : undefined;
 }
 
-/** The whole rule as a change, clearing a condition or page the draft dropped. */
+/** The whole rule as a change, clearing a condition, message or page the draft dropped. */
 export function rulePatchOf(
   draft: RuleDraft,
   table: TableView,
+  tableOf: TableOf,
 ): RulePatch | undefined {
-  const content = contentOf(draft, table);
+  const content = contentOf(draft, table, tableOf);
   if (!content) return undefined;
   return {
     ...content,
     condition: content.condition ?? null,
+    message: content.message ?? null,
+    actions: content.actions ?? [],
     page: content.page ?? null,
   };
 }

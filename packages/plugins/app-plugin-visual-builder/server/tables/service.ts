@@ -16,6 +16,8 @@ import { ApiError } from '@nocobase/app-server/router';
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
   BUILDER_TABLE_PREFIX,
+  CONDITION_FIELD_KINDS,
+  FIELD_BEHAVIOURS_COLLECTION,
   FILES_COLLECTION,
   SYSTEM_FIELDS,
   UNIQUE_KINDS,
@@ -24,14 +26,18 @@ import {
   linkColumnOf,
   tableNameFromCollection,
   type ChangePreview,
+  type FieldBehaviour,
+  type FieldCondition,
   type FieldInput,
   type FieldKind,
+  type FieldTransitions,
   type FieldView,
   type TableChange,
   type TableSummary,
   type TableView,
   type TitlesPatch,
 } from '../../shared/tables.js';
+import { problemOf } from './records.js';
 
 const domain = VISUAL_BUILDER_NAMESPACE;
 
@@ -209,11 +215,11 @@ export class VisualBuilderTables {
     return tables.sort((a, b) => a.title.localeCompare(b.title));
   }
 
-  /** One builder table with its fields, in the order they were created. */
+  /** One builder table with its fields, in the order they were created, and what the builder keeps about them. */
   public async get(name: string): Promise<TableView> {
     const definition = await this.definition(name);
     if (!definition) throw tableNotFound(name);
-    return this.view(name, definition);
+    return this.withBehaviours(this.view(name, definition));
   }
 
   /** The link fields of every builder table that link to `name`, its own included. */
@@ -281,7 +287,16 @@ export class VisualBuilderTables {
         });
       throw error;
     }
-    if (change.type === 'dropTable') return undefined;
+    if (change.type === 'dropTable') {
+      await this.behaviours().deleteMany({
+        filter: { builderTable: change.table } as never,
+      });
+      return undefined;
+    }
+    if (change.type === 'dropField')
+      await this.behaviours().deleteMany({
+        filter: { builderTable: change.table, field: change.field } as never,
+      });
     return this.get(change.type === 'createTable' ? change.name : change.table);
   }
 
@@ -313,11 +328,27 @@ export class VisualBuilderTables {
     patch: TitlesPatch & {
       readonly choices?: readonly string[];
       readonly indexed?: boolean;
+      readonly transitions?: FieldTransitions | null;
+      readonly requiredWhen?: FieldCondition | null;
     },
   ): Promise<TableView> {
     const table = await this.get(name);
     const current = table.fields.find((item) => item.name === field);
     if (!current || current.kind === 'system') throw fieldNotFound(name, field);
+    const behaviourViolations = behaviourProblems(
+      table,
+      current,
+      patch.choices ?? current.choices ?? [],
+      patch,
+    );
+    if (behaviourViolations.length)
+      throw new ApiError({
+        status: 'INVALID_ARGUMENT',
+        reason: 'INVALID_INPUT',
+        domain,
+        message: 'The field’s states or condition do not fit the table.',
+        fieldViolations: behaviourViolations,
+      });
     if (
       patch.indexed !== undefined &&
       (!INDEX_KINDS.includes(current.kind) || current.unique)
@@ -373,6 +404,17 @@ export class VisualBuilderTables {
         ...(patch.choices === undefined ? {} : { values: [...patch.choices] }),
       },
     );
+    if (patch.transitions !== undefined || patch.requiredWhen !== undefined)
+      await this.saveBehaviour(name, field, {
+        transitions:
+          patch.transitions === undefined
+            ? current.transitions
+            : (patch.transitions ?? undefined),
+        requiredWhen:
+          patch.requiredWhen === undefined
+            ? current.requiredWhen
+            : (patch.requiredWhen ?? undefined),
+      });
     if (patch.indexed !== undefined && patch.indexed !== !!current.indexed) {
       const existing = ((await this.definition(name))?.indexes ?? []).flatMap(
         (index) =>
@@ -558,6 +600,77 @@ export class VisualBuilderTables {
     return this.connection().repository(collectionNameOf(name)).count();
   }
 
+  /** Keeps `behaviour` for the field, or forgets it when it holds nothing. */
+  private async saveBehaviour(
+    table: string,
+    field: string,
+    behaviour: FieldBehaviour,
+  ): Promise<void> {
+    const repository = this.behaviours();
+    const filter = { builderTable: table, field } as never;
+    const values = {
+      transitions: behaviour.transitions ?? null,
+      requiredWhen: behaviour.requiredWhen ?? null,
+      updatedAt: new Date(),
+    };
+    const existing = await repository.count({ filter });
+    if (!behaviour.transitions && !behaviour.requiredWhen) {
+      if (existing) await repository.deleteMany({ filter });
+    } else if (existing)
+      await repository.updateOne({ filter, values: values as never });
+    else
+      await repository.createOne({
+        values: { builderTable: table, field, ...values } as never,
+      });
+  }
+
+  /**
+   * `table` with the states and conditions kept for its fields. What no longer fits the table, such as a condition on
+   * a field since dropped or made required, is left out rather than enforced.
+   */
+  private async withBehaviours(table: TableView): Promise<TableView> {
+    const rows = await this.behaviours().findMany({
+      filter: { builderTable: table.name } as never,
+    });
+    if (!rows.length) return table;
+    const kept = new Map(
+      rows.map((row) => [
+        row.field as string,
+        {
+          transitions: json<FieldTransitions>(row.transitions),
+          requiredWhen: json<FieldCondition>(row.requiredWhen),
+        },
+      ]),
+    );
+    return {
+      ...table,
+      fields: table.fields.map((field) => {
+        const behaviour = kept.get(field.name);
+        if (!behaviour) return field;
+        const transitions =
+          field.kind === 'choice' && behaviour.transitions
+            ? behaviour.transitions
+            : undefined;
+        const requiredWhen =
+          behaviour.requiredWhen &&
+          !behaviourProblems(table, field, field.choices ?? [], {
+            requiredWhen: behaviour.requiredWhen,
+          }).length
+            ? behaviour.requiredWhen
+            : undefined;
+        return {
+          ...field,
+          ...(transitions ? { transitions } : {}),
+          ...(requiredWhen ? { requiredWhen } : {}),
+        };
+      }),
+    };
+  }
+
+  private behaviours() {
+    return this.connection().repository(FIELD_BEHAVIOURS_COLLECTION);
+  }
+
   private view(name: string, definition: CollectionDefinition): TableView {
     const all = definition.fields ?? [];
     // A link's column is read through the link, so it is not a field of its own: the link takes its place.
@@ -681,4 +794,65 @@ function summarize(
     sql: result.sql ?? [],
     warnings: (result.warnings ?? []).map((warning) => warning.message),
   };
+}
+
+function json<T>(value: unknown): T | undefined {
+  if (value === null || value === undefined) return undefined;
+  return (typeof value === 'string' ? JSON.parse(value) : value) as T;
+}
+
+const CONDITION_KINDS = new Set(CONDITION_FIELD_KINDS);
+
+/** Every reason the states or condition `patch` gives `field` do not fit `table`; `choices` are the field's choices. */
+export function behaviourProblems(
+  table: TableView,
+  field: FieldView,
+  choices: readonly string[],
+  patch: {
+    readonly transitions?: FieldTransitions | null;
+    readonly requiredWhen?: FieldCondition | null;
+  },
+): { field: string; description: string }[] {
+  const problems: { field: string; description: string }[] = [];
+  if (patch.transitions) {
+    if (field.kind !== 'choice')
+      problems.push({
+        field: 'transitions',
+        description: 'Only a choice field has states.',
+      });
+    else
+      for (const [from, to] of Object.entries(patch.transitions))
+        for (const choice of [from, ...to])
+          if (!choices.includes(choice))
+            problems.push({
+              field: 'transitions',
+              description: `"${choice}" is not one of the field’s choices.`,
+            });
+  }
+  const condition = patch.requiredWhen;
+  if (condition) {
+    const source = table.fields.find(({ name }) => name === condition.field);
+    if (field.kind === 'attachment' || field.required)
+      problems.push({
+        field: 'requiredWhen',
+        description:
+          'Only a field that is not always required, and holds a value, can be required under a condition.',
+      });
+    if (!source || source.name === field.name)
+      problems.push({
+        field: 'requiredWhen.field',
+        description: `The table has no other field "${condition.field}".`,
+      });
+    else if (!CONDITION_KINDS.has(source.kind))
+      problems.push({
+        field: 'requiredWhen.field',
+        description: `A condition cannot compare "${condition.field}": choose a text, choice, number, yes or no, or date field.`,
+      });
+    else {
+      const problem = problemOf(source, condition.equals);
+      if (problem)
+        problems.push({ field: 'requiredWhen.equals', description: problem });
+    }
+  }
+  return problems;
 }

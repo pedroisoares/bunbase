@@ -300,7 +300,47 @@ const enUS = {
     tableMissing:
       'The table this page shows no longer exists. Delete the page, or create the table again.',
   },
+  behaviour: {
+    states: 'States',
+    limitChanges: 'Limit the changes between choices',
+    statesHint:
+      'Tick the choices a record may change to from each choice. A choice with nothing ticked is final: a record that holds it keeps it. A new record may start with any choice.',
+    from: 'From → to',
+    final: 'final',
+    allow: 'Allow from {{from}} to {{to}}',
+    requiredWhen: 'Required sometimes',
+    onlyWhen: 'Required only while another field holds a value',
+  },
+  ruleActions: {
+    title: 'Actions',
+    hint: 'What the rule does to records besides notifying.',
+    addSet: 'Fill a field',
+    addCreate: 'Add a record',
+    set: 'Fill a field of the record',
+    create: 'Add a record to a table',
+    field: 'Field to fill',
+    table: 'Table',
+    remove: 'Remove action',
+    sourceOf: 'Where {{field}} takes its value from',
+    valueOf: 'Value of {{field}}',
+    templatePlaceholder: 'Text, with fields such as {{example}}',
+    setHint:
+      'Filled in as part of the same change, before the record is checked and saved.',
+    createHint:
+      'Added once the change is saved. The new record does not set off rules of its own.',
+    deletedHint:
+      'A deleted record has no fields to fill; remove this action or choose another event.',
+    sources: {
+      value: 'A value',
+      template: 'Text with fields',
+      field: 'The value of a field',
+      now: 'The moment the rule fires',
+      record: 'The record that set off the rule',
+      skip: 'Leave empty',
+    },
+  },
   rules: {
+    notify: 'Notify people',
     heading: 'Rules',
     new: 'New rule',
     empty: 'No rules yet',
@@ -484,6 +524,8 @@ const enUS = {
     table: 'Table',
   },
   export: {
+    behavioursLeftOut:
+      'Some fields of «{{table}}» ({{fields}}) allow only some changes or are required under a condition; the generated code does not check this.',
     attachmentsLeftOut:
       'The attachment fields of «{{table}}» ({{fields}}) and their files are not exported.',
     heading: 'Export to code',

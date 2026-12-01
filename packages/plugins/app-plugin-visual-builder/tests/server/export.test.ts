@@ -12,7 +12,14 @@ import { VisualBuilderTables } from '../../server/tables/service.js';
 import type { PageView } from '../../shared/pages.js';
 import type { TableView } from '../../shared/tables.js';
 
-const test = createDatabaseTest();
+const test = createDatabaseTest({
+  migrations: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+});
 
 const system = (name: string, title: string) =>
   ({ name, kind: 'system', title, required: false }) as const;
@@ -166,6 +173,31 @@ describe('generateExport', () => {
     expect(files.map((file) => file.content).join('\n')).not.toContain(
       'photos',
     );
+  });
+
+  it('says which fields allow only some changes or are required under a condition', () => {
+    const { warnings } = generateExport({
+      module: 'loanDesk',
+      title: 'Empréstimos',
+      tables: [
+        {
+          ...loans,
+          fields: loans.fields.map((field) =>
+            field.kind === 'choice'
+              ? { ...field, transitions: { [field.choices![0]!]: [] } }
+              : field,
+          ),
+        },
+      ],
+      pages: [desk],
+      rules: 0,
+      now: new Date('2026-11-30T14:05:00Z'),
+    });
+    expect(warnings).toContainEqual({
+      code: 'behavioursLeftOut',
+      table: 'Empréstimos',
+      fields: [loans.fields.find((field) => field.kind === 'choice')!.title],
+    });
   });
 
   it('names the business object, the page grant and the route after the module', () => {

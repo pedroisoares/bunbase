@@ -1,5 +1,10 @@
 import type { BuilderRecord, RecordValue } from '../../shared/data.js';
-import type { FieldView, TableView } from '../../shared/tables.js';
+import {
+  choicesFrom,
+  meetsCondition,
+  type FieldView,
+  type TableView,
+} from '../../shared/tables.js';
 
 /** What a form control holds for a field: text for most kinds, a flag for yes or no. */
 export type InputValue = string | boolean;
@@ -111,4 +116,33 @@ export function chosenFields(
   if (!names) return fields;
   const byName = new Map(fields.map((field) => [field.name, field]));
   return names.flatMap((name) => byName.get(name) ?? []);
+}
+
+/**
+ * The fields as a form offers them while it is being filled: a choice field of a saved record offers only the
+ * changes its states allow, and a field required under a condition is required while the record, as filled in and as
+ * saved for the fields the form does not show, meets it.
+ */
+export function fieldsNow(
+  fields: readonly FieldView[],
+  inputs: Readonly<Record<string, InputValue>>,
+  record?: BuilderRecord,
+): FieldView[] {
+  if (!fields.some((field) => field.transitions || field.requiredWhen))
+    return [...fields];
+  const current: Record<string, RecordValue> = { ...record };
+  for (const field of valueFields(fields)) {
+    const input = inputs[field.name];
+    const value = input === undefined ? undefined : valueOf(field, input);
+    if (value !== undefined) current[field.name] = value;
+  }
+  return fields.map((field) => ({
+    ...field,
+    ...(field.transitions && record
+      ? { choices: choicesFrom(field, record[field.name]) }
+      : {}),
+    ...(field.requiredWhen && meetsCondition(current, field.requiredWhen)
+      ? { required: true }
+      : {}),
+  }));
 }

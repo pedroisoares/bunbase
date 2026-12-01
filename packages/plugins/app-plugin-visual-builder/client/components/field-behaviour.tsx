@@ -1,0 +1,191 @@
+import { useTranslation } from '@nocobase/i18n/client';
+import type { ReactElement } from 'react';
+
+import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import type {
+  FieldTransitions,
+  FieldView,
+  TableView,
+} from '../../shared/tables.js';
+import type { RequiredWhenDraft } from '../lib/field-behaviour.js';
+import { conditionFields } from '../lib/rule-draft.js';
+import { FieldControl } from './record-dialog.js';
+
+const SELECT_CLASS =
+  'h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30';
+
+/**
+ * The states of a choice field: when limited, a grid with a row for each choice a record holds and a column for each
+ * choice it may change to. A row with nothing ticked is a final choice.
+ */
+export function TransitionsEditor(props: {
+  readonly choices: readonly string[];
+  readonly value: FieldTransitions | undefined;
+  readonly onChange: (value: FieldTransitions | undefined) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { choices, value } = props;
+  const toggle = (from: string, to: string, on: boolean) => {
+    const next = new Set(value?.[from] ?? []);
+    if (on) next.add(to);
+    else next.delete(to);
+    props.onChange({
+      ...value,
+      [from]: choices.filter((choice) => next.has(choice)),
+    });
+  };
+  return (
+    <fieldset className='grid gap-2 rounded-lg border p-3 text-sm'>
+      <legend className='px-1 font-medium'>{t('behaviour.states')}</legend>
+      <label className='flex items-center gap-2'>
+        <input
+          type='checkbox'
+          checked={value !== undefined}
+          onChange={(event) =>
+            props.onChange(
+              event.target.checked
+                ? Object.fromEntries(
+                    choices.map((from) => [
+                      from,
+                      choices.filter((to) => to !== from),
+                    ]),
+                  )
+                : undefined,
+            )
+          }
+        />
+        {t('behaviour.limitChanges')}
+      </label>
+      {value ? (
+        <>
+          <p className='text-xs text-muted-foreground'>
+            {t('behaviour.statesHint')}
+          </p>
+          <div className='overflow-x-auto'>
+            <table className='text-left text-xs'>
+              <thead>
+                <tr>
+                  <th className='py-1 pr-3 font-medium text-muted-foreground'>
+                    {t('behaviour.from')}
+                  </th>
+                  {choices.map((to) => (
+                    <th
+                      key={to}
+                      scope='col'
+                      className='px-2 py-1 text-center font-medium'
+                    >
+                      {to}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {choices.map((from) => (
+                  <tr key={from} className='border-t'>
+                    <th scope='row' className='py-1 pr-3 font-medium'>
+                      {from}
+                      {(value[from] ?? []).length ? null : (
+                        <span className='font-normal text-muted-foreground'>
+                          {' '}
+                          ({t('behaviour.final')})
+                        </span>
+                      )}
+                    </th>
+                    {choices.map((to) => (
+                      <td key={to} className='px-2 py-1 text-center'>
+                        {from === to ? (
+                          <span className='text-muted-foreground'>—</span>
+                        ) : (
+                          <input
+                            type='checkbox'
+                            aria-label={t('behaviour.allow', { from, to })}
+                            checked={(value[from] ?? []).includes(to)}
+                            onChange={(event) =>
+                              toggle(from, to, event.target.checked)
+                            }
+                          />
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
+    </fieldset>
+  );
+}
+
+/** When a field that is not always required must have a value: while another field holds one. */
+export function RequiredWhenEditor(props: {
+  readonly table: TableView;
+  readonly field: FieldView;
+  readonly value: RequiredWhenDraft;
+  readonly invalid: boolean;
+  readonly onChange: (value: RequiredWhenDraft) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { value } = props;
+  const fields = conditionFields(props.table).filter(
+    ({ name }) => name !== props.field.name,
+  );
+  const source = fields.find(({ name }) => name === value.field);
+  return (
+    <fieldset className='grid gap-2 rounded-lg border p-3 text-sm'>
+      <legend className='px-1 font-medium'>
+        {t('behaviour.requiredWhen')}
+      </legend>
+      <label className='flex items-center gap-2'>
+        <input
+          type='checkbox'
+          checked={value.on}
+          disabled={!fields.length}
+          onChange={(event) =>
+            props.onChange({ ...value, on: event.target.checked })
+          }
+        />
+        {t('behaviour.onlyWhen')}
+      </label>
+      {value.on ? (
+        <div className='grid gap-3 sm:grid-cols-2'>
+          <label className='grid content-start gap-1'>
+            {t('rules.conditionField')}
+            <select
+              className={SELECT_CLASS}
+              value={value.field}
+              onChange={(event) =>
+                props.onChange({
+                  ...value,
+                  field: event.target.value,
+                  input: '',
+                })
+              }
+            >
+              <option value=''>{t('rules.chooseField')}</option>
+              {fields.map((field) => (
+                <option key={field.name} value={field.name}>
+                  {field.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          {source ? (
+            <FieldControl
+              field={{
+                ...source,
+                title: t('rules.conditionValue'),
+                required: false,
+                description: '',
+              }}
+              value={value.input}
+              invalid={props.invalid}
+              onChange={(input) => props.onChange({ ...value, input })}
+            />
+          ) : null}
+        </div>
+      ) : null}
+    </fieldset>
+  );
+}

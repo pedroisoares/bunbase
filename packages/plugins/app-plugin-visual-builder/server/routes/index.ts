@@ -61,7 +61,10 @@ import {
 import { VisualBuilderRules } from '../rules/service.js';
 import { VisualBuilderFiles, contentHeaders } from '../tables/files.js';
 import { VisualBuilderImport } from '../tables/import.js';
-import { VisualBuilderRecords } from '../tables/records.js';
+import {
+  VisualBuilderRecords,
+  type RecordAutomation,
+} from '../tables/records.js';
 import { VisualBuilderTables } from '../tables/service.js';
 import {
   BuilderRecordSchema,
@@ -164,7 +167,11 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     const connection = () =>
       container.resolve(databaseManagerToken).connection();
     const tables = new VisualBuilderTables(connection);
-    const records = new VisualBuilderRecords(tables, connection);
+    const records: VisualBuilderRecords = new VisualBuilderRecords(
+      tables,
+      connection,
+      (): RecordAutomation => (change) => runner.prepare(change),
+    );
     const pages = new VisualBuilderPages(tables, connection);
     const importer = new VisualBuilderImport(tables, connection);
     const disk = () =>
@@ -210,11 +217,13 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         await service.notify(RULE_KIND, notification);
       };
     };
-    const runner = new VisualBuilderRuleRunner(
+    const runner: VisualBuilderRuleRunner = new VisualBuilderRuleRunner(
       rules,
       pages,
       directory,
       notifier,
+      () => new Date(),
+      () => records,
     );
     /** Fires the table's rules for a change already saved; a failure is logged, never answered. */
     const fire = async (
@@ -223,11 +232,18 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     ): Promise<void> => {
       try {
         const principal = authz.identity.principal;
-        await runner.fire({
-          ...change,
-          table: await tables.get(change.table),
-          ...(principal?.type === 'user' ? { actor: principal.id } : {}),
-        });
+        await runner.fire(
+          {
+            ...change,
+            table: await tables.get(change.table),
+            ...(principal?.type === 'user' ? { actor: principal.id } : {}),
+          },
+          (rule: string, error: unknown) =>
+            console.error(
+              `Visual builder rule "${rule}" could not add a record.`,
+              error,
+            ),
+        );
       } catch (error: unknown) {
         console.error('Visual builder rules could not notify.', error);
       }
