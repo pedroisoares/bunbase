@@ -28,6 +28,7 @@ import {
   recordValuesOf,
 } from '../lib/record-values.js';
 import { FieldControl, RecordDialog } from './record-dialog.js';
+import { PrintButton } from './document-print.js';
 import { RecordHistory } from './record-history.js';
 import { FileField, FileList } from './record-files.js';
 import { useUploadQueued, type QueuedFiles } from '../lib/use-upload-queued.js';
@@ -429,6 +430,11 @@ export function DetailsBlock(props: {
       action={
         current ? (
           <div className='flex gap-1'>
+            <PrintButton
+              table={props.table}
+              record={current}
+              {...(links.data ? { labels: links.data } : {})}
+            />
             {mayChange(permissions, 'update', current) && editable.length ? (
               <Button
                 size='sm'

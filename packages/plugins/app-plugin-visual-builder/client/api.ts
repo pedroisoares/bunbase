@@ -25,6 +25,11 @@ import type {
   RecordLabels,
   RecordValues,
 } from '../shared/data.js';
+import type {
+  DocumentInput,
+  DocumentPatch,
+  DocumentView,
+} from '../shared/documents.js';
 import type { ExportRequest, ExportResult } from '../shared/export.js';
 import type {
   OpenPageView,
@@ -823,5 +828,94 @@ export function useExportCode(): UseMutationResult<
           json: request,
         })
       ).data,
+  });
+}
+
+const documentsKey = ['visualBuilder', 'documents'];
+
+/** Reads `GET /api/visualBuilder/documents?table=`: the documents written for a table, to manage them. */
+export function useDocuments(
+  table: string,
+): UseQueryResult<readonly DocumentView[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...documentsKey, table],
+    queryFn: async () =>
+      (
+        await api.request<{ data: DocumentView[] }>({
+          path: `${base}/documents`,
+          query: { table },
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/data/{table}/documents`: the documents a record of the table prints. */
+export function useTableDocuments(
+  table: string,
+  enabled = true,
+): UseQueryResult<readonly DocumentView[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...documentsKey, 'data', table],
+    enabled,
+    queryFn: async () =>
+      (
+        await api.request<{ data: DocumentView[] }>({
+          path: `${base}/data/${encodeURIComponent(table)}/documents`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type DocumentAction =
+  | { readonly type: 'create'; readonly document: DocumentInput }
+  | {
+      readonly type: 'update';
+      readonly name: string;
+      readonly patch: DocumentPatch;
+    }
+  | { readonly type: 'delete'; readonly name: string };
+
+/** Creates, changes or deletes a document, then refreshes the documents. */
+export function useDocumentAction(): UseMutationResult<
+  DocumentView | undefined,
+  Error,
+  DocumentAction
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: DocumentAction) => {
+      switch (action.type) {
+        case 'create':
+          return (
+            await api.request<{ data: DocumentView }>({
+              path: `${base}/documents`,
+              method: 'POST',
+              json: action.document,
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: DocumentView }>({
+              path: `${base}/documents/${encodeURIComponent(action.name)}`,
+              method: 'PATCH',
+              json: action.patch,
+            })
+          ).data;
+        case 'delete':
+          await api.request({
+            path: `${base}/documents/${encodeURIComponent(action.name)}`,
+            method: 'DELETE',
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: documentsKey }),
   });
 }

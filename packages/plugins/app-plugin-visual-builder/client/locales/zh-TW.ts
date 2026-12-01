@@ -61,6 +61,7 @@ const zhTW: VisualBuilderResource = {
   table: {
     linksTo: '關聯到 {{table}}',
     tabs: {
+      documents: '文件',
       fields: '欄位',
       records: '記錄',
     },
@@ -147,6 +148,8 @@ const zhTW: VisualBuilderResource = {
     close: '關閉',
   },
   errors: {
+    DOCUMENT_EXISTS: '已存在同名文件。',
+    DOCUMENT_NOT_FOUND: '文件已不存在。',
     NOT_RECORD_OWNER: '你只能修改自己建立的記錄。',
     FIELD_NOT_CHANGEABLE: '你不能修改此欄位。',
     FILE_TOO_LARGE: '檔案超出儲存空間允許的大小。',
@@ -563,6 +566,7 @@ const zhTW: VisualBuilderResource = {
     table: '資料表',
   },
   export: {
+    documentsLeftOut: '這些資料表的 {{documents}} 份列印文件不會匯出。',
     restrictedLeftOut:
       '「{{table}}」的部分欄位（{{fields}}）受限；產生的程式碼會讓所有能讀取該資料表的人看到它們，且不保留歷史。',
     behavioursLeftOut:
@@ -610,6 +614,26 @@ const zhTW: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: '再顯示 {{count}} 筆變更',
     more_other: '再顯示 {{count}} 筆變更',
+  },
+  documents: {
+    title: '文件',
+    description:
+      '由本資料表記錄列印的文件，如工單或收據，會填入記錄的值。能讀取記錄的人即可列印，且只顯示其可讀取的欄位。',
+    new: '新增文件',
+    edit: '編輯「{{title}}」',
+    delete: '刪除「{{title}}」',
+    empty: '尚無文件。',
+    body: '內文',
+    insert: '插入',
+    chooseField: '選擇欄位…',
+    today: '今天的日期',
+    syntax:
+      '用 {{field}} 表示記錄的值，行首寫 # 或 ## 表示標題，**文字** 表示粗體，--- 表示分隔線。',
+    preview: '預覽',
+    print: '列印',
+    printRecord: '列印記錄 {{id}}',
+    printTitle: '列印記錄 {{id}}',
+    document: '文件',
   },
 };
 

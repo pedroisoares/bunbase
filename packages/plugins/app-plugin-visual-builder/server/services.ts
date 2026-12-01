@@ -10,6 +10,7 @@ import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import { databaseManagerToken } from '@nocobase/db';
 
 import { RULE_KIND } from '../shared/rules.js';
+import { VisualBuilderDocuments } from './documents/service.js';
 import { VisualBuilderPages } from './pages/service.js';
 import { createRecipientDirectory } from './rules/directory.js';
 import {
@@ -30,6 +31,7 @@ export interface VisualBuilderServices {
   readonly pages: VisualBuilderPages;
   readonly rules: VisualBuilderRules;
   readonly runner: VisualBuilderRuleRunner;
+  readonly documents: VisualBuilderDocuments;
 }
 
 /** The channel types that deliver e-mail. */
@@ -110,7 +112,8 @@ export function visualBuilderServices(
     () => records,
     mailer,
   );
-  const services = { tables, records, pages, rules, runner };
+  const documents = new VisualBuilderDocuments(tables, connection);
+  const services = { tables, records, pages, rules, runner, documents };
   made.set(app, services);
   return services;
 }

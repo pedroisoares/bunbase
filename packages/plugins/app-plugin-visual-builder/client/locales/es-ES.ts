@@ -62,6 +62,7 @@ const esES: VisualBuilderResource = {
   table: {
     linksTo: 'Vincula con {{table}}',
     tabs: {
+      documents: 'Documentos',
       fields: 'Campos',
       records: 'Registros',
     },
@@ -159,6 +160,8 @@ const esES: VisualBuilderResource = {
     close: 'Cerrar',
   },
   errors: {
+    DOCUMENT_EXISTS: 'Ya existe un documento con este nombre.',
+    DOCUMENT_NOT_FOUND: 'El documento ya no existe.',
     NOT_RECORD_OWNER: 'Solo puedes cambiar los registros que creaste.',
     FIELD_NOT_CHANGEABLE: 'No puedes cambiar este campo.',
     FILE_TOO_LARGE: 'El archivo supera lo que permite el almacenamiento.',
@@ -601,6 +604,8 @@ const esES: VisualBuilderResource = {
     table: 'Tabla',
   },
   export: {
+    documentsLeftOut:
+      '{{documents}} documento(s) imprimible(s) de estas tablas no se exportan.',
     restrictedLeftOut:
       'Algunos campos de «{{table}}» ({{fields}}) están restringidos; el código generado deja verlos a quien lee la tabla y no guarda historial.',
     behavioursLeftOut:
@@ -650,6 +655,26 @@ const esES: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Mostrar {{count}} cambio más',
     more_other: 'Mostrar {{count}} cambios más',
+  },
+  documents: {
+    title: 'Documentos',
+    description:
+      'Documentos que imprime un registro de esta tabla, como una orden de trabajo o un recibo, rellenados con sus valores. Quien lee un registro puede imprimirlo y solo ve los campos que puede leer.',
+    new: 'Nuevo documento',
+    edit: 'Editar «{{title}}»',
+    delete: 'Eliminar «{{title}}»',
+    empty: 'Aún no hay documentos.',
+    body: 'Texto',
+    insert: 'Insertar',
+    chooseField: 'Elige un campo…',
+    today: 'Fecha de hoy',
+    syntax:
+      'Escribe {{field}} para un valor del registro, # o ## al inicio de una línea para un título, **palabras** para negrita y --- para una línea.',
+    preview: 'Vista previa',
+    print: 'Imprimir',
+    printRecord: 'Imprimir el registro {{id}}',
+    printTitle: 'Imprimir el registro {{id}}',
+    document: 'Documento',
   },
 };
 

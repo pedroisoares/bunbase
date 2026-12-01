@@ -63,6 +63,7 @@ const ptBR: VisualBuilderResource = {
   table: {
     linksTo: 'Liga com {{table}}',
     tabs: {
+      documents: 'Documentos',
       fields: 'Campos',
       records: 'Registros',
     },
@@ -161,6 +162,8 @@ const ptBR: VisualBuilderResource = {
     close: 'Fechar',
   },
   errors: {
+    DOCUMENT_EXISTS: 'Já existe um documento com este nome.',
+    DOCUMENT_NOT_FOUND: 'O documento não existe mais.',
     NOT_RECORD_OWNER: 'Você só pode alterar os registros que criou.',
     FIELD_NOT_CHANGEABLE: 'Você não pode alterar este campo.',
     FILE_TOO_LARGE: 'O arquivo é maior do que o armazenamento permite.',
@@ -602,6 +605,8 @@ const ptBR: VisualBuilderResource = {
     table: 'Tabela',
   },
   export: {
+    documentsLeftOut:
+      '{{documents}} documento(s) para imprimir destas tabelas não são exportados.',
     restrictedLeftOut:
       'Alguns campos de «{{table}}» ({{fields}}) são restritos; o código gerado deixa quem lê a tabela vê-los e não guarda histórico.',
     behavioursLeftOut:
@@ -651,6 +656,26 @@ const ptBR: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Mostrar mais {{count}} alteração',
     more_other: 'Mostrar mais {{count}} alterações',
+  },
+  documents: {
+    title: 'Documentos',
+    description:
+      'Documentos que um registro desta tabela imprime, como uma ordem de serviço ou um recibo, preenchidos com os valores dele. Quem vê um registro pode imprimi-lo, e só aparecem os campos que a pessoa pode ver.',
+    new: 'Novo documento',
+    edit: 'Editar «{{title}}»',
+    delete: 'Excluir «{{title}}»',
+    empty: 'Nenhum documento ainda.',
+    body: 'Texto',
+    insert: 'Inserir',
+    chooseField: 'Escolha um campo…',
+    today: 'Data de hoje',
+    syntax:
+      'Escreva {{field}} para um valor do registro, # ou ## no início da linha para um título, **palavras** para negrito e --- para uma linha.',
+    preview: 'Prévia',
+    print: 'Imprimir',
+    printRecord: 'Imprimir o registro {{id}}',
+    printTitle: 'Imprimir o registro {{id}}',
+    document: 'Documento',
   },
 };
 

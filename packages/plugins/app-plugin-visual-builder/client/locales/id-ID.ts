@@ -63,6 +63,7 @@ const idID: VisualBuilderResource = {
   table: {
     linksTo: 'Tertaut ke {{table}}',
     tabs: {
+      documents: 'Dokumen',
       fields: 'Kolom',
       records: 'Catatan',
     },
@@ -159,6 +160,8 @@ const idID: VisualBuilderResource = {
     close: 'Tutup',
   },
   errors: {
+    DOCUMENT_EXISTS: 'Sudah ada dokumen dengan nama ini.',
+    DOCUMENT_NOT_FOUND: 'Dokumen sudah tidak ada.',
     NOT_RECORD_OWNER: 'Anda hanya boleh mengubah catatan yang Anda buat.',
     FIELD_NOT_CHANGEABLE: 'Anda tidak boleh mengubah bidang ini.',
     FILE_TOO_LARGE: 'Berkas lebih besar dari yang diizinkan penyimpanan.',
@@ -600,6 +603,8 @@ const idID: VisualBuilderResource = {
     table: 'Tabel',
   },
   export: {
+    documentsLeftOut:
+      '{{documents}} dokumen cetak dari tabel ini tidak diekspor.',
     restrictedLeftOut:
       'Beberapa bidang «{{table}}» ({{fields}}) terbatas; kode yang dihasilkan menampilkannya kepada siapa pun yang membaca tabel dan tidak menyimpan riwayat.',
     behavioursLeftOut:
@@ -649,6 +654,26 @@ const idID: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Tampilkan {{count}} perubahan lagi',
     more_other: 'Tampilkan {{count}} perubahan lagi',
+  },
+  documents: {
+    title: 'Dokumen',
+    description:
+      'Dokumen yang dicetak dari catatan tabel ini, seperti perintah kerja atau kuitansi, diisi dengan nilainya. Siapa pun yang membaca catatan boleh mencetaknya dan hanya melihat bidang yang boleh dibacanya.',
+    new: 'Dokumen baru',
+    edit: 'Ubah «{{title}}»',
+    delete: 'Hapus «{{title}}»',
+    empty: 'Belum ada dokumen.',
+    body: 'Teks',
+    insert: 'Sisipkan',
+    chooseField: 'Pilih bidang…',
+    today: 'Tanggal hari ini',
+    syntax:
+      'Tulis {{field}} untuk nilai catatan, # atau ## di awal baris untuk judul, **kata** untuk tebal, dan --- untuk garis.',
+    preview: 'Pratinjau',
+    print: 'Cetak',
+    printRecord: 'Cetak catatan {{id}}',
+    printTitle: 'Cetak catatan {{id}}',
+    document: 'Dokumen',
   },
 };
 

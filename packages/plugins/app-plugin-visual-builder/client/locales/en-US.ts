@@ -62,6 +62,7 @@ const enUS = {
   table: {
     linksTo: 'Links to {{table}}',
     tabs: {
+      documents: 'Documents',
       fields: 'Fields',
       records: 'Records',
     },
@@ -157,6 +158,8 @@ const enUS = {
     close: 'Close',
   },
   errors: {
+    DOCUMENT_EXISTS: 'A document with this name already exists.',
+    DOCUMENT_NOT_FOUND: 'The document no longer exists.',
     NOT_RECORD_OWNER: 'You may change only the records you created.',
     FIELD_NOT_CHANGEABLE: 'You may not change this field.',
     FILE_TOO_LARGE: 'The file is larger than the file storage allows.',
@@ -595,6 +598,8 @@ const enUS = {
     table: 'Table',
   },
   export: {
+    documentsLeftOut:
+      '{{documents}} printable document(s) of these tables are not exported.',
     restrictedLeftOut:
       'Some fields of «{{table}}» ({{fields}}) are restricted; the generated code lets everyone who reads the table see them, and keeps no history.',
     behavioursLeftOut:
@@ -644,6 +649,26 @@ const enUS = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Show {{count}} more change',
     more_other: 'Show {{count}} more changes',
+  },
+  documents: {
+    title: 'Documents',
+    description:
+      'Documents a record of this table prints, such as a work order or a receipt, filled with its values. Whoever reads a record may print it, and sees only the fields they may read.',
+    new: 'New document',
+    edit: 'Edit «{{title}}»',
+    delete: 'Delete «{{title}}»',
+    empty: 'No documents yet.',
+    body: 'Text',
+    insert: 'Insert',
+    chooseField: 'Choose a field…',
+    today: 'Today’s date',
+    syntax:
+      'Write {{field}} for a value of the record, # or ## at the start of a line for a heading, **words** for bold, and --- for a line.',
+    preview: 'Preview',
+    print: 'Print',
+    printRecord: 'Print record {{id}}',
+    printTitle: 'Print record {{id}}',
+    document: 'Document',
   },
 };
 

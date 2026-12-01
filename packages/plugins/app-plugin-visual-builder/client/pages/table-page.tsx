@@ -9,6 +9,7 @@ import type { FieldView, TableView } from '../../shared/tables.js';
 import { useTable, useTables, useVisualBuilderMe } from '../api.js';
 import { DropDialog } from '../components/drop-dialog.js';
 import { RecordsPanel } from '../components/records-panel.js';
+import { DocumentsPanel } from '../components/documents-panel.js';
 import { AddFieldDialog, EditDialog } from '../components/table-dialogs.js';
 import { Badge } from '../components/ui/badge.js';
 import { Button } from '../components/ui/button.js';
@@ -106,7 +107,9 @@ function TableDetail(props: {
   const tables = useTables();
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open>();
-  const [view, setView] = useState<'fields' | 'records'>('fields');
+  const [view, setView] = useState<'fields' | 'records' | 'documents'>(
+    'fields',
+  );
   const { table, manage } = props;
   const close = () => setOpen(undefined);
 
@@ -151,7 +154,7 @@ function TableDetail(props: {
       </header>
 
       <div role='tablist' className='flex gap-1 border-b'>
-        {(['fields', 'records'] as const).map((tab) => (
+        {(['fields', 'records', 'documents'] as const).map((tab) => (
           <button
             key={tab}
             type='button'
@@ -171,7 +174,16 @@ function TableDetail(props: {
         ))}
       </div>
 
-      {view === 'records' ? (
+      {view === 'documents' ? (
+        <section
+          role='tabpanel'
+          id='table-panel-documents'
+          aria-labelledby='table-tab-documents'
+          className='rounded-lg border bg-card p-4 text-card-foreground sm:p-6'
+        >
+          <DocumentsPanel table={table} />
+        </section>
+      ) : view === 'records' ? (
         <section
           role='tabpanel'
           id='table-panel-records'

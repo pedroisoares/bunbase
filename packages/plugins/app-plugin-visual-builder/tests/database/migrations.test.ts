@@ -165,3 +165,22 @@ describeMigration('202612010070_visual_builder_create_record_changes', {
     );
   },
 });
+
+describeMigration('202612010080_visual_builder_create_documents', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderDocuments').toExist();
+    await expectCollection('visualBuilderDocuments').toHaveField('body', {
+      type: 'text',
+      nullable: false,
+    });
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderDocuments').not.toExist();
+  },
+});

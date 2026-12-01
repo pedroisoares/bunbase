@@ -31,6 +31,13 @@ import {
   type RecordChangeView,
 } from '../../shared/data.js';
 import {
+  MAX_DOCUMENT_LENGTH,
+  isDocumentName,
+  type DocumentInput,
+  type DocumentPatch,
+  type DocumentView,
+} from '../../shared/documents.js';
+import {
   FIELD_KINDS,
   MAX_CHOICES,
   MAX_CHOICE_LENGTH,
@@ -1192,6 +1199,10 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             fields: z.array(z.string()),
           }),
           z.object({
+            code: z.literal('documentsLeftOut'),
+            documents: z.number().int(),
+          }),
+          z.object({
             code: z.literal('restrictedLeftOut'),
             table: z.string(),
             fields: z.array(z.string()),
@@ -1206,7 +1217,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), who may read its restricted fields (`restrictedLeftOut`), and the saved views of its table blocks (`viewsLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), and the saved views of its table blocks (`viewsLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });
@@ -1261,3 +1272,58 @@ export const ChangesMetaSchema: z.ZodType<{
     total: z.number().int(),
   })
   .meta({ ref: 'VisualBuilderChangesMeta' });
+
+const DocumentName = z
+  .string()
+  .refine(isDocumentName, {
+    message:
+      'A document name is camel case: letters and digits, starting with a lower case letter, at most 40 characters.',
+  })
+  .meta({
+    description:
+      'The document name, in camel case, such as `workOrder`; it does not change.',
+  });
+
+const DocumentBody = z.string().min(1).max(MAX_DOCUMENT_LENGTH).meta({
+  description:
+    'The text, with `{{field}}` placeholders for the values of the record and `{{today}}` for the date it is printed; `#` and `##` start a heading, `**words**` are bold and `---` is a line.',
+});
+
+export const DocumentInputSchema: z.ZodType<DocumentInput> = z
+  .strictObject({
+    name: DocumentName,
+    title: Title,
+    table: TableName,
+    body: DocumentBody,
+  })
+  .meta({ ref: 'VisualBuilderDocumentInput' });
+
+export const DocumentPatchSchema: z.ZodType<DocumentPatch> = z
+  .strictObject({
+    title: Title.optional(),
+    body: DocumentBody.optional(),
+  })
+  .meta({ ref: 'VisualBuilderDocumentPatch' });
+
+export const DocumentViewSchema: z.ZodType<DocumentView> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    table: z
+      .string()
+      .meta({ description: 'The builder table it is printed from.' }),
+    body: z.string(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderDocument' });
+
+export const DocumentParams: z.ZodType<{ document: string }> = z.strictObject({
+  document: DocumentName,
+});
+
+export const DocumentsQuery: z.ZodType<{ table?: string }> = z.strictObject({
+  table: TableName.optional().meta({
+    description: 'Only the documents of this table.',
+  }),
+});
