@@ -32,6 +32,8 @@ type Identity =
        * data as `<table>.<action>`, `*` standing for every table.
        */
       readonly holds: readonly string[];
+      /** The user making the request; `ME` when absent. */
+      readonly user?: string;
     };
 
 interface Access {
@@ -77,7 +79,10 @@ async function application(
   }));
   const holdsAs = (who: Identity, { resource, action }: Access) => {
     if (!who.signedIn) return false;
-    if (resource.type === 'visualBuilder.table')
+    if (
+      resource.type === 'visualBuilder.table' ||
+      resource.type === 'visualBuilder.field'
+    )
       return (
         who.holds.includes(`${resource.id}.${action}`) ||
         who.holds.includes(`*.${action}`)
@@ -117,7 +122,15 @@ async function application(
         next: () => Promise<void>,
       ) => {
         context.set('authz', {
-          identity: { principal: { type: 'user', id: ME } },
+          identity: {
+            principal: {
+              type: 'user',
+              id: (() => {
+                const who = identity();
+                return (who.signedIn && who.user) || ME;
+              })(),
+            },
+          },
           require: (access: Access) => {
             required(access);
             if (!holds(access))
@@ -248,6 +261,7 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderUpdateRecord',
       'visualBuilderDeleteRecord',
       'visualBuilderGetRecordLabels',
+      'visualBuilderListRecordChanges',
       'visualBuilderListRecordFiles',
       'visualBuilderUploadRecordFile',
       'visualBuilderDownloadRecordFile',
@@ -639,7 +653,11 @@ describe('/api/visualBuilder/pages and /pageViews', () => {
         }),
         table: expect.objectContaining({
           name: 'loanRequests',
-          permissions: { create: true, update: false, delete: false },
+          permissions: expect.objectContaining({
+            create: true,
+            update: false,
+            delete: false,
+          }),
         }),
         related: [],
       },
@@ -890,6 +908,208 @@ describe('/api/visualBuilder/exportCode', () => {
     expect(
       (await router.request('/visualBuilder/exportCode', json(request))).status,
     ).toBe(403);
+  });
+});
+
+describe('record owners, restricted fields and history', () => {
+  test('lets a role reach only its people’s records, hides restricted fields, and keeps who changed what', async ({
+    connection,
+  }) => {
+    let identity: Identity = { signedIn: true, holds: ['use', 'manage'] };
+    const people = {
+      'u-ana': [] as string[],
+      'u-bia': [] as string[],
+      'u-boss': [] as string[],
+    };
+    const { router } = await application(() => identity, connection, {
+      roles: {},
+      people,
+    });
+    const as = (user: string, holds: readonly string[]) => {
+      identity = { signedIn: true, holds, user };
+    };
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/tables',
+          json({
+            ...loans,
+            fields: [
+              ...loans.fields,
+              { name: 'notes', kind: 'text', title: 'Notes' },
+            ],
+          }),
+        )
+      ).status,
+    ).toBe(201);
+    const restricted = await router.request(
+      '/visualBuilder/tables/loanRequests/fields/notes',
+      json({ restricted: true }, 'PATCH'),
+    );
+    expect(await restricted.json()).toMatchObject({
+      data: {
+        fields: expect.arrayContaining([
+          expect.objectContaining({ name: 'notes', restricted: true }),
+        ]),
+      },
+    });
+    expect(
+      await (await router.request('/visualBuilder/tables')).json(),
+    ).toMatchObject({
+      data: [{ name: 'loanRequests', restricted: [{ name: 'notes' }] }],
+    });
+
+    const requester = [
+      'loanRequests.readOwn',
+      'loanRequests.create',
+      'loanRequests.updateOwn',
+      'loanRequests.deleteOwn',
+    ];
+    as('u-ana', requester);
+    const refused = await router.request(
+      '/visualBuilder/data/loanRequests/records',
+      json({ values: { borrower: 'Ana', notes: 'secret' } }),
+    );
+    expect(refused.status).toBe(400);
+    const created = await router.request(
+      '/visualBuilder/data/loanRequests/records',
+      json({ values: { borrower: 'Ana' } }),
+    );
+    expect(created.status).toBe(201);
+    const ana = ((await created.json()) as { data: { id: number } }).data;
+    expect(ana).toMatchObject({ borrower: 'Ana', createdById: 'u-ana' });
+    expect(ana).not.toHaveProperty('notes');
+    expect(
+      await (await router.request('/visualBuilder/data/loanRequests')).json(),
+    ).toMatchObject({
+      data: {
+        fields: expect.not.arrayContaining([
+          expect.objectContaining({ name: 'notes' }),
+        ]),
+        permissions: {
+          create: true,
+          update: true,
+          delete: true,
+          reach: { read: 'own', update: 'own', delete: 'own' },
+          user: 'u-ana',
+        },
+      },
+    });
+
+    as('u-bia', requester);
+    const bia = (
+      (await (
+        await router.request(
+          '/visualBuilder/data/loanRequests/records',
+          json({ values: { borrower: 'Bia' } }),
+        )
+      ).json()) as { data: { id: number } }
+    ).data;
+    expect(
+      await (
+        await router.request('/visualBuilder/data/loanRequests/records')
+      ).json(),
+    ).toMatchObject({ data: [{ id: bia.id }], meta: { total: 1 } });
+    const anaPath = `/visualBuilder/data/loanRequests/records/${ana.id}`;
+    expect((await router.request(anaPath)).status).toBe(404);
+    expect(
+      (
+        await router.request(
+          anaPath,
+          json({ values: { borrower: 'X' } }, 'PATCH'),
+        )
+      ).status,
+    ).toBe(404);
+    expect((await router.request(anaPath, { method: 'DELETE' })).status).toBe(
+      404,
+    );
+
+    // Reading every record does not let a role change those of others.
+    as('u-bia', ['loanRequests.read', 'loanRequests.updateOwn']);
+    const notOwner = await router.request(
+      anaPath,
+      json({ values: { borrower: 'X' } }, 'PATCH'),
+    );
+    expect(notOwner.status).toBe(403);
+    expect(await notOwner.json()).toMatchObject({
+      error: { reason: 'NOT_RECORD_OWNER' },
+    });
+
+    as('u-boss', [
+      'loanRequests.read',
+      'loanRequests.update',
+      'loanRequests.notes.read',
+      'loanRequests.notes.update',
+    ]);
+    expect(
+      await (
+        await router.request('/visualBuilder/data/loanRequests/records')
+      ).json(),
+    ).toMatchObject({ meta: { total: 2 } });
+    const changed = await router.request(
+      anaPath,
+      json({ values: { notes: 'Approved' } }, 'PATCH'),
+    );
+    expect(changed.status).toBe(200);
+    expect(await changed.json()).toMatchObject({
+      data: { notes: 'Approved', createdById: 'u-ana' },
+    });
+
+    const history = await router.request(`${anaPath}/changes`);
+    expect(history.status).toBe(200);
+    expect(await history.json()).toMatchObject({
+      data: [
+        {
+          event: 'updated',
+          actor: { id: 'u-boss', name: 'boss' },
+          changes: [{ field: 'notes', to: 'Approved' }],
+        },
+        {
+          event: 'created',
+          actor: { id: 'u-ana', name: 'ana' },
+          changes: [{ field: 'borrower', to: 'Ana' }],
+        },
+      ],
+      meta: { total: 2 },
+    });
+
+    // Reading a restricted field without changing it: it is shown, marked, and refused in a change.
+    as('u-ana', [...requester, 'loanRequests.notes.read']);
+    expect(
+      await (await router.request('/visualBuilder/data/loanRequests')).json(),
+    ).toMatchObject({
+      data: {
+        fields: expect.arrayContaining([
+          expect.objectContaining({ name: 'notes', readOnly: true }),
+        ]),
+      },
+    });
+    expect(
+      (await router.request(anaPath, json({ values: { notes: 'x' } }, 'PATCH')))
+        .status,
+    ).toBe(400);
+
+    // Without the field, its changes are left out of the history.
+    as('u-ana', requester);
+    expect(
+      await (await router.request(`${anaPath}/changes`)).json(),
+    ).toMatchObject({
+      data: [{ event: 'updated', changes: [] }, { event: 'created' }],
+    });
+    expect((await router.request(anaPath, { method: 'DELETE' })).status).toBe(
+      204,
+    );
+
+    as('u-boss', ['loanRequests.read']);
+    expect(
+      await (await router.request(`${anaPath}/changes`)).json(),
+    ).toMatchObject({
+      data: [
+        { event: 'deleted', actor: { id: 'u-ana' } },
+        { event: 'updated' },
+        { event: 'created' },
+      ],
+    });
   });
 });
 

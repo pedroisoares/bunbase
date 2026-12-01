@@ -342,6 +342,17 @@ test('a scheduled rule acts once each time it is due on the records that meet it
   expect(await records.get('tickets', old.id)).toMatchObject({
     status: 'Atrasado',
   });
+  // The record's history names the rule that changed it.
+  const { changes } = await records.changes('tickets', old.id, {
+    page: 1,
+    pageSize: 10,
+  });
+  expect(changes[0]).toMatchObject({
+    event: 'updated',
+    rule: 'late',
+    changes: [{ field: 'status', to: 'Atrasado' }],
+  });
+  expect(changes[0]).not.toHaveProperty('actorId');
   expect(sent.map(({ to, data }) => [to, data.title])).toEqual([
     [['7', '8'], 'Sem rede está atrasado'],
   ]);

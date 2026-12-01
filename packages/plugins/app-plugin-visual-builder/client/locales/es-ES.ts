@@ -12,6 +12,13 @@ const esES: VisualBuilderResource = {
       create: 'Crear',
       update: 'Editar',
       delete: 'Eliminar',
+      readOwn: 'Ver los propios',
+      updateOwn: 'Editar los propios',
+      deleteOwn: 'Eliminar los propios',
+    },
+    fieldActions: {
+      read: 'Ver',
+      update: 'Editar',
     },
     section: 'Constructor visual',
     settings: {
@@ -75,6 +82,9 @@ const esES: VisualBuilderResource = {
     loadFailed: 'No se pudo cargar esta tabla. Puede que se haya eliminado.',
   },
   fields: {
+    restricted: 'Campo restringido',
+    restrictedHint:
+      'Solo los roles a los que se conceda en Roles y permisos › Tablas del constructor ven o cambian este campo.',
     attachmentHint:
       'Guarda archivos; nunca es obligatorio. Los archivos se envían al guardar el registro.',
     indexed: 'Búsqueda rápida',
@@ -149,6 +159,8 @@ const esES: VisualBuilderResource = {
     close: 'Cerrar',
   },
   errors: {
+    NOT_RECORD_OWNER: 'Solo puedes cambiar los registros que creaste.',
+    FIELD_NOT_CHANGEABLE: 'No puedes cambiar este campo.',
     FILE_TOO_LARGE: 'El archivo supera lo que permite el almacenamiento.',
     FILES_UNAVAILABLE:
       'Esta aplicación no guarda archivos. Pide a un administrador que configure el almacenamiento de archivos.',
@@ -568,6 +580,18 @@ const esES: VisualBuilderResource = {
     add: 'Añadir vista',
   },
   roleTab: {
+    levels: {
+      none: 'No',
+      own: 'Solo los propios',
+      all: 'Todos',
+    },
+    levelsHint:
+      '«Solo los propios» alcanza los registros que creó la persona. Un registro creado por una regla, o antes de que el constructor guardara quién lo creó, no tiene dueño.',
+    fieldsTitle: 'Campos restringidos',
+    fieldsDescription:
+      'Solo los roles marcados aquí ven o cambian estos campos, sea lo que sea que puedan hacer con la tabla.',
+    field: 'Campo',
+    droppedField: '{{name}} (campo eliminado)',
     title: 'Tablas del constructor',
     description:
       'Lo que este rol puede hacer con los registros de las tablas creadas en el constructor visual. Construir tablas se concede aparte, en Constructor visual.',
@@ -577,6 +601,8 @@ const esES: VisualBuilderResource = {
     table: 'Tabla',
   },
   export: {
+    restrictedLeftOut:
+      'Algunos campos de «{{table}}» ({{fields}}) están restringidos; el código generado deja verlos a quien lee la tabla y no guarda historial.',
     behavioursLeftOut:
       'Algunos campos de «{{table}}» ({{fields}}) solo permiten ciertos cambios o son obligatorios según una condición; el código generado no lo comprueba.',
     attachmentsLeftOut:
@@ -609,6 +635,21 @@ const esES: VisualBuilderResource = {
       'La página {{page}} tiene vistas guardadas ({{views}}), búsqueda y orden por columna, que no se exportan.',
     relatedLeftOut:
       'La página {{page}} tiene {{blocks}} bloque(s) de registros vinculados, que no se exportan.',
+  },
+  history: {
+    title: 'Historial',
+    byRule: 'Regla «{{rule}}»',
+    bySystem: 'Sistema',
+    loadFailed: 'No se pudo cargar el historial.',
+    empty: 'Aún no hay cambios registrados.',
+    events: {
+      created: 'creó el registro',
+      updated: 'cambió',
+      deleted: 'eliminó el registro',
+    },
+    fromTo: '{{from}} → {{to}}',
+    more_one: 'Mostrar {{count}} cambio más',
+    more_other: 'Mostrar {{count}} cambios más',
   },
 };
 

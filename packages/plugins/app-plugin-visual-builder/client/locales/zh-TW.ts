@@ -12,6 +12,13 @@ const zhTW: VisualBuilderResource = {
       create: '建立',
       update: '編輯',
       delete: '刪除',
+      readOwn: '檢視自己的',
+      updateOwn: '編輯自己的',
+      deleteOwn: '刪除自己的',
+    },
+    fieldActions: {
+      read: '檢視',
+      update: '編輯',
     },
     section: '視覺化建構器',
     settings: {
@@ -74,6 +81,9 @@ const zhTW: VisualBuilderResource = {
     loadFailed: '無法載入此資料表，它可能已被刪除。',
   },
   fields: {
+    restricted: '受限欄位',
+    restrictedHint:
+      '只有在「角色與權限 › 建構器資料表」中獲授權的角色才能檢視或修改此欄位。',
     attachmentHint: '保存檔案；不能設為必填。檔案在儲存記錄時上傳。',
     indexed: '快速搜尋',
     indexedHint: '保留索引，使大表中依此欄位篩選和排序依然很快。',
@@ -137,6 +147,8 @@ const zhTW: VisualBuilderResource = {
     close: '關閉',
   },
   errors: {
+    NOT_RECORD_OWNER: '你只能修改自己建立的記錄。',
+    FIELD_NOT_CHANGEABLE: '你不能修改此欄位。',
     FILE_TOO_LARGE: '檔案超出儲存空間允許的大小。',
     FILES_UNAVAILABLE: '此應用程式不保存檔案。請管理員設定檔案儲存。',
     TOO_MANY_FILES: '此欄位的檔案已達上限（20 個）。',
@@ -530,6 +542,18 @@ const zhTW: VisualBuilderResource = {
     add: '新增檢視',
   },
   roleTab: {
+    levels: {
+      none: '無',
+      own: '僅自己的',
+      all: '全部',
+    },
+    levelsHint:
+      '「僅自己的」指本人建立的記錄。由規則建立、或在建構器記錄建立者之前建立的記錄沒有擁有者。',
+    fieldsTitle: '受限欄位',
+    fieldsDescription:
+      '只有在此勾選的角色才能檢視或修改這些欄位，無論其對資料表有何權限。',
+    field: '欄位',
+    droppedField: '{{name}}（已刪除的欄位）',
     title: '建構器資料表',
     description:
       '此角色可以對視覺化建構器中建立的資料表記錄做什麼。建構資料表的權限在「視覺化建構器」中另行授予。',
@@ -539,6 +563,8 @@ const zhTW: VisualBuilderResource = {
     table: '資料表',
   },
   export: {
+    restrictedLeftOut:
+      '「{{table}}」的部分欄位（{{fields}}）受限；產生的程式碼會讓所有能讀取該資料表的人看到它們，且不保留歷史。',
     behavioursLeftOut:
       '「{{table}}」的部分欄位（{{fields}}）只允許特定變更或依條件必填；產生的程式碼不檢查這些。',
     attachmentsLeftOut:
@@ -569,6 +595,21 @@ const zhTW: VisualBuilderResource = {
     viewsLeftOut:
       '頁面 {{page}} 的已儲存檢視（{{views}}）、搜尋和依欄排序不會匯出。',
     relatedLeftOut: '頁面 {{page}} 有 {{blocks}} 個關聯記錄區塊，不會匯出。',
+  },
+  history: {
+    title: '歷史',
+    byRule: '規則「{{rule}}」',
+    bySystem: '系統',
+    loadFailed: '無法載入歷史。',
+    empty: '尚無變更記錄。',
+    events: {
+      created: '建立了記錄',
+      updated: '修改了',
+      deleted: '刪除了記錄',
+    },
+    fromTo: '{{from}} → {{to}}',
+    more_one: '再顯示 {{count}} 筆變更',
+    more_other: '再顯示 {{count}} 筆變更',
   },
 };
 

@@ -4,15 +4,68 @@
  * every table (`*`), including the tables created later. No permission set holds any of them by default; an
  * unrestricted identity (root) always does. «Visual builder · Use» and «Manage tables» grant nothing on the data.
  */
-import type { FieldView, TableView } from './tables.js';
+import { OWNER_COLUMN, type FieldView, type TableView } from './tables.js';
 
 /** The authorization resource type of the builder's tables. */
 export const TABLE_RESOURCE_TYPE = 'visualBuilder.table';
 
-/** What a role may do with a table's records, in the order the role editor lists them. */
-export const TABLE_ACTIONS = ['read', 'create', 'update', 'delete'] as const;
+/**
+ * What a role may do with a table's records, in the order the role editor lists them. `read`, `update` and `delete`
+ * reach every record; `readOwn`, `updateOwn` and `deleteOwn` only the records the person created. A role holding both
+ * levels of an action reaches every record.
+ */
+export const TABLE_ACTIONS = [
+  'read',
+  'create',
+  'update',
+  'delete',
+  'readOwn',
+  'updateOwn',
+  'deleteOwn',
+] as const;
 
 export type TableDataAction = (typeof TABLE_ACTIONS)[number];
+
+/** The actions that reach every record, each with the action that reaches only the person's own. */
+export const OWN_ACTIONS = {
+  read: 'readOwn',
+  update: 'updateOwn',
+  delete: 'deleteOwn',
+} as const;
+
+/** The actions a request asks for: the own level is found from the action that reaches every record. */
+export type RecordAction = 'read' | 'create' | 'update' | 'delete';
+
+/** Which records an action reaches for the caller: every record, or only those they created. */
+export type RecordReach = 'all' | 'own';
+
+/**
+ * The authorization resource type of the restricted fields of the builder's tables: a restricted field is read only by
+ * those holding `read`, and changed only by those holding `update`, on `{table}.{field}`. Other fields follow the table.
+ */
+export const FIELD_RESOURCE_TYPE = 'visualBuilder.field';
+
+export const FIELD_ACTIONS = ['read', 'update'] as const;
+
+export type FieldDataAction = (typeof FIELD_ACTIONS)[number];
+
+/** The check for one action on one restricted field. */
+export function fieldAccess(
+  table: string,
+  field: string,
+  action: FieldDataAction,
+): {
+  readonly resource: {
+    readonly type: typeof FIELD_RESOURCE_TYPE;
+    readonly id: string;
+  };
+  readonly action: FieldDataAction;
+} {
+  return {
+    resource: { type: FIELD_RESOURCE_TYPE, id: `${table}.${field}` },
+    action,
+  };
+}
 
 /** The grant id that covers every builder table, those created later included. */
 export const EVERY_TABLE = '*';
@@ -36,7 +89,10 @@ export function tableAccess<A extends TableDataAction>(
 /** A stored value: text, a number (a link holds the linked record's id, an attachment field how many files it holds), yes or no, a date (`YYYY-MM-DD`), an instant (ISO 8601) or nothing. */
 export type RecordValue = string | number | boolean | null;
 
-/** A record of a builder table: its id, the instants the database keeps, and a value for each field. */
+/**
+ * A record of a builder table: its id, the instants the database keeps, and a value for each field. It also holds
+ * `createdById`, the user who created it, or null when a rule, the system or an import before the builder kept it did.
+ */
 export interface BuilderRecord {
   readonly id: number;
   readonly createdAt: string | null;
@@ -47,12 +103,56 @@ export interface BuilderRecord {
 /** The values a person sends for a record, by field name. */
 export type RecordValues = Readonly<Record<string, RecordValue>>;
 
-/** What the caller may do with a table's records beyond reading them. */
+/**
+ * What the caller may do with a table's records beyond reading them. `update` and `delete` are true when the caller may
+ * change some records; `reach` says whether those are every record or only the caller's own, as `user` names them.
+ */
 export interface TableDataPermissions {
   readonly create: boolean;
   readonly update: boolean;
   readonly delete: boolean;
+  readonly reach?: {
+    readonly read: RecordReach;
+    readonly update: RecordReach;
+    readonly delete: RecordReach;
+  };
+  /** The caller's user id, which `createdById` names for the records they created. */
+  readonly user?: string;
 }
+
+/** Whether the caller may `action` the record, by the permissions of its table. */
+export function mayChange(
+  permissions: TableDataPermissions,
+  action: 'update' | 'delete',
+  record: Readonly<Record<string, RecordValue>>,
+): boolean {
+  if (!permissions[action]) return false;
+  if ((permissions.reach?.[action] ?? 'all') === 'all') return true;
+  return !!permissions.user && record[OWNER_COLUMN] === permissions.user;
+}
+
+/** What one change to a record did to one field: its value before, after, or both. */
+export interface FieldChange {
+  readonly field: string;
+  readonly from?: RecordValue;
+  readonly to?: RecordValue;
+}
+
+/** One change in a record's history, as `GET /api/visualBuilder/data/{table}/records/{id}/changes` lists it. */
+export interface RecordChangeView {
+  readonly id: number;
+  readonly event: 'created' | 'updated' | 'deleted';
+  readonly at: string;
+  /** The person who made it, by user id and name; absent when a rule or the system made it. */
+  readonly actor?: { readonly id: string; readonly name: string };
+  /** The rule that made it. */
+  readonly rule?: string;
+  /** The fields it changed that the caller may read. */
+  readonly changes: readonly FieldChange[];
+}
+
+/** The most changes one page of a record's history lists. */
+export const MAX_CHANGES_PAGE_SIZE = 50;
 
 /** `GET /api/visualBuilder/data/{table}`: the table as its records need it, and what the caller may do. */
 export interface DataTableView extends TableView {

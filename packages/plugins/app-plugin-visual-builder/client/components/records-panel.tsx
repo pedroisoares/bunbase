@@ -4,7 +4,11 @@ import { FileUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import type { BuilderRecord, DataTableView } from '../../shared/data.js';
+import {
+  mayChange,
+  type BuilderRecord,
+  type DataTableView,
+} from '../../shared/data.js';
 import {
   RECORDS_PAGE_SIZE,
   useDataTable,
@@ -237,7 +241,7 @@ function RecordsList(props: { readonly view: DataTableView }): ReactElement {
                   </td>
                   <td className='py-2 text-right align-top'>
                     <div className='flex justify-end gap-1'>
-                      {permissions.update ? (
+                      {mayChange(permissions, 'update', record) ? (
                         <Button
                           size='icon-sm'
                           variant='ghost'
@@ -249,7 +253,7 @@ function RecordsList(props: { readonly view: DataTableView }): ReactElement {
                           <Pencil />
                         </Button>
                       ) : null}
-                      {permissions.delete ? (
+                      {mayChange(permissions, 'delete', record) ? (
                         <Button
                           size='icon-sm'
                           variant='ghost'

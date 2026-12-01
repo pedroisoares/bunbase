@@ -13,6 +13,13 @@ const viVN: VisualBuilderResource = {
       create: 'Tạo',
       update: 'Sửa',
       delete: 'Xóa',
+      readOwn: 'Xem của mình',
+      updateOwn: 'Sửa của mình',
+      deleteOwn: 'Xóa của mình',
+    },
+    fieldActions: {
+      read: 'Xem',
+      update: 'Sửa',
     },
     section: 'Trình dựng trực quan',
     settings: {
@@ -75,6 +82,9 @@ const viVN: VisualBuilderResource = {
     loadFailed: 'Không thể tải bảng này. Có thể bảng đã bị xóa.',
   },
   fields: {
+    restricted: 'Trường hạn chế',
+    restrictedHint:
+      'Chỉ các vai trò được cấp trong Vai trò và quyền › Bảng của trình xây dựng mới xem hoặc sửa trường này.',
     attachmentHint:
       'Chứa tệp; không bao giờ bắt buộc. Tệp được gửi khi lưu bản ghi.',
     indexed: 'Tìm kiếm nhanh',
@@ -147,6 +157,8 @@ const viVN: VisualBuilderResource = {
     close: 'Đóng',
   },
   errors: {
+    NOT_RECORD_OWNER: 'Bạn chỉ có thể sửa các bản ghi do bạn tạo.',
+    FIELD_NOT_CHANGEABLE: 'Bạn không thể sửa trường này.',
     FILE_TOO_LARGE: 'Tệp lớn hơn mức kho lưu trữ cho phép.',
     FILES_UNAVAILABLE:
       'Ứng dụng này không lưu tệp. Hãy nhờ quản trị viên thiết lập kho lưu trữ tệp.',
@@ -560,6 +572,18 @@ const viVN: VisualBuilderResource = {
     add: 'Thêm chế độ xem',
   },
   roleTab: {
+    levels: {
+      none: 'Không',
+      own: 'Chỉ của mình',
+      all: 'Tất cả',
+    },
+    levelsHint:
+      '«Chỉ của mình» áp dụng cho các bản ghi người đó đã tạo. Bản ghi do quy tắc tạo, hoặc tạo trước khi trình xây dựng lưu người tạo, không có chủ.',
+    fieldsTitle: 'Trường hạn chế',
+    fieldsDescription:
+      'Chỉ các vai trò được đánh dấu ở đây mới xem hoặc sửa các trường này, bất kể quyền của họ trên bảng.',
+    field: 'Trường',
+    droppedField: '{{name}} (trường đã xóa)',
     title: 'Bảng của trình dựng',
     description:
       'Những gì vai trò này được làm với bản ghi của các bảng tạo trong trình dựng trực quan. Quyền dựng bảng được cấp riêng, trong Trình dựng trực quan.',
@@ -569,6 +593,8 @@ const viVN: VisualBuilderResource = {
     table: 'Bảng',
   },
   export: {
+    restrictedLeftOut:
+      'Một số trường của «{{table}}» ({{fields}}) bị hạn chế; mã được tạo cho mọi người đọc bảng thấy chúng và không lưu lịch sử.',
     behavioursLeftOut:
       'Một số trường của «{{table}}» ({{fields}}) chỉ cho phép một số thay đổi hoặc bắt buộc theo điều kiện; mã được tạo không kiểm tra điều này.',
     attachmentsLeftOut:
@@ -601,6 +627,21 @@ const viVN: VisualBuilderResource = {
       'Trang {{page}} có chế độ xem đã lưu ({{views}}), tìm kiếm và sắp xếp theo cột, những thứ này không được xuất.',
     relatedLeftOut:
       'Trang {{page}} có {{blocks}} khối bản ghi liên kết, không được xuất.',
+  },
+  history: {
+    title: 'Lịch sử',
+    byRule: 'Quy tắc «{{rule}}»',
+    bySystem: 'Hệ thống',
+    loadFailed: 'Không tải được lịch sử.',
+    empty: 'Chưa có thay đổi nào được ghi lại.',
+    events: {
+      created: 'đã tạo bản ghi',
+      updated: 'đã thay đổi',
+      deleted: 'đã xóa bản ghi',
+    },
+    fromTo: '{{from}} → {{to}}',
+    more_one: 'Hiện thêm {{count}} thay đổi',
+    more_other: 'Hiện thêm {{count}} thay đổi',
   },
 };
 

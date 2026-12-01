@@ -42,10 +42,15 @@ import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_ROWS,
   MAX_LINK_OPTIONS,
+  MAX_CHANGES_PAGE_SIZE,
+  OWN_ACTIONS,
+  fieldAccess,
   tableAccess,
   type BuilderRecord,
   type DataTableView,
-  type TableDataAction,
+  type RecordAction,
+  type RecordChangeView,
+  type RecordReach,
 } from '../../shared/data.js';
 import type { OpenPageView } from '../../shared/pages.js';
 import {
@@ -58,9 +63,13 @@ import { createRecipientDirectory } from '../rules/directory.js';
 import type { RecordChange } from '../rules/runner.js';
 import { VisualBuilderFiles, contentHeaders } from '../tables/files.js';
 import { VisualBuilderImport } from '../tables/import.js';
+import type { RecordAccess } from '../tables/records.js';
 import {
   BuilderRecordSchema,
   ChangePreviewSchema,
+  ChangesMetaSchema,
+  ChangesQuery,
+  RecordChangeSchema,
   DataTableSummarySchema,
   DataTableViewSchema,
   RecordParams,
@@ -112,8 +121,8 @@ const USE_NOTE =
   'Requires the `use` action of the `visualBuilder.studio` settings item, which no permission set holds by default.';
 const LIST_NOTE =
   'Requires the `use` action of the `visualBuilder.studio` settings item, or the `read` action of the `authorization.permission-sets` settings item, so the role editor can list the tables a role may be granted.';
-const dataNote = (action: TableDataAction): string =>
-  `Requires the \`${action}\` action on the table as a \`visualBuilder.table\` resource (granted for that table or for \`*\`, every table), which no permission set holds by default. «Visual builder · Use» grants nothing on the data.`;
+const dataNote = (action: RecordAction): string =>
+  `Requires the \`${action}\` action on the table as a \`visualBuilder.table\` resource (granted for that table or for \`*\`, every table)${action === 'create' ? '' : `, or \`${OWN_ACTIONS[action]}\`, which reaches only the records the caller created`}; no permission set holds either by default. «Visual builder · Use» grants nothing on the data. Restricted fields are read only with \`read\`, and changed only with \`update\`, on the field as a \`visualBuilder.field\` resource.`;
 
 /** The settings check the role editor's readers hold. */
 const READ_PERMISSION_SETS = {
@@ -247,17 +256,64 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         await authz.require(READ_PERMISSION_SETS);
       await next();
     };
+    type Authz = AuthorizationEnv['Variables']['authz'];
+    /** Which records `action` reaches for the caller on `table`: every record, their own, or none. */
+    const reachOf = async (
+      authz: Authz,
+      table: string,
+      action: RecordAction,
+    ): Promise<RecordReach | undefined> => {
+      if (await authz.can(tableAccess(table, action))) return 'all';
+      if (
+        action !== 'create' &&
+        (await authz.can(tableAccess(table, OWN_ACTIONS[action])))
+      )
+        return 'own';
+      return undefined;
+    };
+    /** The caller's user id. */
+    const userOf = (authz: Authz): string | undefined => {
+      const principal = authz.identity.principal;
+      return principal?.type === 'user' ? principal.id : undefined;
+    };
+    /**
+     * What `action` reaches of `table`'s records for the caller: only their own records at the own level, and never the
+     * restricted fields they hold no grant on.
+     */
+    const accessOf = async (
+      authz: Authz,
+      table: string,
+      action: RecordAction,
+    ): Promise<RecordAccess> => {
+      const reach = await reachOf(authz, table, action);
+      const hidden = new Set<string>();
+      const readOnly = new Set<string>();
+      for (const field of (await tables.get(table)).fields) {
+        if (!field.restricted) continue;
+        if (!(await authz.can(fieldAccess(table, field.name, 'read'))))
+          hidden.add(field.name);
+        else if (!(await authz.can(fieldAccess(table, field.name, 'update'))))
+          readOnly.add(field.name);
+      }
+      return {
+        // A caller who is not a user reaches no record at the own level.
+        ...(reach === 'own' ? { owner: userOf(authz) ?? '' } : {}),
+        hidden,
+        readOnly,
+      };
+    };
     // The data routes check the table in the path before reading anything, so a person without a grant on it learns
     // nothing from the API, not even whether the table exists.
     const mayData =
-      (action: TableDataAction): MiddlewareHandler<AuthorizationEnv> =>
+      (action: RecordAction): MiddlewareHandler<AuthorizationEnv> =>
       async (context, next) => {
-        await context
-          .get('authz')
-          .require(tableAccess(context.req.param('table') ?? '', action));
+        const authz = context.get('authz');
+        const table = context.req.param('table') ?? '';
+        if (!(await reachOf(authz, table, action)))
+          await authz.require(tableAccess(table, action));
         await next();
       };
-    const data = (action: TableDataAction) =>
+    const data = (action: RecordAction) =>
       [
         authentication.required(),
         authorization.middleware(),
@@ -284,28 +340,89 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       404: apiErrorResponse(404),
     };
 
-    /** The table with what the caller may do with its records beyond reading them. */
+    /**
+     * The table with the fields the caller may read, those they may not change marked, and what they may do with its
+     * records beyond reading them.
+     */
     const dataView = async (
-      authz: AuthorizationEnv['Variables']['authz'],
+      authz: Authz,
       table: string,
-    ): Promise<DataTableView> => ({
-      ...(await tables.get(table)),
-      permissions: {
-        create: await authz.can(tableAccess(table, 'create')),
-        update: await authz.can(tableAccess(table, 'update')),
-        delete: await authz.can(tableAccess(table, 'delete')),
-      },
-    });
+    ): Promise<DataTableView> => {
+      const view = await tables.get(table);
+      const access = await accessOf(authz, table, 'read');
+      const [read, update, del] = await Promise.all([
+        reachOf(authz, table, 'read'),
+        reachOf(authz, table, 'update'),
+        reachOf(authz, table, 'delete'),
+      ]);
+      const user = userOf(authz);
+      return {
+        ...view,
+        fields: view.fields.flatMap((field) =>
+          access.hidden?.has(field.name)
+            ? []
+            : access.readOnly?.has(field.name)
+              ? [{ ...field, readOnly: true as const }]
+              : [field],
+        ),
+        permissions: {
+          create: !!(await reachOf(authz, table, 'create')),
+          update: !!update,
+          delete: !!del,
+          reach: {
+            read: read ?? 'all',
+            update: update ?? 'all',
+            delete: del ?? 'all',
+          },
+          ...(user === undefined ? {} : { user }),
+        },
+      };
+    };
 
-    /** The labels of the records `list` links to, for the linked tables the caller may read. */
+    /** The labels of the records `list` links to, for the linked tables and records the caller may read. */
     const labelsOf = async (
-      authz: AuthorizationEnv['Variables']['authz'],
+      authz: Authz,
       table: string,
       list: readonly BuilderRecord[],
     ) =>
-      records.labels(await tables.get(table), list, (target) =>
-        authz.can(tableAccess(target, 'read')),
+      records.labels(await tables.get(table), list, async (target) =>
+        (await reachOf(authz, target, 'read'))
+          ? accessOf(authz, target, 'read')
+          : undefined,
       );
+
+    const fileNotFound = (fileId: string) =>
+      new ApiError({
+        status: 'NOT_FOUND',
+        reason: 'FILE_NOT_FOUND',
+        domain: VISUAL_BUILDER_NAMESPACE,
+        message: `The record has no file "${fileId}".`,
+      });
+    /**
+     * Checks the caller may add or remove the files of `field` of the record: they read the record, change it at their
+     * level, and may change the field.
+     */
+    const mayChangeFiles = async (
+      authz: Authz,
+      table: string,
+      id: number,
+      field: string,
+    ): Promise<void> => {
+      const read = await accessOf(authz, table, 'read');
+      const record = await records.get(table, id, read);
+      const update = await accessOf(authz, table, 'update');
+      if (
+        (update.owner !== undefined && record.createdById !== update.owner) ||
+        update.hidden?.has(field) ||
+        update.readOnly?.has(field)
+      )
+        throw new ApiError({
+          status: 'PERMISSION_DENIED',
+          reason: 'FIELD_NOT_CHANGEABLE',
+          domain: VISUAL_BUILDER_NAMESPACE,
+          message: `You may not change the files of "${field}" on this record.`,
+        });
+    };
 
     routes.onError((error, context) => apiErrorHandler(error, context));
 
@@ -360,7 +477,11 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         },
       }),
       async (context) => {
-        const data = await tables.list();
+        const data = [];
+        for (const table of await tables.list()) {
+          const restricted = await tables.restrictedFields(table.name);
+          data.push(restricted.length ? { ...table, restricted } : table);
+        }
         return context.json({ data, meta: { total: data.length } });
       },
     );
@@ -549,8 +670,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         const authz = context.get('authz');
         const data = [];
         for (const table of await tables.list())
-          if (await authz.can(tableAccess(table.name, 'read')))
-            data.push(table);
+          if (await reachOf(authz, table.name, 'read')) data.push(table);
         return context.json({ data, meta: { total: data.length } });
       },
     );
@@ -597,12 +717,16 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       async (context) => {
         const { table } = context.req.valid('param');
         const { filter, search, sort, ...page } = context.req.valid('query');
-        const result = await records.list(table, {
-          ...page,
-          ...(filter === undefined ? {} : { conditions: filter }),
-          ...(search === undefined ? {} : { search }),
-          ...(sort === undefined ? {} : { sort }),
-        });
+        const result = await records.list(
+          table,
+          {
+            ...page,
+            ...(filter === undefined ? {} : { conditions: filter }),
+            ...(search === undefined ? {} : { search }),
+            ...(sort === undefined ? {} : { sort }),
+          },
+          await accessOf(context.get('authz'), table, 'read'),
+        );
         return context.json({
           data: result.records,
           meta: {
@@ -634,7 +758,11 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         const { table } = context.req.valid('param');
         const { search } = context.req.valid('query');
         return context.json({
-          data: await records.options(table, search),
+          data: await records.options(
+            table,
+            search,
+            await accessOf(context.get('authz'), table, 'read'),
+          ),
           meta: { limit: MAX_LINK_OPTIONS },
         });
       },
@@ -658,9 +786,15 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('json', RecordValuesSchema),
       async (context) => {
         const { table } = context.req.valid('param');
+        const authz = context.get('authz');
+        const user = userOf(authz);
         const data = await records.create(
           table,
           context.req.valid('json').values,
+          {
+            access: await accessOf(authz, table, 'create'),
+            ...(user === undefined ? {} : { actor: user }),
+          },
         );
         await fire(context.get('authz'), {
           table,
@@ -705,8 +839,13 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('json', ImportRequestSchema),
       async (context) => {
         const { table } = context.req.valid('param');
+        const authz = context.get('authz');
+        const user = userOf(authz);
         return context.json({
-          data: await importer.run(table, context.req.valid('json')),
+          data: await importer.run(table, context.req.valid('json'), {
+            access: await accessOf(authz, table, 'create'),
+            ...(user === undefined ? {} : { actor: user }),
+          }),
         });
       },
     );
@@ -728,7 +867,13 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('param', RecordParams),
       async (context) => {
         const { table, id } = context.req.valid('param');
-        return context.json({ data: await records.get(table, id) });
+        return context.json({
+          data: await records.get(
+            table,
+            id,
+            await accessOf(context.get('authz'), table, 'read'),
+          ),
+        });
       },
     );
 
@@ -749,11 +894,61 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('param', RecordParams),
       async (context) => {
         const { table, id } = context.req.valid('param');
+        const authz = context.get('authz');
         return context.json({
-          data: await labelsOf(context.get('authz'), table, [
-            await records.get(table, id),
+          data: await labelsOf(authz, table, [
+            await records.get(table, id, await accessOf(authz, table, 'read')),
           ]),
         });
+      },
+    );
+
+    routes.get(
+      '/data/:table/records/:id/changes',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'List the history of a record',
+        operationId: 'visualBuilderListRecordChanges',
+        description: `Lists, newest first, the changes made to one record: who made them (a person, or a rule) and what each field held before and after, at most ${MAX_CHANGES_PAGE_SIZE} a page. Fields the caller may not read are left out. A deleted record's history is kept, but only those who read every record of the table read it. ${dataNote('read')}`,
+        responses: {
+          200: listResponse(RecordChangeSchema, ChangesMetaSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordParams),
+      apiValidator('query', ChangesQuery),
+      async (context) => {
+        const { table, id } = context.req.valid('param');
+        const page = context.req.valid('query');
+        const authz = context.get('authz');
+        const access = await accessOf(authz, table, 'read');
+        await tables.get(table);
+        // At the own level the record must still be the caller's; the history of a deleted one is not theirs to read.
+        if (access.owner !== undefined) await records.get(table, id, access);
+        const result = await records.changes(table, id, page, access);
+        const actors = [
+          ...new Set(result.changes.flatMap((change) => change.actorId ?? [])),
+        ];
+        const names = new Map(
+          (await directory().users(actors)).flatMap((user) =>
+            typeof user.title === 'string'
+              ? [[user.id, user.title] as const]
+              : [],
+          ),
+        );
+        const data: RecordChangeView[] = result.changes.map(
+          ({ actorId, ...change }) => ({
+            ...change,
+            ...(actorId === undefined
+              ? {}
+              : {
+                  actor: { id: actorId, name: names.get(actorId) ?? actorId },
+                }),
+          }),
+        );
+        return context.json({ data, meta: { ...page, total: result.total } });
       },
     );
 
@@ -775,11 +970,19 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('json', RecordValuesSchema),
       async (context) => {
         const { table, id } = context.req.valid('param');
+        const authz = context.get('authz');
+        const user = userOf(authz);
+        // A record the caller cannot read is not found, whatever they may change.
+        await records.get(table, id, await accessOf(authz, table, 'read'));
         const before = await records.get(table, id);
         const data = await records.update(
           table,
           id,
           context.req.valid('json').values,
+          {
+            access: await accessOf(authz, table, 'update'),
+            ...(user === undefined ? {} : { actor: user }),
+          },
         );
         await fire(context.get('authz'), {
           table,
@@ -809,8 +1012,15 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('param', RecordParams),
       async (context) => {
         const { table, id } = context.req.valid('param');
+        const authz = context.get('authz');
+        const user = userOf(authz);
+        await records.get(table, id, await accessOf(authz, table, 'read'));
         const before = await records.get(table, id);
-        await records.delete(table, id);
+        const { owner } = await accessOf(authz, table, 'delete');
+        await records.delete(table, id, {
+          ...(owner === undefined ? {} : { owner }),
+          ...(user === undefined ? {} : { actor: user }),
+        });
         await files.removeRecord(table, id);
         await fire(context.get('authz'), { table, event: 'deleted', before });
         return context.body(null, 204);
@@ -834,8 +1044,11 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('param', RecordParams),
       async (context) => {
         const { table, id } = context.req.valid('param');
-        await records.get(table, id);
-        const data = await files.list(await tables.get(table), id);
+        const access = await accessOf(context.get('authz'), table, 'read');
+        await records.get(table, id, access);
+        const data = (await files.list(await tables.get(table), id)).filter(
+          (file) => !access.hidden?.has(file.field),
+        );
         return context.json({ data, meta: { total: data.length } });
       },
     );
@@ -867,7 +1080,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('param', RecordFieldParams),
       async (context) => {
         const { table, id, field } = context.req.valid('param');
-        await records.get(table, id);
+        await mayChangeFiles(context.get('authz'), table, id, field);
         const file = await fileOf(context);
         assertFileUploadSize(file, uploadLimit());
         const principal = context.get('authz').identity.principal;
@@ -912,11 +1125,17 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('query', FileContentQuery),
       async (context) => {
         const { table, id, fileId } = context.req.valid('param');
+        const access = await accessOf(context.get('authz'), table, 'read');
+        await records.get(table, id, access);
         const { file, body } = await files.content(
           await tables.get(table),
           id,
           fileId,
         );
+        if (access.hidden?.has(file.field)) {
+          await body.cancel();
+          throw fileNotFound(fileId);
+        }
         return new Response(body, {
           status: 200,
           headers: contentHeaders(file, context.req.valid('query').download),
@@ -941,6 +1160,11 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('param', RecordFileParams),
       async (context) => {
         const { table, id, fileId } = context.req.valid('param');
+        const file = (await files.list(await tables.get(table), id)).find(
+          (item) => item.id === fileId,
+        );
+        if (!file) throw fileNotFound(fileId);
+        await mayChangeFiles(context.get('authz'), table, id, file.field);
         await files.remove(await tables.get(table), id, fileId);
         return context.body(null, 204);
       },
@@ -1076,7 +1300,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         for (const page of await pages.list())
           if (
             existing.has(page.table) &&
-            (await authz.can(tableAccess(page.table, 'read')))
+            !!(await reachOf(authz, page.table, 'read'))
           )
             data.push(page);
         return context.json({ data, meta: { total: data.length } });
@@ -1103,14 +1327,15 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       async (context) => {
         const authz = context.get('authz');
         const page = await pages.get(context.req.valid('param').page);
-        await authz.require(tableAccess(page.table, 'read'));
+        if (!(await reachOf(authz, page.table, 'read')))
+          await authz.require(tableAccess(page.table, 'read'));
         const related: DataTableView[] = [];
         for (const block of page.blocks) {
           const name = block.kind === 'related' ? block.table : undefined;
           if (
             name === undefined ||
             related.some((table) => table.name === name) ||
-            !(await authz.can(tableAccess(name, 'read')))
+            !(await reachOf(authz, name, 'read'))
           )
             continue;
           try {

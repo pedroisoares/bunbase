@@ -27,6 +27,8 @@ import {
   type ImportResult,
   type RecordLabels,
   type RecordValues,
+  MAX_CHANGES_PAGE_SIZE,
+  type RecordChangeView,
 } from '../../shared/data.js';
 import {
   FIELD_KINDS,
@@ -272,6 +274,7 @@ export const FieldPatchSchema: z.ZodType<
     readonly indexed?: boolean;
     readonly transitions?: FieldTransitions | null;
     readonly requiredWhen?: FieldCondition | null;
+    readonly restricted?: boolean;
   }
 > = z
   .strictObject({
@@ -292,6 +295,10 @@ export const FieldPatchSchema: z.ZodType<
     requiredWhen: FieldConditionSchema.nullable().optional().meta({
       description:
         'Makes a field that is not always required required while another field of the record holds a value; `null` drops the condition.',
+    }),
+    restricted: z.boolean().optional().meta({
+      description:
+        'Restricts the field: only the roles granted `read` on it as a `visualBuilder.field` resource (`{table}.{field}`) read it, and only those granted `update` change it.',
     }),
   })
   .meta({ ref: 'VisualBuilderFieldPatch' });
@@ -320,6 +327,13 @@ export const TableSummarySchema: z.ZodType<TableSummary> = z
       .meta({ description: 'The database table, such as `bb_loan_requests`.' }),
     title: z.string(),
     description: z.string().optional(),
+    restricted: z
+      .array(z.object({ name: z.string(), title: z.string() }))
+      .optional()
+      .meta({
+        description:
+          'In the list of tables: its restricted fields, which a role is granted as `visualBuilder.field` resources.',
+      }),
   })
   .meta({ ref: 'VisualBuilderTableSummary' });
 
@@ -346,6 +360,14 @@ export const FieldViewSchema: z.ZodType<FieldView> = z
     requiredWhen: FieldConditionSchema.optional().meta({
       description:
         'Present when the field is required only while the record meets this condition.',
+    }),
+    restricted: z.literal(true).optional().meta({
+      description:
+        'Present when only the roles granted it as a `visualBuilder.field` resource read or change the field.',
+    }),
+    readOnly: z.literal(true).optional().meta({
+      description:
+        'Present, in a table read for its records, when the caller may read the field but not change it.',
     }),
   })
   .meta({ ref: 'VisualBuilderFieldView' });
@@ -395,6 +417,10 @@ export const BuilderRecordSchema: z.ZodType<BuilderRecord> = z
     id: z.number().int(),
     createdAt: z.string().nullable(),
     updatedAt: z.string().nullable(),
+    createdById: z.string().nullable().optional().meta({
+      description:
+        'The user who created the record; null for a record a rule, an import before the builder kept it, or the system created.',
+    }),
   })
   .catchall(RecordValueSchema)
   .meta({
@@ -402,6 +428,8 @@ export const BuilderRecordSchema: z.ZodType<BuilderRecord> = z
     description:
       'A record: its id, when it was created and changed, and a value for each field of the table.',
   });
+
+const RecordReachSchema = z.enum(['all', 'own']);
 
 export const DataTableViewSchema: z.ZodType<DataTableView> = z
   .object({
@@ -416,6 +444,21 @@ export const DataTableViewSchema: z.ZodType<DataTableView> = z
         create: z.boolean(),
         update: z.boolean(),
         delete: z.boolean(),
+        reach: z
+          .object({
+            read: RecordReachSchema,
+            update: RecordReachSchema,
+            delete: RecordReachSchema,
+          })
+          .optional()
+          .meta({
+            description:
+              'For each action, whether it reaches every record (`all`) or only those the caller created (`own`).',
+          }),
+        user: z.string().optional().meta({
+          description:
+            "The caller's user id, as `createdById` names the records they created.",
+        }),
       })
       .meta({
         description:
@@ -1149,6 +1192,11 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             fields: z.array(z.string()),
           }),
           z.object({
+            code: z.literal('restrictedLeftOut'),
+            table: z.string(),
+            fields: z.array(z.string()),
+          }),
+          z.object({
             code: z.literal('viewsLeftOut'),
             page: z.string(),
             views: z.number().int(),
@@ -1158,7 +1206,58 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), and the saved views of its table blocks (`viewsLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), who may read its restricted fields (`restrictedLeftOut`), and the saved views of its table blocks (`viewsLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });
+
+export const RecordChangeSchema: z.ZodType<RecordChangeView> = z
+  .object({
+    id: z.number().int(),
+    event: z.enum(['created', 'updated', 'deleted']),
+    at: z.string(),
+    actor: z
+      .object({ id: z.string(), name: z.string() })
+      .optional()
+      .meta({ description: 'The person who made the change.' }),
+    rule: z
+      .string()
+      .optional()
+      .meta({ description: 'The rule whose action made the change.' }),
+    changes: z
+      .array(
+        z.object({
+          field: z.string(),
+          from: RecordValueSchema.optional(),
+          to: RecordValueSchema.optional(),
+        }),
+      )
+      .meta({
+        description:
+          'What the change did to each field the caller may read: its value before (`from`), after (`to`), or both.',
+      }),
+  })
+  .meta({ ref: 'VisualBuilderRecordChange' });
+
+export const ChangesQuery: z.ZodType<{ page: number; pageSize: number }> =
+  z.strictObject({
+    page: z.coerce.number().int().positive().default(1),
+    pageSize: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(MAX_CHANGES_PAGE_SIZE)
+      .default(20),
+  });
+
+export const ChangesMetaSchema: z.ZodType<{
+  page: number;
+  pageSize: number;
+  total: number;
+}> = z
+  .object({
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    total: z.number().int(),
+  })
+  .meta({ ref: 'VisualBuilderChangesMeta' });

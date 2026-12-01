@@ -12,6 +12,13 @@ const zhCN: VisualBuilderResource = {
       create: '创建',
       update: '编辑',
       delete: '删除',
+      readOwn: '查看自己的',
+      updateOwn: '编辑自己的',
+      deleteOwn: '删除自己的',
+    },
+    fieldActions: {
+      read: '查看',
+      update: '编辑',
     },
     section: '可视化构建器',
     settings: {
@@ -74,6 +81,9 @@ const zhCN: VisualBuilderResource = {
     loadFailed: '无法加载此表，它可能已被删除。',
   },
   fields: {
+    restricted: '受限字段',
+    restrictedHint:
+      '只有在“角色和权限 › 构建器表”中获授权的角色才能查看或修改此字段。',
     attachmentHint: '保存文件；不能设为必填。文件在保存记录时上传。',
     indexed: '快速搜索',
     indexedHint: '保留索引，使大表中按此字段筛选和排序依然很快。',
@@ -137,6 +147,8 @@ const zhCN: VisualBuilderResource = {
     close: '关闭',
   },
   errors: {
+    NOT_RECORD_OWNER: '你只能修改自己创建的记录。',
+    FIELD_NOT_CHANGEABLE: '你不能修改此字段。',
     FILE_TOO_LARGE: '文件超出了存储允许的大小。',
     FILES_UNAVAILABLE: '此应用不保存文件。请管理员配置文件存储。',
     TOO_MANY_FILES: '此字段的文件已达上限（20 个）。',
@@ -530,6 +542,18 @@ const zhCN: VisualBuilderResource = {
     add: '添加视图',
   },
   roleTab: {
+    levels: {
+      none: '无',
+      own: '仅自己的',
+      all: '全部',
+    },
+    levelsHint:
+      '“仅自己的”指本人创建的记录。由规则创建、或在构建器记录创建者之前创建的记录没有所有者。',
+    fieldsTitle: '受限字段',
+    fieldsDescription:
+      '只有在此勾选的角色才能查看或修改这些字段，无论其对表有何权限。',
+    field: '字段',
+    droppedField: '{{name}}（已删除的字段）',
     title: '构建器数据表',
     description:
       '该角色可以对可视化构建器中创建的数据表的记录做什么。构建数据表的权限在「可视化构建器」中单独授予。',
@@ -539,6 +563,8 @@ const zhCN: VisualBuilderResource = {
     table: '数据表',
   },
   export: {
+    restrictedLeftOut:
+      '“{{table}}”的部分字段（{{fields}}）受限；生成的代码会让所有能读取该表的人看到它们，且不保留历史。',
     behavioursLeftOut:
       '「{{table}}」的部分字段（{{fields}}）只允许特定变更或按条件必填；生成的代码不检查这些。',
     attachmentsLeftOut:
@@ -568,6 +594,21 @@ const zhCN: VisualBuilderResource = {
     viewsLeftOut:
       '页面 {{page}} 的已保存视图（{{views}}）、搜索和按列排序不会导出。',
     relatedLeftOut: '页面 {{page}} 有 {{blocks}} 个关联记录区块，不会导出。',
+  },
+  history: {
+    title: '历史',
+    byRule: '规则“{{rule}}”',
+    bySystem: '系统',
+    loadFailed: '无法加载历史。',
+    empty: '暂无变更记录。',
+    events: {
+      created: '创建了记录',
+      updated: '修改了',
+      deleted: '删除了记录',
+    },
+    fromTo: '{{from}} → {{to}}',
+    more_one: '再显示 {{count}} 条变更',
+    more_other: '再显示 {{count}} 条变更',
   },
 };
 

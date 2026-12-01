@@ -230,6 +230,9 @@ export function EditDialog(props: {
     (props.field?.choices ?? []).join('\n'),
   );
   const [indexed, setIndexed] = useState(!!props.field?.indexed);
+  const [restricted, setRestricted] = useState(!!props.field?.restricted);
+  const restrictable =
+    props.field !== undefined && props.field.kind !== 'system';
   const [transitions, setTransitions] = useState(props.field?.transitions);
   const [requiredWhen, setRequiredWhen] = useState(() =>
     props.field
@@ -328,6 +331,21 @@ export function EditDialog(props: {
             </span>
           </label>
         ) : null}
+        {restrictable ? (
+          <label className='grid gap-1 text-sm'>
+            <span className='flex items-center gap-2'>
+              <input
+                type='checkbox'
+                checked={restricted}
+                onChange={(e) => setRestricted(e.target.checked)}
+              />
+              {t('fields.restricted')}
+            </span>
+            <span className='text-xs text-muted-foreground'>
+              {t('fields.restrictedHint')}
+            </span>
+          </label>
+        ) : null}
         <ErrorLine error={action.error} />
         <DialogFooter>
           <Button variant='outline' onClick={props.onClose}>
@@ -362,6 +380,10 @@ export function EditDialog(props: {
                           : {}),
                         ...(indexable && indexed !== !!props.field.indexed
                           ? { indexed }
+                          : {}),
+                        ...(restrictable &&
+                        restricted !== !!props.field.restricted
+                          ? { restricted }
                           : {}),
                       },
                     }

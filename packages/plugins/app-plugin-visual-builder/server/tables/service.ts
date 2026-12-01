@@ -19,6 +19,8 @@ import {
   CONDITION_FIELD_KINDS,
   FIELD_BEHAVIOURS_COLLECTION,
   FILES_COLLECTION,
+  OWNER_COLUMN,
+  RECORD_CHANGES_COLLECTION,
   SYSTEM_FIELDS,
   UNIQUE_KINDS,
   INDEX_KINDS,
@@ -184,8 +186,42 @@ export interface IncomingLink {
   readonly field: string;
 }
 
+/** The column a table keeps the creator of each record in; not a field, so the builder never shows it. */
+const OWNER_DEFINITION: FieldDefinition = {
+  name: OWNER_COLUMN,
+  type: 'string',
+  length: 64,
+  nullable: true,
+  title: 'Created by',
+};
+
 export class VisualBuilderTables {
+  /** The tables known to have the owner column, so that it is looked for once a process. */
+  private readonly owned = new Set<string>();
+
   public constructor(private readonly connection: () => DatabaseConnection) {}
+
+  /**
+   * Adds the owner column to a table made before the builder kept who created each record; the records already in it
+   * have no owner.
+   */
+  public async ensureOwnerColumn(name: string): Promise<void> {
+    if (this.owned.has(name)) return;
+    const definition = await this.definition(name);
+    if (!definition) throw tableNotFound(name);
+    if (!(definition.fields ?? []).some((field) => field.name === OWNER_COLUMN))
+      await this.connection().builder.apply(
+        [
+          {
+            type: 'addField',
+            collection: collectionNameOf(name),
+            field: OWNER_DEFINITION,
+          },
+        ],
+        { strict: true },
+      );
+    this.owned.add(name);
+  }
 
   /** Every builder table, by title. */
   public async list(): Promise<TableSummary[]> {
@@ -220,6 +256,19 @@ export class VisualBuilderTables {
     const definition = await this.definition(name);
     if (!definition) throw tableNotFound(name);
     return this.withBehaviours(this.view(name, definition));
+  }
+
+  /** The restricted fields of the table `name`, in the table's order. */
+  public async restrictedFields(
+    name: string,
+  ): Promise<{ name: string; title: string }[]> {
+    const count = await this.behaviours().count({
+      filter: { builderTable: name, restricted: true } as never,
+    });
+    if (!count) return [];
+    return (await this.get(name)).fields.flatMap((field) =>
+      field.restricted ? [{ name: field.name, title: field.title }] : [],
+    );
   }
 
   /** The link fields of every builder table that link to `name`, its own included. */
@@ -288,9 +337,13 @@ export class VisualBuilderTables {
       throw error;
     }
     if (change.type === 'dropTable') {
+      this.owned.delete(change.table);
       await this.behaviours().deleteMany({
         filter: { builderTable: change.table } as never,
       });
+      await this.connection()
+        .repository(RECORD_CHANGES_COLLECTION)
+        .deleteMany({ filter: { builderTable: change.table } as never });
       return undefined;
     }
     if (change.type === 'dropField')
@@ -330,6 +383,7 @@ export class VisualBuilderTables {
       readonly indexed?: boolean;
       readonly transitions?: FieldTransitions | null;
       readonly requiredWhen?: FieldCondition | null;
+      readonly restricted?: boolean;
     },
   ): Promise<TableView> {
     const table = await this.get(name);
@@ -404,8 +458,13 @@ export class VisualBuilderTables {
         ...(patch.choices === undefined ? {} : { values: [...patch.choices] }),
       },
     );
-    if (patch.transitions !== undefined || patch.requiredWhen !== undefined)
+    if (
+      patch.transitions !== undefined ||
+      patch.requiredWhen !== undefined ||
+      patch.restricted !== undefined
+    )
       await this.saveBehaviour(name, field, {
+        restricted: patch.restricted ?? !!current.restricted,
         transitions:
           patch.transitions === undefined
             ? current.transitions
@@ -472,6 +531,7 @@ export class VisualBuilderTables {
             nullable: true,
             title: 'Updated at',
           },
+          OWNER_DEFINITION,
         ];
         return [
           {
@@ -611,10 +671,15 @@ export class VisualBuilderTables {
     const values = {
       transitions: behaviour.transitions ?? null,
       requiredWhen: behaviour.requiredWhen ?? null,
+      restricted: behaviour.restricted ? true : null,
       updatedAt: new Date(),
     };
     const existing = await repository.count({ filter });
-    if (!behaviour.transitions && !behaviour.requiredWhen) {
+    if (
+      !behaviour.transitions &&
+      !behaviour.requiredWhen &&
+      !behaviour.restricted
+    ) {
       if (existing) await repository.deleteMany({ filter });
     } else if (existing)
       await repository.updateOne({ filter, values: values as never });
@@ -639,6 +704,7 @@ export class VisualBuilderTables {
         {
           transitions: json<FieldTransitions>(row.transitions),
           requiredWhen: json<FieldCondition>(row.requiredWhen),
+          restricted: !!row.restricted,
         },
       ]),
     );
@@ -662,6 +728,9 @@ export class VisualBuilderTables {
           ...field,
           ...(transitions ? { transitions } : {}),
           ...(requiredWhen ? { requiredWhen } : {}),
+          ...(behaviour.restricted && field.kind !== 'system'
+            ? { restricted: true }
+            : {}),
         };
       }),
     };
@@ -702,6 +771,7 @@ export class VisualBuilderTables {
     );
     const fields: FieldView[] = [];
     for (const field of ordered) {
+      if (field.name === OWNER_COLUMN) continue;
       const system = (SYSTEM_FIELDS as readonly string[]).includes(field.name);
       const kind = system ? 'system' : kindOf(field);
       if (kind === undefined) continue;

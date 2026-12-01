@@ -1,7 +1,8 @@
 /**
  * Registers the «Visual builder» settings item from `shared/access.ts` with the authorization plugin and lists it in a
- * Visual builder subsection of administration in the permission workspace, and the `visualBuilder.table` record type
- * from `shared/data.ts` for the data of each builder table. Registering grants nothing: a permission set holds an
+ * Visual builder subsection of administration in the permission workspace, the `visualBuilder.table` record type
+ * from `shared/data.ts` for the data of each builder table, and the `visualBuilder.field` record type for its
+ * restricted fields. Registering grants nothing: a permission set holds an
  * action only once an administrator ticks it.
  */
 import {
@@ -18,7 +19,12 @@ import {
   VISUAL_BUILDER_PACKAGE,
   accessText,
 } from '../../shared/access.js';
-import { TABLE_ACTIONS, TABLE_RESOURCE_TYPE } from '../../shared/data.js';
+import {
+  FIELD_ACTIONS,
+  FIELD_RESOURCE_TYPE,
+  TABLE_ACTIONS,
+  TABLE_RESOURCE_TYPE,
+} from '../../shared/data.js';
 
 export function registerVisualBuilderAccess(authz: AppAuthorization): void {
   authz.ui.sections.add({
@@ -45,6 +51,15 @@ export function registerVisualBuilderAccess(authz: AppAuthorization): void {
     actions: TABLE_ACTIONS.map((name) => ({
       name,
       title: accessText(`tableActions.${name}`),
+    })),
+  });
+  // The restricted fields of the builder tables: a grant names one field as `{table}.{field}`. A field that is not
+  // restricted follows its table, so these grants matter only once a table's designer restricts a field.
+  authz.resourceTypes.add({
+    type: FIELD_RESOURCE_TYPE,
+    actions: FIELD_ACTIONS.map((name) => ({
+      name,
+      title: accessText(`fieldActions.${name}`),
     })),
   });
 }

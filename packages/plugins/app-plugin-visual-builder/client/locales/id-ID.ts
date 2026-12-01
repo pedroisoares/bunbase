@@ -13,6 +13,13 @@ const idID: VisualBuilderResource = {
       create: 'Buat',
       update: 'Ubah',
       delete: 'Hapus',
+      readOwn: 'Lihat milik sendiri',
+      updateOwn: 'Ubah milik sendiri',
+      deleteOwn: 'Hapus milik sendiri',
+    },
+    fieldActions: {
+      read: 'Lihat',
+      update: 'Ubah',
     },
     section: 'Pembangun visual',
     settings: {
@@ -76,6 +83,9 @@ const idID: VisualBuilderResource = {
     loadFailed: 'Tabel ini tidak dapat dimuat. Mungkin sudah dihapus.',
   },
   fields: {
+    restricted: 'Bidang terbatas',
+    restrictedHint:
+      'Hanya peran yang diberi izin di Peran dan izin › Tabel pembangun yang melihat atau mengubah bidang ini.',
     attachmentHint:
       'Menyimpan berkas; tidak pernah wajib. Berkas dikirim saat catatan disimpan.',
     indexed: 'Pencarian cepat',
@@ -149,6 +159,8 @@ const idID: VisualBuilderResource = {
     close: 'Tutup',
   },
   errors: {
+    NOT_RECORD_OWNER: 'Anda hanya boleh mengubah catatan yang Anda buat.',
+    FIELD_NOT_CHANGEABLE: 'Anda tidak boleh mengubah bidang ini.',
     FILE_TOO_LARGE: 'Berkas lebih besar dari yang diizinkan penyimpanan.',
     FILES_UNAVAILABLE:
       'Aplikasi ini tidak menyimpan berkas. Minta administrator menyiapkan penyimpanan berkas.',
@@ -567,6 +579,18 @@ const idID: VisualBuilderResource = {
     add: 'Tambah tampilan',
   },
   roleTab: {
+    levels: {
+      none: 'Tidak',
+      own: 'Milik sendiri',
+      all: 'Semua',
+    },
+    levelsHint:
+      '«Milik sendiri» menjangkau catatan yang dibuat orang itu. Catatan yang dibuat aturan, atau sebelum pembangun menyimpan pembuatnya, tidak punya pemilik.',
+    fieldsTitle: 'Bidang terbatas',
+    fieldsDescription:
+      'Hanya peran yang dicentang di sini yang melihat atau mengubah bidang ini, apa pun yang boleh mereka lakukan pada tabel.',
+    field: 'Bidang',
+    droppedField: '{{name}} (bidang dihapus)',
     title: 'Tabel pembangun',
     description:
       'Apa yang boleh dilakukan peran ini dengan catatan tabel yang dibuat di pembangun visual. Membangun tabel diberikan terpisah, di Pembangun visual.',
@@ -576,6 +600,8 @@ const idID: VisualBuilderResource = {
     table: 'Tabel',
   },
   export: {
+    restrictedLeftOut:
+      'Beberapa bidang «{{table}}» ({{fields}}) terbatas; kode yang dihasilkan menampilkannya kepada siapa pun yang membaca tabel dan tidak menyimpan riwayat.',
     behavioursLeftOut:
       'Beberapa bidang «{{table}}» ({{fields}}) hanya mengizinkan perubahan tertentu atau wajib dengan syarat; kode yang dihasilkan tidak memeriksanya.',
     attachmentsLeftOut:
@@ -608,6 +634,21 @@ const idID: VisualBuilderResource = {
       'Halaman {{page}} memiliki tampilan tersimpan ({{views}}), pencarian, dan pengurutan kolom, yang tidak diekspor.',
     relatedLeftOut:
       'Halaman {{page}} memiliki {{blocks}} blok catatan tertaut, yang tidak diekspor.',
+  },
+  history: {
+    title: 'Riwayat',
+    byRule: 'Aturan «{{rule}}»',
+    bySystem: 'Sistem',
+    loadFailed: 'Riwayat tidak dapat dimuat.',
+    empty: 'Belum ada perubahan tercatat.',
+    events: {
+      created: 'membuat catatan',
+      updated: 'mengubah',
+      deleted: 'menghapus catatan',
+    },
+    fromTo: '{{from}} → {{to}}',
+    more_one: 'Tampilkan {{count}} perubahan lagi',
+    more_other: 'Tampilkan {{count}} perubahan lagi',
   },
 };
 

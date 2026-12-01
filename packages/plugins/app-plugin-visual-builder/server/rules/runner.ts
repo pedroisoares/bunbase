@@ -360,6 +360,7 @@ export class VisualBuilderRuleRunner {
         try {
           record = await records.update(rule.table, record.id, values, {
             automate: false,
+            rule: rule.name,
           });
         } catch (error) {
           onError(rule.name, error);
@@ -423,7 +424,10 @@ export class VisualBuilderRuleRunner {
               at,
               targetFields.get(name),
             );
-          await records.create(action.table, values, { automate: false });
+          await records.create(action.table, values, {
+            automate: false,
+            rule: rule.name,
+          });
           acted = true;
         } else if (action.type === 'email') {
           const to = addressesOf(action, record);

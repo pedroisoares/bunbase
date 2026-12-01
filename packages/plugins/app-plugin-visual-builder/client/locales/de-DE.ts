@@ -13,6 +13,13 @@ const deDE: VisualBuilderResource = {
       create: 'Erstellen',
       update: 'Bearbeiten',
       delete: 'Löschen',
+      readOwn: 'Eigene ansehen',
+      updateOwn: 'Eigene bearbeiten',
+      deleteOwn: 'Eigene löschen',
+    },
+    fieldActions: {
+      read: 'Ansehen',
+      update: 'Bearbeiten',
     },
     section: 'Visueller Builder',
     settings: {
@@ -77,6 +84,9 @@ const deDE: VisualBuilderResource = {
       'Diese Tabelle konnte nicht geladen werden. Vielleicht wurde sie gelöscht.',
   },
   fields: {
+    restricted: 'Eingeschränktes Feld',
+    restrictedHint:
+      'Nur Rollen, denen es unter Rollen und Berechtigungen › Builder-Tabellen gewährt wurde, sehen oder ändern dieses Feld.',
     attachmentHint:
       'Enthält Dateien; nie Pflicht. Die Dateien werden beim Speichern gesendet.',
     indexed: 'Schnelle Suche',
@@ -150,6 +160,9 @@ const deDE: VisualBuilderResource = {
     close: 'Schließen',
   },
   errors: {
+    NOT_RECORD_OWNER:
+      'Sie dürfen nur Datensätze ändern, die Sie angelegt haben.',
+    FIELD_NOT_CHANGEABLE: 'Sie dürfen dieses Feld nicht ändern.',
     FILE_TOO_LARGE: 'Die Datei ist größer, als der Dateispeicher erlaubt.',
     FILES_UNAVAILABLE:
       'Diese Anwendung speichert keine Dateien. Bitten Sie einen Administrator, den Dateispeicher einzurichten.',
@@ -576,6 +589,18 @@ const deDE: VisualBuilderResource = {
     add: 'Ansicht hinzufügen',
   },
   roleTab: {
+    levels: {
+      none: 'Nein',
+      own: 'Nur eigene',
+      all: 'Alle',
+    },
+    levelsHint:
+      '«Nur eigene» erreicht die Datensätze, die die Person angelegt hat. Ein Datensatz, den eine Regel angelegt hat oder der vor dem Speichern des Erstellers entstand, hat keinen Eigentümer.',
+    fieldsTitle: 'Eingeschränkte Felder',
+    fieldsDescription:
+      'Nur die hier angekreuzten Rollen sehen oder ändern diese Felder, unabhängig davon, was sie mit der Tabelle dürfen.',
+    field: 'Feld',
+    droppedField: '{{name}} (gelöschtes Feld)',
     title: 'Builder-Tabellen',
     description:
       'Was diese Rolle mit den Datensätzen der im visuellen Builder gebauten Tabellen tun darf. Das Bauen von Tabellen wird separat unter Visueller Builder gewährt.',
@@ -585,6 +610,8 @@ const deDE: VisualBuilderResource = {
     table: 'Tabelle',
   },
   export: {
+    restrictedLeftOut:
+      'Einige Felder von «{{table}}» ({{fields}}) sind eingeschränkt; der erzeugte Code zeigt sie allen, die die Tabelle lesen, und führt keinen Verlauf.',
     behavioursLeftOut:
       'Einige Felder von „{{table}}“ ({{fields}}) erlauben nur bestimmte Änderungen oder sind unter einer Bedingung Pflicht; der erzeugte Code prüft das nicht.',
     attachmentsLeftOut:
@@ -617,6 +644,21 @@ const deDE: VisualBuilderResource = {
       'Die Seite {{page}} hat gespeicherte Ansichten ({{views}}), eine Suche und Sortierung nach Spalten, die nicht exportiert werden.',
     relatedLeftOut:
       'Die Seite {{page}} hat {{blocks}} Block/Blöcke mit verknüpften Datensätzen, die nicht exportiert werden.',
+  },
+  history: {
+    title: 'Verlauf',
+    byRule: 'Regel «{{rule}}»',
+    bySystem: 'System',
+    loadFailed: 'Der Verlauf konnte nicht geladen werden.',
+    empty: 'Noch keine Änderungen erfasst.',
+    events: {
+      created: 'hat den Datensatz angelegt',
+      updated: 'hat geändert',
+      deleted: 'hat den Datensatz gelöscht',
+    },
+    fromTo: '{{from}} → {{to}}',
+    more_one: '{{count}} weitere Änderung anzeigen',
+    more_other: '{{count}} weitere Änderungen anzeigen',
   },
 };
 

@@ -13,6 +13,13 @@ const frFR: VisualBuilderResource = {
       create: 'Créer',
       update: 'Modifier',
       delete: 'Supprimer',
+      readOwn: 'Voir les siens',
+      updateOwn: 'Modifier les siens',
+      deleteOwn: 'Supprimer les siens',
+    },
+    fieldActions: {
+      read: 'Voir',
+      update: 'Modifier',
     },
     section: 'Constructeur visuel',
     settings: {
@@ -77,6 +84,9 @@ const frFR: VisualBuilderResource = {
       'Cette table n’a pas pu être chargée. Elle a peut-être été supprimée.',
   },
   fields: {
+    restricted: 'Champ restreint',
+    restrictedHint:
+      'Seuls les rôles qui l’ont reçu dans Rôles et permissions › Tables du constructeur voient ou modifient ce champ.',
     attachmentHint:
       'Contient des fichiers ; jamais obligatoire. Les fichiers sont envoyés à l’enregistrement.',
     indexed: 'Recherche rapide',
@@ -151,6 +161,9 @@ const frFR: VisualBuilderResource = {
     close: 'Fermer',
   },
   errors: {
+    NOT_RECORD_OWNER:
+      'Vous ne pouvez modifier que les enregistrements que vous avez créés.',
+    FIELD_NOT_CHANGEABLE: 'Vous ne pouvez pas modifier ce champ.',
     FILE_TOO_LARGE: 'Le fichier dépasse la taille permise par le stockage.',
     FILES_UNAVAILABLE:
       'Cette application ne stocke pas de fichiers. Demandez à un administrateur de configurer le stockage de fichiers.',
@@ -577,6 +590,18 @@ const frFR: VisualBuilderResource = {
     add: 'Ajouter une vue',
   },
   roleTab: {
+    levels: {
+      none: 'Non',
+      own: 'Les siens seulement',
+      all: 'Tous',
+    },
+    levelsHint:
+      '«Les siens seulement» atteint les enregistrements que la personne a créés. Un enregistrement créé par une règle, ou avant que le constructeur garde son créateur, n’a pas de propriétaire.',
+    fieldsTitle: 'Champs restreints',
+    fieldsDescription:
+      'Seuls les rôles cochés ici voient ou modifient ces champs, quoi qu’ils puissent faire avec la table.',
+    field: 'Champ',
+    droppedField: '{{name}} (champ supprimé)',
     title: 'Tables du constructeur',
     description:
       'Ce que ce rôle peut faire avec les enregistrements des tables créées dans le constructeur visuel. Construire des tables s’accorde à part, sous Constructeur visuel.',
@@ -586,6 +611,8 @@ const frFR: VisualBuilderResource = {
     table: 'Table',
   },
   export: {
+    restrictedLeftOut:
+      'Certains champs de «{{table}}» ({{fields}}) sont restreints ; le code généré les montre à quiconque lit la table et ne garde pas d’historique.',
     behavioursLeftOut:
       'Certains champs de « {{table}} » ({{fields}}) n’autorisent que certains changements ou sont obligatoires sous condition ; le code généré ne le vérifie pas.',
     attachmentsLeftOut:
@@ -618,6 +645,21 @@ const frFR: VisualBuilderResource = {
       'La page {{page}} a des vues enregistrées ({{views}}), une recherche et un tri par colonne, qui ne sont pas exportés.',
     relatedLeftOut:
       'La page {{page}} contient {{blocks}} bloc(s) d’enregistrements liés, qui ne sont pas exportés.',
+  },
+  history: {
+    title: 'Historique',
+    byRule: 'Règle «{{rule}}»',
+    bySystem: 'Système',
+    loadFailed: 'L’historique n’a pas pu être chargé.',
+    empty: 'Aucune modification enregistrée pour l’instant.',
+    events: {
+      created: 'a créé l’enregistrement',
+      updated: 'a modifié',
+      deleted: 'a supprimé l’enregistrement',
+    },
+    fromTo: '{{from}} → {{to}}',
+    more_one: 'Afficher {{count}} modification de plus',
+    more_other: 'Afficher {{count}} modifications de plus',
   },
 };
 
