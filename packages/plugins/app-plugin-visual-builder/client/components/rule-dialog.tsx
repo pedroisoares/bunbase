@@ -14,6 +14,7 @@ import {
   useRecipients,
   useRuleAction,
   useTable,
+  useTableViews,
   useTables,
 } from '../api.js';
 import { errorKey, suggestName } from '../lib/names.js';
@@ -28,6 +29,7 @@ import {
   type RuleDraft,
 } from '../lib/rule-draft.js';
 import { FieldControl } from './record-dialog.js';
+import { RuleActions } from './rule-actions.js';
 import { Button } from './ui/button.js';
 import {
   Dialog,
@@ -178,7 +180,8 @@ function Recipients(props: {
 
 /**
  * Creates a rule, or edits `rule`: when a record of a table is created, changed or deleted, and optionally only when
- * a field holds a value, notify roles and people with a message that can show the record's values.
+ * a field holds a value, notify roles and people with a message that can show the record's values, and act on
+ * records: fill fields of the record, or add a record to a table.
  */
 export function RuleDialog(props: {
   readonly rule?: RuleView;
@@ -195,6 +198,23 @@ export function RuleDialog(props: {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [lastText, setLastText] = useState<'title' | 'body'>('body');
   const table = useTable(draft.table, draft.table !== '');
+  const named = [
+    ...new Set(
+      [
+        draft.table,
+        ...draft.actions.map((action) =>
+          action.type === 'create' ? action.table : '',
+        ),
+        ...(props.rule?.actions ?? []).map((action) =>
+          action.type === 'create' ? action.table : '',
+        ),
+      ].filter(Boolean),
+    ),
+  ];
+  const views = useTableViews(named);
+  const tableOf = (name: string) =>
+    views.find((view) => view.name === name) ??
+    (table.data?.name === name ? table.data : undefined);
   const [loadedCondition, setLoadedCondition] = useState(false);
   // The saved condition value is shown as its field's control holds it once the table has loaded.
   if (props.rule && table.data && !loadedCondition) {
@@ -204,8 +224,19 @@ export function RuleDialog(props: {
       conditionInput: draftOf(props.rule, table.data).conditionInput,
     });
   }
+  // So are the saved actions' values, once every table they name has loaded.
+  if (
+    props.rule &&
+    !draft.actionsLoaded &&
+    named.every((name) => tableOf(name) !== undefined)
+  )
+    setDraft({
+      ...draft,
+      actions: draftOf(props.rule, table.data, tableOf).actions,
+      actionsLoaded: true,
+    });
   const editing = !!props.rule;
-  const problems = draftProblems(draft, table.data);
+  const problems = draftProblems(draft, table.data, tableOf);
   const ready =
     problems.length === 0 &&
     (editing || isRuleName(draft.name)) &&
@@ -282,6 +313,7 @@ export function RuleDialog(props: {
                     conditionField: '',
                     conditionInput: '',
                     page: '',
+                    actions: [],
                   })
                 }
               >
@@ -370,76 +402,98 @@ export function RuleDialog(props: {
           ) : null}
         </Section>
 
-        <Recipients draft={draft} onChange={setDraft} />
+        <label className='flex items-center gap-2 text-sm'>
+          <input
+            type='checkbox'
+            checked={draft.notify}
+            onChange={(event) =>
+              setDraft({ ...draft, notify: event.target.checked })
+            }
+          />
+          {t('rules.notify')}
+        </label>
 
-        <Section
-          title={t('rules.message')}
-          hint={t('rules.messageHint', {
-            example: `{{${table.data?.fields.find(({ kind }) => kind !== 'system')?.name ?? 'id'}}}`,
-            interpolation: { escapeValue: false },
-          })}
-        >
-          <label className='grid gap-1 text-sm'>
-            {t('rules.messageTitle')}
-            <Input
-              value={draft.messageTitle}
-              maxLength={200}
-              onFocus={() => setLastText('title')}
-              onChange={(event) =>
-                setDraft({ ...draft, messageTitle: event.target.value })
-              }
-            />
-          </label>
-          <label className='grid gap-1 text-sm'>
-            {t('rules.messageBody')}
-            <textarea
-              rows={3}
-              className={TEXTAREA_CLASS}
-              value={draft.messageBody}
-              maxLength={1000}
-              onFocus={() => setLastText('body')}
-              onChange={(event) =>
-                setDraft({ ...draft, messageBody: event.target.value })
-              }
-            />
-          </label>
-          {table.data ? (
-            <div className='flex flex-wrap items-center gap-1'>
-              <span className='text-xs text-muted-foreground'>
-                {t('rules.insertField')}
-              </span>
-              {table.data.fields.map((field) => (
-                <button
-                  key={field.name}
-                  type='button'
-                  className='rounded-full border px-2 py-0.5 text-xs hover:bg-muted'
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => insert(field.name)}
-                >
-                  {field.title}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          <label className='grid gap-1 text-sm'>
-            {t('rules.page')}
-            <select
-              className={SELECT_CLASS}
-              value={draft.page}
-              disabled={!draft.table}
-              onChange={(event) =>
-                setDraft({ ...draft, page: event.target.value })
-              }
-            >
-              <option value=''>{t('rules.noPage')}</option>
-              {pagesOf(pages.data ?? [], draft.table).map((page) => (
-                <option key={page.name} value={page.name}>
-                  {page.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        </Section>
+        {draft.notify ? <Recipients draft={draft} onChange={setDraft} /> : null}
+
+        {draft.notify ? (
+          <Section
+            title={t('rules.message')}
+            hint={t('rules.messageHint', {
+              example: `{{${table.data?.fields.find(({ kind }) => kind !== 'system')?.name ?? 'id'}}}`,
+              interpolation: { escapeValue: false },
+            })}
+          >
+            <label className='grid gap-1 text-sm'>
+              {t('rules.messageTitle')}
+              <Input
+                value={draft.messageTitle}
+                maxLength={200}
+                onFocus={() => setLastText('title')}
+                onChange={(event) =>
+                  setDraft({ ...draft, messageTitle: event.target.value })
+                }
+              />
+            </label>
+            <label className='grid gap-1 text-sm'>
+              {t('rules.messageBody')}
+              <textarea
+                rows={3}
+                className={TEXTAREA_CLASS}
+                value={draft.messageBody}
+                maxLength={1000}
+                onFocus={() => setLastText('body')}
+                onChange={(event) =>
+                  setDraft({ ...draft, messageBody: event.target.value })
+                }
+              />
+            </label>
+            {table.data ? (
+              <div className='flex flex-wrap items-center gap-1'>
+                <span className='text-xs text-muted-foreground'>
+                  {t('rules.insertField')}
+                </span>
+                {table.data.fields.map((field) => (
+                  <button
+                    key={field.name}
+                    type='button'
+                    className='rounded-full border px-2 py-0.5 text-xs hover:bg-muted'
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => insert(field.name)}
+                  >
+                    {field.title}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <label className='grid gap-1 text-sm'>
+              {t('rules.page')}
+              <select
+                className={SELECT_CLASS}
+                value={draft.page}
+                disabled={!draft.table}
+                onChange={(event) =>
+                  setDraft({ ...draft, page: event.target.value })
+                }
+              >
+                <option value=''>{t('rules.noPage')}</option>
+                {pagesOf(pages.data ?? [], draft.table).map((page) => (
+                  <option key={page.name} value={page.name}>
+                    {page.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </Section>
+        ) : null}
+
+        <RuleActions
+          table={table.data}
+          event={draft.event}
+          tables={tables.data ?? []}
+          tableOf={tableOf}
+          actions={draft.actions}
+          onChange={(actions) => setDraft({ ...draft, actions })}
+        />
 
         <label className='flex items-center gap-2 text-sm'>
           <input
@@ -493,7 +547,7 @@ export function RuleDialog(props: {
               onClick={() => {
                 if (!table.data) return;
                 if (props.rule) {
-                  const patch = rulePatchOf(draft, table.data);
+                  const patch = rulePatchOf(draft, table.data, tableOf);
                   if (patch)
                     action.mutate(
                       { type: 'update', name: props.rule.name, patch },
@@ -501,7 +555,7 @@ export function RuleDialog(props: {
                     );
                   return;
                 }
-                const rule = ruleInputOf(draft, table.data);
+                const rule = ruleInputOf(draft, table.data, tableOf);
                 if (rule)
                   action.mutate(
                     { type: 'create', rule },

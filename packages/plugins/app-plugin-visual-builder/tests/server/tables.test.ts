@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import { ApiError } from '@nocobase/app-server/router';
 import { createDatabaseTest } from '@nocobase/app-testing/server';
 import { expect } from 'vitest';
@@ -5,7 +7,14 @@ import { expect } from 'vitest';
 import { VisualBuilderTables } from '../../server/tables/service.js';
 import type { TableChange } from '../../shared/tables.js';
 
-const test = createDatabaseTest();
+const test = createDatabaseTest({
+  migrations: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+});
 
 const loans: Extract<TableChange, { type: 'createTable' }> = {
   type: 'createTable',

@@ -1,0 +1,355 @@
+import path from 'node:path';
+
+import { ApiError } from '@nocobase/app-server/router';
+import { createDatabaseTest } from '@nocobase/app-testing/server';
+import type { DatabaseConnection } from '@nocobase/db';
+import { expect } from 'vitest';
+
+import { VisualBuilderImport } from '../../server/tables/import.js';
+import { VisualBuilderPages } from '../../server/pages/service.js';
+import type { RecipientDirectory } from '../../server/rules/directory.js';
+import {
+  VisualBuilderRuleRunner,
+  type RuleNotification,
+} from '../../server/rules/runner.js';
+import { VisualBuilderRules } from '../../server/rules/service.js';
+import {
+  VisualBuilderRecords,
+  type RecordAutomation,
+} from '../../server/tables/records.js';
+import { VisualBuilderTables } from '../../server/tables/service.js';
+import type { BuilderRecord } from '../../shared/data.js';
+
+const test = createDatabaseTest({
+  migrations: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+});
+
+/** Every failure reason, then each field it names. */
+async function failure(promise: Promise<unknown>): Promise<string[]> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof ApiError)
+      return [
+        error.reason,
+        ...(error.fieldViolations ?? []).map(({ field }) => field),
+      ];
+    throw error;
+  }
+  return [];
+}
+
+const directory: RecipientDirectory = {
+  roles: () => Promise.resolve([{ id: 'support', title: 'Suporte' }]),
+  searchUsers: () => Promise.resolve([]),
+  users: (ids) => Promise.resolve(ids.map((id) => ({ id, title: id }))),
+  membersOf: () => Promise.resolve(['7', '8']),
+  mayRead: () => Promise.resolve(true),
+};
+
+const NOW = new Date('2026-12-01T13:00:00.000Z');
+
+async function desk(connection: DatabaseConnection) {
+  const tables = new VisualBuilderTables(() => connection);
+  const pages = new VisualBuilderPages(tables, () => connection);
+  const rules = new VisualBuilderRules(
+    tables,
+    pages,
+    () => directory,
+    () => connection,
+  );
+  const sent: RuleNotification[] = [];
+  // eslint-disable-next-line prefer-const -- the records and the runner refer to each other.
+  let runner: VisualBuilderRuleRunner;
+  const records: VisualBuilderRecords = new VisualBuilderRecords(
+    tables,
+    () => connection,
+    (): RecordAutomation => (change) => runner.prepare(change),
+  );
+  runner = new VisualBuilderRuleRunner(
+    rules,
+    pages,
+    () => directory,
+    () => (notification) => {
+      sent.push(notification);
+      return Promise.resolve();
+    },
+    () => NOW,
+    () => records,
+  );
+  await tables.apply({
+    type: 'createTable',
+    name: 'tickets',
+    title: 'Chamados',
+    fields: [
+      { name: 'summary', kind: 'text', title: 'Resumo', required: true },
+      {
+        name: 'status',
+        kind: 'choice',
+        title: 'Situação',
+        choices: ['Aberto', 'Em atendimento', 'Fechado'],
+      },
+      { name: 'solution', kind: 'longText', title: 'Solução' },
+      { name: 'closedAt', kind: 'datetime', title: 'Fechado em' },
+      { name: 'code', kind: 'integer', title: 'Número' },
+    ],
+  });
+  await tables.apply({
+    type: 'createTable',
+    name: 'history',
+    title: 'Histórico',
+    fields: [
+      { name: 'text', kind: 'text', title: 'Texto', required: true },
+      { name: 'ticket', kind: 'link', title: 'Chamado', target: 'tickets' },
+      { name: 'at', kind: 'datetime', title: 'Quando' },
+    ],
+  });
+  /** Saves a change the way the routes do: the record first, then the rules. */
+  const change = async (
+    event: 'created' | 'updated',
+    values: Record<string, string | number | boolean | null>,
+    id?: number,
+  ): Promise<BuilderRecord> => {
+    const before = id ? await records.get('tickets', id) : undefined;
+    const after =
+      id === undefined
+        ? await records.create('tickets', values)
+        : await records.update('tickets', id, values);
+    await runner.fire(
+      {
+        table: await tables.get('tickets'),
+        event,
+        ...(before ? { before } : {}),
+        after,
+        actor: '7',
+      },
+      (_, error) => {
+        throw error;
+      },
+    );
+    return after;
+  };
+  return { tables, records, rules, runner, sent, change, connection };
+}
+
+test('a choice field changes only as its states allow, and a field is required while another holds a value', async ({
+  connection,
+}) => {
+  const { tables, records } = await desk(connection);
+  expect(
+    await failure(
+      tables.updateField('tickets', 'status', {
+        transitions: { Aberto: ['Encerrado'] },
+      }),
+    ),
+  ).toEqual(['INVALID_INPUT', 'transitions']);
+  expect(
+    await failure(
+      tables.updateField('tickets', 'summary', {
+        requiredWhen: { field: 'status', equals: 'Fechado' },
+      }),
+    ),
+  ).toEqual(['INVALID_INPUT', 'requiredWhen']);
+  expect(
+    await failure(
+      tables.updateField('tickets', 'solution', {
+        requiredWhen: { field: 'status', equals: 'Pendente' },
+      }),
+    ),
+  ).toEqual(['INVALID_INPUT', 'requiredWhen.equals']);
+
+  await tables.updateField('tickets', 'status', {
+    transitions: {
+      Aberto: ['Em atendimento', 'Fechado'],
+      'Em atendimento': ['Aberto', 'Fechado'],
+    },
+  });
+  const table = await tables.updateField('tickets', 'solution', {
+    requiredWhen: { field: 'status', equals: 'Fechado' },
+  });
+  expect(table.fields.find(({ name }) => name === 'status')).toMatchObject({
+    transitions: { Aberto: ['Em atendimento', 'Fechado'] },
+  });
+  expect(table.fields.find(({ name }) => name === 'solution')).toMatchObject({
+    required: false,
+    requiredWhen: { field: 'status', equals: 'Fechado' },
+  });
+
+  // A new record may start in any state, but a closed one needs its solution.
+  expect(
+    await failure(
+      records.create('tickets', { summary: 'Sem rede', status: 'Fechado' }),
+    ),
+  ).toEqual(['INVALID_INPUT', 'values.solution']);
+  const ticket = await records.create('tickets', {
+    summary: 'Sem rede',
+    status: 'Aberto',
+  });
+  expect(
+    await failure(records.update('tickets', ticket.id, { status: 'Fechado' })),
+  ).toEqual(['INVALID_INPUT', 'values.solution']);
+  await records.update('tickets', ticket.id, {
+    status: 'Fechado',
+    solution: 'Cabo trocado',
+  });
+  // Closed is final: it does not go back, and the solution stays required.
+  expect(
+    await failure(records.update('tickets', ticket.id, { status: 'Aberto' })),
+  ).toEqual(['INVALID_INPUT', 'values.status']);
+  expect(
+    await failure(records.update('tickets', ticket.id, { solution: '' })),
+  ).toEqual(['INVALID_INPUT', 'values.solution']);
+  // Other fields still change.
+  expect(
+    await records.update('tickets', ticket.id, { code: 12 }),
+  ).toMatchObject({ code: 12, status: 'Fechado' });
+
+  // Importing checks the condition too.
+  const importer = new VisualBuilderImport(tables, () => connection);
+  expect(
+    (
+      await importer.run('tickets', {
+        csv: 'Resumo;Situação;Solução\nImpressora;Fechado;\nMonitor;Fechado;Trocado\n',
+        dryRun: true,
+      })
+    ).problems,
+  ).toEqual([{ row: 2, field: 'solution', code: 'required' }]);
+
+  // Dropping a field forgets what was kept about it; one the condition compares makes the condition go.
+  await tables.apply(
+    { type: 'dropField', table: 'tickets', field: 'status' },
+    'status',
+  );
+  const after = await tables.get('tickets');
+  expect(
+    after.fields.find(({ name }) => name === 'solution')?.requiredWhen,
+  ).toBeUndefined();
+  await records.create('tickets', { summary: 'Teclado' });
+});
+
+test('rules fill fields as part of a change and add records once it is saved', async ({
+  connection,
+}) => {
+  const { tables, rules, sent, change, records } = await desk(connection);
+  await tables.updateField('tickets', 'closedAt', {
+    requiredWhen: { field: 'status', equals: 'Fechado' },
+  });
+
+  // What an action gives a field is checked against the field when the rule is saved.
+  expect(
+    await failure(
+      rules.create({
+        name: 'broken',
+        title: 'Quebrada',
+        table: 'tickets',
+        event: 'deleted',
+        recipients: { roles: [], users: [] },
+        actions: [
+          { type: 'set', field: 'closedAt', to: { now: true } },
+          { type: 'set', field: 'code', to: { now: true } },
+          {
+            type: 'create',
+            table: 'history',
+            values: { ticket: { field: 'summary' }, at: { record: true } },
+          },
+        ],
+        enabled: true,
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'actions.0',
+    'actions.1',
+    'actions.2.values.ticket',
+    'actions.2.values.at',
+    'actions.2.values.text',
+  ]);
+  expect(
+    await failure(
+      rules.create({
+        name: 'nothing',
+        title: 'Nada',
+        table: 'tickets',
+        event: 'created',
+        recipients: { roles: [], users: [] },
+        enabled: true,
+      }),
+    ),
+  ).toEqual(['INVALID_INPUT', 'message']);
+
+  await rules.create({
+    name: 'close',
+    title: 'Encerrar',
+    table: 'tickets',
+    event: 'updated',
+    condition: { field: 'status', equals: 'Fechado' },
+    recipients: { roles: [], users: [] },
+    actions: [
+      { type: 'set', field: 'closedAt', to: { now: true } },
+      {
+        type: 'set',
+        field: 'solution',
+        to: { template: 'Encerrado: {{summary}}' },
+      },
+      {
+        type: 'create',
+        table: 'history',
+        values: {
+          text: { template: '{{summary}} fechado' },
+          ticket: { record: true },
+          at: { field: 'closedAt' },
+        },
+      },
+    ],
+    enabled: true,
+  });
+  const created = await rules.create({
+    name: 'opened',
+    title: 'Aberto',
+    table: 'tickets',
+    event: 'created',
+    recipients: { roles: ['support'], users: [] },
+    message: { title: 'Novo: {{summary}}' },
+    actions: [{ type: 'set', field: 'status', to: { value: 'Aberto' } }],
+    enabled: true,
+  });
+  expect(created.actions).toHaveLength(1);
+  expect(
+    (await rules.get('close')).message,
+    'a rule that only acts has no message',
+  ).toBeUndefined();
+
+  const ticket = await change('created', { summary: 'Sem rede' });
+  expect(ticket.status).toBe('Aberto');
+  expect(sent.map(({ to, data }) => [to, data.title])).toEqual([
+    [['8'], 'Novo: Sem rede'],
+  ]);
+
+  // The required instant is filled by the rule, so closing passes; the history entry links to the ticket.
+  const closed = await change('updated', { status: 'Fechado' }, ticket.id);
+  expect(closed).toMatchObject({
+    status: 'Fechado',
+    closedAt: NOW.toISOString(),
+    solution: 'Encerrado: Sem rede',
+  });
+  const history = await records.list('history', { page: 1, pageSize: 20 });
+  expect(
+    history.records.map(({ text, ticket: link, at }) => [text, link, at]),
+  ).toEqual([['Sem rede fechado', ticket.id, NOW.toISOString()]]);
+
+  // A later change while it stays closed does not fire the rule again.
+  await change('updated', { code: 3 }, ticket.id);
+  expect((await records.list('history', { page: 1, pageSize: 20 })).total).toBe(
+    1,
+  );
+
+  // A rule can stop notifying and only act.
+  const quiet = await rules.update('opened', { message: null });
+  expect(quiet.message).toBeUndefined();
+  expect(quiet.recipients).toEqual({ roles: [], users: [] });
+});

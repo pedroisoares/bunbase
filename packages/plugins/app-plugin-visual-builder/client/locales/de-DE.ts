@@ -311,7 +311,47 @@ const deDE: VisualBuilderResource = {
     tableMissing:
       'Die Tabelle dieser Seite gibt es nicht mehr. Löschen Sie die Seite oder legen Sie die Tabelle neu an.',
   },
+  behaviour: {
+    states: 'Zustände',
+    limitChanges: 'Änderungen zwischen den Auswahlmöglichkeiten begrenzen',
+    statesHint:
+      'Kreuzen Sie an, in welche Auswahl ein Datensatz von jeder Auswahl aus wechseln darf. Eine Auswahl ohne Häkchen ist endgültig: Der Datensatz behält sie. Ein neuer Datensatz darf mit jeder Auswahl beginnen.',
+    from: 'Von → nach',
+    final: 'endgültig',
+    allow: 'Von {{from}} nach {{to}} erlauben',
+    requiredWhen: 'Manchmal Pflicht',
+    onlyWhen: 'Nur Pflicht, solange ein anderes Feld einen Wert hat',
+  },
+  ruleActions: {
+    title: 'Aktionen',
+    hint: 'Was die Regel außer Benachrichtigen mit Datensätzen tut.',
+    addSet: 'Feld füllen',
+    addCreate: 'Datensatz hinzufügen',
+    set: 'Ein Feld des Datensatzes füllen',
+    create: 'Einer Tabelle einen Datensatz hinzufügen',
+    field: 'Zu füllendes Feld',
+    table: 'Tabelle',
+    remove: 'Aktion entfernen',
+    sourceOf: 'Woher {{field}} seinen Wert nimmt',
+    valueOf: 'Wert von {{field}}',
+    templatePlaceholder: 'Text mit Feldern wie {{example}}',
+    setHint:
+      'Wird in derselben Änderung gefüllt, bevor der Datensatz geprüft und gespeichert wird.',
+    createHint:
+      'Wird hinzugefügt, sobald die Änderung gespeichert ist. Der neue Datensatz löst keine Regeln aus.',
+    deletedHint:
+      'Ein gelöschter Datensatz hat keine Felder zum Füllen; entfernen Sie diese Aktion oder wählen Sie ein anderes Ereignis.',
+    sources: {
+      value: 'Ein Wert',
+      template: 'Text mit Feldern',
+      field: 'Der Wert eines Felds',
+      now: 'Der Zeitpunkt, an dem die Regel auslöst',
+      record: 'Der Datensatz, der die Regel ausgelöst hat',
+      skip: 'Leer lassen',
+    },
+  },
   rules: {
+    notify: 'Personen benachrichtigen',
     heading: 'Regeln',
     new: 'Neue Regel',
     empty: 'Noch keine Regeln',
@@ -496,6 +536,8 @@ const deDE: VisualBuilderResource = {
     table: 'Tabelle',
   },
   export: {
+    behavioursLeftOut:
+      'Einige Felder von „{{table}}“ ({{fields}}) erlauben nur bestimmte Änderungen oder sind unter einer Bedingung Pflicht; der erzeugte Code prüft das nicht.',
     attachmentsLeftOut:
       'Die Anhangfelder von „{{table}}“ ({{fields}}) und ihre Dateien werden nicht exportiert.',
     heading: 'In Code exportieren',

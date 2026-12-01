@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import { ApiError } from '@nocobase/app-server/router';
 import { createDatabaseTest } from '@nocobase/app-testing/server';
 import { expect } from 'vitest';
@@ -5,7 +7,14 @@ import { expect } from 'vitest';
 import { VisualBuilderRecords } from '../../server/tables/records.js';
 import { VisualBuilderTables } from '../../server/tables/service.js';
 
-const test = createDatabaseTest();
+const test = createDatabaseTest({
+  migrations: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+});
 
 async function reasons(promise: Promise<unknown>): Promise<string[]> {
   try {

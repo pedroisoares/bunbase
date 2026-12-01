@@ -312,7 +312,47 @@ const frFR: VisualBuilderResource = {
     tableMissing:
       "La table que montre cette page n'existe plus. Supprimez la page ou recréez la table.",
   },
+  behaviour: {
+    states: 'États',
+    limitChanges: 'Limiter les changements entre les choix',
+    statesHint:
+      'Cochez les choix vers lesquels un enregistrement peut passer depuis chaque choix. Un choix sans rien de coché est final : l’enregistrement qui l’a le garde. Un nouvel enregistrement peut commencer par n’importe quel choix.',
+    from: 'De → vers',
+    final: 'final',
+    allow: 'Autoriser de {{from}} vers {{to}}',
+    requiredWhen: 'Obligatoire parfois',
+    onlyWhen: 'Obligatoire seulement quand un autre champ a une valeur',
+  },
+  ruleActions: {
+    title: 'Actions',
+    hint: 'Ce que la règle fait aux enregistrements en plus de notifier.',
+    addSet: 'Remplir un champ',
+    addCreate: 'Ajouter un enregistrement',
+    set: 'Remplir un champ de l’enregistrement',
+    create: 'Ajouter un enregistrement à une table',
+    field: 'Champ à remplir',
+    table: 'Table',
+    remove: 'Retirer l’action',
+    sourceOf: 'D’où {{field}} tient sa valeur',
+    valueOf: 'Valeur de {{field}}',
+    templatePlaceholder: 'Texte, avec des champs comme {{example}}',
+    setHint:
+      'Rempli dans la même modification, avant que l’enregistrement soit vérifié et enregistré.',
+    createHint:
+      'Ajouté une fois la modification enregistrée. Le nouvel enregistrement ne déclenche pas de règles.',
+    deletedHint:
+      'Un enregistrement supprimé n’a pas de champs à remplir ; retirez cette action ou choisissez un autre événement.',
+    sources: {
+      value: 'Une valeur',
+      template: 'Texte avec des champs',
+      field: 'La valeur d’un champ',
+      now: 'Le moment où la règle se déclenche',
+      record: 'L’enregistrement qui a déclenché la règle',
+      skip: 'Laisser vide',
+    },
+  },
   rules: {
+    notify: 'Notifier des personnes',
     heading: 'Règles',
     new: 'Nouvelle règle',
     empty: "Aucune règle pour l'instant",
@@ -497,6 +537,8 @@ const frFR: VisualBuilderResource = {
     table: 'Table',
   },
   export: {
+    behavioursLeftOut:
+      'Certains champs de « {{table}} » ({{fields}}) n’autorisent que certains changements ou sont obligatoires sous condition ; le code généré ne le vérifie pas.',
     attachmentsLeftOut:
       'Les champs de pièces jointes de « {{table}} » ({{fields}}) et leurs fichiers ne sont pas exportés.',
     heading: 'Exporter en code',

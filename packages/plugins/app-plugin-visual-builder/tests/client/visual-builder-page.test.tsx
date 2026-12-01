@@ -339,6 +339,60 @@ describe('visual builder page', () => {
     );
   });
 
+  it('creates a rule that notifies nobody and fills a field of the record', async () => {
+    const { calls } = await renderPage({
+      me: { manageTables: false },
+      tables: [loans],
+      pages: [desk],
+      rules: [],
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'New rule' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Title'), {
+      target: { value: 'Start requested' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Table'), {
+      target: { value: 'loanRequests' },
+    });
+    fireEvent.click(within(dialog).getByLabelText('Notify people'));
+    expect(
+      within(dialog).queryByLabelText('Notification title'),
+    ).not.toBeInTheDocument();
+    const create = within(dialog).getByRole('button', { name: 'Create rule' });
+    expect(create).toBeDisabled();
+
+    const fill = within(dialog).getByRole('button', { name: 'Fill a field' });
+    await waitFor(() => expect(fill).toBeEnabled());
+    fireEvent.click(fill);
+    fireEvent.change(within(dialog).getByLabelText('Field to fill'), {
+      target: { value: 'status' },
+    });
+    expect(
+      within(dialog).getByLabelText('Where Status takes its value from'),
+    ).toHaveValue('value');
+    fireEvent.change(within(dialog).getByLabelText('Value of Status'), {
+      target: { value: 'Requested' },
+    });
+    await waitFor(() => expect(create).toBeEnabled());
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(
+        calls.find(
+          (call) =>
+            call.path === 'visualBuilder/rules' && call.method === 'POST',
+        )?.json,
+      ).toEqual({
+        name: 'startRequested',
+        title: 'Start requested',
+        table: 'loanRequests',
+        event: 'created',
+        recipients: { roles: [], users: [] },
+        actions: [{ type: 'set', field: 'status', to: { value: 'Requested' } }],
+        enabled: true,
+      }),
+    );
+  });
+
   it('says so when the permissions cannot be read', async () => {
     await renderPage({
       me: Response.json({ error: { message: 'Denied.' } }, { status: 403 }),

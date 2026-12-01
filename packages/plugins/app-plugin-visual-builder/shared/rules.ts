@@ -7,8 +7,17 @@
  *
  * A change rule with a condition fires when the record comes to meet it («when Status becomes Approved»), not on
  * every later change while it still does.
+ *
+ * A rule can also act (`RuleAction`): fill fields of the record as part of the change, or add a record to another
+ * table once it is saved. A rule notifies, acts, or both.
  */
-import { NAME_PATTERN } from './tables.js';
+import {
+  CONDITION_FIELD_KINDS,
+  NAME_PATTERN,
+  type FieldCondition,
+} from './tables.js';
+
+export { CONDITION_FIELD_KINDS };
 
 /** The notification kind every rule sends as. */
 export const RULE_KIND = 'visualBuilder.rule';
@@ -25,21 +34,8 @@ export const MAX_RECIPIENTS = 50;
 export const MAX_MESSAGE_TITLE_LENGTH = 200;
 export const MAX_MESSAGE_BODY_LENGTH = 1000;
 
-/** The field kinds a condition may compare: an instant or a long text is never meant to be matched exactly. */
-export const CONDITION_FIELD_KINDS: readonly string[] = [
-  'text',
-  'choice',
-  'integer',
-  'decimal',
-  'boolean',
-  'date',
-];
-
 /** A field holding a value: text and choices as text, numbers, `true` or `false`, dates as `YYYY-MM-DD`. */
-export interface RuleCondition {
-  readonly field: string;
-  readonly equals: string | number | boolean;
-}
+export type RuleCondition = FieldCondition;
 
 export interface RuleRecipients {
   /** Permission set keys: every person the role is assigned to. */
@@ -47,6 +43,47 @@ export interface RuleRecipients {
   /** User ids. */
   readonly users: readonly string[];
 }
+
+/** The most actions one rule takes. */
+export const MAX_RULE_ACTIONS = 10;
+
+/**
+ * Where an action takes a value from:
+ *
+ * - `value`: a value given here, as the field holds it, or `null` for none;
+ * - `template`: text for a text field, with `{{field}}` replaced by the record's values;
+ * - `field`: the value of a field of the record that set the rule off, for a field of the same kind;
+ * - `now`: the moment the rule fires, for a date and time field;
+ * - `record`: the record that set the rule off, for a link field to its table (only when adding a record).
+ */
+export type ActionValue =
+  | { readonly value: string | number | boolean | null }
+  | { readonly template: string }
+  | { readonly field: string }
+  | { readonly now: true }
+  | { readonly record: true };
+
+/**
+ * What a rule does besides notifying:
+ *
+ * - `set` fills a field of the record that set it off, as part of the same change, before it is checked and saved:
+ *   «when Status becomes Closed, set Closed at to now». Only for records created or changed.
+ * - `create` adds a record to a table, once the change is saved: «when Status changes, add a History entry linked to
+ *   the ticket». The new record does not set off rules of its own.
+ */
+export type RuleAction =
+  | {
+      readonly type: 'set';
+      readonly field: string;
+      readonly to: ActionValue;
+    }
+  | {
+      readonly type: 'create';
+      readonly table: string;
+      readonly values: Readonly<Record<string, ActionValue>>;
+    };
+
+export const RULE_ACTION_TYPES = ['set', 'create'] as const;
 
 /** What the notification says. `{{field}}` is replaced by the record's value of that field, `{{id}}` by its id. */
 export interface RuleMessage {
@@ -61,22 +98,27 @@ export interface RuleInput {
   readonly table: string;
   readonly event: RuleEvent;
   readonly condition?: RuleCondition;
+  /** Whom the rule notifies; empty for a rule without a message. */
   readonly recipients: RuleRecipients;
-  readonly message: RuleMessage;
+  /** What the notification says; a rule without one notifies nobody and only acts. */
+  readonly message?: RuleMessage;
+  /** What the rule does to records; a rule notifies, acts, or both. */
+  readonly actions?: readonly RuleAction[];
   /** A builder page of the same table the notification opens; without it, the notification opens nothing. */
   readonly page?: string;
   /** Whether the rule fires; a rule can be kept switched off. */
   readonly enabled: boolean;
 }
 
-/** A change to a rule: anything but its name. `null` clears the condition or the page. */
+/** A change to a rule: anything but its name. `null` clears the condition, the message or the page. */
 export interface RulePatch {
   readonly title?: string;
   readonly table?: string;
   readonly event?: RuleEvent;
   readonly condition?: RuleCondition | null;
   readonly recipients?: RuleRecipients;
-  readonly message?: RuleMessage;
+  readonly message?: RuleMessage | null;
+  readonly actions?: readonly RuleAction[];
   readonly page?: string | null;
   readonly enabled?: boolean;
 }

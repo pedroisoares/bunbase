@@ -50,6 +50,12 @@ export type ExportWarning =
       readonly table: string;
       readonly fields: readonly string[];
     }
+  /** The states and conditional requirements of a table's fields, which the generated records API does not check. */
+  | {
+      readonly code: 'behavioursLeftOut';
+      readonly table: string;
+      readonly fields: readonly string[];
+    }
   /** The saved views of a page's table blocks, which the exported pages do not have. */
   | {
       readonly code: 'viewsLeftOut';

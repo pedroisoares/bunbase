@@ -71,3 +71,45 @@ describeMigration('202612010030_visual_builder_create_files', {
     await expectCollection('visualBuilderFiles').not.toExist();
   },
 });
+
+describeMigration('202612010040_visual_builder_create_field_behaviours', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderFieldBehaviours').toExist();
+    await expectCollection('visualBuilderFieldBehaviours').toHaveField(
+      'transitions',
+      { type: 'json', nullable: true },
+    );
+    await expectCollection('visualBuilderFieldBehaviours').toHaveField(
+      'requiredWhen',
+      { type: 'json', nullable: true },
+    );
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderFieldBehaviours').not.toExist();
+  },
+});
+
+describeMigration('202612010050_visual_builder_add_rule_actions', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderRules').toHaveField('actions', {
+      type: 'json',
+      nullable: true,
+    });
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderRules').toExist();
+    await expectCollection('visualBuilderRules').not.toHaveField('actions');
+  },
+});

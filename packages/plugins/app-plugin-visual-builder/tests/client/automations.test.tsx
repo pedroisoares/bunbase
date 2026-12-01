@@ -1,0 +1,155 @@
+import {
+  answerApi,
+  renderWithApp,
+  type ApiCall,
+} from '@nocobase/app-testing/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import plugin from '../../client/plugin.js';
+import { RecordDialog } from '../../client/components/record-dialog.js';
+import { EditDialog } from '../../client/components/table-dialogs.js';
+import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import type { BuilderRecord } from '../../shared/data.js';
+import type { TableView } from '../../shared/tables.js';
+
+const system = (name: string) =>
+  ({ name, kind: 'system', title: name, required: false }) as const;
+
+const tickets: TableView = {
+  name: 'tickets',
+  collection: 'bbTickets',
+  tableName: 'bb_tickets',
+  title: 'Tickets',
+  fields: [
+    system('id'),
+    { name: 'summary', kind: 'text', title: 'Summary', required: true },
+    {
+      name: 'status',
+      kind: 'choice',
+      title: 'Status',
+      required: false,
+      choices: ['Open', 'Waiting', 'Closed'],
+      transitions: { Open: ['Closed'], Waiting: ['Open'] },
+    },
+    {
+      name: 'solution',
+      kind: 'longText',
+      title: 'Solution',
+      required: false,
+      requiredWhen: { field: 'status', equals: 'Closed' },
+    },
+    system('createdAt'),
+    system('updatedAt'),
+  ],
+};
+
+const ticket = {
+  id: 4,
+  summary: 'No network',
+  status: 'Open',
+  solution: null,
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+} as BuilderRecord;
+
+async function render(element: React.ReactElement) {
+  const calls: ApiCall[] = [];
+  await renderWithApp(
+    <QueryClientProvider client={new QueryClient()}>
+      {element}
+    </QueryClientProvider>,
+    {
+      plugins: [plugin()],
+      namespace: VISUAL_BUILDER_PACKAGE,
+      fetch: answerApi((call) => {
+        calls.push(call);
+        if (call.path === 'visualBuilder/data/tickets/records/4')
+          return {
+            data: { ...ticket, ...(call.json as { values: object }).values },
+          };
+        if (call.path === 'visualBuilder/tables/tickets/fields/status')
+          return { data: tickets };
+        throw new Error(`Unexpected ${call.method} ${call.path}`);
+      }),
+    },
+  );
+  return calls;
+}
+
+describe('states and conditional requirements', () => {
+  it('offers only the changes a record’s state allows, and requires a field while the record meets its condition', async () => {
+    const calls = await render(
+      <RecordDialog
+        table={tickets}
+        record={ticket}
+        onClose={() => undefined}
+      />,
+    );
+    const dialog = await screen.findByRole('dialog');
+    const status = within(dialog).getByLabelText('Status');
+    expect(
+      within(status)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['— None —', 'Open', 'Closed']);
+    expect(within(dialog).getByLabelText('Solution')).not.toBeRequired();
+
+    fireEvent.change(status, { target: { value: 'Closed' } });
+    expect(within(dialog).getByLabelText(/Solution/)).toHaveAttribute(
+      'aria-required',
+      'true',
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Solution',
+    );
+    expect(calls).toEqual([]);
+
+    fireEvent.change(within(dialog).getByLabelText(/Solution/), {
+      target: { value: 'Cable replaced' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(calls.at(-1)?.json).toEqual({
+        values: {
+          summary: 'No network',
+          status: 'Closed',
+          solution: 'Cable replaced',
+        },
+      }),
+    );
+  });
+
+  it('edits the states of a choice field as a grid of allowed changes', async () => {
+    const calls = await render(
+      <EditDialog
+        table={tickets}
+        field={tickets.fields[2]!}
+        onClose={() => undefined}
+      />,
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByLabelText('Limit the changes between choices'),
+    ).toBeChecked();
+    expect(
+      within(dialog).getByLabelText('Allow from Open to Closed'),
+    ).toBeChecked();
+    expect(
+      within(dialog).getByRole('rowheader', { name: /Closed/ }),
+    ).toHaveTextContent('Closed (final)');
+    fireEvent.click(within(dialog).getByLabelText('Allow from Closed to Open'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(calls.at(-1)?.json).toMatchObject({
+        transitions: {
+          Open: ['Closed'],
+          Waiting: ['Open'],
+          Closed: ['Open'],
+        },
+      }),
+    );
+  });
+});

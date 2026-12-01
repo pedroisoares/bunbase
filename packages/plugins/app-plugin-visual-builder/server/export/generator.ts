@@ -712,6 +712,8 @@ function describeWarning(warning: ExportWarning): string {
       return `The page "${warning.page}" lists related records in ${warning.blocks} block(s), which are not exported. Add them to the page with the table block and a filter on the link.`;
     case 'attachmentsLeftOut':
       return `The attachment fields of "${warning.table}" (${warning.fields.join(', ')}) are not exported, nor their files: the generated table has no column for them. Add them with the file plugin's repository, as a file collection related to the table.`;
+    case 'behavioursLeftOut':
+      return `The fields of "${warning.table}" (${warning.fields.join(', ')}) allow only some changes between their choices, or are required only under a condition; the generated records API does not check this. Check it in \`records.ts\` before saving.`;
     case 'viewsLeftOut':
       return `The page "${warning.page}" offers ${warning.views} saved view(s) (${warning.titles.join(', ')}), which are not exported, nor are its search and column ordering. Add them to the generated table block as filters on the records API.`;
   }
@@ -772,6 +774,21 @@ export function generateExport(source: ExportInput): ExportResult {
         ]
       : [];
   });
+  // The states and conditional requirements the builder checks on save, which the generated API does not.
+  const behaviours = source.tables.flatMap((table) => {
+    const fields = table.fields.filter(
+      (field) => field.transitions || field.requiredWhen,
+    );
+    return fields.length
+      ? [
+          {
+            code: 'behavioursLeftOut' as const,
+            table: table.title,
+            fields: fields.map((field) => field.title),
+          },
+        ]
+      : [];
+  });
   const hidden = new Set(
     source.tables.flatMap((table) =>
       table.fields
@@ -817,7 +834,7 @@ export function generateExport(source: ExportInput): ExportResult {
   );
   const dropName = `${stamp}${pad(ordered.length + 1)}_drop_builder_tables`;
   if (input.rules) warnings.push({ code: 'rulesLeftOut', rules: input.rules });
-  warnings.push(...attachments);
+  warnings.push(...attachments, ...behaviours);
 
   const files: ExportFile[] = [];
   ordered.forEach((table, index) => {

@@ -305,7 +305,47 @@ const idID: VisualBuilderResource = {
     tableMissing:
       'Tabel yang ditampilkan halaman ini sudah tidak ada. Hapus halaman atau buat ulang tabelnya.',
   },
+  behaviour: {
+    states: 'Status',
+    limitChanges: 'Batasi perubahan antarpilihan',
+    statesHint:
+      'Centang pilihan yang boleh dituju catatan dari setiap pilihan. Pilihan tanpa centang bersifat final: catatan yang memilikinya tetap memilikinya. Catatan baru boleh mulai dengan pilihan apa pun.',
+    from: 'Dari → ke',
+    final: 'final',
+    allow: 'Izinkan dari {{from}} ke {{to}}',
+    requiredWhen: 'Kadang wajib',
+    onlyWhen: 'Wajib hanya saat bidang lain memiliki nilai',
+  },
+  ruleActions: {
+    title: 'Tindakan',
+    hint: 'Apa yang dilakukan aturan pada catatan selain memberi tahu.',
+    addSet: 'Isi bidang',
+    addCreate: 'Tambah catatan',
+    set: 'Isi bidang catatan',
+    create: 'Tambah catatan ke tabel',
+    field: 'Bidang yang diisi',
+    table: 'Tabel',
+    remove: 'Hapus tindakan',
+    sourceOf: 'Asal nilai {{field}}',
+    valueOf: 'Nilai {{field}}',
+    templatePlaceholder: 'Teks, dengan bidang seperti {{example}}',
+    setHint:
+      'Diisi dalam perubahan yang sama, sebelum catatan diperiksa dan disimpan.',
+    createHint:
+      'Ditambahkan setelah perubahan disimpan. Catatan baru tidak memicu aturan.',
+    deletedHint:
+      'Catatan yang dihapus tidak punya bidang untuk diisi; hapus tindakan ini atau pilih peristiwa lain.',
+    sources: {
+      value: 'Sebuah nilai',
+      template: 'Teks dengan bidang',
+      field: 'Nilai sebuah bidang',
+      now: 'Saat aturan berjalan',
+      record: 'Catatan yang memicu aturan',
+      skip: 'Biarkan kosong',
+    },
+  },
   rules: {
+    notify: 'Beri tahu orang',
     heading: 'Aturan',
     new: 'Aturan baru',
     empty: 'Belum ada aturan',
@@ -489,6 +529,8 @@ const idID: VisualBuilderResource = {
     table: 'Tabel',
   },
   export: {
+    behavioursLeftOut:
+      'Beberapa bidang «{{table}}» ({{fields}}) hanya mengizinkan perubahan tertentu atau wajib dengan syarat; kode yang dihasilkan tidak memeriksanya.',
     attachmentsLeftOut:
       'Kolom lampiran «{{table}}» ({{fields}}) dan berkasnya tidak diekspor.',
     heading: 'Ekspor ke kode',
