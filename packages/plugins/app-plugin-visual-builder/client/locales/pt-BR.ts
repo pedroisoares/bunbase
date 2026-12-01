@@ -77,6 +77,8 @@ const ptBR: VisualBuilderResource = {
       'Não foi possível carregar esta tabela. Ela pode ter sido excluída.',
   },
   fields: {
+    attachmentHint:
+      'Guarda arquivos; nunca é obrigatório. Os arquivos são enviados quando o registro é salvo.',
     indexed: 'Busca rápida',
     indexedHint:
       'Mantém um índice para que filtrar e ordenar por este campo continue rápido em tabelas grandes.',
@@ -109,6 +111,7 @@ const ptBR: VisualBuilderResource = {
     date: 'Data',
     datetime: 'Data e hora',
     choice: 'Escolha',
+    attachment: 'Anexos (arquivos)',
   },
   create: {
     title: 'Nova tabela',
@@ -148,6 +151,14 @@ const ptBR: VisualBuilderResource = {
     close: 'Fechar',
   },
   errors: {
+    FILE_TOO_LARGE: 'O arquivo é maior do que o armazenamento permite.',
+    FILES_UNAVAILABLE:
+      'Esta aplicação não guarda arquivos. Peça a um administrador para configurar o armazenamento de arquivos.',
+    TOO_MANY_FILES: 'Este campo já tem o máximo de arquivos (20).',
+    INVALID_FILE: 'Não foi possível ler o arquivo. Escolha-o de novo.',
+    FILE_NOT_FOUND: 'Este arquivo não existe mais.',
+    IMPORT_TOO_LARGE:
+      'O arquivo é grande demais para importar (no máximo 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
       'Exporte também as tabelas com que esses campos ligam.',
     TABLE_LINKED:
@@ -171,6 +182,74 @@ const ptBR: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Você não tem «Construtor visual · Gerenciar tabelas».',
     unknown: 'Algo deu errado. Tente de novo.',
+  },
+  files: {
+    usage: 'Anexos do Construtor Visual',
+    count_one: '{{count}} arquivo',
+    count_other: '{{count}} arquivos',
+    download: 'Baixar {{name}}',
+    remove: 'Remover {{name}}',
+    openFailed: 'Não foi possível abrir o arquivo.',
+    add: 'Adicionar arquivos',
+    uploading: 'Enviando arquivos…',
+    afterSave: 'Enviados ao salvar.',
+    notAllStored:
+      'O registro {{id}} foi salvo, mas alguns arquivos não. Adicione-os de novo aqui.',
+  },
+  import: {
+    button: 'Importar CSV',
+    title: 'Importar para {{table}}',
+    description:
+      'Inclui um registro para cada linha de um arquivo CSV cuja primeira linha dá o nome dos campos, até {{max}} linhas. Ou todas as linhas entram, ou nenhuma.',
+    choose: 'Escolher arquivo CSV',
+    chooseAnother: 'Escolher outro arquivo',
+    template: 'Baixar modelo',
+    formats:
+      'As colunas são ligadas aos campos pelo título. Datas como 31/12/2026, números como 1.234,56, sim ou não como sim/não, e a ligação pelo nome do registro.',
+    checking: 'Conferindo o arquivo…',
+    importing: 'Importando…',
+    done_one: '{{count}} registro importado.',
+    done_other: '{{count}} registros importados.',
+    rows_one: 'O arquivo tem {{count}} linha.',
+    rows_other: 'O arquivo tem {{count}} linhas.',
+    columns: 'Colunas',
+    ignored: 'ignorada',
+    problemsTitle_one: '{{count}} célula não pode ser importada',
+    problemsTitle_other: '{{count}} células não podem ser importadas',
+    line: 'Linha',
+    field: 'Campo',
+    value: 'Valor',
+    problem: 'Problema',
+    moreProblems_one: 'E mais {{count}}.',
+    moreProblems_other: 'E mais {{count}}.',
+    fixAndRetry: 'Nada foi importado. Corrija o arquivo e escolha-o de novo.',
+    close: 'Fechar',
+    submit_one: 'Importar {{count}} registro',
+    submit_other: 'Importar {{count}} registros',
+    problems: {
+      missingColumn: 'O arquivo não tem coluna para este campo obrigatório.',
+      required: 'O valor é obrigatório.',
+      invalid: 'Esperava {{expected}}.',
+      tooLong: 'Longo demais para este campo.',
+      unknownChoice: 'Não é uma das escolhas do campo.',
+      linkNotFound: 'Nenhum registro da tabela ligada tem esse nome.',
+      linkAmbiguous:
+        'Mais de um registro da tabela ligada tem esse nome; use #id.',
+      repeatedInFile: 'Repete o valor de outra linha; este campo é único.',
+      alreadyExists: 'Outro registro já tem esse valor; este campo é único.',
+    },
+    expected: {
+      text: 'texto',
+      longText: 'texto',
+      integer: 'um número inteiro',
+      decimal: 'um número, como 1.234,56',
+      boolean: 'sim ou não',
+      date: 'uma data, como 31/12/2026',
+      datetime: 'data e hora, como 31/12/2026 14:30',
+      choice: 'uma das escolhas',
+      link: 'o nome de um registro',
+      attachment: 'nada',
+    },
   },
   records: {
     search: 'Buscar registros',
@@ -412,6 +491,8 @@ const ptBR: VisualBuilderResource = {
     table: 'Tabela',
   },
   export: {
+    attachmentsLeftOut:
+      'Os campos de anexo de «{{table}}» ({{fields}}) e seus arquivos não são exportados.',
     heading: 'Exportar para código',
     open: 'Exportar…',
     summary:

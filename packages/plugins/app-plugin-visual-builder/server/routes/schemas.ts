@@ -1,3 +1,4 @@
+import type { OpenAPIV3_1 } from '@nocobase/app-server/router';
 import { z } from 'zod';
 
 import {
@@ -18,7 +19,12 @@ import {
   MAX_CONDITIONS,
   MAX_SEARCH_LENGTH,
   type RecordCondition,
+  type RecordFile,
   type RecordSort,
+  IMPORT_PROBLEM_CODES,
+  MAX_IMPORT_BYTES,
+  type ImportRequest,
+  type ImportResult,
   type RecordLabels,
   type RecordValues,
 } from '../../shared/data.js';
@@ -115,7 +121,7 @@ export const FieldInputSchema: z.ZodType<FieldInput> = z
     name: FieldName,
     kind: z.enum(FIELD_KINDS).meta({
       description:
-        'text (up to 255 characters), longText, integer, decimal (2 decimal places), boolean, date, datetime, choice (one of `choices`), or link (a record of the builder table `target`).',
+        'text (up to 255 characters), longText, integer, decimal (2 decimal places), boolean, date, datetime, choice (one of `choices`), link (a record of the builder table `target`), or attachment (files, uploaded through the record’s `files` routes; never required).',
     }),
     title: Title,
     description: Description.optional(),
@@ -163,6 +169,10 @@ export const FieldInputSchema: z.ZodType<FieldInput> = z
       path: ['indexed'],
     },
   )
+  .refine((field) => field.kind !== 'attachment' || !field.required, {
+    message: 'An attachment field cannot be required.',
+    path: ['required'],
+  })
   .meta({ ref: 'VisualBuilderFieldInput' });
 
 const createTableShape = z.strictObject({
@@ -358,6 +368,109 @@ export const RecordParams: z.ZodType<{ table: string; id: number }> =
     table: TableName,
     id: z.coerce.number().int().positive(),
   });
+
+export const RecordFieldParams: z.ZodType<{
+  table: string;
+  id: number;
+  field: string;
+}> = z.strictObject({
+  table: TableName,
+  id: z.coerce.number().int().positive(),
+  field: FieldName,
+});
+
+export const RecordFileParams: z.ZodType<{
+  table: string;
+  id: number;
+  fileId: string;
+}> = z.strictObject({
+  table: TableName,
+  id: z.coerce.number().int().positive(),
+  fileId: z.uuid(),
+});
+
+export const FileContentQuery: z.ZodType<{ download: boolean }> = z
+  .strictObject({
+    download: z.enum(['true', 'false']).optional().meta({
+      description:
+        'Whether to download the file even when the browser could show it in place.',
+    }),
+  })
+  .transform(({ download }) => ({ download: download === 'true' }));
+
+export const RecordFileSchema: z.ZodType<RecordFile> = z
+  .object({
+    id: z.string(),
+    field: z.string().meta({ description: 'The attachment field.' }),
+    filename: z.string(),
+    mimeType: z.string(),
+    size: z.number().int().meta({ description: 'In bytes.' }),
+    createdAt: z.string(),
+    previewable: z.boolean().meta({
+      description: 'Whether the browser may show it in place: a raster image.',
+    }),
+  })
+  .meta({ ref: 'VisualBuilderRecordFile' });
+
+export const ImportRequestSchema: z.ZodType<ImportRequest> = z
+  .strictObject({
+    csv: z.string().min(1).max(MAX_IMPORT_BYTES).meta({
+      description:
+        'The file’s text: a header row whose columns name the fields by title or name, then one record a row, separated by `,`, `;` or a tab. Dates as `dd/mm/yyyy` or `yyyy-mm-dd`, numbers with `,` or `.` for decimals, yes or no as `sim`/`não`/`true`/`false`, a link by the label of the record or `#id`.',
+    }),
+    dryRun: z.boolean().optional().meta({
+      description: 'Checks every row and adds none.',
+    }),
+    timeZoneOffset: z.number().int().min(-840).max(840).optional().meta({
+      description:
+        'The importer’s time zone, as minutes behind UTC, for dates and times written without one.',
+    }),
+  })
+  .meta({ ref: 'VisualBuilderImportRequest' });
+
+export const ImportResultSchema: z.ZodType<ImportResult> = z
+  .object({
+    rows: z.number().int(),
+    created: z.number().int().meta({
+      description:
+        'The records added: every row, or 0 on a dry run or when any cell has a problem.',
+    }),
+    columns: z.array(
+      z.object({ column: z.string(), field: z.string().nullable() }),
+    ),
+    problems: z.array(
+      z.object({
+        row: z.number().int().meta({
+          description: 'The line in the file; the header is line 1.',
+        }),
+        field: z.string(),
+        code: z.enum(IMPORT_PROBLEM_CODES),
+        value: z.string().optional(),
+      }),
+    ),
+    problemCount: z.number().int(),
+  })
+  .meta({ ref: 'VisualBuilderImportResult' });
+
+/** A multipart body holding one `file`; validated by the handler, documented here. */
+export const singleFileBody: OpenAPIV3_1.RequestBodyObject = {
+  required: true,
+  content: {
+    'multipart/form-data': {
+      schema: {
+        type: 'object',
+        required: ['file'],
+        properties: {
+          file: {
+            type: 'string',
+            format: 'binary',
+            description: 'The file to upload.',
+          },
+        },
+      },
+    },
+  },
+};
 
 export const RecordConditionSchema: z.ZodType<RecordCondition> = z
   .strictObject({
@@ -799,6 +912,11 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             blocks: z.number().int(),
           }),
           z.object({
+            code: z.literal('attachmentsLeftOut'),
+            table: z.string(),
+            fields: z.array(z.string()),
+          }),
+          z.object({
             code: z.literal('viewsLeftOut'),
             page: z.string(),
             views: z.number().int(),
@@ -808,7 +926,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), and the saved views of its table blocks (`viewsLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), and the saved views of its table blocks (`viewsLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });

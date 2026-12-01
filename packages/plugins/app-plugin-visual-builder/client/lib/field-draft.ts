@@ -63,7 +63,9 @@ export function fieldInputOf(draft: FieldDraft): FieldInput {
     name: draft.name,
     kind: draft.kind,
     title: draft.title.trim(),
-    ...(draft.required ? { required: true } : {}),
+    ...(draft.required && draft.kind !== 'attachment'
+      ? { required: true }
+      : {}),
     ...(draft.kind === 'choice' ? { choices: choicesOf(draft) } : {}),
     ...(draft.kind === 'link' ? { target: draft.target } : {}),
     ...(draft.unique && UNIQUE_KINDS.includes(draft.kind)

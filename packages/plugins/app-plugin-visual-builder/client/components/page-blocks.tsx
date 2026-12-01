@@ -14,6 +14,7 @@ import {
   RECORDS_PAGE_SIZE,
   useRecord,
   useRecordAction,
+  useRecordFiles,
   useRecordLabels,
   useRecords,
 } from '../api.js';
@@ -25,6 +26,8 @@ import {
   recordValuesOf,
 } from '../lib/record-values.js';
 import { FieldControl, RecordDialog } from './record-dialog.js';
+import { FileField, FileList } from './record-files.js';
+import { useUploadQueued, type QueuedFiles } from '../lib/use-upload-queued.js';
 import { useRecordQuery } from '../lib/use-record-query.js';
 import { QueryBar, SortHeader } from './record-query.js';
 import { DeleteRecordDialog } from './records-panel.js';
@@ -41,7 +44,11 @@ function shownFields(
 
 function useFormat() {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
-  return useRecordFormat({ yes: t('records.yes'), no: t('records.no') });
+  return useRecordFormat({
+    yes: t('records.yes'),
+    no: t('records.no'),
+    files: (count) => t('files.count', { count }),
+  });
 }
 
 function useFieldTitle(): (field: FieldView) => string {
@@ -221,10 +228,19 @@ export function FormBlock(props: {
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const action = useRecordAction(props.table.name);
-  const fields = chosenFields(props.table, props.block.fields);
+  const uploadQueued = useUploadQueued(props.table.name);
+  // Files are uploaded with `update` on the table.
+  const fields = chosenFields(props.table, props.block.fields).filter(
+    (field) => field.kind !== 'attachment' || props.table.permissions.update,
+  );
   const [inputs, setInputs] = useState(() => inputsOf(fields));
+  const [queued, setQueued] = useState<QueuedFiles>({});
   const [touched, setTouched] = useState(false);
-  const [created, setCreated] = useState<number>();
+  const [uploading, setUploading] = useState(false);
+  const [created, setCreated] = useState<{
+    readonly id: number;
+    readonly stored: boolean;
+  }>();
   const { values, invalid } = recordValuesOf(fields, inputs);
   const refused = violatedFields(action.error);
   const shown = new Set([...(touched ? invalid : []), ...refused]);
@@ -245,13 +261,20 @@ export function FormBlock(props: {
     action.mutate(
       { type: 'create', values },
       {
-        onSuccess: (record) => {
-          setInputs(inputsOf(fields));
-          setTouched(false);
-          setCreated(record?.id);
-        },
+        onSuccess: (record) => void afterCreate(record),
       },
     );
+  };
+
+  const afterCreate = async (record: BuilderRecord | undefined) => {
+    if (!record) return;
+    setUploading(true);
+    const stored = await uploadQueued(record.id, queued);
+    setUploading(false);
+    setInputs(inputsOf(fields));
+    setQueued({});
+    setTouched(false);
+    setCreated({ id: record.id, stored });
   };
 
   return (
@@ -264,18 +287,31 @@ export function FormBlock(props: {
         }}
       >
         <div className='grid gap-3 sm:grid-cols-2'>
-          {fields.map((field) => (
-            <FieldControl
-              key={field.name}
-              field={field}
-              value={inputs[field.name] ?? ''}
-              invalid={shown.has(field.name)}
-              onChange={(value) => {
-                setInputs({ ...inputs, [field.name]: value });
-                setCreated(undefined);
-              }}
-            />
-          ))}
+          {fields.map((field) =>
+            field.kind === 'attachment' ? (
+              <FileField
+                key={field.name}
+                table={props.table.name}
+                field={field}
+                queued={queued[field.name] ?? []}
+                onQueue={(chosen) => {
+                  setQueued({ ...queued, [field.name]: chosen });
+                  setCreated(undefined);
+                }}
+              />
+            ) : (
+              <FieldControl
+                key={field.name}
+                field={field}
+                value={inputs[field.name] ?? ''}
+                invalid={shown.has(field.name)}
+                onChange={(value) => {
+                  setInputs({ ...inputs, [field.name]: value });
+                  setCreated(undefined);
+                }}
+              />
+            ),
+          )}
         </div>
         {shown.size ? (
           <p role='alert' className='text-sm text-destructive'>
@@ -290,14 +326,18 @@ export function FormBlock(props: {
           <p role='alert' className='text-sm text-destructive'>
             {t(errorKey(action.error))}
           </p>
+        ) : created?.stored === false ? (
+          <p role='alert' className='text-sm text-destructive'>
+            {t('files.notAllStored', { id: created.id })}
+          </p>
         ) : created !== undefined ? (
           <p role='status' className='text-sm text-primary'>
-            {t('openPages.created', { id: created })}
+            {t('openPages.created', { id: created.id })}
           </p>
         ) : null}
         <div className='flex justify-end'>
-          <Button type='submit' disabled={action.isPending}>
-            {t('openPages.submit')}
+          <Button type='submit' disabled={action.isPending || uploading}>
+            {uploading ? t('files.uploading') : t('openPages.submit')}
           </Button>
         </div>
       </form>
@@ -319,6 +359,11 @@ export function DetailsBlock(props: {
     props.table.name,
     props.selected,
     fields.some((field) => field.kind === 'link'),
+  );
+  const files = useRecordFiles(
+    props.table.name,
+    props.selected,
+    fields.some((field) => field.kind === 'attachment'),
   );
   const format = useFormat();
   const title = useFieldTitle();
@@ -356,7 +401,17 @@ export function DetailsBlock(props: {
           <div key={field.name} className='min-w-0'>
             <dt className='text-xs text-muted-foreground'>{title(field)}</dt>
             <dd className='text-sm break-words whitespace-pre-wrap'>
-              {format(field, record.data[field.name], links.data)}
+              {field.kind === 'attachment' && props.selected !== undefined ? (
+                <FileList
+                  table={props.table.name}
+                  record={props.selected}
+                  files={(files.data ?? []).filter(
+                    (file) => file.field === field.name,
+                  )}
+                />
+              ) : (
+                format(field, record.data[field.name], links.data)
+              )}
             </dd>
           </div>
         ))}

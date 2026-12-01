@@ -75,6 +75,8 @@ const esES: VisualBuilderResource = {
     loadFailed: 'No se pudo cargar esta tabla. Puede que se haya eliminado.',
   },
   fields: {
+    attachmentHint:
+      'Guarda archivos; nunca es obligatorio. Los archivos se envían al guardar el registro.',
     indexed: 'Búsqueda rápida',
     indexedHint:
       'Mantiene un índice para que filtrar y ordenar por este campo siga siendo rápido en tablas grandes.',
@@ -107,6 +109,7 @@ const esES: VisualBuilderResource = {
     date: 'Fecha',
     datetime: 'Fecha y hora',
     choice: 'Opción',
+    attachment: 'Adjuntos (archivos)',
   },
   create: {
     title: 'Nueva tabla',
@@ -146,6 +149,14 @@ const esES: VisualBuilderResource = {
     close: 'Cerrar',
   },
   errors: {
+    FILE_TOO_LARGE: 'El archivo supera lo que permite el almacenamiento.',
+    FILES_UNAVAILABLE:
+      'Esta aplicación no guarda archivos. Pide a un administrador que configure el almacenamiento de archivos.',
+    TOO_MANY_FILES: 'Este campo ya tiene el máximo de archivos (20).',
+    INVALID_FILE: 'No se pudo leer el archivo. Vuelve a elegirlo.',
+    FILE_NOT_FOUND: 'Este archivo ya no existe.',
+    IMPORT_TOO_LARGE:
+      'El archivo es demasiado grande para importar (20 MB como máximo).',
     LINK_TARGET_NOT_EXPORTED:
       'Exporta también las tablas con las que se vinculan estos campos.',
     TABLE_LINKED:
@@ -168,6 +179,74 @@ const esES: VisualBuilderResource = {
       'Algunos valores no son válidos. Revisa los nombres, títulos y opciones.',
     AUTHORIZATION_DENIED: 'No tienes «Constructor visual · Gestionar tablas».',
     unknown: 'Algo salió mal. Inténtalo de nuevo.',
+  },
+  files: {
+    usage: 'Adjuntos del constructor visual',
+    count_one: '{{count}} archivo',
+    count_other: '{{count}} archivos',
+    download: 'Descargar {{name}}',
+    remove: 'Quitar {{name}}',
+    openFailed: 'No se pudo abrir el archivo.',
+    add: 'Añadir archivos',
+    uploading: 'Enviando archivos…',
+    afterSave: 'Se envían al guardar.',
+    notAllStored:
+      'El registro {{id}} se guardó, pero algunos archivos no. Vuelve a añadirlos aquí.',
+  },
+  import: {
+    button: 'Importar CSV',
+    title: 'Importar en {{table}}',
+    description:
+      'Añade un registro por cada fila de un archivo CSV cuya primera fila nombra los campos, hasta {{max}} filas. Se añaden todas las filas o ninguna.',
+    choose: 'Elegir archivo CSV',
+    chooseAnother: 'Elegir otro archivo',
+    template: 'Descargar plantilla',
+    formats:
+      'Las columnas se asocian a los campos por su título. Fechas como 31/12/2026, números como 1.234,56, sí o no como sí/no, y un vínculo por el nombre del registro.',
+    checking: 'Comprobando el archivo…',
+    importing: 'Importando…',
+    done_one: '{{count}} registro importado.',
+    done_other: '{{count}} registros importados.',
+    rows_one: 'El archivo tiene {{count}} fila.',
+    rows_other: 'El archivo tiene {{count}} filas.',
+    columns: 'Columnas',
+    ignored: 'ignorada',
+    problemsTitle_one: '{{count}} celda no se puede importar',
+    problemsTitle_other: '{{count}} celdas no se pueden importar',
+    line: 'Línea',
+    field: 'Campo',
+    value: 'Valor',
+    problem: 'Problema',
+    moreProblems_one: 'Y {{count}} más.',
+    moreProblems_other: 'Y {{count}} más.',
+    fixAndRetry: 'No se importó nada. Corrige el archivo y vuelve a elegirlo.',
+    close: 'Cerrar',
+    submit_one: 'Importar {{count}} registro',
+    submit_other: 'Importar {{count}} registros',
+    problems: {
+      missingColumn: 'El archivo no tiene columna para este campo obligatorio.',
+      required: 'El valor es obligatorio.',
+      invalid: 'Se esperaba {{expected}}.',
+      tooLong: 'Demasiado largo para este campo.',
+      unknownChoice: 'No es una de las opciones del campo.',
+      linkNotFound: 'Ningún registro de la tabla vinculada tiene este nombre.',
+      linkAmbiguous:
+        'Más de un registro de la tabla vinculada tiene este nombre; usa #id.',
+      repeatedInFile: 'Repite el valor de otra fila; este campo es único.',
+      alreadyExists: 'Otro registro ya tiene este valor; este campo es único.',
+    },
+    expected: {
+      text: 'texto',
+      longText: 'texto',
+      integer: 'un número entero',
+      decimal: 'un número, como 1.234,56',
+      boolean: 'sí o no',
+      date: 'una fecha, como 31/12/2026',
+      datetime: 'fecha y hora, como 31/12/2026 14:30',
+      choice: 'una de las opciones',
+      link: 'el nombre de un registro',
+      attachment: 'nada',
+    },
   },
   records: {
     search: 'Buscar registros',
@@ -411,6 +490,8 @@ const esES: VisualBuilderResource = {
     table: 'Tabla',
   },
   export: {
+    attachmentsLeftOut:
+      'Los campos de adjuntos de «{{table}}» ({{fields}}) y sus archivos no se exportan.',
     heading: 'Exportar a código',
     open: 'Exportar…',
     summary:

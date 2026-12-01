@@ -49,7 +49,9 @@ function dayOf(iso: string): string {
 export function newCondition(table: TableView): ConditionDraft {
   next += 1;
   const field =
-    table.fields.find((item) => item.kind !== 'system') ?? table.fields[0];
+    table.fields.find(
+      (item) => item.kind !== 'system' && operatorsOf(item).length > 0,
+    ) ?? table.fields[0];
   const ops = field ? operatorsOf(field) : [];
   return {
     key: `condition-${next}`,

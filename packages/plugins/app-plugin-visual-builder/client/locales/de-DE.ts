@@ -77,6 +77,8 @@ const deDE: VisualBuilderResource = {
       'Diese Tabelle konnte nicht geladen werden. Vielleicht wurde sie gelöscht.',
   },
   fields: {
+    attachmentHint:
+      'Enthält Dateien; nie Pflicht. Die Dateien werden beim Speichern gesendet.',
     indexed: 'Schnelle Suche',
     indexedHint:
       'Hält einen Index, damit Filtern und Sortieren nach diesem Feld auch bei großen Tabellen schnell bleibt.',
@@ -109,6 +111,7 @@ const deDE: VisualBuilderResource = {
     date: 'Datum',
     datetime: 'Datum und Uhrzeit',
     choice: 'Auswahl',
+    attachment: 'Anhänge (Dateien)',
   },
   create: {
     title: 'Neue Tabelle',
@@ -147,6 +150,16 @@ const deDE: VisualBuilderResource = {
     close: 'Schließen',
   },
   errors: {
+    FILE_TOO_LARGE: 'Die Datei ist größer, als der Dateispeicher erlaubt.',
+    FILES_UNAVAILABLE:
+      'Diese Anwendung speichert keine Dateien. Bitten Sie einen Administrator, den Dateispeicher einzurichten.',
+    TOO_MANY_FILES:
+      'Dieses Feld enthält bereits die Höchstzahl an Dateien (20).',
+    INVALID_FILE:
+      'Die Datei konnte nicht gelesen werden. Wählen Sie sie erneut.',
+    FILE_NOT_FOUND: 'Diese Datei existiert nicht mehr.',
+    IMPORT_TOO_LARGE:
+      'Die Datei ist zu groß zum Importieren (höchstens 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
       'Exportieren Sie auch die Tabellen, mit denen diese Felder verknüpft sind.',
     TABLE_LINKED:
@@ -170,6 +183,77 @@ const deDE: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Ihnen fehlt «Visueller Builder · Tabellen verwalten».',
     unknown: 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
+  },
+  files: {
+    usage: 'Anhänge des visuellen Builders',
+    count_one: '{{count}} Datei',
+    count_other: '{{count}} Dateien',
+    download: '{{name}} herunterladen',
+    remove: '{{name}} entfernen',
+    openFailed: 'Die Datei konnte nicht geöffnet werden.',
+    add: 'Dateien hinzufügen',
+    uploading: 'Dateien werden gesendet…',
+    afterSave: 'Werden beim Speichern gesendet.',
+    notAllStored:
+      'Datensatz {{id}} wurde gespeichert, einige Dateien aber nicht. Fügen Sie sie hier erneut hinzu.',
+  },
+  import: {
+    button: 'CSV importieren',
+    title: 'In {{table}} importieren',
+    description:
+      'Fügt für jede Zeile einer CSV-Datei, deren erste Zeile die Felder benennt, einen Datensatz hinzu, höchstens {{max}} Zeilen. Alle Zeilen werden hinzugefügt oder keine.',
+    choose: 'CSV-Datei wählen',
+    chooseAnother: 'Andere Datei wählen',
+    template: 'Vorlage herunterladen',
+    formats:
+      'Spalten werden den Feldern über ihren Titel zugeordnet. Datumsangaben wie 31/12/2026, Zahlen wie 1.234,56, ja oder nein als ja/nein, und eine Verknüpfung über den Namen des Datensatzes.',
+    checking: 'Datei wird geprüft…',
+    importing: 'Wird importiert…',
+    done_one: '{{count}} Datensatz importiert.',
+    done_other: '{{count}} Datensätze importiert.',
+    rows_one: 'Die Datei hat {{count}} Zeile.',
+    rows_other: 'Die Datei hat {{count}} Zeilen.',
+    columns: 'Spalten',
+    ignored: 'ignoriert',
+    problemsTitle_one: '{{count}} Zelle kann nicht importiert werden',
+    problemsTitle_other: '{{count}} Zellen können nicht importiert werden',
+    line: 'Zeile',
+    field: 'Feld',
+    value: 'Wert',
+    problem: 'Problem',
+    moreProblems_one: 'Und {{count}} weitere.',
+    moreProblems_other: 'Und {{count}} weitere.',
+    fixAndRetry:
+      'Nichts wurde importiert. Korrigieren Sie die Datei und wählen Sie sie erneut.',
+    close: 'Schließen',
+    submit_one: '{{count}} Datensatz importieren',
+    submit_other: '{{count}} Datensätze importieren',
+    problems: {
+      missingColumn: 'Die Datei hat keine Spalte für dieses Pflichtfeld.',
+      required: 'Ein Wert ist erforderlich.',
+      invalid: 'Erwartet: {{expected}}.',
+      tooLong: 'Zu lang für dieses Feld.',
+      unknownChoice: 'Keine der Auswahlmöglichkeiten des Felds.',
+      linkNotFound: 'Kein Datensatz der verknüpften Tabelle hat diesen Namen.',
+      linkAmbiguous:
+        'Mehrere Datensätze der verknüpften Tabelle haben diesen Namen; verwenden Sie #id.',
+      repeatedInFile:
+        'Wiederholt den Wert einer anderen Zeile; dieses Feld ist eindeutig.',
+      alreadyExists:
+        'Ein anderer Datensatz hat diesen Wert bereits; dieses Feld ist eindeutig.',
+    },
+    expected: {
+      text: 'Text',
+      longText: 'Text',
+      integer: 'eine ganze Zahl',
+      decimal: 'eine Zahl, etwa 1.234,56',
+      boolean: 'ja oder nein',
+      date: 'ein Datum, etwa 31/12/2026',
+      datetime: 'Datum und Uhrzeit, etwa 31/12/2026 14:30',
+      choice: 'eine der Auswahlmöglichkeiten',
+      link: 'der Name eines Datensatzes',
+      attachment: 'nichts',
+    },
   },
   records: {
     search: 'Datensätze suchen',
@@ -412,6 +496,8 @@ const deDE: VisualBuilderResource = {
     table: 'Tabelle',
   },
   export: {
+    attachmentsLeftOut:
+      'Die Anhangfelder von „{{table}}“ ({{fields}}) und ihre Dateien werden nicht exportiert.',
     heading: 'In Code exportieren',
     open: 'Exportieren…',
     summary:

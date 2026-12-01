@@ -200,11 +200,13 @@ export function ConditionsEditor(props: {
                 if (chosen) replace(index, withField(draft, chosen));
               }}
             >
-              {table.fields.map((item) => (
-                <option key={item.name} value={item.name}>
-                  {item.title}
-                </option>
-              ))}
+              {table.fields
+                .filter((item) => operatorsOf(item).length > 0)
+                .map((item) => (
+                  <option key={item.name} value={item.name}>
+                    {item.title}
+                  </option>
+                ))}
             </select>
             {field ? (
               <select

@@ -29,6 +29,7 @@ import {
   type RecordValues,
 } from '../../shared/data.js';
 import {
+  FILES_COLLECTION,
   labelFieldOf,
   linkColumnOf,
   type FieldView,
@@ -120,6 +121,8 @@ export function problemOf(
       return Number.isSafeInteger(value) && (value as number) > 0
         ? undefined
         : 'Expected the id of a record.';
+    case 'attachment':
+      return 'Files are added and removed through the record’s files.';
     case 'system':
       return 'This field is filled automatically.';
   }
@@ -166,7 +169,7 @@ export function sortProblem(
     ? `The table has no field "${sort.field}".`
     : isSortable(field)
       ? undefined
-      : 'A long text field cannot order a list.';
+      : 'A long text or attachment field cannot order a list.';
 }
 
 /** Why a condition's value does not fit its field, or undefined when it does. */
@@ -402,15 +405,23 @@ export class VisualBuilderRecords {
         offset: (page.page - 1) * page.pageSize,
       }),
     ]);
+    const counts = await this.fileCounts(
+      table,
+      rows.map((row) => Number(row.id)),
+    );
     return {
       total,
-      records: rows.map((row) => this.answer(table, row)),
+      records: rows.map((row) => this.answer(table, row, counts)),
     };
   }
 
   public async get(name: string, id: number): Promise<BuilderRecord> {
     const table = await this.tables.get(name);
-    return this.answer(table, await this.find(table, id));
+    return this.answer(
+      table,
+      await this.find(table, id),
+      await this.fileCounts(table, [id]),
+    );
   }
 
   /** Creates a record; every required field needs a value, and the others default to nothing. */
@@ -443,7 +454,7 @@ export class VisualBuilderRecords {
         filter: { id } as never,
         values: { ...data, updatedAt: new Date() } as never,
       });
-    return this.answer(table, record);
+    return this.answer(table, record, await this.fileCounts(table, [id]));
   }
 
   /** Deletes a record that no other record links to. */
@@ -723,17 +734,44 @@ export class VisualBuilderRecords {
     return data;
   }
 
+  /** How many files each attachment field of each record holds, by `${id}:${field}`; empty without attachment fields. */
+  private async fileCounts(
+    table: TableView,
+    ids: readonly number[],
+  ): Promise<ReadonlyMap<string, number>> {
+    const counts = new Map<string, number>();
+    if (
+      !ids.length ||
+      !table.fields.some((field) => field.kind === 'attachment')
+    )
+      return counts;
+    const rows = await this.connection()
+      .repository(FILES_COLLECTION)
+      .findMany({
+        filter: (filter) =>
+          filter.and([
+            filter.string('builderTable').eq(table.name),
+            filter.or(ids.map((id) => filter.number('recordId').eq(id))),
+          ]),
+      });
+    for (const row of rows) {
+      const key = `${Number(row.recordId)}:${row.field as string}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }
+
   private answer(
     table: TableView,
     row: Record<string, unknown>,
+    counts: ReadonlyMap<string, number> = new Map(),
   ): BuilderRecord {
-    const fields = new Map(table.fields.map((field) => [field.name, field]));
     const record: Record<string, RecordValue> = {};
     for (const field of table.fields)
-      record[field.name] = answered(
-        fields.get(field.name),
-        row[columnOf(field)],
-      );
+      record[field.name] =
+        field.kind === 'attachment'
+          ? (counts.get(`${Number(row.id)}:${field.name}`) ?? 0)
+          : answered(field, row[columnOf(field)]);
     return record as unknown as BuilderRecord;
   }
 }

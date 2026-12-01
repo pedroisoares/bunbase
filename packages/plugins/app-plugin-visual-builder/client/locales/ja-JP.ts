@@ -76,6 +76,8 @@ const jaJP: VisualBuilderResource = {
       'このテーブルを読み込めませんでした。削除された可能性があります。',
   },
   fields: {
+    attachmentHint:
+      'ファイルを保持します。必須にはできません。ファイルはレコードの保存時に送信されます。',
     indexed: '高速検索',
     indexedHint:
       '索引を保持し、大きなテーブルでもこの項目での絞り込みと並べ替えを速く保ちます。',
@@ -107,6 +109,7 @@ const jaJP: VisualBuilderResource = {
     date: '日付',
     datetime: '日時',
     choice: '選択',
+    attachment: '添付ファイル',
   },
   create: {
     title: '新しいテーブル',
@@ -143,6 +146,14 @@ const jaJP: VisualBuilderResource = {
     close: '閉じる',
   },
   errors: {
+    FILE_TOO_LARGE: 'ファイルがストレージの上限を超えています。',
+    FILES_UNAVAILABLE:
+      'このアプリケーションはファイルを保存しません。管理者にファイルストレージの設定を依頼してください。',
+    TOO_MANY_FILES: 'この項目のファイル数は上限（20）に達しています。',
+    INVALID_FILE: 'ファイルを読み取れませんでした。もう一度選択してください。',
+    FILE_NOT_FOUND: 'このファイルはもう存在しません。',
+    IMPORT_TOO_LARGE:
+      'ファイルが大きすぎてインポートできません（最大 20 MB）。',
     LINK_TARGET_NOT_EXPORTED:
       'これらの項目のリンク先テーブルも一緒にエクスポートしてください。',
     TABLE_LINKED:
@@ -166,6 +177,76 @@ const jaJP: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       '「ビジュアルビルダー · テーブルを管理」の権限がありません。',
     unknown: '問題が発生しました。もう一度お試しください。',
+  },
+  files: {
+    usage: 'ビジュアルビルダーの添付ファイル',
+    count_one: '{{count}} 件のファイル',
+    count_other: '{{count}} 件のファイル',
+    download: '{{name}} をダウンロード',
+    remove: '{{name}} を削除',
+    openFailed: 'ファイルを開けませんでした。',
+    add: 'ファイルを追加',
+    uploading: 'ファイルを送信中…',
+    afterSave: '保存時に送信されます。',
+    notAllStored:
+      'レコード {{id}} は保存されましたが、一部のファイルは保存されませんでした。ここで追加し直してください。',
+  },
+  import: {
+    button: 'CSV をインポート',
+    title: '{{table}} にインポート',
+    description:
+      '1 行目が項目名の CSV ファイルの各行からレコードを追加します（最大 {{max}} 行）。すべての行が追加されるか、1 行も追加されません。',
+    choose: 'CSV ファイルを選択',
+    chooseAnother: '別のファイルを選択',
+    template: 'テンプレートをダウンロード',
+    formats:
+      '列は項目のタイトルで対応付けられます。日付は 2026-12-31 や 31/12/2026、数値は 1234.56、はい・いいえは true/false、リンクはレコード名で指定します。',
+    checking: 'ファイルを確認中…',
+    importing: 'インポート中…',
+    done_one: '{{count}} 件のレコードをインポートしました。',
+    done_other: '{{count}} 件のレコードをインポートしました。',
+    rows_one: 'ファイルには {{count}} 行あります。',
+    rows_other: 'ファイルには {{count}} 行あります。',
+    columns: '列',
+    ignored: '無視',
+    problemsTitle_one: '{{count}} 個のセルをインポートできません',
+    problemsTitle_other: '{{count}} 個のセルをインポートできません',
+    line: '行',
+    field: '項目',
+    value: '値',
+    problem: '問題',
+    moreProblems_one: 'ほか {{count}} 件。',
+    moreProblems_other: 'ほか {{count}} 件。',
+    fixAndRetry:
+      '何もインポートされていません。ファイルを修正してもう一度選択してください。',
+    close: '閉じる',
+    submit_one: '{{count}} 件のレコードをインポート',
+    submit_other: '{{count}} 件のレコードをインポート',
+    problems: {
+      missingColumn: 'この必須項目の列がファイルにありません。',
+      required: '値が必要です。',
+      invalid: '{{expected}}が必要です。',
+      tooLong: 'この項目には長すぎます。',
+      unknownChoice: '項目の選択肢にありません。',
+      linkNotFound: 'リンク先テーブルにこの名前のレコードがありません。',
+      linkAmbiguous:
+        'リンク先テーブルにこの名前のレコードが複数あります。#id を使ってください。',
+      repeatedInFile: '別の行の値と重複しています。この項目は一意です。',
+      alreadyExists:
+        '既存のレコードがこの値を持っています。この項目は一意です。',
+    },
+    expected: {
+      text: 'テキスト',
+      longText: 'テキスト',
+      integer: '整数',
+      decimal: '数値（例：1234.56）',
+      boolean: 'はい・いいえ',
+      date: '日付（例：31/12/2026）',
+      datetime: '日時（例：31/12/2026 14:30）',
+      choice: '選択肢のいずれか',
+      link: 'レコード名',
+      attachment: 'なし',
+    },
   },
   records: {
     search: 'レコードを検索',
@@ -406,6 +487,8 @@ const jaJP: VisualBuilderResource = {
     table: 'テーブル',
   },
   export: {
+    attachmentsLeftOut:
+      '「{{table}}」の添付項目（{{fields}}）とそのファイルはエクスポートされません。',
     heading: 'コードにエクスポート',
     open: 'エクスポート…',
     summary:

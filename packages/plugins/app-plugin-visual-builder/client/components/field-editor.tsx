@@ -93,7 +93,11 @@ export function FieldEditor(props: {
       </label>
       <div className='flex flex-wrap items-end justify-between gap-2'>
         <div className='flex flex-wrap items-center gap-x-4'>
-          {props.allowRequired ? (
+          {draft.kind === 'attachment' ? (
+            <span className='pb-1.5 text-xs text-muted-foreground'>
+              {t('fields.attachmentHint')}
+            </span>
+          ) : props.allowRequired ? (
             <label className='flex items-center gap-2 pb-1.5 text-sm'>
               <input
                 type='checkbox'

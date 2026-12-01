@@ -3,8 +3,17 @@ import {
   authorizationToken,
   type AuthorizationEnv,
 } from '@nocobase/app-plugin-authorization';
+import {
+  DEFAULT_FILE_UPLOAD_LIMIT,
+  assertFileUploadSize,
+  fileTooLarge,
+  limitBytes,
+  serverFileRepositoryManagerToken,
+  type DriveUploadLimit,
+} from '@nocobase/app-plugin-file/server';
 import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
 import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
+import { driveManagerToken } from '@nocobase/app-server/drive';
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import {
   ApiError,
@@ -21,7 +30,8 @@ import {
   type AppRouteContribution,
 } from '@nocobase/app-server/router';
 import { databaseManagerToken } from '@nocobase/db';
-import { Hono, type MiddlewareHandler } from 'hono';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 
 import {
   BUILDER_MANAGE,
@@ -30,6 +40,8 @@ import {
   type VisualBuilderMe,
 } from '../../shared/access.js';
 import {
+  MAX_IMPORT_BYTES,
+  MAX_IMPORT_ROWS,
   MAX_LINK_OPTIONS,
   tableAccess,
   type BuilderRecord,
@@ -47,6 +59,8 @@ import {
   type RuleNotifier,
 } from '../rules/runner.js';
 import { VisualBuilderRules } from '../rules/service.js';
+import { VisualBuilderFiles, contentHeaders } from '../tables/files.js';
+import { VisualBuilderImport } from '../tables/import.js';
 import { VisualBuilderRecords } from '../tables/records.js';
 import { VisualBuilderTables } from '../tables/service.js';
 import {
@@ -55,6 +69,13 @@ import {
   DataTableSummarySchema,
   DataTableViewSchema,
   RecordParams,
+  RecordFieldParams,
+  RecordFileParams,
+  RecordFileSchema,
+  FileContentQuery,
+  ImportRequestSchema,
+  ImportResultSchema,
+  singleFileBody,
   RecordValuesSchema,
   RecordsMetaSchema,
   RecordLabelsSchema,
@@ -104,6 +125,29 @@ const READ_PERMISSION_SETS = {
   action: 'read',
 } as const;
 
+/** Room for the multipart envelope around one file. */
+const ENVELOPE = 64 * 1024;
+
+/** The one `file` of a multipart body; 400 `INVALID_FILE` otherwise. */
+async function fileOf(context: Context): Promise<File> {
+  const invalid = (message: string) =>
+    new ApiError({
+      status: 'INVALID_ARGUMENT',
+      reason: 'INVALID_FILE',
+      domain: VISUAL_BUILDER_NAMESPACE,
+      message,
+    });
+  let body: Record<string, unknown>;
+  try {
+    body = await context.req.parseBody();
+  } catch {
+    throw invalid('Send one file as multipart form data.');
+  }
+  const file = body.file;
+  if (!(file instanceof File)) throw invalid('Send one file as `file`.');
+  return file;
+}
+
 const MANAGE_NOTE =
   'Requires the `use` and `manage` actions of the `visualBuilder.studio` settings item, which no permission set holds by default.';
 
@@ -122,6 +166,35 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     const tables = new VisualBuilderTables(connection);
     const records = new VisualBuilderRecords(tables, connection);
     const pages = new VisualBuilderPages(tables, connection);
+    const importer = new VisualBuilderImport(tables, connection);
+    const disk = () =>
+      app.config.get<{ readonly default?: string }>('drive')?.default ??
+      'local';
+    const files = new VisualBuilderFiles({
+      connection,
+      uploader: () =>
+        container.has(serverFileRepositoryManagerToken)
+          ? container.resolve(serverFileRepositoryManagerToken)
+          : null,
+      disks: () =>
+        container.has(driveManagerToken)
+          ? container.resolve(driveManagerToken)
+          : null,
+      disk,
+      onError: (error) =>
+        console.error('Visual builder could not delete a stored file.', error),
+    });
+    const uploadLimit = (): DriveUploadLimit =>
+      container.has(driveManagerToken)
+        ? container.resolve(driveManagerToken).getUploadLimit(disk())
+        : DEFAULT_FILE_UPLOAD_LIMIT;
+    /** Refuses a body larger than the disk's limit before reading it. */
+    const sizeLimit: MiddlewareHandler = async (context, next) => {
+      const limit = uploadLimit();
+      const length = Number(context.req.header('content-length') ?? 0);
+      if (length > limitBytes(limit) + ENVELOPE) throw fileTooLarge(limit);
+      await next();
+    };
     const directory = () =>
       createRecipientDirectory(
         authorization,
@@ -390,6 +463,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           { type: 'dropTable', table },
           context.req.valid('query').confirm,
         );
+        await files.removeAll(table);
         return context.body(null, 204);
       },
     );
@@ -463,6 +537,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           { type: 'dropField', table, field },
           context.req.valid('query').confirm,
         );
+        await files.removeAll(table, field);
         return context.body(null, 204);
       },
     );
@@ -608,6 +683,46 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       },
     );
 
+    routes.post(
+      '/data/:table/records/import',
+      ...data('create'),
+      describeRoute({
+        tags,
+        summary: 'Import records into a builder table from CSV',
+        operationId: 'visualBuilderImportRecords',
+        description: `Adds a record for each row of a CSV file, at most ${MAX_IMPORT_ROWS} rows: every row, in one transaction, or none when any cell cannot be imported, listed in \`problems\`. Columns that name no field are ignored, attachment fields included. Importing fires no rules. ${dataNote('create')}`,
+        responses: {
+          200: dataResponse(ImportResultSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+          413: apiErrorResponse(
+            413,
+            'When the body is larger than the import limit.',
+          ),
+        },
+      }),
+      bodyLimit({
+        maxSize: MAX_IMPORT_BYTES * 2,
+        onError: () => {
+          throw new ApiError({
+            status: 'INVALID_ARGUMENT',
+            reason: 'IMPORT_TOO_LARGE',
+            domain: VISUAL_BUILDER_NAMESPACE,
+            httpStatus: 413,
+            message: `A file may have at most ${MAX_IMPORT_BYTES / 1024 / 1024} MB.`,
+          });
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('json', ImportRequestSchema),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        return context.json({
+          data: await importer.run(table, context.req.valid('json')),
+        });
+      },
+    );
+
     routes.get(
       '/data/:table/records/:id',
       ...data('read'),
@@ -708,7 +823,137 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         const { table, id } = context.req.valid('param');
         const before = await records.get(table, id);
         await records.delete(table, id);
+        await files.removeRecord(table, id);
         await fire(context.get('authz'), { table, event: 'deleted', before });
+        return context.body(null, 204);
+      },
+    );
+
+    routes.get(
+      '/data/:table/records/:id/files',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'List the files of a record',
+        operationId: 'visualBuilderListRecordFiles',
+        description: `Lists the files of every attachment field of one record, oldest first. ${dataNote('read')}`,
+        responses: {
+          200: listResponse(RecordFileSchema, TablesMetaSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordParams),
+      async (context) => {
+        const { table, id } = context.req.valid('param');
+        await records.get(table, id);
+        const data = await files.list(await tables.get(table), id);
+        return context.json({ data, meta: { total: data.length } });
+      },
+    );
+
+    routes.post(
+      '/data/:table/records/:id/files/:field',
+      ...data('update'),
+      describeRoute({
+        tags,
+        summary: 'Upload a file to a record',
+        operationId: 'visualBuilderUploadRecordFile',
+        description: `Adds one file, the \`file\` field of a multipart body, to an attachment field of one record, within the file storage's size limit and at most 20 files a field. ${dataNote('update')}`,
+        requestBody: singleFileBody,
+        responses: {
+          201: dataResponse(RecordFileSchema),
+          ...apiErrorResponses,
+          400: apiErrorResponse(
+            400,
+            'When the body is not multipart with one `file` (`INVALID_FILE`), the field holds 20 files already (`TOO_MANY_FILES`), or the application stores no files (`FILES_UNAVAILABLE`).',
+          ),
+          404: apiErrorResponse(404),
+          413: apiErrorResponse(
+            413,
+            'When the file is over the configured size limit (`FILE_TOO_LARGE`).',
+          ),
+        },
+      }),
+      sizeLimit,
+      apiValidator('param', RecordFieldParams),
+      async (context) => {
+        const { table, id, field } = context.req.valid('param');
+        await records.get(table, id);
+        const file = await fileOf(context);
+        assertFileUploadSize(file, uploadLimit());
+        const principal = context.get('authz').identity.principal;
+        const data = await files.upload(
+          await tables.get(table),
+          id,
+          field,
+          file,
+          principal ? `${principal.type}:${principal.id}` : undefined,
+        );
+        return context.json({ data }, 201);
+      },
+    );
+
+    routes.get(
+      '/data/:table/records/:id/files/:fileId/content',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'Download a file of a record',
+        operationId: 'visualBuilderDownloadRecordFile',
+        description: `The file's bytes. A raster image is served in place unless \`download=true\`; anything else, SVG and HTML included, as a download. Always with \`X-Content-Type-Options: nosniff\`, \`Content-Security-Policy: sandbox\` and \`Cache-Control: private, no-store\`. ${dataNote('read')}`,
+        responses: {
+          200: {
+            description:
+              'The bytes, with the type the uploader declared (`application/octet-stream` when it is not a valid media type) and a `Content-Disposition` naming the file.',
+            content: {
+              'application/octet-stream': {
+                schema: { type: 'string', format: 'binary' },
+              },
+            },
+          },
+          ...apiErrorResponses,
+          400: apiErrorResponse(
+            400,
+            'When the application stores no files (`FILES_UNAVAILABLE`).',
+          ),
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordFileParams),
+      apiValidator('query', FileContentQuery),
+      async (context) => {
+        const { table, id, fileId } = context.req.valid('param');
+        const { file, body } = await files.content(
+          await tables.get(table),
+          id,
+          fileId,
+        );
+        return new Response(body, {
+          status: 200,
+          headers: contentHeaders(file, context.req.valid('query').download),
+        });
+      },
+    );
+
+    routes.delete(
+      '/data/:table/records/:id/files/:fileId',
+      ...data('update'),
+      describeRoute({
+        tags,
+        summary: 'Delete a file of a record',
+        operationId: 'visualBuilderDeleteRecordFile',
+        description: `Deletes one file of a record and its stored bytes. ${dataNote('update')}`,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordFileParams),
+      async (context) => {
+        const { table, id, fileId } = context.req.valid('param');
+        await files.remove(await tables.get(table), id, fileId);
         return context.body(null, 204);
       },
     );
