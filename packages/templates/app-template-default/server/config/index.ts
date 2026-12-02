@@ -1,4 +1,8 @@
 import { defineAuditConfig, type AuditConfig } from '@nocobase/audit';
+import {
+  defineOtoboConfig,
+  type OtoboConfig,
+} from '@nocobase/app-plugin-otobo/server';
 import agents from './agents.js';
 import mailers from './mailers.js';
 import {
@@ -30,6 +34,7 @@ import snowflake from './snowflake.js';
 import users from './users.js';
 
 const audit = defineAuditConfig();
+const otobo = defineOtoboConfig();
 
 const defaultConfigs: AppConfigFactory<{
   agents: ReturnType<typeof agents>;
@@ -55,6 +60,7 @@ const defaultConfigs: AppConfigFactory<{
   app: ReturnType<typeof app>;
   api: ReturnType<typeof api>;
   audit: AuditConfig;
+  otobo: OtoboConfig;
   database: ReturnType<typeof database>;
   snowflake: ReturnType<typeof snowflake>;
   users: ReturnType<typeof users>;
@@ -82,6 +88,7 @@ const defaultConfigs: AppConfigFactory<{
   app,
   api,
   audit,
+  otobo,
   database,
   snowflake,
   users,

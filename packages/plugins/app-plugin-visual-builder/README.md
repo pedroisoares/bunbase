@@ -64,6 +64,8 @@ The table page has a **Records** tab that lists the records, newest first or ord
 
 **Import CSV** on the Records tab, with `create`, adds records from a CSV file, at most 50,000 rows and 20 MB. The first row names the fields by title or name, ignoring case and accents, and a column that names none (an attachment field's included) is ignored; the separator (`;`, `,` or a tab) is found from that row, and a file in the Windows encoding of Western languages is read as well as UTF-8. Cells are read the way people write them: dates as `31/12/2026` or `2026-12-31`, numbers with `,` or `.` for the decimals, yes or no as `sim`, `não`, `yes`, `no`, `true`, `false`, `1` or `0`, a choice ignoring case and accents, a link by the name of the linked record or `#id`, and a date and time without a zone in the importer's time zone. The file is checked first and every cell that cannot be imported is listed by line, field and reason (up to 100); the records are added only when there is none, in one transaction, all of them. Importing fires no rules. **Download template** saves a CSV with the table's field titles as its header. 20,000 rows import in under two seconds on SQLite.
 
+Another plugin writes to the builder's tables through `visualBuilderServices(app)` from the server entry, whose `tables` and `records` check values exactly as the routes do; a change it makes without a user is kept in the history as the system's.
+
 The `shared/data.ts` export carries the resource types, their actions, `tableAccess(table, action)` and `fieldAccess(table, field, action)` for a check, `mayChange(permissions, action, record)`, and the record types.
 
 ## Pages

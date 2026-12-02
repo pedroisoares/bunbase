@@ -1,0 +1,83 @@
+{
+  "name": "@nocobase/app-plugin-otobo",
+  "displayName": "OTOBO triage",
+  "description": "Copies the tickets the service desk triaged in OTOBO into a visual builder table, so that each one can become a ticket of the application.",
+  "version": "0.0.1",
+  "type": "module",
+  "prettier": "@nocobase/dev-config/prettier",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "nocobase": {
+    "pluginPolicy": "preinstall-and-enable",
+    "title": {
+      "en-US": "OTOBO triage",
+      "zh-CN": "OTOBO 分诊"
+    },
+    "description": {
+      "en-US": "Copies the tickets triaged in OTOBO into a visual builder table",
+      "zh-CN": "将在 OTOBO 中分诊的工单复制到可视化构建器的数据表"
+    }
+  },
+  "sideEffects": false,
+  "exports": {
+    "./server": {
+      "types": "./server/index.ts",
+      "import": "./server/index.ts"
+    },
+    "./server/tokens": {
+      "types": "./server/tokens.ts",
+      "import": "./server/tokens.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./server": {
+        "types": "./dist/server/index.d.ts",
+        "import": "./dist/server/index.js"
+      },
+      "./server/tokens": {
+        "types": "./dist/server/tokens.d.ts",
+        "import": "./dist/server/tokens.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix --max-warnings 0",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build",
+    "fix": "bun run lint:fix && bun run format"
+  },
+  "dependencies": {
+    "knex": "catalog:",
+    "mysql2": "^3.23.3"
+  },
+  "peerDependencies": {
+    "@nocobase/app-plugin-scheduler": "workspace:^",
+    "@nocobase/app-plugin-visual-builder": "workspace:^",
+    "@nocobase/app-server": "workspace:^",
+    "@nocobase/service-provider": "workspace:^"
+  },
+  "devDependencies": {
+    "@nocobase/app-testing": "workspace:*",
+    "@nocobase/db": "workspace:*",
+    "@nocobase/dev-config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

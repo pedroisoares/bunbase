@@ -211,6 +211,19 @@ database:
     # An existing database another system owns sets schemaManagement: external and runs no tasks. Its titles,
     # descriptions and relations are read from database/<connection>/metadata/<name>.json unless metadataStore says otherwise.
 
+# Optional: copy the tickets the service desk triaged in OTOBO into a visual builder table (@nocobase/app-plugin-otobo).
+# Nothing runs until database.host is set. OTOBO_DB_HOST, OTOBO_DB_PORT, OTOBO_DB_DATABASE, OTOBO_DB_USERNAME,
+# OTOBO_DB_PASSWORD, OTOBO_QUEUES, OTOBO_STATES, OTOBO_SYNC_SCHEDULE, OTOBO_TABLE, OTOBO_TIME_ZONE and OTOBO_TICKET_URL
+# set the same fields from the environment; keep the password there.
+# otobo:
+#   database:
+#     host: otobo-db.example
+#     database: otobo
+#     user: app_otobo # may only SELECT ticket, article, article_data_mime and article_data_mime_attachment
+#   queues: ['37=Suporte', '48=Redes', '49=Telefonia']
+#   timeZone: America/Sao_Paulo
+#   ticketUrl: https://otobo.example/otobo/index.pl?Action=AgentTicketZoom;TicketID={id}
+
 # Optional backup settings. Disk exclusions are relative to a named filesystem Drive disk.
 # backup:
 #   disks:
