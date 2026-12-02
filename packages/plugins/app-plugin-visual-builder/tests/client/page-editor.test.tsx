@@ -87,6 +87,14 @@ describe('the page editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     const details = screen.getByRole('listitem', { name: 'Block 3: Details' });
     fireEvent.click(within(details).getByRole('checkbox', { name: 'ID' }));
+    // A field turned on joins the end, and the arrows move it to where it should show.
+    for (let step = 0; step < 3; step++)
+      fireEvent.click(
+        within(details).getByRole('button', { name: 'Move ID up' }),
+      );
+    expect(
+      within(details).getByRole('button', { name: 'Move ID up' }),
+    ).toBeDisabled();
     fireEvent.click(
       screen.getByRole('button', { name: 'Move the Details block up' }),
     );

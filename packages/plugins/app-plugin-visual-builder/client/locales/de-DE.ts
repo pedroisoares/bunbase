@@ -515,6 +515,11 @@ const deDE: VisualBuilderResource = {
     add: 'Block hinzufügen:',
     noFields: 'Wählen Sie mindestens ein Feld.',
     missingRequired: 'Ein Formular muss alle Pflichtfelder anbieten.',
+    fieldsHint:
+      'In dieser Reihenfolge angezeigt; die Pfeile verschieben ein Feld.',
+    otherFields: 'Weitere Felder',
+    fieldUp: '{{field}} nach oben',
+    fieldDown: '{{field}} nach unten',
     kinds: {
       related: 'Verknüpfte Datensätze',
       table: 'Tabelle',
@@ -528,6 +533,26 @@ const deDE: VisualBuilderResource = {
       form: 'Fügt einen Datensatz hinzu',
       details: 'Zeigt den in der Tabelle ausgewählten Datensatz',
     },
+  },
+  designer: {
+    edit: 'Seite bearbeiten',
+    editOnPage: 'Auf der Seite bearbeiten',
+    editing: 'Diese Seite wird bearbeitet',
+    hint: 'Was Sie sehen, sehen die Nutzer nach dem Speichern.',
+    addHere: 'Hier einen Block hinzufügen',
+    chooseKind: 'Blockart wählen',
+    full: 'Eine Seite hat höchstens 10 Blöcke.',
+    configure: 'Block {{kind}} konfigurieren',
+    configureShort: 'Konfigurieren',
+    blockInvalid: 'Bitte prüfen',
+    settings: 'Blockeinstellungen',
+    settingsOf: 'Block {{kind}}',
+    pickBlock: 'Klicken Sie auf einen Block, um ihn zu konfigurieren.',
+    descriptionPlaceholder: 'Keine Beschreibung',
+    relatedAfterSave:
+      'Dieser Block zeigt seine Datensätze, sobald die Seite gespeichert ist.',
+    formPreview:
+      'Das Formular fügt nichts hinzu, solange die Seite bearbeitet wird.',
   },
   openPages: {
     addRelated: 'Hinzufügen',

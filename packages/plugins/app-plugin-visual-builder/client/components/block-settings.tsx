@@ -1,0 +1,208 @@
+import { useTranslation } from '@nocobase/i18n/client';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import type { ReactElement } from 'react';
+
+import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import type { PageBlock } from '../../shared/pages.js';
+import type { FieldView, TableView } from '../../shared/tables.js';
+import {
+  blockFieldOptions,
+  moved,
+  newRelatedBlock,
+  toggledField,
+  type IncomingLink,
+} from '../lib/page-draft.js';
+import { ViewsEditor } from './record-query.js';
+import { Button } from './ui/button.js';
+import { Input } from './ui/input.js';
+
+function fieldTitle(field: FieldView, t: (key: string) => string): string {
+  return field.kind === 'system'
+    ? t(`table.systemTitles.${field.name}`)
+    : field.title;
+}
+
+/**
+ * What a block shows: for a related block the table it lists, its heading, its fields in the order chosen (the shown
+ * ones first, each movable, then the ones the table also offers) and, for a table block, its saved views. The page
+ * editor and the page's own editing mode both use it.
+ */
+export function BlockSettings(props: {
+  /** The table the block shows fields from; missing while a related block's table loads. */
+  readonly table?: TableView;
+  /** For a related block, the links it may list by. */
+  readonly links: readonly IncomingLink[];
+  readonly block: PageBlock;
+  readonly invalid: boolean;
+  readonly onChange: (block: PageBlock) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { block, table } = props;
+  const options = table ? blockFieldOptions(block.kind, table) : [];
+  const byName = new Map(options.map((field) => [field.name, field]));
+  const shown = block.fields.flatMap((name) => byName.get(name) ?? []);
+  const others = options.filter((field) => !block.fields.includes(field.name));
+  const setFields = (fields: string[]) => props.onChange({ ...block, fields });
+
+  const fieldRow = (field: FieldView, index?: number) => {
+    const on = index !== undefined;
+    const locked =
+      block.kind === 'form' && field.kind !== 'system' && field.required;
+    const label = fieldTitle(field, t);
+    return (
+      <li key={field.name} className='flex items-center justify-between gap-2'>
+        <label className='flex min-w-0 items-center gap-2 text-sm'>
+          <input
+            type='checkbox'
+            className='size-4 shrink-0'
+            checked={on}
+            disabled={locked}
+            onChange={(event) =>
+              setFields(
+                toggledField(
+                  table ?? { fields: [] },
+                  block.fields,
+                  field.name,
+                  event.target.checked,
+                ),
+              )
+            }
+          />
+          <span className='truncate'>{label}</span>
+          {locked ? (
+            <span className='text-xs text-muted-foreground'>
+              {t('blocks.required')}
+            </span>
+          ) : null}
+        </label>
+        {on ? (
+          <span className='flex shrink-0'>
+            <Button
+              size='icon-xs'
+              variant='ghost'
+              disabled={index === 0}
+              aria-label={t('blocks.fieldUp', { field: label })}
+              onClick={() =>
+                setFields(
+                  moved(
+                    shown.map((item) => item.name),
+                    index,
+                    -1,
+                  ),
+                )
+              }
+            >
+              <ArrowUp />
+            </Button>
+            <Button
+              size='icon-xs'
+              variant='ghost'
+              disabled={index === shown.length - 1}
+              aria-label={t('blocks.fieldDown', { field: label })}
+              onClick={() =>
+                setFields(
+                  moved(
+                    shown.map((item) => item.name),
+                    index,
+                    1,
+                  ),
+                )
+              }
+            >
+              <ArrowDown />
+            </Button>
+          </span>
+        ) : null}
+      </li>
+    );
+  };
+
+  return (
+    <div className='grid gap-3'>
+      {block.kind === 'related' ? (
+        <label className='grid gap-1 text-sm'>
+          {t('blocks.relatedVia')}
+          <select
+            className='h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+            value={`${block.table ?? ''}.${block.via ?? ''}`}
+            onChange={(event) => {
+              const link = props.links.find(
+                (item) =>
+                  `${item.table.name}.${item.via.name}` === event.target.value,
+              );
+              if (link)
+                props.onChange({
+                  ...newRelatedBlock(link),
+                  ...(block.title ? { title: block.title } : {}),
+                });
+            }}
+          >
+            {props.links.map((link) => (
+              <option
+                key={`${link.table.name}.${link.via.name}`}
+                value={`${link.table.name}.${link.via.name}`}
+              >
+                {t('blocks.relatedOption', {
+                  table: link.table.title,
+                  field: link.via.title,
+                })}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <label className='grid gap-1 text-sm'>
+        {t('blocks.title')}
+        <Input
+          value={block.title ?? ''}
+          maxLength={100}
+          placeholder={t('blocks.titlePlaceholder')}
+          onChange={(event) => {
+            const { title: _title, ...rest } = block;
+            props.onChange(
+              event.target.value
+                ? { ...rest, title: event.target.value }
+                : rest,
+            );
+          }}
+        />
+      </label>
+      <fieldset>
+        <legend className='text-sm'>{t('blocks.fields')}</legend>
+        <p className='text-xs text-muted-foreground'>
+          {t('blocks.fieldsHint')}
+        </p>
+        <ul className='mt-1 grid gap-1'>
+          {shown.map((field, index) => fieldRow(field, index))}
+        </ul>
+        {others.length ? (
+          <ul
+            className='mt-2 grid gap-1 border-t pt-2'
+            aria-label={t('blocks.otherFields')}
+          >
+            {others.map((field) => fieldRow(field))}
+          </ul>
+        ) : null}
+      </fieldset>
+      {block.kind === 'table' && table ? (
+        <ViewsEditor
+          table={table}
+          views={block.views ?? []}
+          onChange={(views) => {
+            const { views: _views, ...rest } = block;
+            props.onChange(views.length ? { ...rest, views } : rest);
+          }}
+        />
+      ) : null}
+      {props.invalid ? (
+        <p role='alert' className='text-sm text-destructive'>
+          {t(
+            block.kind === 'form' && block.fields.length > 0
+              ? 'blocks.missingRequired'
+              : 'blocks.noFields',
+          )}
+        </p>
+      ) : null}
+    </div>
+  );
+}

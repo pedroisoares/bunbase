@@ -517,6 +517,10 @@ const frFR: VisualBuilderResource = {
     noFields: 'Choisissez au moins un champ.',
     missingRequired:
       'Un formulaire doit proposer tous les champs obligatoires.',
+    fieldsHint: 'Affichés dans cet ordre ; les flèches déplacent un champ.',
+    otherFields: 'Autres champs',
+    fieldUp: 'Monter {{field}}',
+    fieldDown: 'Descendre {{field}}',
     kinds: {
       related: 'Enregistrements liés',
       table: 'Table',
@@ -530,6 +534,26 @@ const frFR: VisualBuilderResource = {
       form: 'Ajoute un enregistrement',
       details: "Montre l'enregistrement sélectionné dans la table",
     },
+  },
+  designer: {
+    edit: 'Modifier la page',
+    editOnPage: 'Modifier sur la page',
+    editing: 'Modification de cette page',
+    hint: 'Ce que vous voyez est ce que les utilisateurs verront après l’enregistrement.',
+    addHere: 'Ajouter un bloc ici',
+    chooseKind: 'Choisissez le type de bloc',
+    full: 'Une page contient au plus 10 blocs.',
+    configure: 'Configurer le bloc {{kind}}',
+    configureShort: 'Configurer',
+    blockInvalid: 'À corriger',
+    settings: 'Réglages du bloc',
+    settingsOf: 'Bloc {{kind}}',
+    pickBlock: 'Cliquez sur un bloc pour le configurer.',
+    descriptionPlaceholder: 'Sans description',
+    relatedAfterSave:
+      'Ce bloc affiche ses enregistrements une fois la page enregistrée.',
+    formPreview:
+      'Le formulaire n’ajoute rien pendant la modification de la page.',
   },
   openPages: {
     addRelated: 'Ajouter',

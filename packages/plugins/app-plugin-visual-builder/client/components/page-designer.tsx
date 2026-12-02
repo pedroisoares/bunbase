@@ -1,0 +1,418 @@
+import { useTranslation } from '@nocobase/i18n/client';
+import {
+  ArrowDown,
+  ArrowUp,
+  PencilRuler,
+  Plus,
+  Settings2,
+  X,
+} from 'lucide-react';
+import { useState, type ReactElement } from 'react';
+
+import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import {
+  BLOCK_KINDS,
+  MAX_BLOCKS,
+  type BlockKind,
+  type OpenPageView,
+  type PageBlock,
+} from '../../shared/pages.js';
+import type { TableView } from '../../shared/tables.js';
+import { usePageAction, useTable, useTableViews, useTables } from '../api.js';
+import { errorKey } from '../lib/names.js';
+import {
+  blockProblems,
+  blockTable,
+  incomingLinks,
+  moved,
+  newBlock,
+  newRelatedBlock,
+  type IncomingLink,
+} from '../lib/page-draft.js';
+import { BlockSettings } from './block-settings.js';
+import { PageBlocks } from './page-layout.js';
+import { Badge } from './ui/badge.js';
+import { Button } from './ui/button.js';
+import { Input } from './ui/input.js';
+
+interface Item {
+  readonly id: number;
+  readonly block: PageBlock;
+}
+
+/** Where a block can be added: a button that opens the four kinds, between two blocks or at either end. */
+function InsertPoint(props: {
+  readonly open: boolean;
+  readonly full: boolean;
+  readonly links: readonly IncomingLink[];
+  readonly onOpen: (open: boolean) => void;
+  readonly onAdd: (kind: BlockKind) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  if (!props.open)
+    return (
+      <div className='flex justify-center'>
+        <Button
+          size='xs'
+          variant='ghost'
+          className='text-muted-foreground'
+          disabled={props.full}
+          title={props.full ? t('designer.full') : undefined}
+          onClick={() => props.onOpen(true)}
+        >
+          <Plus data-icon='inline-start' />
+          {t('designer.addHere')}
+        </Button>
+      </div>
+    );
+  return (
+    <div
+      role='group'
+      aria-label={t('designer.chooseKind')}
+      className='flex flex-wrap items-center justify-center gap-2 rounded-lg border border-dashed p-2'
+    >
+      {BLOCK_KINDS.map((kind) => (
+        <Button
+          key={kind}
+          size='sm'
+          variant='outline'
+          disabled={kind === 'related' && props.links.length === 0}
+          title={
+            kind === 'related' && props.links.length === 0
+              ? t('blocks.noLinks')
+              : t(`blocks.hints.${kind}`)
+          }
+          onClick={() => props.onAdd(kind)}
+        >
+          <Plus data-icon='inline-start' />
+          {t(`blocks.kinds.${kind}`)}
+        </Button>
+      ))}
+      <Button
+        size='icon-sm'
+        variant='ghost'
+        aria-label={t('actions.cancel')}
+        onClick={() => props.onOpen(false)}
+      >
+        <X />
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * The block around a block while its page is edited: a frame that selects it for the settings panel, with its kind,
+ * and buttons that open its settings, move it and remove it.
+ */
+function BlockFrame(props: {
+  readonly index: number;
+  readonly count: number;
+  readonly block: PageBlock;
+  readonly selected: boolean;
+  readonly invalid: boolean;
+  readonly onSelect: () => void;
+  readonly onMove: (by: -1 | 1) => void;
+  readonly onRemove: () => void;
+  readonly children: ReactElement;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const kind = t(`blocks.kinds.${props.block.kind}`);
+  const outline = props.invalid
+    ? 'outline-destructive'
+    : props.selected
+      ? 'outline-primary'
+      : 'outline-border hover:outline-primary/50';
+  return (
+    <div
+      role='group'
+      aria-label={t('blocks.label', { index: props.index + 1, kind })}
+      aria-current={props.selected ? 'true' : undefined}
+      className={`rounded-lg outline-2 outline-offset-4 outline-dashed ${outline}`}
+      onClick={props.onSelect}
+    >
+      <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
+        <div className='flex items-center gap-2'>
+          <Badge variant={props.selected ? 'default' : 'secondary'}>
+            {kind}
+          </Badge>
+          {props.invalid ? (
+            <span className='text-xs text-destructive'>
+              {t('designer.blockInvalid')}
+            </span>
+          ) : null}
+        </div>
+        <div className='flex gap-1'>
+          <Button
+            size='xs'
+            variant={props.selected ? 'secondary' : 'ghost'}
+            aria-label={t('designer.configure', { kind })}
+            onClick={(event) => {
+              event.stopPropagation();
+              props.onSelect();
+            }}
+          >
+            <Settings2 data-icon='inline-start' />
+            {t('designer.configureShort')}
+          </Button>
+          <Button
+            size='icon-xs'
+            variant='ghost'
+            disabled={props.index === 0}
+            aria-label={t('blocks.moveUp', { kind })}
+            onClick={(event) => {
+              event.stopPropagation();
+              props.onMove(-1);
+            }}
+          >
+            <ArrowUp />
+          </Button>
+          <Button
+            size='icon-xs'
+            variant='ghost'
+            disabled={props.index === props.count - 1}
+            aria-label={t('blocks.moveDown', { kind })}
+            onClick={(event) => {
+              event.stopPropagation();
+              props.onMove(1);
+            }}
+          >
+            <ArrowDown />
+          </Button>
+          <Button
+            size='icon-xs'
+            variant='ghost'
+            disabled={props.count === 1}
+            aria-label={t('blocks.remove', { kind })}
+            onClick={(event) => {
+              event.stopPropagation();
+              props.onRemove();
+            }}
+          >
+            <X />
+          </Button>
+        </div>
+      </div>
+      {props.children}
+    </div>
+  );
+}
+
+function Designer(props: {
+  readonly view: OpenPageView;
+  readonly table: TableView;
+  readonly onClose: () => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { view, table } = props;
+  const { page } = view;
+  const action = usePageAction();
+  const summaries = useTables();
+  const others = useTableViews(
+    (summaries.data ?? []).map((summary) => summary.name),
+  );
+  const links = incomingLinks(table.name, others);
+  const [title, setTitle] = useState(page.title);
+  const [description, setDescription] = useState(page.description ?? '');
+  const [items, setItems] = useState<Item[]>(() =>
+    page.blocks.map((block, id) => ({ id, block })),
+  );
+  const [nextId, setNextId] = useState(page.blocks.length);
+  const [selectedId, setSelectedId] = useState<number>();
+  const [insertAt, setInsertAt] = useState<number>();
+  const blocks = items.map((item) => item.block);
+  const problems = blockProblems(table, blocks);
+  const ready = title.trim() !== '' && problems.length === 0;
+  const selected = items.find((item) => item.id === selectedId);
+
+  const add = (at: number, kind: BlockKind) => {
+    const [link] = links;
+    const block =
+      kind === 'related' && link
+        ? newRelatedBlock(link)
+        : newBlock(kind, table);
+    setItems([
+      ...items.slice(0, at),
+      { id: nextId, block },
+      ...items.slice(at),
+    ]);
+    setSelectedId(nextId);
+    setNextId(nextId + 1);
+    setInsertAt(undefined);
+  };
+
+  const insertPoint = (at: number) => (
+    <InsertPoint
+      open={insertAt === at}
+      full={items.length >= MAX_BLOCKS}
+      links={links}
+      onOpen={(open) => setInsertAt(open ? at : undefined)}
+      onAdd={(kind) => add(at, kind)}
+    />
+  );
+
+  return (
+    <section className='w-full space-y-4 p-4 sm:p-6 md:p-8'>
+      <div className='sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2 text-card-foreground shadow-sm'>
+        <div className='flex min-w-0 items-center gap-2'>
+          <PencilRuler aria-hidden className='size-4 text-primary' />
+          <span className='text-sm font-medium'>{t('designer.editing')}</span>
+          <span className='hidden text-xs text-muted-foreground sm:inline'>
+            {t('designer.hint')}
+          </span>
+        </div>
+        <div className='flex flex-wrap items-center gap-2'>
+          {action.isError ? (
+            <p role='alert' className='text-sm text-destructive'>
+              {t(errorKey(action.error))}
+            </p>
+          ) : null}
+          <Button variant='outline' size='sm' onClick={props.onClose}>
+            {t('actions.cancel')}
+          </Button>
+          <Button
+            size='sm'
+            disabled={!ready || action.isPending}
+            onClick={() =>
+              action.mutate(
+                {
+                  type: 'update',
+                  name: page.name,
+                  patch: {
+                    title: title.trim(),
+                    description: description.trim() || null,
+                    blocks,
+                  },
+                },
+                { onSuccess: props.onClose },
+              )
+            }
+          >
+            {t('actions.save')}
+          </Button>
+        </div>
+      </div>
+
+      <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start'>
+        <div className='min-w-0 max-w-5xl space-y-4'>
+          <header>
+            <Input
+              aria-label={t('pages.pageTitle')}
+              value={title}
+              maxLength={100}
+              className='h-auto py-1 font-heading text-2xl font-semibold tracking-[-0.035em] md:text-2xl'
+              onChange={(event) => setTitle(event.target.value)}
+            />
+            <Input
+              aria-label={t('tables.description')}
+              placeholder={t('designer.descriptionPlaceholder')}
+              value={description}
+              maxLength={500}
+              className='mt-2 text-sm text-muted-foreground'
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </header>
+          {insertPoint(0)}
+          <PageBlocks
+            view={view}
+            blocks={blocks}
+            keys={items.map((item) => item.id)}
+            preview
+            wrap={(index, element) => {
+              const item = items[index];
+              if (!item) return element;
+              return (
+                <div className='space-y-4'>
+                  <BlockFrame
+                    index={index}
+                    count={items.length}
+                    block={item.block}
+                    selected={item.id === selectedId}
+                    invalid={problems.includes(index)}
+                    onSelect={() => setSelectedId(item.id)}
+                    onMove={(by) => setItems(moved(items, index, by))}
+                    onRemove={() => {
+                      setItems(items.filter((other) => other.id !== item.id));
+                      if (selectedId === item.id) setSelectedId(undefined);
+                    }}
+                  >
+                    {element}
+                  </BlockFrame>
+                  {insertPoint(index + 1)}
+                </div>
+              );
+            }}
+          />
+        </div>
+
+        <aside
+          aria-label={t('designer.settings')}
+          className='rounded-lg border bg-card p-4 text-card-foreground lg:sticky lg:top-16'
+        >
+          {selected ? (
+            <>
+              <h2 className='mb-3 text-base font-semibold'>
+                {t('designer.settingsOf', {
+                  kind: t(`blocks.kinds.${selected.block.kind}`),
+                })}
+              </h2>
+              <BlockSettings
+                key={selected.id}
+                {...(() => {
+                  const shown = blockTable(selected.block, table, others);
+                  return shown ? { table: shown } : {};
+                })()}
+                links={links}
+                block={selected.block}
+                invalid={problems.includes(items.indexOf(selected))}
+                onChange={(block) =>
+                  setItems(
+                    items.map((other) =>
+                      other.id === selected.id
+                        ? { id: other.id, block }
+                        : other,
+                    ),
+                  )
+                }
+              />
+            </>
+          ) : (
+            <p className='text-sm text-muted-foreground'>
+              {t('designer.pickBlock')}
+            </p>
+          )}
+        </aside>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * A builder page in its editing mode, for the people who hold «Visual builder · Use»: the page as its people see it,
+ * with its own records, where the title, the description and each block are changed in place and the result is what
+ * they will see once it is saved.
+ */
+export function PageDesigner(props: {
+  readonly view: OpenPageView;
+  readonly onClose: () => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const table = useTable(props.view.page.table);
+  if (table.isError)
+    return (
+      <p role='alert' className='p-4 text-sm text-destructive sm:p-6 md:p-8'>
+        {t('pages.tableMissing')}
+      </p>
+    );
+  if (table.isPending)
+    return (
+      <p
+        role='status'
+        className='p-4 text-sm text-muted-foreground sm:p-6 md:p-8'
+      >
+        {t('page.loading')}
+      </p>
+    );
+  return (
+    <Designer view={props.view} table={table.data} onClose={props.onClose} />
+  );
+}

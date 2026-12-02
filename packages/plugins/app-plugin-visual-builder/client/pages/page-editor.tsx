@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   ExternalLink,
+  LayoutPanelTop,
   Plus,
   Trash2,
   X,
@@ -18,7 +19,7 @@ import {
   type PageBlock,
   type PageView,
 } from '../../shared/pages.js';
-import type { FieldView, TableView } from '../../shared/tables.js';
+import type { TableView } from '../../shared/tables.js';
 import {
   usePage,
   usePageAction,
@@ -28,29 +29,22 @@ import {
 } from '../api.js';
 import { OPEN_PAGES_PATH } from '../routes.js';
 import { DeletePageDialog } from '../components/page-dialogs.js';
-import { ViewsEditor } from '../components/record-query.js';
+import { BlockSettings } from '../components/block-settings.js';
 import { Badge } from '../components/ui/badge.js';
 import { buttonVariants } from '../components/ui/button-variants.js';
 import { Button } from '../components/ui/button.js';
 import { Input } from '../components/ui/input.js';
 import { errorKey } from '../lib/names.js';
 import {
-  blockFieldOptions,
+  DESIGN_PARAM,
   blockProblems,
   blockTable,
   incomingLinks,
   moved,
   newBlock,
   newRelatedBlock,
-  toggledField,
   type IncomingLink,
 } from '../lib/page-draft.js';
-
-function fieldTitle(field: FieldView, t: (key: string) => string): string {
-  return field.kind === 'system'
-    ? t(`table.systemTitles.${field.name}`)
-    : field.title;
-}
 
 function BlockEditor(props: {
   /** The table the block shows fields from; missing while a related block's table loads. */
@@ -114,114 +108,15 @@ function BlockEditor(props: {
           </Button>
         </div>
       </div>
-      {block.kind === 'related' ? (
-        <label className='mt-3 grid gap-1 text-sm'>
-          {t('blocks.relatedVia')}
-          <select
-            className='h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
-            value={`${block.table ?? ''}.${block.via ?? ''}`}
-            onChange={(event) => {
-              const link = props.links.find(
-                (item) =>
-                  `${item.table.name}.${item.via.name}` === event.target.value,
-              );
-              if (link)
-                props.onChange({
-                  ...newRelatedBlock(link),
-                  ...(block.title ? { title: block.title } : {}),
-                });
-            }}
-          >
-            {props.links.map((link) => (
-              <option
-                key={`${link.table.name}.${link.via.name}`}
-                value={`${link.table.name}.${link.via.name}`}
-              >
-                {t('blocks.relatedOption', {
-                  table: link.table.title,
-                  field: link.via.title,
-                })}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      <label className='mt-3 grid gap-1 text-sm'>
-        {t('blocks.title')}
-        <Input
-          value={block.title ?? ''}
-          maxLength={100}
-          placeholder={t('blocks.titlePlaceholder')}
-          onChange={(event) => {
-            const { title: _title, ...rest } = block;
-            props.onChange(
-              event.target.value
-                ? { ...rest, title: event.target.value }
-                : rest,
-            );
-          }}
+      <div className='mt-3'>
+        <BlockSettings
+          {...(table ? { table } : {})}
+          links={props.links}
+          block={block}
+          invalid={props.invalid}
+          onChange={props.onChange}
         />
-      </label>
-      <fieldset className='mt-3'>
-        <legend className='text-sm'>{t('blocks.fields')}</legend>
-        <div className='mt-1 flex flex-wrap gap-x-4 gap-y-1'>
-          {(table ? blockFieldOptions(block.kind, table) : []).map((field) => {
-            const locked =
-              block.kind === 'form' &&
-              field.kind !== 'system' &&
-              field.required;
-            return (
-              <label
-                key={field.name}
-                className='flex items-center gap-2 text-sm'
-              >
-                <input
-                  type='checkbox'
-                  className='size-4'
-                  checked={block.fields.includes(field.name)}
-                  disabled={locked}
-                  onChange={(event) =>
-                    props.onChange({
-                      ...block,
-                      fields: toggledField(
-                        table ?? { fields: [] },
-                        block.fields,
-                        field.name,
-                        event.target.checked,
-                      ),
-                    })
-                  }
-                />
-                {fieldTitle(field, t)}
-                {locked ? (
-                  <span className='text-xs text-muted-foreground'>
-                    {t('blocks.required')}
-                  </span>
-                ) : null}
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-      {block.kind === 'table' && table ? (
-        <ViewsEditor
-          table={table}
-          views={block.views ?? []}
-          onChange={(views) => {
-            const { views: _views, ...rest } = block;
-            props.onChange(views.length ? { ...rest, views } : rest);
-          }}
-        />
-      ) : null}
-      {props.invalid ? (
-        <p role='alert' className='mt-2 text-sm text-destructive'>
-          {t(
-            block.kind === 'form' && block.fields.length > 0
-              ? 'blocks.missingRequired'
-              : 'blocks.noFields',
-          )}
-        </p>
-      ) : null}
+      </div>
     </li>
   );
 }
@@ -290,6 +185,13 @@ function Editor(props: {
           >
             <ExternalLink data-icon='inline-start' />
             {t('pages.open')}
+          </Link>
+          <Link
+            to={`${OPEN_PAGES_PATH}/${encodeURIComponent(page.name)}?${DESIGN_PARAM}=1`}
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
+            <LayoutPanelTop data-icon='inline-start' />
+            {t('designer.editOnPage')}
           </Link>
           <Button
             variant='destructive'

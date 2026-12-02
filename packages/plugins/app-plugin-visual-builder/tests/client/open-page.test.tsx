@@ -59,7 +59,16 @@ const ana: BuilderRecord = {
   updatedAt: '2026-12-01T10:00:00.000Z',
 };
 
-async function renderPage(answer: OpenPageView | Response) {
+const denied = () =>
+  Response.json(
+    { error: { reason: 'AUTHORIZATION_DENIED', message: 'Denied.' } },
+    { status: 403 },
+  );
+
+async function renderPage(
+  answer: OpenPageView | Response,
+  { builder = false, route = '/pages/loanDesk' } = {},
+) {
   const calls: ApiCall[] = [];
   await renderWithApp(
     <QueryClientProvider client={new QueryClient()}>
@@ -70,9 +79,44 @@ async function renderPage(answer: OpenPageView | Response) {
     {
       plugins: [plugin()],
       namespace: VISUAL_BUILDER_PACKAGE,
-      route: '/pages/loanDesk',
+      route,
       fetch: answerApi((call) => {
         calls.push(call);
+        // Only the people who hold «Visual builder · Use» get an answer from the builder's own API.
+        if (call.path === 'visualBuilder/me')
+          return builder ? { data: { manageTables: false } } : denied();
+        if (call.path === 'visualBuilder/tables')
+          return builder
+            ? {
+                data: [
+                  {
+                    name: 'loanRequests',
+                    title: 'Loan requests',
+                    collection: 'bbLoanRequests',
+                    tableName: 'bb_loan_requests',
+                    fieldCount: 5,
+                  },
+                ],
+              }
+            : denied();
+        if (call.path === 'visualBuilder/tables/loanRequests') {
+          const { permissions: _permissions, ...schema } = table({
+            create: true,
+            update: true,
+            delete: true,
+          });
+          return builder ? { data: schema } : denied();
+        }
+        if (
+          call.path === 'visualBuilder/pages/loanDesk' &&
+          call.method === 'PATCH'
+        )
+          return {
+            data: {
+              ...view({ create: true, update: true, delete: true }).page,
+              ...(call.json as object),
+            },
+          };
         if (call.path === 'visualBuilder/pageViews/loanDesk')
           return answer instanceof Response ? answer : { data: answer };
         if (call.path === 'visualBuilder/data/loanRequests/records') {
@@ -146,14 +190,106 @@ describe('a builder page as the people who use it see it', () => {
   });
 
   it('explains a page whose table the role may not read', async () => {
-    await renderPage(
-      Response.json(
-        { error: { reason: 'AUTHORIZATION_DENIED', message: 'Denied.' } },
-        { status: 403 },
-      ),
-    );
+    await renderPage(denied());
     expect(
       await screen.findByText('Your role cannot open this page'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('editing a builder page in place', () => {
+  it('offers no editing mode to people without the builder, even by its address', async () => {
+    await renderPage(view({ create: true, update: false, delete: false }), {
+      route: '/pages/loanDesk?design=1',
+    });
+    await screen.findByRole('row', { name: 'Ana' });
+    expect(
+      screen.queryByRole('button', { name: 'Edit page' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Editing this page')).not.toBeInTheDocument();
+  });
+
+  it('changes the page where it shows and saves what the people will see', async () => {
+    const { calls } = await renderPage(
+      view({ create: true, update: false, delete: false }),
+      { builder: true },
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit page' }));
+    expect(await screen.findByText('Editing this page')).toBeInTheDocument();
+    // The blocks keep showing the page's own records while it is edited.
+    expect(await screen.findByRole('row', { name: 'Ana' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Title' }), {
+      target: { value: 'Loan counter' },
+    });
+
+    // The form shows as it will, but adds nothing while the page is edited.
+    const form = screen.getByRole('group', { name: 'Block 3: Form' });
+    expect(within(form).getByRole('button', { name: 'Add' })).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Move the Form block up' }),
+    );
+    expect(
+      screen.getByRole('group', { name: 'Block 2: Form' }),
+    ).toBeInTheDocument();
+
+    // A block is configured in the panel beside the page, and the page follows at once.
+    const requests = screen.getByRole('group', { name: 'Block 1: Table' });
+    fireEvent.click(
+      within(requests).getByRole('button', {
+        name: 'Configure the Table block',
+      }),
+    );
+    const panel = screen.getByRole('complementary', { name: 'Block settings' });
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'Notes' }));
+    expect(
+      await within(requests).findByRole('columnheader', { name: /Notes/ }),
+    ).toBeInTheDocument();
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Heading' }), {
+      target: { value: 'Open requests' },
+    });
+    expect(
+      within(requests).getByRole('heading', { name: 'Open requests' }),
+    ).toBeInTheDocument();
+
+    // A block is added where it should show.
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Add a block here' })[0]!,
+    );
+    fireEvent.click(
+      within(
+        screen.getByRole('group', { name: 'Choose the kind of block' }),
+      ).getByRole('button', { name: 'Details' }),
+    );
+    expect(
+      screen.getByRole('group', { name: 'Block 1: Details' }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Block 1: Details' })).getByRole(
+        'button',
+        { name: 'Remove the Details block' },
+      ),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.method === 'PATCH')?.json).toEqual({
+        title: 'Loan counter',
+        description: 'Ask for equipment',
+        blocks: [
+          {
+            kind: 'table',
+            title: 'Open requests',
+            fields: ['borrower', 'notes'],
+          },
+          { kind: 'form', title: 'Ask', fields: ['borrower', 'notes'] },
+          { kind: 'details', fields: ['borrower', 'notes'] },
+        ],
+      }),
+    );
+    // Saved, the page leaves its editing mode.
+    await waitFor(() =>
+      expect(screen.queryByText('Editing this page')).not.toBeInTheDocument(),
+    );
   });
 });
