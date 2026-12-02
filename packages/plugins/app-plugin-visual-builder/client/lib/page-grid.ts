@@ -1,4 +1,5 @@
 import type {
+  ButtonColor,
   BadgeColor,
   BlockWidth,
   FieldColumns,
@@ -110,4 +111,20 @@ export function valueColor(
   value: unknown,
 ): BadgeColor | undefined {
   return typeof value === 'string' ? block.colors?.[name]?.[value] : undefined;
+}
+
+/** The classes of a block's button in each colour, written out for Tailwind to find. */
+const BUTTON_CLASSES: Readonly<
+  Record<Exclude<ButtonColor, 'default'>, string>
+> = {
+  green: 'bg-green-600 text-white hover:bg-green-700',
+  yellow: 'bg-yellow-400 text-yellow-950 hover:bg-yellow-500',
+  red: 'bg-red-600 text-white hover:bg-red-700',
+};
+
+/** The classes that colour a block's button, added to the default button; none for the default colour. */
+export function buttonClass(color: ButtonColor | undefined): string {
+  return color === undefined || color === 'default'
+    ? ''
+    : BUTTON_CLASSES[color];
 }

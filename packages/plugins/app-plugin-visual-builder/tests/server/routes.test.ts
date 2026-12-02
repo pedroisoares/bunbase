@@ -821,7 +821,7 @@ describe('/api/visualBuilder/rules', () => {
     expect(notified).toHaveBeenCalledWith('visualBuilder.rule', {
       to: ['u-dani', 'u-ana', 'u-caio'],
       data: { title: 'Aprovado: Ana', body: `Pedido ${record.id}` },
-      target: { type: 'route', path: '/pages/loanDesk' },
+      target: { type: 'route', path: `/pages/loanDesk/${record.id}` },
       source: {
         type: 'visualBuilder.record',
         referenceId: `loanRequests:${record.id}`,

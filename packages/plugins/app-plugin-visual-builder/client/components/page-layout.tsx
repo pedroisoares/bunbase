@@ -22,7 +22,9 @@ import {
  * table the page cannot show yet (one just added) says it appears once the page is saved. `wrap` puts each block in
  * the editing frame; `keys` keeps a block's state while blocks around it move. The blocks flow through a row of
  * twelve columns, each taking its width. Blocks on a tab show under the row of tabs while their tab is chosen; the row
- * selected in a table block stays selected across tabs, so a details block on another tab shows that record.
+ * selected in a table block stays selected across tabs, so a details block on another tab shows that record. A page
+ * opened on a `record` shows that one in its details and related blocks instead, and its table blocks select nothing;
+ * a table block that opens a page calls `onOpen` when a row is clicked.
  */
 export function PageBlocks(props: {
   readonly view: OpenPageView;
@@ -37,10 +39,17 @@ export function PageBlocks(props: {
   readonly tabsEnd?: ReactNode;
   /** Shown under a tab that has no blocks yet, such as the editing mode's place to add one. */
   readonly emptyTab?: ReactNode;
+  /** The record the page is opened on, which its details and related blocks show. */
+  readonly record?: number;
+  /** Opens page `page` on record `id`, for a table block that opens a page; without it, its rows select. */
+  readonly onOpen?: (page: string, id: number) => void;
+  /** Called once the record the page is opened on is deleted. */
+  readonly onDeleted?: () => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { table, related } = props.view;
-  const [selected, setSelected] = useState<number>();
+  const [chosen, setChosen] = useState<number>();
+  const selected = props.record ?? chosen;
   const tabs = pageTabs(props.blocks);
   const [ownTab, setOwnTab] = useState<string>();
   const wanted = props.tab ?? ownTab;
@@ -52,9 +61,11 @@ export function PageBlocks(props: {
     setOwnTab(next);
     props.onTab?.(next);
   };
-  const selectable = props.blocks.some(
-    (block) => block.kind === 'details' || block.kind === 'related',
-  );
+  const selectable =
+    props.record === undefined &&
+    props.blocks.some(
+      (block) => block.kind === 'details' || block.kind === 'related',
+    );
   const render = (block: PageBlock): ReactElement | null => {
     switch (block.kind) {
       case 'table':
@@ -64,7 +75,12 @@ export function PageBlocks(props: {
             block={block}
             selectable={selectable}
             selected={selected}
-            onSelect={setSelected}
+            onSelect={setChosen}
+            {...(block.opens !== undefined && props.onOpen
+              ? {
+                  onOpen: (id: number) => props.onOpen?.(block.opens ?? '', id),
+                }
+              : {})}
           />
         );
       case 'form':
@@ -81,7 +97,11 @@ export function PageBlocks(props: {
             table={table}
             block={block}
             selected={selected}
-            onDeleted={() => setSelected(undefined)}
+            onDeleted={() =>
+              props.record === undefined
+                ? setChosen(undefined)
+                : props.onDeleted?.()
+            }
           />
         );
       case 'related': {

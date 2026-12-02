@@ -30,6 +30,7 @@ describe('visual builder routes', () => {
     expect(routes.map(({ name }) => name).sort()).toEqual([
       'builderPage',
       'builderPages',
+      'builderRecordPage',
       'visualBuilder',
       'visualBuilderPage',
       'visualBuilderTable',
@@ -61,9 +62,11 @@ describe('visual builder routes', () => {
 
   it('shows the builder pages in the application menu behind their own page grant', () => {
     const routes = pluginRoutes();
-    const [index, page] = ['builderPages', 'builderPage'].map((name) =>
-      routes.find((route) => route.name === name),
-    );
+    const [index, page, recordPage] = [
+      'builderPages',
+      'builderPage',
+      'builderRecordPage',
+    ].map((name) => routes.find((route) => route.name === name));
     expect(index).toMatchObject({
       id: `${VISUAL_BUILDER_PACKAGE}:builderPages`,
       path: '/pages',
@@ -77,6 +80,12 @@ describe('visual builder routes', () => {
     expect(page).toMatchObject({
       id: `${VISUAL_BUILDER_PACKAGE}:builderPage`,
       path: '/pages/:page',
+      presentation: { kind: 'child-page' },
+      authz: index!.authz,
+    });
+    expect(recordPage).toMatchObject({
+      id: `${VISUAL_BUILDER_PACKAGE}:builderRecordPage`,
+      path: '/pages/:page/:record',
       presentation: { kind: 'child-page' },
       authz: index!.authz,
     });

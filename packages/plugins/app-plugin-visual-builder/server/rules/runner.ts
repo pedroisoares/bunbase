@@ -22,7 +22,7 @@ import type {
   RecordValue,
   RecordValues,
 } from '../../shared/data.js';
-import { OPEN_PAGES_PATH } from '../../shared/pages.js';
+import { OPEN_PAGES_PATH, recordPagePath } from '../../shared/pages.js';
 import {
   MAX_SCHEDULED_RECORDS,
   fillTemplate,
@@ -528,7 +528,12 @@ export class VisualBuilderRuleRunner {
     const message = rule.message;
     const to = await this.recipients(rule, table.name, context.actor);
     if (!to.length) return acted;
-    const target = await this.target(rule);
+    const target = await this.target(
+      rule,
+      context.event === 'deleted' || typeof record.id !== 'number'
+        ? undefined
+        : record.id,
+    );
     await notify({
       to,
       data: {
@@ -618,13 +623,23 @@ export class VisualBuilderRuleRunner {
     return allowed;
   }
 
-  /** The page the notification opens, when the rule names one that still shows the table. */
+  /**
+   * The page the notification opens, when the rule names one that still shows the table: on the record that set the
+   * rule off, `record`, unless it was deleted.
+   */
   private async target(
     rule: RuleView,
+    record: number | undefined,
   ): Promise<{ readonly type: 'route'; readonly path: string } | undefined> {
     if (!rule.page) return undefined;
     const page = await this.pages.get(rule.page).catch(() => undefined);
     if (!page || page.table !== rule.table) return undefined;
-    return { type: 'route', path: `${OPEN_PAGES_PATH}/${page.name}` };
+    return {
+      type: 'route',
+      path:
+        record === undefined
+          ? `${OPEN_PAGES_PATH}/${page.name}`
+          : recordPagePath(page.name, record),
+    };
   }
 }

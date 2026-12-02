@@ -63,6 +63,10 @@ import {
 import {
   BADGE_COLORS,
   BLOCK_KINDS,
+  BUTTON_COLORS,
+  MAX_BUTTONS,
+  MAX_BUTTON_FIELDS,
+  type BlockButton,
   BLOCK_WIDTHS,
   MAX_TAB_LENGTH,
   MAX_TABS,
@@ -753,6 +757,31 @@ export const SavedViewSchema: z.ZodType<SavedView> = z
   })
   .meta({ ref: 'VisualBuilderSavedView' });
 
+const BlockButtonSchema: z.ZodType<BlockButton> = z
+  .strictObject({
+    title: Title,
+    set: z
+      .record(
+        BlockFieldName,
+        z.union([z.string().max(200), z.boolean(), z.null()]),
+      )
+      .refine(
+        (set) => {
+          const count = Object.keys(set).length;
+          return count >= 1 && count <= MAX_BUTTON_FIELDS;
+        },
+        {
+          message: `A button sets from 1 to ${String(MAX_BUTTON_FIELDS)} fields.`,
+        },
+      )
+      .meta({
+        description:
+          'The fields the button sets, by name: a choice field to one of its choices or to none (`null`), a yes or no field to `true` or `false`.',
+      }),
+    color: z.enum(BUTTON_COLORS).optional(),
+  })
+  .meta({ ref: 'VisualBuilderBlockButton' });
+
 export const PageBlockSchema: z.ZodType<PageBlock> = z
   .strictObject({
     kind: z.enum(BLOCK_KINDS).meta({
@@ -808,6 +837,22 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
       description:
         'For a table block with saved views, whether each view shows how many records it holds.',
     }),
+    opens: PageName.optional().meta({
+      description:
+        'For a table block, the page of the same table that opens on a record when its row is clicked.',
+    }),
+    editInPlace: z.boolean().optional().meta({
+      description:
+        'For a details block, whether the record is changed on the block itself rather than in a dialog.',
+    }),
+    readOnly: z.array(BlockFieldName).max(MAX_BLOCK_FIELDS).optional().meta({
+      description:
+        'For a details block, the fields it shows that are not changed from it.',
+    }),
+    buttons: z.array(BlockButtonSchema).max(MAX_BUTTONS).optional().meta({
+      description:
+        'For a details block, buttons that each set fields of the record shown.',
+    }),
   })
   .meta({ ref: 'VisualBuilderPageBlock' });
 
@@ -819,6 +864,11 @@ const Blocks = z
     message: `A page has at most ${String(MAX_TABS)} tabs.`,
   });
 
+const Wide = z.boolean().meta({
+  description:
+    'Whether the page takes the whole width of the screen; without it, its blocks keep to a readable width.',
+});
+
 export const PageInputSchema: z.ZodType<PageInput> = z
   .strictObject({
     name: PageName,
@@ -826,6 +876,7 @@ export const PageInputSchema: z.ZodType<PageInput> = z
     description: Description.optional(),
     table: TableName,
     blocks: Blocks,
+    wide: Wide.optional(),
   })
   .meta({ ref: 'VisualBuilderPageInput' });
 
@@ -835,6 +886,7 @@ export const PagePatchSchema: z.ZodType<PagePatch> = z
     description: Description.nullable().optional(),
     table: TableName.optional(),
     blocks: Blocks.optional(),
+    wide: Wide.optional(),
   })
   .meta({ ref: 'VisualBuilderPagePatch' });
 
@@ -847,6 +899,7 @@ export const PageViewSchema: z.ZodType<PageView> = z
       .string()
       .meta({ description: 'The builder table the page shows.' }),
     blocks: z.array(PageBlockSchema),
+    wide: Wide.optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
   })
@@ -1097,7 +1150,7 @@ const RuleActions = z.array(RuleActionSchema).max(MAX_RULE_ACTIONS).meta({
 
 const RulePage = PageName.meta({
   description:
-    'A builder page of the same table that the notification opens; without it the notification opens nothing.',
+    'A builder page of the same table that the notification opens, on the record that set the rule off unless it was deleted; without it the notification opens nothing.',
 });
 
 export const RuleInputSchema: z.ZodType<RuleInput> = z

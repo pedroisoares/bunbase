@@ -23,6 +23,13 @@
  * and only the blocks of the chosen tab under it; blocks without a tab show on every tab, above the row. A table or
  * details block may show the values of a choice field as coloured badges (`colors`), and a table block may show on
  * each saved view how many records it holds (`counts`).
+ *
+ * A page also opens on one record, at `/pages/{name}/{id}`: its details and related blocks then show that record, as
+ * they show the row selected in a table block otherwise, so a page can be the record's own page with its tabs. A table
+ * block may open such a page when a row is clicked (`opens`). A details block may change the record on the block
+ * itself rather than in a dialog (`editInPlace`), keep some of its fields from being changed there (`readOnly`), and
+ * offer buttons that each set fields to given values (`buttons`), such as «Return to level 0». A page may take the
+ * whole width of the screen (`wide`).
  */
 import type { DataTableView, RecordCondition, RecordSort } from './data.js';
 import { NAME_PATTERN, SYSTEM_FIELDS } from './tables.js';
@@ -77,6 +84,31 @@ export const BADGE_COLORS = [
 
 export type BadgeColor = (typeof BADGE_COLORS)[number];
 
+/** The colours a block's button may take. */
+export const BUTTON_COLORS = ['default', 'green', 'yellow', 'red'] as const;
+
+export type ButtonColor = (typeof BUTTON_COLORS)[number];
+
+/** The field kinds a button sets: a choice to one of its choices, a yes or no to either. */
+export const BUTTON_FIELD_KINDS = ['choice', 'boolean'] as const;
+
+/** The most buttons a details block offers, and the most fields one button sets. */
+export const MAX_BUTTONS = 5;
+export const MAX_BUTTON_FIELDS = 5;
+
+/**
+ * A button of a details block that changes the record shown: it sets each field it names to its value, a choice field
+ * to one of its choices or to none (`null`), a yes or no field to `true` or `false`. The change goes through the
+ * records API as any other, so it follows the person's grants and sets off the table's rules, such as one that adds a
+ * record to another table when a status becomes «Imported».
+ */
+export interface BlockButton {
+  readonly title: string;
+  readonly set: Readonly<Record<string, string | boolean | null>>;
+  /** The button's colour; without it, the default. */
+  readonly color?: ButtonColor;
+}
+
 /** The longest tab title. */
 export const MAX_TAB_LENGTH = 40;
 
@@ -109,6 +141,14 @@ export interface PageBlock {
   >;
   /** For a `table` block with saved views: whether each view shows how many records it holds. */
   readonly counts?: boolean;
+  /** For a `table` block: the page of the same table that opens on the record when a row is clicked. */
+  readonly opens?: string;
+  /** For a `details` block: whether the record is changed on the block itself rather than in a dialog. */
+  readonly editInPlace?: boolean;
+  /** For a `details` block: the fields it shows that are not changed from it. */
+  readonly readOnly?: readonly string[];
+  /** For a `details` block: buttons that each set fields of the record shown. */
+  readonly buttons?: readonly BlockButton[];
 }
 
 /** A named list of a table block: the records that meet its conditions, in its order. */
@@ -130,6 +170,8 @@ export interface PageInput {
   /** The builder table the page shows, without the prefix. */
   readonly table: string;
   readonly blocks: readonly PageBlock[];
+  /** Whether the page takes the whole width of the screen; without it, its blocks keep to a readable width. */
+  readonly wide?: boolean;
 }
 
 /** A change to a page: anything but its name. */
@@ -138,6 +180,7 @@ export interface PagePatch {
   readonly description?: string | null;
   readonly table?: string;
   readonly blocks?: readonly PageBlock[];
+  readonly wide?: boolean;
 }
 
 /** A page as the API answers it. */
@@ -171,4 +214,9 @@ export function pageTabs(blocks: readonly Pick<PageBlock, 'tab'>[]): string[] {
     if (block.tab !== undefined && !tabs.includes(block.tab))
       tabs.push(block.tab);
   return tabs;
+}
+
+/** Where page `name` opens on the record `id`, below `OPEN_PAGES_PATH`. */
+export function recordPagePath(name: string, id: number): string {
+  return `${OPEN_PAGES_PATH}/${name}/${String(id)}`;
 }

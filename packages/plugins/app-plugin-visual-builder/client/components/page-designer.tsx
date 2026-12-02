@@ -22,7 +22,13 @@ import {
   type PageBlock,
 } from '../../shared/pages.js';
 import type { TableView } from '../../shared/tables.js';
-import { usePageAction, useTable, useTableViews, useTables } from '../api.js';
+import {
+  usePageAction,
+  usePages,
+  useTable,
+  useTableViews,
+  useTables,
+} from '../api.js';
 import { errorKey } from '../lib/names.js';
 import { movedTo } from '../lib/page-grid.js';
 import {
@@ -238,6 +244,7 @@ function BlockFrame(props: {
 function Designer(props: {
   readonly view: OpenPageView;
   readonly table: TableView;
+  readonly record?: number;
   readonly onClose: () => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -251,6 +258,11 @@ function Designer(props: {
   const links = incomingLinks(table.name, others);
   const [title, setTitle] = useState(page.title);
   const [description, setDescription] = useState(page.description ?? '');
+  const [wide, setWide] = useState(page.wide === true);
+  const pages = usePages();
+  const sameTable = (pages.data ?? [])
+    .filter((other) => other.table === table.name)
+    .map((other) => ({ name: other.name, title: other.title }));
   const [items, setItems] = useState<Item[]>(() =>
     page.blocks.map((block, id) => ({ id, block })),
   );
@@ -330,6 +342,15 @@ function Designer(props: {
           </span>
         </div>
         <div className='flex flex-wrap items-center gap-2'>
+          <label className='flex items-center gap-2 text-sm'>
+            <input
+              type='checkbox'
+              className='size-4'
+              checked={wide}
+              onChange={(event) => setWide(event.target.checked)}
+            />
+            {t('designer.wide')}
+          </label>
           {action.isError ? (
             <p role='alert' className='text-sm text-destructive'>
               {t(errorKey(action.error))}
@@ -350,6 +371,7 @@ function Designer(props: {
                     title: title.trim(),
                     description: description.trim() || null,
                     blocks,
+                    ...(wide === (page.wide === true) ? {} : { wide }),
                   },
                 },
                 { onSuccess: props.onClose },
@@ -362,7 +384,7 @@ function Designer(props: {
       </div>
 
       <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start'>
-        <div className='min-w-0 max-w-5xl space-y-4'>
+        <div className={`min-w-0 space-y-4 ${wide ? '' : 'max-w-5xl'}`}>
           <header>
             <Input
               aria-label={t('pages.pageTitle')}
@@ -386,6 +408,7 @@ function Designer(props: {
             blocks={blocks}
             keys={items.map((item) => item.id)}
             preview
+            {...(props.record !== undefined ? { record: props.record } : {})}
             {...(tab !== undefined ? { tab } : {})}
             onTab={setTab}
             tabsEnd={
@@ -475,6 +498,7 @@ function Designer(props: {
                 })()}
                 links={links}
                 tabs={tabs}
+                pages={sameTable}
                 block={selected.block}
                 invalid={problems.includes(items.indexOf(selected))}
                 onChange={(block) =>
@@ -506,6 +530,8 @@ function Designer(props: {
  */
 export function PageDesigner(props: {
   readonly view: OpenPageView;
+  /** The record the page is opened on, which the editing mode keeps showing. */
+  readonly record?: number;
   readonly onClose: () => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -526,6 +552,11 @@ export function PageDesigner(props: {
       </p>
     );
   return (
-    <Designer view={props.view} table={table.data} onClose={props.onClose} />
+    <Designer
+      view={props.view}
+      table={table.data}
+      {...(props.record !== undefined ? { record: props.record } : {})}
+      onClose={props.onClose}
+    />
   );
 }

@@ -249,3 +249,110 @@ test('keeps tabs, badges, counts and the columns of each field', async ({
     'blocks.1.counts: Only a table block counts the records of its saved views.',
   ]);
 });
+
+test('keeps record pages, editing in place, read-only fields, buttons and the width', async ({
+  connection,
+}) => {
+  const { pages, tables } = await setup(connection);
+  await tables.apply({
+    type: 'addField',
+    table: 'loanRequests',
+    field: {
+      name: 'state',
+      kind: 'choice',
+      title: 'Situação',
+      choices: ['Aberto', 'Importado'],
+    },
+  });
+  await tables.apply({
+    type: 'addField',
+    table: 'loanRequests',
+    field: { name: 'urgent', kind: 'boolean', title: 'Urgente' },
+  });
+  await tables.apply({
+    type: 'createTable',
+    name: 'places',
+    title: 'Locais',
+    fields: [{ name: 'placeName', kind: 'text', title: 'Nome' }],
+  });
+  await pages.create({
+    name: 'placeDesk',
+    title: 'Locais',
+    table: 'places',
+    blocks: [{ kind: 'table', fields: ['placeName'] }],
+  });
+  const record = {
+    kind: 'details',
+    fields: ['borrower', 'notes', 'state'],
+    editInPlace: true,
+    readOnly: ['state'],
+    buttons: [
+      { title: 'Importar', set: { state: 'Importado' }, color: 'green' },
+      { title: 'Urgente', set: { urgent: true, state: null } },
+    ],
+  } as const;
+  const ticket = await pages.create({
+    name: 'ticket',
+    title: 'Ver pedido',
+    table: 'loanRequests',
+    blocks: [record],
+    wide: true,
+  });
+  expect(ticket).toMatchObject({ blocks: [record], wide: true });
+  // A list page opens the record page, and a page may open itself on a record.
+  const desk = await pages.create({
+    name: 'loanDesk',
+    title: 'Balcão',
+    table: 'loanRequests',
+    blocks: [
+      { kind: 'table', fields: ['borrower'], opens: 'ticket' },
+      { kind: 'table', fields: ['borrower'], opens: 'loanDesk' },
+    ],
+  });
+  expect(desk.wide).toBeUndefined();
+  expect((await pages.update('loanDesk', { wide: true })).wide).toBe(true);
+  expect((await pages.get('loanDesk')).wide).toBe(true);
+  expect(
+    (await pages.update('loanDesk', { wide: false })).wide,
+  ).toBeUndefined();
+
+  expect(
+    await refusal(
+      pages.update('loanDesk', {
+        blocks: [
+          { kind: 'table', fields: ['borrower'], opens: 'placeDesk' },
+          { kind: 'table', fields: ['borrower'], opens: 'nowhere' },
+          {
+            kind: 'form',
+            fields: ['borrower'],
+            opens: 'ticket',
+            editInPlace: true,
+            buttons: [{ title: 'X', set: { state: 'Aberto' } }],
+          },
+          {
+            kind: 'details',
+            fields: ['borrower'],
+            readOnly: ['notes'],
+            buttons: [
+              {
+                title: 'Y',
+                set: { borrower: 'Ana', state: 'Perdido', urgent: 'sim' },
+              },
+            ],
+          },
+        ],
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'blocks.2.opens: Only a table block opens a page on a record.',
+    'blocks.2.editInPlace: Only a details block changes the record it shows.',
+    'blocks.2.buttons: Only a details block changes the record it shows.',
+    'blocks.3.readOnly: The block does not show "notes".',
+    'blocks.3.buttons.0.set.borrower: The table has no choice or yes or no field "borrower".',
+    'blocks.3.buttons.0.set.state: "state" offers no choice "Perdido".',
+    'blocks.3.buttons.0.set.urgent: "urgent" is set to true or false.',
+    'blocks.0.opens: The builder has no page "placeDesk" of the table "loanRequests".',
+    'blocks.1.opens: The builder has no page "nowhere" of the table "loanRequests".',
+  ]);
+});
