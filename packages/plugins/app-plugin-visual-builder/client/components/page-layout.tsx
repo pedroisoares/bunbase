@@ -1,8 +1,9 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { Fragment, useState, type ReactElement, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import type { OpenPageView, PageBlock } from '../../shared/pages.js';
+import { widthClass } from '../lib/page-grid.js';
 import {
   BlockCard,
   DetailsBlock,
@@ -15,7 +16,8 @@ import {
  * The blocks of a page, top to bottom, as the person sees them. A details or related block follows the row selected in
  * a table block. In `preview`, while the page is being edited, the form adds nothing, and a related block whose
  * table the page cannot show yet (one just added) says it appears once the page is saved. `wrap` puts each block in
- * the editing frame; `keys` keeps a block's state while blocks around it move.
+ * the editing frame; `keys` keeps a block's state while blocks around it move. The blocks flow through a row of
+ * twelve columns, each taking its width.
  */
 export function PageBlocks(props: {
   readonly view: OpenPageView;
@@ -83,13 +85,17 @@ export function PageBlocks(props: {
     }
   };
   return (
-    <div className='space-y-4'>
+    <div className='grid grid-cols-12 gap-4'>
       {props.blocks.map((block, index) => {
         const element = render(block);
+        if (!element) return null;
         return (
-          <Fragment key={props.keys[index]}>
-            {element && props.wrap ? props.wrap(index, element) : element}
-          </Fragment>
+          <div
+            key={props.keys[index]}
+            className={`min-w-0 ${widthClass(block)}`}
+          >
+            {props.wrap ? props.wrap(index, element) : element}
+          </div>
         );
       })}
     </div>

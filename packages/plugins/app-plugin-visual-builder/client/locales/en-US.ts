@@ -505,6 +505,22 @@ const enUS = {
     otherFields: 'Other fields',
     fieldUp: 'Move {{field}} up',
     fieldDown: 'Move {{field}} down',
+    width: 'Width',
+    widths: {
+      w12: 'Whole row',
+      w9: 'Three quarters',
+      w8: 'Two thirds',
+      w6: 'Half',
+      w4: 'One third',
+      w3: 'One quarter',
+    },
+    columns: 'Field columns',
+    columnCounts: {
+      c1: '1 column',
+      c2: '2 columns',
+      c3: '3 columns',
+      c4: '4 columns',
+    },
     kinds: {
       related: 'Related records',
       table: 'Table',
@@ -520,6 +536,7 @@ const enUS = {
     },
   },
   designer: {
+    drag: 'Drag the {{kind}} block',
     edit: 'Edit page',
     editOnPage: 'Edit on the page',
     editing: 'Editing this page',

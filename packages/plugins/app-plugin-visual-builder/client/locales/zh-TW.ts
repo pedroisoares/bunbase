@@ -474,6 +474,22 @@ const zhTW: VisualBuilderResource = {
     otherFields: '其他欄位',
     fieldUp: '上移 {{field}}',
     fieldDown: '下移 {{field}}',
+    width: '寬度',
+    widths: {
+      w12: '整列',
+      w9: '四分之三',
+      w8: '三分之二',
+      w6: '一半',
+      w4: '三分之一',
+      w3: '四分之一',
+    },
+    columns: '欄位欄數',
+    columnCounts: {
+      c1: '1 欄',
+      c2: '2 欄',
+      c3: '3 欄',
+      c4: '4 欄',
+    },
     kinds: {
       related: '關聯記錄',
       table: '表格',
@@ -488,6 +504,7 @@ const zhTW: VisualBuilderResource = {
     },
   },
   designer: {
+    drag: '拖曳{{kind}}區塊',
     edit: '編輯頁面',
     editOnPage: '在頁面上編輯',
     editing: '正在編輯此頁面',

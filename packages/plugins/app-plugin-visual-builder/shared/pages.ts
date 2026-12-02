@@ -13,6 +13,10 @@
  * | `details` | The chosen fields of the row selected in a table block, with edit and delete buttons   |
  * | `related` | The records of another table that link to the selected row (`table`, `via`), and a     |
  * |           | button that adds one already linked                                                     |
+ *
+ * The blocks flow through a row of twelve columns: a block takes its `width` of them (all twelve when it names none),
+ * so blocks whose widths add up to twelve or less sit side by side, and on a narrow screen every block takes the whole
+ * row. A form or details block lays its fields out in `columns` (two when it names none).
  */
 import type { DataTableView, RecordCondition, RecordSort } from './data.js';
 import { NAME_PATTERN, SYSTEM_FIELDS } from './tables.js';
@@ -34,6 +38,19 @@ export const BLOCK_KINDS = ['table', 'form', 'details', 'related'] as const;
 
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
+/** The widths a block may take, in twelfths of the page's row: whole, three quarters, two thirds, half, a third, a quarter. */
+export const BLOCK_WIDTHS = [12, 9, 8, 6, 4, 3] as const;
+
+export type BlockWidth = (typeof BLOCK_WIDTHS)[number];
+
+/** How many columns a form or details block may lay its fields out in. */
+export const FIELD_COLUMNS = [1, 2, 3, 4] as const;
+
+export type FieldColumns = (typeof FIELD_COLUMNS)[number];
+
+/** The block kinds that lay their fields out in columns. */
+export const COLUMN_KINDS: readonly BlockKind[] = ['form', 'details'];
+
 export interface PageBlock {
   readonly kind: BlockKind;
   /** A heading over the block; without it the block has none. */
@@ -46,6 +63,10 @@ export interface PageBlock {
   readonly via?: string;
   /** For a `table` block: the saved views offered above it, after «All». */
   readonly views?: readonly SavedView[];
+  /** The twelfths of the page's row the block takes; without it, the whole row. */
+  readonly width?: BlockWidth;
+  /** For a `form` or `details` block: the columns its fields are laid out in; without it, two. */
+  readonly columns?: FieldColumns;
 }
 
 /** A named list of a table block: the records that meet its conditions, in its order. */

@@ -292,4 +292,66 @@ describe('editing a builder page in place', () => {
       expect(screen.queryByText('Editing this page')).not.toBeInTheDocument(),
     );
   });
+
+  it('sets blocks side by side, lays a form out in columns and moves a block by dragging it', async () => {
+    const { calls } = await renderPage(
+      view({ create: true, update: false, delete: false }),
+      { builder: true },
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit page' }));
+    await screen.findByText('Editing this page');
+
+    const table = screen.getByRole('group', { name: 'Block 1: Table' });
+    fireEvent.click(table);
+    const panel = screen.getByRole('complementary', { name: 'Block settings' });
+    expect(
+      within(panel).queryByRole('combobox', { name: 'Field columns' }),
+    ).not.toBeInTheDocument();
+    fireEvent.change(within(panel).getByRole('combobox', { name: 'Width' }), {
+      target: { value: '8' },
+    });
+    // The page follows at once: the block now takes two thirds of the row.
+    expect(table.parentElement?.parentElement).toHaveClass('md:col-span-8');
+
+    fireEvent.click(screen.getByRole('group', { name: 'Block 3: Form' }));
+    fireEvent.change(within(panel).getByRole('combobox', { name: 'Width' }), {
+      target: { value: '4' },
+    });
+    fireEvent.change(
+      within(panel).getByRole('combobox', { name: 'Field columns' }),
+      { target: { value: '1' } },
+    );
+
+    // The form is dragged by its handle onto the details block's place.
+    const dataTransfer = { setData: () => undefined, effectAllowed: '' };
+    fireEvent.dragStart(
+      screen.getByRole('button', { name: 'Drag the Form block' }),
+      { dataTransfer },
+    );
+    const details = screen.getByRole('group', { name: 'Block 2: Details' });
+    fireEvent.dragOver(details, { dataTransfer });
+    fireEvent.drop(details, { dataTransfer });
+    expect(
+      screen.getByRole('group', { name: 'Block 2: Form' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.method === 'PATCH')?.json).toEqual({
+        title: 'Loan desk',
+        description: 'Ask for equipment',
+        blocks: [
+          { kind: 'table', title: 'Requests', fields: ['borrower'], width: 8 },
+          {
+            kind: 'form',
+            title: 'Ask',
+            fields: ['borrower', 'notes'],
+            width: 4,
+            columns: 1,
+          },
+          { kind: 'details', fields: ['borrower', 'notes'] },
+        ],
+      }),
+    );
+  });
 });

@@ -626,6 +626,18 @@ describe('/api/visualBuilder/pages and /pageViews', () => {
       }),
     );
     expect(refused.status).toBe(400);
+    // A block takes one of the widths of the page's row, not any number of twelfths.
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/pages/loanDesk',
+          json(
+            { blocks: [{ kind: 'table', width: 5, fields: ['borrower'] }] },
+            'PATCH',
+          ),
+        )
+      ).status,
+    ).toBe(400);
     const patched = await router.request(
       '/visualBuilder/pages/loanDesk',
       json({ title: 'Balcão de empréstimos' }, 'PATCH'),

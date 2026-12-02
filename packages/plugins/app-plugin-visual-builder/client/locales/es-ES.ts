@@ -511,6 +511,22 @@ const esES: VisualBuilderResource = {
     otherFields: 'Otros campos',
     fieldUp: 'Subir {{field}}',
     fieldDown: 'Bajar {{field}}',
+    width: 'Ancho',
+    widths: {
+      w12: 'Fila completa',
+      w9: 'Tres cuartos',
+      w8: 'Dos tercios',
+      w6: 'Mitad',
+      w4: 'Un tercio',
+      w3: 'Un cuarto',
+    },
+    columns: 'Columnas de campos',
+    columnCounts: {
+      c1: '1 columna',
+      c2: '2 columnas',
+      c3: '3 columnas',
+      c4: '4 columnas',
+    },
     kinds: {
       related: 'Registros vinculados',
       table: 'Tabla',
@@ -526,6 +542,7 @@ const esES: VisualBuilderResource = {
     },
   },
   designer: {
+    drag: 'Arrastrar el bloque {{kind}}',
     edit: 'Editar página',
     editOnPage: 'Editar en la página',
     editing: 'Editando esta página',

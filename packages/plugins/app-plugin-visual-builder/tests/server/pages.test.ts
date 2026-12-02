@@ -145,3 +145,33 @@ test('refuses blocks that do not fit the table', async ({ connection }) => {
     'Outro',
   );
 });
+
+test('keeps where each block sits and how its fields are laid out', async ({
+  connection,
+}) => {
+  const { pages } = await setup(connection);
+  const blocks = [
+    { kind: 'table', width: 8, fields: ['borrower'] },
+    { kind: 'details', width: 4, columns: 1, fields: ['borrower', 'notes'] },
+    { kind: 'form', columns: 3, fields: ['borrower', 'notes'] },
+  ] as const;
+  const created = await pages.create({
+    name: 'loanDesk',
+    title: 'Balcão',
+    table: 'loanRequests',
+    blocks,
+  });
+  expect(created.blocks).toEqual(blocks);
+  expect((await pages.get('loanDesk')).blocks).toEqual(blocks);
+
+  expect(
+    await refusal(
+      pages.update('loanDesk', {
+        blocks: [{ kind: 'table', columns: 2, fields: ['borrower'] }],
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'blocks.0.columns: Only a form or details block lays its fields out in columns.',
+  ]);
+});

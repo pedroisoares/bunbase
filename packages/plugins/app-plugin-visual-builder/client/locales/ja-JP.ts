@@ -506,6 +506,22 @@ const jaJP: VisualBuilderResource = {
     otherFields: 'その他の項目',
     fieldUp: '{{field}} を上へ',
     fieldDown: '{{field}} を下へ',
+    width: '幅',
+    widths: {
+      w12: '行全体',
+      w9: '4 分の 3',
+      w8: '3 分の 2',
+      w6: '半分',
+      w4: '3 分の 1',
+      w3: '4 分の 1',
+    },
+    columns: '項目の列数',
+    columnCounts: {
+      c1: '1 列',
+      c2: '2 列',
+      c3: '3 列',
+      c4: '4 列',
+    },
     kinds: {
       related: '関連レコード',
       table: 'テーブル',
@@ -521,6 +537,7 @@ const jaJP: VisualBuilderResource = {
     },
   },
   designer: {
+    drag: '{{kind}}ブロックをドラッグ',
     edit: 'ページを編集',
     editOnPage: 'ページ上で編集',
     editing: 'このページを編集中',

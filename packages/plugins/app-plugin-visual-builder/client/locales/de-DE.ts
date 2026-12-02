@@ -520,6 +520,22 @@ const deDE: VisualBuilderResource = {
     otherFields: 'Weitere Felder',
     fieldUp: '{{field}} nach oben',
     fieldDown: '{{field}} nach unten',
+    width: 'Breite',
+    widths: {
+      w12: 'Ganze Zeile',
+      w9: 'Drei Viertel',
+      w8: 'Zwei Drittel',
+      w6: 'Hälfte',
+      w4: 'Ein Drittel',
+      w3: 'Ein Viertel',
+    },
+    columns: 'Feldspalten',
+    columnCounts: {
+      c1: '1 Spalte',
+      c2: '2 Spalten',
+      c3: '3 Spalten',
+      c4: '4 Spalten',
+    },
     kinds: {
       related: 'Verknüpfte Datensätze',
       table: 'Tabelle',
@@ -535,6 +551,7 @@ const deDE: VisualBuilderResource = {
     },
   },
   designer: {
+    drag: 'Block {{kind}} ziehen',
     edit: 'Seite bearbeiten',
     editOnPage: 'Auf der Seite bearbeiten',
     editing: 'Diese Seite wird bearbeitet',
