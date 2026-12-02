@@ -507,6 +507,10 @@ const esES: VisualBuilderResource = {
     noFields: 'Elige al menos un campo.',
     missingRequired:
       'Un formulario debe ofrecer todos los campos obligatorios.',
+    fieldsHint: 'Se muestran en este orden; las flechas mueven un campo.',
+    otherFields: 'Otros campos',
+    fieldUp: 'Subir {{field}}',
+    fieldDown: 'Bajar {{field}}',
     kinds: {
       related: 'Registros vinculados',
       table: 'Tabla',
@@ -520,6 +524,25 @@ const esES: VisualBuilderResource = {
       form: 'Añade un registro',
       details: 'Muestra el registro seleccionado en la tabla',
     },
+  },
+  designer: {
+    edit: 'Editar página',
+    editOnPage: 'Editar en la página',
+    editing: 'Editando esta página',
+    hint: 'Lo que ves es lo que verán las personas al guardar.',
+    addHere: 'Añadir un bloque aquí',
+    chooseKind: 'Elige el tipo de bloque',
+    full: 'Una página tiene como máximo 10 bloques.',
+    configure: 'Configurar el bloque {{kind}}',
+    configureShort: 'Configurar',
+    blockInvalid: 'Requiere atención',
+    settings: 'Ajustes del bloque',
+    settingsOf: 'Bloque {{kind}}',
+    pickBlock: 'Haz clic en un bloque para configurarlo.',
+    descriptionPlaceholder: 'Sin descripción',
+    relatedAfterSave:
+      'Este bloque muestra sus registros cuando se guarda la página.',
+    formPreview: 'El formulario no añade nada mientras se edita la página.',
   },
   openPages: {
     addRelated: 'Añadir',

@@ -225,10 +225,14 @@ export function TableBlock(props: {
   );
 }
 
-/** A form with the block's fields that adds a record, for people who may create records in the table. */
+/**
+ * A form with the block's fields that adds a record, for people who may create records in the table. In `preview`,
+ * while its page is being edited, it can be filled but adds nothing.
+ */
 export function FormBlock(props: {
   readonly table: DataTableView;
   readonly block: PageBlock;
+  readonly preview?: boolean;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const action = useRecordAction(props.table.name);
@@ -260,6 +264,7 @@ export function FormBlock(props: {
     );
 
   const submit = () => {
+    if (props.preview) return;
     setTouched(true);
     setCreated(undefined);
     if (invalid.length) return;
@@ -340,8 +345,16 @@ export function FormBlock(props: {
             {t('openPages.created', { id: created.id })}
           </p>
         ) : null}
-        <div className='flex justify-end'>
-          <Button type='submit' disabled={action.isPending || uploading}>
+        <div className='flex items-center justify-end gap-3'>
+          {props.preview ? (
+            <span className='text-xs text-muted-foreground'>
+              {t('designer.formPreview')}
+            </span>
+          ) : null}
+          <Button
+            type='submit'
+            disabled={props.preview || action.isPending || uploading}
+          >
             {uploading ? t('files.uploading') : t('openPages.submit')}
           </Button>
         </div>

@@ -5,6 +5,9 @@ import {
 } from '../../shared/pages.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
 
+/** The search parameter that opens a page in its editing mode: `/pages/{name}?design=1`. */
+export const DESIGN_PARAM = 'design';
+
 /** The fields a block of `kind` may show: a form only the fields a person fills, the others every field. */
 export function blockFieldOptions(
   kind: BlockKind,
@@ -71,19 +74,19 @@ export function blockTable(
     : table;
 }
 
-/** `fields` with `name` shown or hidden, in the order the table lists its fields. */
+/**
+ * `fields` with `name` shown or hidden. A field keeps its place while it stays shown, and a field turned on joins the
+ * end, so the order the builder chose for the block survives; `table` only drops names it no longer has.
+ */
 export function toggledField(
   table: Pick<TableView, 'fields'>,
   fields: readonly string[],
   name: string,
   on: boolean,
 ): string[] {
-  const chosen = new Set(fields);
-  if (on) chosen.add(name);
-  else chosen.delete(name);
-  return table.fields
-    .map((field) => field.name)
-    .filter((field) => chosen.has(field));
+  const known = new Set(table.fields.map((field) => field.name));
+  const kept = fields.filter((field) => field !== name && known.has(field));
+  return on && known.has(name) ? [...kept, name] : kept;
 }
 
 /** `blocks` with the block at `index` moved by `by` places, or unchanged at either end. */
