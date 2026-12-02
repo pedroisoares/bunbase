@@ -184,3 +184,22 @@ describeMigration('202612010080_visual_builder_create_documents', {
     await expectCollection('visualBuilderDocuments').not.toExist();
   },
 });
+
+describeMigration('202612010090_visual_builder_add_page_width', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderPages').toHaveField('wide', {
+      type: 'boolean',
+      nullable: true,
+    });
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderPages').toExist();
+    await expectCollection('visualBuilderPages').not.toHaveField('wide');
+  },
+});

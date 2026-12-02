@@ -52,8 +52,9 @@ export { OPEN_PAGES_PATH };
 
 /**
  * «Pages» in the application's menu, behind the page grant `visual-builder-pages`: the builder's pages a person may
- * open, each at `pages/:page`. Which pages are listed, and what a person may do on one, follows their grants on the
- * page's table, so the grant opens the menu entry and nothing more. Route ids `:builderPages` and `:builderPage`.
+ * open, each at `pages/:page`, and on one record at `pages/:page/:record`. Which pages are listed, and what a person
+ * may do on one, follows their grants on the page's table, so the grant opens the menu entry and nothing more. Route
+ * ids `:builderPages`, `:builderPage` and `:builderRecordPage`.
  */
 export const builderPagesRoute: AppClientRoutePageDefinition = {
   name: 'builderPages',
@@ -67,6 +68,12 @@ export const builderPagesRoute: AppClientRoutePageDefinition = {
     {
       name: 'builderPage',
       path: ':page',
+      presentation: { kind: 'child-page' },
+      componentLoader: () => import('./pages/open-page.js'),
+    },
+    {
+      name: 'builderRecordPage',
+      path: ':page/:record',
       presentation: { kind: 'child-page' },
       componentLoader: () => import('./pages/open-page.js'),
     },

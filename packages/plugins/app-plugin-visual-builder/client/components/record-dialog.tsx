@@ -231,6 +231,8 @@ export function RecordDialog(props: {
   readonly fields?: readonly string[];
   /** Values a new record starts with and that the form does not show, such as the link a related block adds by. */
   readonly preset?: Readonly<Record<string, number>>;
+  /** Fields shown that are not changed here, such as those a details block keeps from being changed. */
+  readonly readOnly?: readonly string[];
   readonly onClose: () => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -239,11 +241,17 @@ export function RecordDialog(props: {
   // Files are uploaded with `update` on the table; a table without grants, in the builder, allows it.
   const mayUpload =
     (props.table as Partial<DataTableView>).permissions?.update ?? true;
-  const allFields = chosenFields(props.table, props.fields).filter(
-    (field) =>
-      !(props.preset && field.name in props.preset) &&
-      (field.kind !== 'attachment' || (mayUpload && !field.readOnly)),
-  );
+  const allFields = chosenFields(props.table, props.fields)
+    .map((field) =>
+      props.readOnly?.includes(field.name)
+        ? { ...field, readOnly: true }
+        : field,
+    )
+    .filter(
+      (field) =>
+        !(props.preset && field.name in props.preset) &&
+        (field.kind !== 'attachment' || (mayUpload && !field.readOnly)),
+    );
   const links = useRecordLabels(
     props.table.name,
     props.record?.id,

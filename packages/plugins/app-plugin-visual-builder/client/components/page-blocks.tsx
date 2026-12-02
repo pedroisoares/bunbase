@@ -1,6 +1,6 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { Ban, Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useId, useState, type ReactElement, type ReactNode } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
@@ -8,6 +8,7 @@ import {
   type BuilderRecord,
   type DataTableView,
   type RecordCondition,
+  type RecordLabels,
 } from '../../shared/data.js';
 import type { BadgeColor, PageBlock } from '../../shared/pages.js';
 import type { FieldView } from '../../shared/tables.js';
@@ -23,6 +24,7 @@ import {
 import { errorKey, violatedFields } from '../lib/names.js';
 import {
   badgeClasses,
+  buttonClass,
   columnsClass,
   spanClass,
   valueColor,
@@ -137,8 +139,12 @@ export function TableBlock(props: {
   readonly onSelect: (id: number) => void;
   readonly fixed?: readonly RecordCondition[];
   readonly action?: ReactNode;
+  /** Opens a record when its row is clicked, in place of selecting it, as a block that opens a page does. */
+  readonly onOpen?: (id: number) => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const activate =
+    props.onOpen ?? (props.selectable ? props.onSelect : undefined);
   const state = useRecordQuery(props.table, props.block.views, props.fixed);
   const { page, setPage } = state;
   const records = useRecords(props.table.name, page, true, state.query);
@@ -203,30 +209,29 @@ export function TableBlock(props: {
             </thead>
             <tbody>
               {records.data.records.map((record) => {
-                const selected = props.selected === record.id;
+                const selected =
+                  props.onOpen === undefined && props.selected === record.id;
                 return (
                   <tr
                     key={record.id}
-                    aria-selected={props.selectable ? selected : undefined}
-                    tabIndex={props.selectable ? 0 : undefined}
+                    aria-selected={
+                      props.selectable && !props.onOpen ? selected : undefined
+                    }
+                    tabIndex={activate ? 0 : undefined}
                     className={
-                      props.selectable
+                      activate
                         ? selected
                           ? 'cursor-pointer border-b bg-primary/10 last:border-0'
                           : 'cursor-pointer border-b last:border-0 hover:bg-muted/50'
                         : 'border-b last:border-0'
                     }
-                    onClick={
-                      props.selectable
-                        ? () => props.onSelect(record.id)
-                        : undefined
-                    }
+                    onClick={activate ? () => activate(record.id) : undefined}
                     onKeyDown={
-                      props.selectable
+                      activate
                         ? (event) => {
                             if (event.key === 'Enter' || event.key === ' ') {
                               event.preventDefault();
-                              props.onSelect(record.id);
+                              activate(record.id);
                             }
                           }
                         : undefined
@@ -410,7 +415,196 @@ export function FormBlock(props: {
   );
 }
 
-/** The block's fields of the record selected in a table block, with edit and delete as the person's grants allow. */
+/** A value shown where it cannot be changed, in the box of a field, as a form on the block shows it. */
+function ReadOnlyValue(props: {
+  readonly label: string;
+  readonly children: ReactNode;
+}): ReactElement {
+  const id = useId();
+  return (
+    <div className='grid content-start gap-1 text-sm'>
+      <span id={id}>{props.label}</span>
+      <div
+        role='textbox'
+        aria-readonly
+        aria-labelledby={id}
+        className='min-h-8 rounded-lg border border-input bg-muted px-2.5 py-1 break-words whitespace-pre-wrap text-muted-foreground'
+      >
+        {props.children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Changes `record` on the block itself: the fields it may change as controls, laid out as the block lays out its
+ * fields, and the rest (filled automatically, read only for the person, or kept by the block) as boxes that cannot be
+ * changed.
+ */
+function InPlaceForm(props: {
+  readonly table: DataTableView;
+  readonly block: PageBlock;
+  readonly record: BuilderRecord;
+  readonly labels?: RecordLabels;
+  readonly files: ReactNode;
+  readonly fileFields: readonly string[];
+  readonly onDone: () => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const action = useRecordAction(props.table.name);
+  const format = useBlockFormat(props.block);
+  const title = useFieldTitle();
+  const kept = new Set(props.block.readOnly ?? []);
+  const changeable = chosenFields(props.table, props.block.fields).filter(
+    (field) =>
+      field.kind !== 'attachment' && !field.readOnly && !kept.has(field.name),
+  );
+  const [inputs, setInputs] = useState(() =>
+    inputsOf(changeable, props.record),
+  );
+  const fields = fieldsNow(changeable, inputs, props.record);
+  const byName = new Map(fields.map((field) => [field.name, field]));
+  const [touched, setTouched] = useState(false);
+  const { values, invalid } = recordValuesOf(fields, inputs);
+  const refused = violatedFields(action.error);
+  const shown = new Set([...(touched ? invalid : []), ...refused]);
+  const save = () => {
+    setTouched(true);
+    if (invalid.length) return;
+    action.mutate(
+      { type: 'update', id: props.record.id, values },
+      { onSuccess: props.onDone },
+    );
+  };
+  return (
+    <form
+      aria-label={t('openPages.editInPlace', { id: props.record.id })}
+      className='grid gap-3'
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      <div className='flex justify-end gap-2'>
+        <Button
+          type='submit'
+          size='sm'
+          disabled={action.isPending}
+          className={buttonClass('green')}
+        >
+          <Check data-icon='inline-start' />
+          {t('actions.save')}
+        </Button>
+        <Button
+          type='button'
+          size='sm'
+          variant='destructive'
+          onClick={props.onDone}
+        >
+          <Ban data-icon='inline-start' />
+          {t('actions.cancel')}
+        </Button>
+      </div>
+      <div className={`grid gap-3 ${columnsClass(props.block)}`}>
+        {shownFields(props.table, props.block).map((field) => {
+          const control = byName.get(field.name);
+          return (
+            <div
+              key={field.name}
+              className={`min-w-0 ${spanClass(props.block, field.name)}`}
+            >
+              {props.fileFields.includes(field.name) ? (
+                <div className='grid gap-1 text-sm'>
+                  <span>{title(field)}</span>
+                  {props.files}
+                </div>
+              ) : control ? (
+                <FieldControl
+                  field={control}
+                  value={inputs[field.name] ?? ''}
+                  invalid={shown.has(field.name)}
+                  {...(props.labels ? { labels: props.labels } : {})}
+                  onChange={(value) =>
+                    setInputs({ ...inputs, [field.name]: value })
+                  }
+                />
+              ) : (
+                <ReadOnlyValue label={title(field)}>
+                  {format(field, props.record[field.name], props.labels)}
+                </ReadOnlyValue>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {shown.size ? (
+        <p role='alert' className='text-sm text-destructive'>
+          {t('records.invalid', {
+            fields: fields
+              .filter((field) => shown.has(field.name))
+              .map((field) => field.title)
+              .join(', '),
+          })}
+        </p>
+      ) : action.isError ? (
+        <p role='alert' className='text-sm text-destructive'>
+          {t(errorKey(action.error))}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+/** The buttons of a details block, each setting fields of `record`, for people who may change it. */
+function BlockButtons(props: {
+  readonly table: DataTableView;
+  readonly block: PageBlock;
+  readonly record: BuilderRecord;
+}): ReactElement | null {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const action = useRecordAction(props.table.name);
+  const buttons = props.block.buttons ?? [];
+  if (
+    !buttons.length ||
+    !mayChange(props.table.permissions, 'update', props.record)
+  )
+    return null;
+  return (
+    <div className='mb-3 grid gap-2'>
+      <div className='flex flex-wrap justify-end gap-2'>
+        {buttons.map((button) => (
+          <Button
+            key={JSON.stringify(button)}
+            size='sm'
+            disabled={action.isPending}
+            className={buttonClass(button.color)}
+            onClick={() =>
+              action.mutate({
+                type: 'update',
+                id: props.record.id,
+                values: { ...button.set },
+              })
+            }
+          >
+            {button.title}
+          </Button>
+        ))}
+      </div>
+      {action.isError ? (
+        <p role='alert' className='text-sm text-destructive'>
+          {t(errorKey(action.error))}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The block's fields of the record selected in a table block, or of the record its page is opened on, with edit and
+ * delete as the person's grants allow. Edit opens a dialog, or turns the block into a form when the block changes the
+ * record in place; the fields the block keeps (`readOnly`) are shown but not changed. The block's buttons each set
+ * fields of the record.
+ */
 export function DetailsBlock(props: {
   readonly table: DataTableView;
   readonly block: PageBlock;
@@ -439,6 +633,18 @@ export function DetailsBlock(props: {
       (field) => field.name === name && field.kind !== 'system',
     ),
   );
+  const fileList = (field: FieldView) =>
+    props.selected === undefined ? null : (
+      <FileList
+        table={props.table.name}
+        record={props.selected}
+        files={(files.data ?? []).filter((file) => file.field === field.name)}
+      />
+    );
+
+  const current: BuilderRecord | undefined = record.data;
+  const inPlace =
+    open === 'edit' && props.block.editInPlace === true && current;
 
   let body: ReactNode;
   if (props.selected === undefined)
@@ -459,7 +665,23 @@ export function DetailsBlock(props: {
         {t('page.loading')}
       </p>
     );
-  else
+  else if (inPlace) {
+    const attachments = fields.filter((field) => field.kind === 'attachment');
+    body = (
+      <InPlaceForm
+        key={record.data.id}
+        table={props.table}
+        block={props.block}
+        record={record.data}
+        {...(links.data ? { labels: links.data } : {})}
+        fileFields={attachments.map((field) => field.name)}
+        files={attachments.map((field) => (
+          <div key={field.name}>{fileList(field)}</div>
+        ))}
+        onDone={() => setOpen(undefined)}
+      />
+    );
+  } else
     body = (
       <dl className={`grid gap-x-6 gap-y-3 ${columnsClass(props.block)}`}>
         {fields.map((field) => (
@@ -469,29 +691,20 @@ export function DetailsBlock(props: {
           >
             <dt className='text-xs text-muted-foreground'>{title(field)}</dt>
             <dd className='text-sm break-words whitespace-pre-wrap'>
-              {field.kind === 'attachment' && props.selected !== undefined ? (
-                <FileList
-                  table={props.table.name}
-                  record={props.selected}
-                  files={(files.data ?? []).filter(
-                    (file) => file.field === field.name,
-                  )}
-                />
-              ) : (
-                format(field, record.data[field.name], links.data)
-              )}
+              {field.kind === 'attachment'
+                ? fileList(field)
+                : format(field, record.data[field.name], links.data)}
             </dd>
           </div>
         ))}
       </dl>
     );
 
-  const current: BuilderRecord | undefined = record.data;
   return (
     <BlockCard
       title={props.block.title ?? t('openPages.detailsTitle')}
       action={
-        current ? (
+        current && !inPlace ? (
           <div className='flex gap-1'>
             <PrintButton
               table={props.table}
@@ -522,17 +735,25 @@ export function DetailsBlock(props: {
         ) : undefined
       }
     >
+      {current && !inPlace ? (
+        <BlockButtons
+          table={props.table}
+          block={props.block}
+          record={current}
+        />
+      ) : null}
       {body}
       {current ? (
         <div className='mt-3'>
           <RecordHistory table={props.table} record={current.id} />
         </div>
       ) : null}
-      {open === 'edit' && current ? (
+      {open === 'edit' && current && !props.block.editInPlace ? (
         <RecordDialog
           table={props.table}
           record={current}
           fields={editable}
+          {...(props.block.readOnly ? { readOnly: props.block.readOnly } : {})}
           onClose={() => setOpen(undefined)}
         />
       ) : null}

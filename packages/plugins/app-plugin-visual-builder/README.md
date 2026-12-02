@@ -83,6 +83,10 @@ A holder of `use` builds pages under System settings › Data › Visual builder
 
 People open pages under **Pages** in the application's menu (`/pages`, and a page at `/pages/:page`), behind the page grant `visual-builder-pages` (Page access in the role editor; `PAGES_PAGE_ID` in `shared/pages.ts`). The grant only opens the menu entry: a page is listed, and opens, only for someone who may `read` its table, and its form, edit and delete follow the same grants on the table as the records API. A page grants nothing, so the IT team builds pages and the administrator decides who uses each table.
 
+### Record pages, editing in place and buttons
+
+A page also opens on one record, at `/pages/:page/:id` (`recordPagePath` in `shared/pages.ts`): its details and related blocks then show that record, as they show the row selected in a table block otherwise, and its heading is the record's label and number, so a page with tabs becomes the record's own page. A table block opens such a page when a row is clicked (`opens`, a page of the same table, which may be the page itself), and a rule's notification opens its page on the record that set the rule off. A details block may change the record on the block itself rather than in a dialog (`editInPlace`), keep some of the fields it shows from being changed there (`readOnly`), and offer up to five buttons (`buttons`), each with a title, a colour (`default`, `green`, `yellow` or `red`) and up to five fields it sets: a choice field to one of its choices or to none, a yes or no field to yes or no. A button's change goes through the records API like any other, so it follows the grants and sets off the table's rules, such as one that adds a record elsewhere when a status becomes «Imported». A page may take the whole width of the screen (`wide`).
+
 A page whose table loses a field keeps working with the fields left; a form that then misses a required field is refused by the records API until the page is fixed. A page whose table is dropped is no longer listed.
 
 ### Searching, filtering and saved views

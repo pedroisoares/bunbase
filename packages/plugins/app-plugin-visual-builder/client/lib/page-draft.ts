@@ -98,13 +98,17 @@ export function moved<T>(blocks: readonly T[], index: number, by: -1 | 1): T[] {
   return next;
 }
 
-/** Whether `blocks` can be saved on `table`: each shows a field, and a form offers every required field. */
+/**
+ * The blocks that cannot be saved on `table`, by index: each shows a field, a form offers every required field, and
+ * every button has a title.
+ */
 export function blockProblems(
   table: TableView,
   blocks: readonly PageBlock[],
 ): number[] {
   return blocks.flatMap((block, index) =>
     block.fields.length === 0 ||
+    (block.buttons ?? []).some((button) => !button.title.trim()) ||
     (block.kind === 'form' &&
       table.fields.some(
         (field) =>

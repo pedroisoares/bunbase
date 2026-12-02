@@ -1,5 +1,5 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Lock, LockOpen } from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
@@ -23,6 +23,7 @@ import {
   toggledField,
   type IncomingLink,
 } from '../lib/page-draft.js';
+import { ButtonsEditor } from './buttons-editor.js';
 import { ViewsEditor } from './record-query.js';
 import { Button } from './ui/button.js';
 import { Input } from './ui/input.js';
@@ -52,6 +53,8 @@ export function BlockSettings(props: {
   readonly onChange: (block: PageBlock) => void;
   /** The page's tabs, offered for the block's own; without them the block has no tab setting. */
   readonly tabs?: readonly string[];
+  /** The pages of the same table a table block may open on a record; without them, it has no such setting. */
+  readonly pages?: readonly { readonly name: string; readonly title: string }[];
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { block, table } = props;
@@ -60,18 +63,28 @@ export function BlockSettings(props: {
   const shown = block.fields.flatMap((name) => byName.get(name) ?? []);
   const others = options.filter((field) => !block.fields.includes(field.name));
   const setFields = (fields: string[]) => {
-    // A field that leaves the block takes the columns it was given with it.
+    // A field that leaves the block takes the columns it was given, and its being read only, with it.
     const spans = Object.fromEntries(
       Object.entries(block.spans ?? {}).filter(([name]) =>
         fields.includes(name),
       ),
     );
-    const { spans: _spans, ...rest } = block;
-    props.onChange(
-      Object.keys(spans).length
-        ? { ...rest, fields, spans }
-        : { ...rest, fields },
+    const readOnly = (block.readOnly ?? []).filter((name) =>
+      fields.includes(name),
     );
+    const { spans: _spans, readOnly: _readOnly, ...rest } = block;
+    props.onChange({
+      ...rest,
+      fields,
+      ...(Object.keys(spans).length ? { spans } : {}),
+      ...(readOnly.length ? { readOnly } : {}),
+    });
+  };
+  const setReadOnly = (name: string, on: boolean) => {
+    const others = (block.readOnly ?? []).filter((other) => other !== name);
+    const readOnly = on ? [...others, name] : others;
+    const { readOnly: _readOnly, ...rest } = block;
+    props.onChange(readOnly.length ? { ...rest, readOnly } : rest);
   };
   const columns = COLUMN_KINDS.includes(block.kind) ? (block.columns ?? 2) : 1;
   const setSpan = (name: string, span: FieldColumns) => {
@@ -127,6 +140,28 @@ export function BlockSettings(props: {
         </label>
         {on ? (
           <span className='flex shrink-0 items-center'>
+            {block.kind === 'details' && field.kind !== 'system' ? (
+              <Button
+                size='icon-xs'
+                variant='ghost'
+                aria-pressed={block.readOnly?.includes(field.name) ?? false}
+                aria-label={t('blocks.readOnly', { field: label })}
+                title={t('blocks.readOnly', { field: label })}
+                className={
+                  block.readOnly?.includes(field.name)
+                    ? 'text-primary'
+                    : 'text-muted-foreground'
+                }
+                onClick={() =>
+                  setReadOnly(
+                    field.name,
+                    !(block.readOnly?.includes(field.name) ?? false),
+                  )
+                }
+              >
+                {block.readOnly?.includes(field.name) ? <Lock /> : <LockOpen />}
+              </Button>
+            ) : null}
             {columns > 1 ? (
               <select
                 className='h-6 rounded border border-input bg-transparent px-1 text-xs'
@@ -373,6 +408,59 @@ export function BlockSettings(props: {
           {t('blocks.counts')}
         </label>
       ) : null}
+      {block.kind === 'table' && props.pages ? (
+        <label className='grid gap-1 text-sm'>
+          {t('blocks.opens')}
+          <select
+            className={SELECT_CLASS}
+            value={block.opens ?? ''}
+            onChange={(event) => {
+              const { opens: _opens, ...rest } = block;
+              props.onChange(
+                event.target.value
+                  ? { ...rest, opens: event.target.value }
+                  : rest,
+              );
+            }}
+          >
+            <option value=''>{t('blocks.opensNothing')}</option>
+            {props.pages.map((page) => (
+              <option key={page.name} value={page.name}>
+                {page.title}
+              </option>
+            ))}
+          </select>
+          <span className='text-xs text-muted-foreground'>
+            {t('blocks.opensHint')}
+          </span>
+        </label>
+      ) : null}
+      {block.kind === 'details' ? (
+        <label className='flex items-center gap-2 text-sm'>
+          <input
+            type='checkbox'
+            className='size-4'
+            checked={block.editInPlace === true}
+            onChange={(event) => {
+              const { editInPlace: _editInPlace, ...rest } = block;
+              props.onChange(
+                event.target.checked ? { ...rest, editInPlace: true } : rest,
+              );
+            }}
+          />
+          {t('blocks.editInPlace')}
+        </label>
+      ) : null}
+      {block.kind === 'details' && table ? (
+        <ButtonsEditor
+          table={table}
+          buttons={block.buttons ?? []}
+          onChange={(buttons) => {
+            const { buttons: _buttons, ...rest } = block;
+            props.onChange(buttons.length ? { ...rest, buttons } : rest);
+          }}
+        />
+      ) : null}
       {block.kind === 'table' && table ? (
         <ViewsEditor
           table={table}
@@ -386,9 +474,11 @@ export function BlockSettings(props: {
       {props.invalid ? (
         <p role='alert' className='text-sm text-destructive'>
           {t(
-            block.kind === 'form' && block.fields.length > 0
-              ? 'blocks.missingRequired'
-              : 'blocks.noFields',
+            block.fields.length === 0
+              ? 'blocks.noFields'
+              : block.kind === 'form'
+                ? 'blocks.missingRequired'
+                : 'buttons.untitledProblem',
           )}
         </p>
       ) : null}

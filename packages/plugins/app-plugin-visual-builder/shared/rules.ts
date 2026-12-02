@@ -195,7 +195,7 @@ export interface RuleInput {
   readonly message?: RuleMessage;
   /** What the rule does to records; a rule notifies, acts, or both. */
   readonly actions?: readonly RuleAction[];
-  /** A builder page of the same table the notification opens; without it, the notification opens nothing. */
+  /** A builder page of the same table the notification opens, on the record that set the rule off unless it was deleted; without it, the notification opens nothing. */
   readonly page?: string;
   /** Whether the rule fires; a rule can be kept switched off. */
   readonly enabled: boolean;

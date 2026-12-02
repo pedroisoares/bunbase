@@ -9,6 +9,7 @@ import type { DatabaseConnection } from '@nocobase/db';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
+  BUTTON_FIELD_KINDS,
   COLOR_KINDS,
   COLUMN_KINDS,
   showsSystemField,
@@ -181,6 +182,12 @@ export function blockViolations(
         description:
           'Only a table block counts the records of its saved views.',
       });
+    if (block.opens !== undefined && block.kind !== 'table')
+      violations.push({
+        field: `blocks.${index}.opens`,
+        description: 'Only a table block opens a page on a record.',
+      });
+    violations.push(...detailsViolations(table, block, index));
     if (block.columns !== undefined && !COLUMN_KINDS.includes(block.kind))
       violations.push({
         field: `blocks.${index}.columns`,
@@ -199,6 +206,58 @@ export function blockViolations(
             description: `A form must offer the required field "${field.name}".`,
           });
   });
+  return violations;
+}
+
+/** Why the in-place editing, read-only fields and buttons of `block`, the block at `index`, do not fit `table`. */
+function detailsViolations(
+  table: TableView,
+  block: PageBlock,
+  index: number,
+): Violation[] {
+  const violations: Violation[] = [];
+  const details = block.kind === 'details';
+  for (const key of ['editInPlace', 'readOnly', 'buttons'] as const)
+    if (block[key] !== undefined && !details)
+      violations.push({
+        field: `blocks.${index}.${key}`,
+        description: 'Only a details block changes the record it shows.',
+      });
+  if (!details) return violations;
+  for (const name of block.readOnly ?? [])
+    if (!block.fields.includes(name))
+      violations.push({
+        field: `blocks.${index}.readOnly`,
+        description: `The block does not show "${name}".`,
+      });
+  for (const [number, button] of (block.buttons ?? []).entries())
+    for (const [name, value] of Object.entries(button.set)) {
+      const at = `blocks.${index}.buttons.${number}.set.${name}`;
+      const field = table.fields.find((item) => item.name === name);
+      if (
+        !field ||
+        !(BUTTON_FIELD_KINDS as readonly string[]).includes(field.kind)
+      )
+        violations.push({
+          field: at,
+          description: `The table has no choice or yes or no field "${name}".`,
+        });
+      else if (
+        field.kind === 'boolean'
+          ? typeof value !== 'boolean'
+          : value !== null &&
+            !(
+              typeof value === 'string' && (field.choices ?? []).includes(value)
+            )
+      )
+        violations.push({
+          field: at,
+          description:
+            field.kind === 'boolean'
+              ? `"${name}" is set to true or false.`
+              : `"${name}" offers no choice "${String(value)}".`,
+        });
+    }
   return violations;
 }
 
@@ -224,7 +283,7 @@ export class VisualBuilderPages {
 
   public async create(input: PageInput): Promise<PageView> {
     if (await this.find(input.name)) throw pageExists(input.name);
-    await this.check(input.table, input.blocks);
+    await this.check(input.table, input.blocks, input.name);
     const now = new Date();
     const { record } = await this.repository().createOne({
       values: {
@@ -233,6 +292,7 @@ export class VisualBuilderPages {
         description: input.description ?? null,
         builderTable: input.table,
         blocks: input.blocks,
+        wide: input.wide ?? null,
         createdAt: now,
         updatedAt: now,
       } as never,
@@ -246,13 +306,14 @@ export class VisualBuilderPages {
     const table = patch.table ?? current.table;
     const blocks = patch.blocks ?? current.blocks;
     if (patch.table !== undefined || patch.blocks !== undefined)
-      await this.check(table, blocks);
+      await this.check(table, blocks, name);
     const values: Record<string, unknown> = { updatedAt: new Date() };
     if (patch.title !== undefined) values.title = patch.title;
     if (patch.description !== undefined)
       values.description = patch.description || null;
     if (patch.table !== undefined) values.builderTable = patch.table;
     if (patch.blocks !== undefined) values.blocks = patch.blocks;
+    if (patch.wide !== undefined) values.wide = patch.wide;
     const { record } = await this.repository().updateOne({
       filter: { name } as never,
       values: values as never,
@@ -265,9 +326,11 @@ export class VisualBuilderPages {
     await this.repository().deleteOne({ filter: { name } as never });
   }
 
+  /** Checks `blocks` against `tableName`, for the page `name`, which a table block may open on its own records. */
   private async check(
     tableName: string,
     blocks: readonly PageBlock[],
+    name: string,
   ): Promise<void> {
     const table = await this.tables.get(tableName).catch((error: unknown) => {
       if (error instanceof ApiError && error.reason === 'TABLE_NOT_FOUND')
@@ -291,6 +354,15 @@ export class VisualBuilderPages {
             throw error;
         }
     const violations = blockViolations(table, blocks, others);
+    for (const [index, block] of blocks.entries()) {
+      if (block.opens === undefined || block.opens === name) continue;
+      const opened = await this.find(block.opens);
+      if (!opened || opened.builderTable !== tableName)
+        violations.push({
+          field: `blocks.${index}.opens`,
+          description: `The builder has no page "${block.opens}" of the table "${tableName}".`,
+        });
+    }
     if (violations.length) throw invalidPage(violations);
   }
 
@@ -317,6 +389,7 @@ export class VisualBuilderPages {
         : {}),
       table: String(row.builderTable),
       blocks: blocksOf(row.blocks),
+      ...(row.wide === true || row.wide === 1 ? { wide: true } : {}),
       createdAt: instant(row.createdAt),
       updatedAt: instant(row.updatedAt),
     };
