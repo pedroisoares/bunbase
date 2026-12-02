@@ -14,6 +14,9 @@ import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
   BLOCK_KINDS,
   MAX_BLOCKS,
+  MAX_TAB_LENGTH,
+  MAX_TABS,
+  pageTabs,
   type BlockKind,
   type OpenPageView,
   type PageBlock,
@@ -253,19 +256,27 @@ function Designer(props: {
   );
   const [nextId, setNextId] = useState(page.blocks.length);
   const [selectedId, setSelectedId] = useState<number>();
-  const [insertAt, setInsertAt] = useState<number>();
+  const [insertAt, setInsertAt] = useState<string>();
   const [dragging, setDragging] = useState<number>();
   const blocks = items.map((item) => item.block);
   const problems = blockProblems(table, blocks);
-  const ready = title.trim() !== '' && problems.length === 0;
+  const ready =
+    title.trim() !== '' &&
+    problems.length === 0 &&
+    blocks.every((block) => block.tab === undefined || block.tab.trim() !== '');
   const selected = items.find((item) => item.id === selectedId);
 
-  const add = (at: number, kind: BlockKind) => {
+  const tabs = pageTabs(blocks);
+  const [tab, setTab] = useState<string | undefined>(tabs[0]);
+
+  /** Adds a block of `kind` at `at`, on `onTab` when it is added under a tab. */
+  const add = (at: number, kind: BlockKind, onTab?: string) => {
     const [link] = links;
-    const block =
+    const made =
       kind === 'related' && link
         ? newRelatedBlock(link)
         : newBlock(kind, table);
+    const block = onTab === undefined ? made : { ...made, tab: onTab };
     setItems([
       ...items.slice(0, at),
       { id: nextId, block },
@@ -276,15 +287,37 @@ function Designer(props: {
     setInsertAt(undefined);
   };
 
-  const insertPoint = (at: number) => (
-    <InsertPoint
-      open={insertAt === at}
-      full={items.length >= MAX_BLOCKS}
-      links={links}
-      onOpen={(open) => setInsertAt(open ? at : undefined)}
-      onAdd={(kind) => add(at, kind)}
-    />
-  );
+  const insertPoint = (at: number, onTab?: string) => {
+    const key = `${String(at)}:${onTab ?? ''}`;
+    return (
+      <InsertPoint
+        open={insertAt === key}
+        full={items.length >= MAX_BLOCKS}
+        links={links}
+        onOpen={(open) => setInsertAt(open ? key : undefined)}
+        onAdd={(kind) => add(at, kind, onTab)}
+      />
+    );
+  };
+
+  /** Renames the tab shown, and moves its blocks with it. */
+  const renameTab = (title: string) => {
+    if (tab === undefined) return;
+    setItems(
+      items.map((item) =>
+        item.block.tab === tab
+          ? { id: item.id, block: { ...item.block, tab: title } }
+          : item,
+      ),
+    );
+    setTab(title);
+  };
+
+  const newTab = () => {
+    let number = tabs.length + 1;
+    while (tabs.includes(t('tabs.newName', { number }))) number += 1;
+    setTab(t('tabs.newName', { number }));
+  };
 
   return (
     <section className='w-full space-y-4 p-4 sm:p-6 md:p-8'>
@@ -353,6 +386,39 @@ function Designer(props: {
             blocks={blocks}
             keys={items.map((item) => item.id)}
             preview
+            {...(tab !== undefined ? { tab } : {})}
+            onTab={setTab}
+            tabsEnd={
+              <div className='ml-auto flex items-center gap-1 pb-1'>
+                {tab !== undefined ? (
+                  <Input
+                    aria-label={t('tabs.rename')}
+                    title={t('tabs.rename')}
+                    value={tab}
+                    maxLength={MAX_TAB_LENGTH}
+                    className='h-7 w-40 text-xs'
+                    onChange={(event) => renameTab(event.target.value)}
+                  />
+                ) : null}
+                <Button
+                  size='xs'
+                  variant='ghost'
+                  disabled={tabs.length >= MAX_TABS}
+                  onClick={newTab}
+                >
+                  <Plus data-icon='inline-start' />
+                  {t('tabs.add')}
+                </Button>
+              </div>
+            }
+            emptyTab={
+              <div className='rounded-lg border border-dashed p-4'>
+                <p className='mb-2 text-center text-sm text-muted-foreground'>
+                  {t('tabs.empty')}
+                </p>
+                {insertPoint(items.length, tab)}
+              </div>
+            }
             wrap={(index, element) => {
               const item = items[index];
               if (!item) return element;
@@ -383,7 +449,7 @@ function Designer(props: {
                   >
                     {element}
                   </BlockFrame>
-                  {insertPoint(index + 1)}
+                  {insertPoint(index + 1, item.block.tab)}
                 </div>
               );
             }}
@@ -408,6 +474,7 @@ function Designer(props: {
                   return shown ? { table: shown } : {};
                 })()}
                 links={links}
+                tabs={tabs}
                 block={selected.block}
                 invalid={problems.includes(items.indexOf(selected))}
                 onChange={(block) =>

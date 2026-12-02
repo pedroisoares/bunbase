@@ -2,7 +2,11 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import type { OpenPageView, PageBlock } from '../../shared/pages.js';
+import {
+  pageTabs,
+  type OpenPageView,
+  type PageBlock,
+} from '../../shared/pages.js';
 import { widthClass } from '../lib/page-grid.js';
 import {
   BlockCard,
@@ -17,7 +21,8 @@ import {
  * a table block. In `preview`, while the page is being edited, the form adds nothing, and a related block whose
  * table the page cannot show yet (one just added) says it appears once the page is saved. `wrap` puts each block in
  * the editing frame; `keys` keeps a block's state while blocks around it move. The blocks flow through a row of
- * twelve columns, each taking its width.
+ * twelve columns, each taking its width. Blocks on a tab show under the row of tabs while their tab is chosen; the row
+ * selected in a table block stays selected across tabs, so a details block on another tab shows that record.
  */
 export function PageBlocks(props: {
   readonly view: OpenPageView;
@@ -25,10 +30,28 @@ export function PageBlocks(props: {
   readonly keys: readonly (string | number)[];
   readonly preview?: boolean;
   readonly wrap?: (index: number, block: ReactElement) => ReactNode;
+  /** The tab shown, when the caller chooses it; otherwise the page keeps its own, starting on the first. */
+  readonly tab?: string;
+  readonly onTab?: (tab: string) => void;
+  /** Shown at the end of the row of tabs, such as the editing mode's button that adds one. */
+  readonly tabsEnd?: ReactNode;
+  /** Shown under a tab that has no blocks yet, such as the editing mode's place to add one. */
+  readonly emptyTab?: ReactNode;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { table, related } = props.view;
   const [selected, setSelected] = useState<number>();
+  const tabs = pageTabs(props.blocks);
+  const [ownTab, setOwnTab] = useState<string>();
+  const wanted = props.tab ?? ownTab;
+  const tab =
+    wanted !== undefined && (tabs.includes(wanted) || props.tab !== undefined)
+      ? wanted
+      : tabs[0];
+  const chooseTab = (next: string) => {
+    setOwnTab(next);
+    props.onTab?.(next);
+  };
   const selectable = props.blocks.some(
     (block) => block.kind === 'details' || block.kind === 'related',
   );
@@ -84,20 +107,58 @@ export function PageBlocks(props: {
       }
     }
   };
+  const grid = (on: (block: PageBlock) => boolean) => {
+    const cells = props.blocks.flatMap((block, index) => {
+      if (!on(block)) return [];
+      const element = render(block);
+      if (!element) return [];
+      return [
+        <div key={props.keys[index]} className={`min-w-0 ${widthClass(block)}`}>
+          {props.wrap ? props.wrap(index, element) : element}
+        </div>,
+      ];
+    });
+    return cells.length ? (
+      <div className='grid grid-cols-12 gap-4'>{cells}</div>
+    ) : null;
+  };
+  const shownTabs =
+    tab !== undefined && !tabs.includes(tab) ? [...tabs, tab] : tabs;
   return (
-    <div className='grid grid-cols-12 gap-4'>
-      {props.blocks.map((block, index) => {
-        const element = render(block);
-        if (!element) return null;
-        return (
+    <div className='space-y-4'>
+      {grid((block) => block.tab === undefined)}
+      {shownTabs.length || props.tabsEnd ? (
+        <div className='space-y-4'>
           <div
-            key={props.keys[index]}
-            className={`min-w-0 ${widthClass(block)}`}
+            role='tablist'
+            aria-label={t('tabs.label')}
+            className='flex flex-wrap items-end gap-1 border-b'
           >
-            {props.wrap ? props.wrap(index, element) : element}
+            {shownTabs.map((title) => (
+              <button
+                key={title}
+                type='button'
+                role='tab'
+                aria-selected={title === tab}
+                className={
+                  title === tab
+                    ? '-mb-px rounded-t-lg border border-b-card bg-card px-3 py-1.5 text-sm font-medium text-primary'
+                    : '-mb-px rounded-t-lg border border-transparent px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground'
+                }
+                onClick={() => chooseTab(title)}
+              >
+                {title}
+              </button>
+            ))}
+            {props.tabsEnd}
           </div>
-        );
-      })}
+          {tab !== undefined ? (
+            <div role='tabpanel' aria-label={tab}>
+              {grid((block) => block.tab === tab) ?? props.emptyTab ?? null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

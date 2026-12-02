@@ -9,6 +9,7 @@ import type { DatabaseConnection } from '@nocobase/db';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
+  COLOR_KINDS,
   COLUMN_KINDS,
   showsSystemField,
   type PageBlock,
@@ -142,6 +143,44 @@ export function blockViolations(
             description: problem,
           });
       }
+    for (const name of Object.keys(block.spans ?? {}))
+      if (!COLUMN_KINDS.includes(block.kind))
+        violations.push({
+          field: `blocks.${index}.spans`,
+          description:
+            'Only a form or details block lays its fields out in columns.',
+        });
+      else if (!block.fields.includes(name))
+        violations.push({
+          field: `blocks.${index}.spans`,
+          description: `The block does not show "${name}".`,
+        });
+    for (const [name, colors] of Object.entries(block.colors ?? {})) {
+      const field = shown.fields.find((item) => item.name === name);
+      if (!COLOR_KINDS.includes(block.kind))
+        violations.push({
+          field: `blocks.${index}.colors`,
+          description: 'A form shows no badges.',
+        });
+      else if (field?.kind !== 'choice')
+        violations.push({
+          field: `blocks.${index}.colors`,
+          description: `The table has no choice field "${name}".`,
+        });
+      else
+        for (const value of Object.keys(colors))
+          if (!(field.choices ?? []).includes(value))
+            violations.push({
+              field: `blocks.${index}.colors.${name}`,
+              description: `"${name}" offers no choice "${value}".`,
+            });
+    }
+    if (block.counts !== undefined && block.kind !== 'table')
+      violations.push({
+        field: `blocks.${index}.counts`,
+        description:
+          'Only a table block counts the records of its saved views.',
+      });
     if (block.columns !== undefined && !COLUMN_KINDS.includes(block.kind))
       violations.push({
         field: `blocks.${index}.columns`,

@@ -303,7 +303,12 @@ export function SortHeader(props: {
 }
 
 /** The views offered over a list, a search box, and the person's own conditions with the button that opens them. */
-export function QueryBar(props: QueryBarProps): ReactElement {
+export function QueryBar(
+  props: QueryBarProps & {
+    /** How many records «All» and each saved view hold, in their order, when the block shows counts. */
+    readonly counts?: readonly (number | undefined)[];
+  },
+): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const text = useConditionText();
   const { table } = props;
@@ -329,6 +334,13 @@ export function QueryBar(props: QueryBarProps): ReactElement {
                 onClick={() => props.onView(index - 1)}
               >
                 {view.title}
+                {props.counts?.[index] !== undefined ? (
+                  <span
+                    className={`rounded px-1 text-xs tabular-nums ${selected ? 'bg-primary-foreground/20' : 'bg-muted'}`}
+                  >
+                    {props.counts[index]}
+                  </span>
+                ) : null}
               </Button>
             );
           })}

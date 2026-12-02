@@ -332,6 +332,45 @@ export function useRecords(
   });
 }
 
+/**
+ * How many records meet each of `queries`, read as `GET /api/visualBuilder/data/{table}/records` with a page of one
+ * record; `undefined` while a count loads or when it could not be read.
+ */
+export function useRecordCounts(
+  name: string,
+  queries: readonly RecordQuery[],
+  enabled = true,
+): (number | undefined)[] {
+  const api = useApiClient();
+  return useQueries({
+    queries: queries.map((query) => {
+      const conditions = query.conditions?.length
+        ? query.conditions
+        : undefined;
+      return {
+        queryKey: [...dataKey(name), 'records', 'count', conditions ?? null],
+        enabled,
+        queryFn: async () =>
+          (
+            await api.request<{
+              data: BuilderRecord[];
+              meta: { total: number };
+            }>({
+              path: `${base}/data/${encodeURIComponent(name)}/records`,
+              query: {
+                page: '1',
+                pageSize: '1',
+                ...(conditions ? { filter: JSON.stringify(conditions) } : {}),
+              },
+            })
+          ).meta.total,
+        retry: false,
+        refetchOnWindowFocus: false,
+      };
+    }),
+  }).map((result) => result.data);
+}
+
 /** Reads `GET /api/visualBuilder/data/{table}/records/{id}`. */
 export function useRecord(
   name: string,

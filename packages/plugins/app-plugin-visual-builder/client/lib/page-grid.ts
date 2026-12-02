@@ -1,4 +1,5 @@
 import type {
+  BadgeColor,
   BlockWidth,
   FieldColumns,
   PageBlock,
@@ -41,4 +42,72 @@ export function movedTo<T>(items: readonly T[], from: number, to: number): T[] {
   const [item] = next.splice(from, 1);
   next.splice(Math.min(Math.max(to, 0), next.length), 0, item);
   return next;
+}
+
+const SPAN_CLASSES: Record<FieldColumns, string> = {
+  1: '',
+  2: 'sm:col-span-2',
+  3: 'sm:col-span-2 lg:col-span-3',
+  4: 'sm:col-span-2 lg:col-span-4',
+};
+
+/** The classes that let the field `name` of a form or details block take its columns, never more than the block has. */
+export function spanClass(
+  block: Pick<PageBlock, 'columns' | 'spans'>,
+  name: string,
+): string {
+  const span = Math.min(block.spans?.[name] ?? 1, block.columns ?? 2);
+  return SPAN_CLASSES[span as FieldColumns];
+}
+
+/** A badge's surface and words, and its dot, for each colour; light and dark. */
+const BADGE_CLASSES: Record<BadgeColor, { badge: string; dot: string }> = {
+  gray: {
+    badge: 'bg-muted text-foreground',
+    dot: 'bg-muted-foreground',
+  },
+  red: {
+    badge: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200',
+    dot: 'bg-red-500',
+  },
+  orange: {
+    badge:
+      'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-200',
+    dot: 'bg-orange-500',
+  },
+  yellow: {
+    badge:
+      'bg-yellow-100 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-200',
+    dot: 'bg-yellow-400',
+  },
+  green: {
+    badge: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200',
+    dot: 'bg-green-500',
+  },
+  blue: {
+    badge: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200',
+    dot: 'bg-blue-500',
+  },
+  purple: {
+    badge:
+      'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-200',
+    dot: 'bg-purple-500',
+  },
+};
+
+/** The classes of a badge of `color`. */
+export function badgeClasses(color: BadgeColor): {
+  readonly badge: string;
+  readonly dot: string;
+} {
+  return BADGE_CLASSES[color];
+}
+
+/** The colour `block` gives the value `value` of the field `name`, if any. */
+export function valueColor(
+  block: Pick<PageBlock, 'colors'>,
+  name: string,
+  value: unknown,
+): BadgeColor | undefined {
+  return typeof value === 'string' ? block.colors?.[name]?.[value] : undefined;
 }

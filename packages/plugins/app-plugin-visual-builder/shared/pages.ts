@@ -16,7 +16,13 @@
  *
  * The blocks flow through a row of twelve columns: a block takes its `width` of them (all twelve when it names none),
  * so blocks whose widths add up to twelve or less sit side by side, and on a narrow screen every block takes the whole
- * row. A form or details block lays its fields out in `columns` (two when it names none).
+ * row. A form or details block lays its fields out in `columns` (two when it names none), and a field may take more
+ * than one of them (`spans`).
+ *
+ * A block may sit on a `tab` of the page: the page then shows a row of tabs, in the order their first blocks come,
+ * and only the blocks of the chosen tab under it; blocks without a tab show on every tab, above the row. A table or
+ * details block may show the values of a choice field as coloured badges (`colors`), and a table block may show on
+ * each saved view how many records it holds (`counts`).
  */
 import type { DataTableView, RecordCondition, RecordSort } from './data.js';
 import { NAME_PATTERN, SYSTEM_FIELDS } from './tables.js';
@@ -51,6 +57,32 @@ export type FieldColumns = (typeof FIELD_COLUMNS)[number];
 /** The block kinds that lay their fields out in columns. */
 export const COLUMN_KINDS: readonly BlockKind[] = ['form', 'details'];
 
+/** The block kinds that show a choice field's values as coloured badges. */
+export const COLOR_KINDS: readonly BlockKind[] = [
+  'table',
+  'details',
+  'related',
+];
+
+/** The colours a badge may take. */
+export const BADGE_COLORS = [
+  'gray',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'blue',
+  'purple',
+] as const;
+
+export type BadgeColor = (typeof BADGE_COLORS)[number];
+
+/** The longest tab title. */
+export const MAX_TAB_LENGTH = 40;
+
+/** The most tabs a page holds. */
+export const MAX_TABS = 10;
+
 export interface PageBlock {
   readonly kind: BlockKind;
   /** A heading over the block; without it the block has none. */
@@ -67,6 +99,16 @@ export interface PageBlock {
   readonly width?: BlockWidth;
   /** For a `form` or `details` block: the columns its fields are laid out in; without it, two. */
   readonly columns?: FieldColumns;
+  /** For a `form` or `details` block: by field name, the columns a field takes; without it, one. */
+  readonly spans?: Readonly<Record<string, FieldColumns>>;
+  /** The tab of the page the block sits on, by title; without it, the block shows on every tab. */
+  readonly tab?: string;
+  /** For a `table`, `details` or `related` block: by choice field, then by choice, the colour of its badge. */
+  readonly colors?: Readonly<
+    Record<string, Readonly<Record<string, BadgeColor>>>
+  >;
+  /** For a `table` block with saved views: whether each view shows how many records it holds. */
+  readonly counts?: boolean;
 }
 
 /** A named list of a table block: the records that meet its conditions, in its order. */
@@ -120,4 +162,13 @@ export function isPageName(name: string): boolean {
 /** Whether a block of `kind` may show `name`, a field every table has: a form never may, every other block may. */
 export function showsSystemField(kind: BlockKind, name: string): boolean {
   return kind !== 'form' && (SYSTEM_FIELDS as readonly string[]).includes(name);
+}
+
+/** The tabs of a page, in the order their first blocks come. */
+export function pageTabs(blocks: readonly Pick<PageBlock, 'tab'>[]): string[] {
+  const tabs: string[] = [];
+  for (const block of blocks)
+    if (block.tab !== undefined && !tabs.includes(block.tab))
+      tabs.push(block.tab);
+  return tabs;
 }

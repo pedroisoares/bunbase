@@ -9,18 +9,25 @@ import {
   type DataTableView,
   type RecordCondition,
 } from '../../shared/data.js';
-import type { PageBlock } from '../../shared/pages.js';
+import type { BadgeColor, PageBlock } from '../../shared/pages.js';
 import type { FieldView } from '../../shared/tables.js';
 import {
   RECORDS_PAGE_SIZE,
   useRecord,
+  useRecordCounts,
   useRecordAction,
   useRecordFiles,
   useRecordLabels,
   useRecords,
 } from '../api.js';
 import { errorKey, violatedFields } from '../lib/names.js';
-import { columnsClass } from '../lib/page-grid.js';
+import {
+  badgeClasses,
+  columnsClass,
+  spanClass,
+  valueColor,
+} from '../lib/page-grid.js';
+import { effectiveQuery } from '../lib/conditions.js';
 import { useRecordFormat } from '../lib/record-format.js';
 import {
   chosenFields,
@@ -64,6 +71,36 @@ function useFieldTitle(): (field: FieldView) => string {
       : field.title;
 }
 
+/** A value shown as a coloured badge, as a block's `colors` set it. */
+function ValueBadge(props: {
+  readonly color: BadgeColor;
+  readonly children: ReactNode;
+}): ReactElement {
+  const classes = badgeClasses(props.color);
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${classes.badge}`}
+    >
+      <span aria-hidden className={`size-2 rounded-full ${classes.dot}`} />
+      {props.children}
+    </span>
+  );
+}
+
+/** `format` with the values `block` colours shown as badges. */
+function useBlockFormat(block: PageBlock) {
+  const format = useFormat();
+  return (
+    field: FieldView,
+    value: Parameters<typeof format>[1],
+    labels?: Parameters<typeof format>[2],
+  ): ReactNode => {
+    const color = valueColor(block, field.name, value);
+    const shown = format(field, value, labels);
+    return color ? <ValueBadge color={color}>{shown}</ValueBadge> : shown;
+  };
+}
+
 /** A block's card, with its heading when it has a title. */
 export function BlockCard(props: {
   readonly title?: string;
@@ -105,7 +142,13 @@ export function TableBlock(props: {
   const state = useRecordQuery(props.table, props.block.views, props.fixed);
   const { page, setPage } = state;
   const records = useRecords(props.table.name, page, true, state.query);
-  const format = useFormat();
+  const views = props.block.views ?? [];
+  const counts = useRecordCounts(
+    props.table.name,
+    [undefined, ...views].map((view) => effectiveQuery(view, {}, props.fixed)),
+    props.block.counts === true && views.length > 0,
+  );
+  const format = useBlockFormat(props.block);
   const title = useFieldTitle();
   const columns = shownFields(props.table, props.block);
   const total = records.data?.total ?? 0;
@@ -127,7 +170,7 @@ export function TableBlock(props: {
         ) : undefined
       }
     >
-      <QueryBar {...state.bar} />
+      <QueryBar {...state.bar} {...(props.block.counts ? { counts } : {})} />
       {records.isError ? (
         <p role='alert' className='text-sm text-destructive'>
           {t('records.loadFailed')}
@@ -298,31 +341,34 @@ export function FormBlock(props: {
         }}
       >
         <div className={`grid gap-3 ${columnsClass(props.block)}`}>
-          {fields.map((field) =>
-            field.kind === 'attachment' ? (
-              <FileField
-                key={field.name}
-                table={props.table.name}
-                field={field}
-                queued={queued[field.name] ?? []}
-                onQueue={(chosen) => {
-                  setQueued({ ...queued, [field.name]: chosen });
-                  setCreated(undefined);
-                }}
-              />
-            ) : (
-              <FieldControl
-                key={field.name}
-                field={field}
-                value={inputs[field.name] ?? ''}
-                invalid={shown.has(field.name)}
-                onChange={(value) => {
-                  setInputs({ ...inputs, [field.name]: value });
-                  setCreated(undefined);
-                }}
-              />
-            ),
-          )}
+          {fields.map((field) => (
+            <div
+              key={field.name}
+              className={spanClass(props.block, field.name)}
+            >
+              {field.kind === 'attachment' ? (
+                <FileField
+                  table={props.table.name}
+                  field={field}
+                  queued={queued[field.name] ?? []}
+                  onQueue={(chosen) => {
+                    setQueued({ ...queued, [field.name]: chosen });
+                    setCreated(undefined);
+                  }}
+                />
+              ) : (
+                <FieldControl
+                  field={field}
+                  value={inputs[field.name] ?? ''}
+                  invalid={shown.has(field.name)}
+                  onChange={(value) => {
+                    setInputs({ ...inputs, [field.name]: value });
+                    setCreated(undefined);
+                  }}
+                />
+              )}
+            </div>
+          ))}
         </div>
         {shown.size ? (
           <p role='alert' className='text-sm text-destructive'>
@@ -384,7 +430,7 @@ export function DetailsBlock(props: {
     props.selected,
     fields.some((field) => field.kind === 'attachment'),
   );
-  const format = useFormat();
+  const format = useBlockFormat(props.block);
   const title = useFieldTitle();
   const [open, setOpen] = useState<'edit' | 'delete'>();
   const { permissions } = props.table;
@@ -417,7 +463,10 @@ export function DetailsBlock(props: {
     body = (
       <dl className={`grid gap-x-6 gap-y-3 ${columnsClass(props.block)}`}>
         {fields.map((field) => (
-          <div key={field.name} className='min-w-0'>
+          <div
+            key={field.name}
+            className={`min-w-0 ${spanClass(props.block, field.name)}`}
+          >
             <dt className='text-xs text-muted-foreground'>{title(field)}</dt>
             <dd className='text-sm break-words whitespace-pre-wrap'>
               {field.kind === 'attachment' && props.selected !== undefined ? (
