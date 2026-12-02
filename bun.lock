@@ -2532,6 +2532,30 @@
         "react-router": "catalog:",
       },
     },
+    "packages/plugins/app-plugin-otobo": {
+      "name": "@nocobase/app-plugin-otobo",
+      "version": "0.0.1",
+      "dependencies": {
+        "knex": "catalog:",
+        "mysql2": "^3.23.3",
+      },
+      "devDependencies": {
+        "@nocobase/app-testing": "workspace:*",
+        "@nocobase/db": "workspace:*",
+        "@nocobase/dev-config": "workspace:*",
+        "@types/node": "catalog:",
+        "eslint": "catalog:",
+        "prettier": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:",
+      },
+      "peerDependencies": {
+        "@nocobase/app-plugin-scheduler": "workspace:^",
+        "@nocobase/app-plugin-visual-builder": "workspace:^",
+        "@nocobase/app-server": "workspace:^",
+        "@nocobase/service-provider": "workspace:^",
+      },
+    },
     "packages/plugins/app-plugin-projects": {
       "name": "@nocobase/app-plugin-projects",
       "version": "0.1.0-beta.36",
@@ -2870,6 +2894,7 @@
         "@nocobase/app-plugin-notification": "workspace:*",
         "@nocobase/app-plugin-notification-in-app": "workspace:*",
         "@nocobase/app-plugin-notification-providers": "workspace:*",
+        "@nocobase/app-plugin-otobo": "workspace:*",
         "@nocobase/app-plugin-scheduler": "workspace:*",
         "@nocobase/app-plugin-users": "workspace:*",
         "@nocobase/app-plugin-visual-builder": "workspace:*",
@@ -4333,6 +4358,8 @@
     "@nocobase/app-plugin-notification-web-push": ["@nocobase/app-plugin-notification-web-push@workspace:packages/plugins/app-plugin-notification-web-push"],
 
     "@nocobase/app-plugin-office-flows-example": ["@nocobase/app-plugin-office-flows-example@workspace:packages/examples/app-plugin-office-flows-example"],
+
+    "@nocobase/app-plugin-otobo": ["@nocobase/app-plugin-otobo@workspace:packages/plugins/app-plugin-otobo"],
 
     "@nocobase/app-plugin-projects": ["@nocobase/app-plugin-projects@workspace:packages/plugins/app-plugin-projects"],
 

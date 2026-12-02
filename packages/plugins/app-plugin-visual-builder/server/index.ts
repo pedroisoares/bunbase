@@ -6,3 +6,7 @@ export {
   STUDIO_SETTINGS_ID,
   type VisualBuilderMe,
 } from '../shared/access.js';
+export {
+  visualBuilderServices,
+  type VisualBuilderServices,
+} from './services.js';
