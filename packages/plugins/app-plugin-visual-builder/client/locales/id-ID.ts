@@ -510,6 +510,22 @@ const idID: VisualBuilderResource = {
     otherFields: 'Bidang lain',
     fieldUp: 'Naikkan {{field}}',
     fieldDown: 'Turunkan {{field}}',
+    width: 'Lebar',
+    widths: {
+      w12: 'Satu baris penuh',
+      w9: 'Tiga perempat',
+      w8: 'Dua pertiga',
+      w6: 'Setengah',
+      w4: 'Sepertiga',
+      w3: 'Seperempat',
+    },
+    columns: 'Kolom bidang',
+    columnCounts: {
+      c1: '1 kolom',
+      c2: '2 kolom',
+      c3: '3 kolom',
+      c4: '4 kolom',
+    },
     kinds: {
       related: 'Catatan tertaut',
       table: 'Tabel',
@@ -525,6 +541,7 @@ const idID: VisualBuilderResource = {
     },
   },
   designer: {
+    drag: 'Seret blok {{kind}}',
     edit: 'Edit halaman',
     editOnPage: 'Edit di halaman',
     editing: 'Mengedit halaman ini',

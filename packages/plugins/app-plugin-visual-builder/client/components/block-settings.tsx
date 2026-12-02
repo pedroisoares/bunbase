@@ -3,7 +3,14 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import type { PageBlock } from '../../shared/pages.js';
+import {
+  BLOCK_WIDTHS,
+  COLUMN_KINDS,
+  FIELD_COLUMNS,
+  type BlockWidth,
+  type FieldColumns,
+  type PageBlock,
+} from '../../shared/pages.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
 import {
   blockFieldOptions,
@@ -16,6 +23,9 @@ import { ViewsEditor } from './record-query.js';
 import { Button } from './ui/button.js';
 import { Input } from './ui/input.js';
 
+const SELECT_CLASS =
+  'h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30';
+
 function fieldTitle(field: FieldView, t: (key: string) => string): string {
   return field.kind === 'system'
     ? t(`table.systemTitles.${field.name}`)
@@ -23,7 +33,8 @@ function fieldTitle(field: FieldView, t: (key: string) => string): string {
 }
 
 /**
- * What a block shows: for a related block the table it lists, its heading, its fields in the order chosen (the shown
+ * What a block shows and how: for a related block the table it lists, its heading, its width in the page's row and,
+ * for a form or details block, the columns of its fields, its fields in the order chosen (the shown
  * ones first, each movable, then the ones the table also offers) and, for a table block, its saved views. The page
  * editor and the page's own editing mode both use it.
  */
@@ -123,7 +134,7 @@ export function BlockSettings(props: {
         <label className='grid gap-1 text-sm'>
           {t('blocks.relatedVia')}
           <select
-            className='h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+            className={SELECT_CLASS}
             value={`${block.table ?? ''}.${block.via ?? ''}`}
             onChange={(event) => {
               const link = props.links.find(
@@ -167,6 +178,46 @@ export function BlockSettings(props: {
           }}
         />
       </label>
+      <div className='grid grid-cols-2 gap-3'>
+        <label className='grid gap-1 text-sm'>
+          {t('blocks.width')}
+          <select
+            className={SELECT_CLASS}
+            value={block.width ?? 12}
+            onChange={(event) => {
+              const { width: _width, ...rest } = block;
+              const width = Number(event.target.value) as BlockWidth;
+              props.onChange(width === 12 ? rest : { ...rest, width });
+            }}
+          >
+            {BLOCK_WIDTHS.map((width) => (
+              <option key={width} value={width}>
+                {t(`blocks.widths.w${String(width)}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {COLUMN_KINDS.includes(block.kind) ? (
+          <label className='grid gap-1 text-sm'>
+            {t('blocks.columns')}
+            <select
+              className={SELECT_CLASS}
+              value={block.columns ?? 2}
+              onChange={(event) => {
+                const { columns: _columns, ...rest } = block;
+                const columns = Number(event.target.value) as FieldColumns;
+                props.onChange(columns === 2 ? rest : { ...rest, columns });
+              }}
+            >
+              {FIELD_COLUMNS.map((columns) => (
+                <option key={columns} value={columns}>
+                  {t(`blocks.columnCounts.c${String(columns)}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+      </div>
       <fieldset>
         <legend className='text-sm'>{t('blocks.fields')}</legend>
         <p className='text-xs text-muted-foreground'>

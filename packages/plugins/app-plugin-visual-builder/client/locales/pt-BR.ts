@@ -512,6 +512,22 @@ const ptBR: VisualBuilderResource = {
     otherFields: 'Outros campos',
     fieldUp: 'Subir {{field}}',
     fieldDown: 'Descer {{field}}',
+    width: 'Largura',
+    widths: {
+      w12: 'Linha inteira',
+      w9: 'Três quartos',
+      w8: 'Dois terços',
+      w6: 'Metade',
+      w4: 'Um terço',
+      w3: 'Um quarto',
+    },
+    columns: 'Colunas dos campos',
+    columnCounts: {
+      c1: '1 coluna',
+      c2: '2 colunas',
+      c3: '3 colunas',
+      c4: '4 colunas',
+    },
     kinds: {
       related: 'Registros ligados',
       table: 'Tabela',
@@ -527,6 +543,7 @@ const ptBR: VisualBuilderResource = {
     },
   },
   designer: {
+    drag: 'Arrastar o bloco {{kind}}',
     edit: 'Editar tela',
     editOnPage: 'Editar na própria página',
     editing: 'Editando esta tela',

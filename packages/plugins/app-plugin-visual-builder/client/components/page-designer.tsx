@@ -2,6 +2,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import {
   ArrowDown,
   ArrowUp,
+  GripVertical,
   PencilRuler,
   Plus,
   Settings2,
@@ -20,6 +21,7 @@ import {
 import type { TableView } from '../../shared/tables.js';
 import { usePageAction, useTable, useTableViews, useTables } from '../api.js';
 import { errorKey } from '../lib/names.js';
+import { movedTo } from '../lib/page-grid.js';
 import {
   blockProblems,
   blockTable,
@@ -101,8 +103,8 @@ function InsertPoint(props: {
 }
 
 /**
- * The block around a block while its page is edited: a frame that selects it for the settings panel, with its kind,
- * and buttons that open its settings, move it and remove it.
+ * The frame around a block while its page is edited: it selects the block for the settings panel, shows its kind,
+ * and has buttons that open its settings, move it and remove it, and a handle that drags it onto another block's place.
  */
 function BlockFrame(props: {
   readonly index: number;
@@ -113,8 +115,14 @@ function BlockFrame(props: {
   readonly onSelect: () => void;
   readonly onMove: (by: -1 | 1) => void;
   readonly onRemove: () => void;
+  /** Whether another block is being dragged over the page, so this one is a place it can land. */
+  readonly dropTarget: boolean;
+  readonly onDragStart: () => void;
+  readonly onDragEnd: () => void;
+  readonly onDrop: () => void;
   readonly children: ReactElement;
 }): ReactElement {
+  const [over, setOver] = useState(false);
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const kind = t(`blocks.kinds.${props.block.kind}`);
   const outline = props.invalid
@@ -127,11 +135,38 @@ function BlockFrame(props: {
       role='group'
       aria-label={t('blocks.label', { index: props.index + 1, kind })}
       aria-current={props.selected ? 'true' : undefined}
-      className={`rounded-lg outline-2 outline-offset-4 outline-dashed ${outline}`}
+      className={`flex h-full flex-col rounded-lg outline-2 outline-offset-4 outline-dashed ${over ? 'bg-primary/5 outline-primary' : outline}`}
       onClick={props.onSelect}
+      onDragOver={(event) => {
+        if (!props.dropTarget) return;
+        event.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setOver(false);
+        props.onDrop();
+      }}
     >
       <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
         <div className='flex items-center gap-2'>
+          <span
+            role='button'
+            tabIndex={-1}
+            draggable
+            aria-label={t('designer.drag', { kind })}
+            title={t('designer.drag', { kind })}
+            className='cursor-grab rounded p-0.5 text-muted-foreground hover:bg-hover active:cursor-grabbing'
+            onDragStart={(event) => {
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData('text/plain', String(props.index));
+              props.onDragStart();
+            }}
+            onDragEnd={props.onDragEnd}
+          >
+            <GripVertical aria-hidden className='size-4' />
+          </span>
           <Badge variant={props.selected ? 'default' : 'secondary'}>
             {kind}
           </Badge>
@@ -192,7 +227,7 @@ function BlockFrame(props: {
           </Button>
         </div>
       </div>
-      {props.children}
+      <div className='min-h-0 flex-1'>{props.children}</div>
     </div>
   );
 }
@@ -219,6 +254,7 @@ function Designer(props: {
   const [nextId, setNextId] = useState(page.blocks.length);
   const [selectedId, setSelectedId] = useState<number>();
   const [insertAt, setInsertAt] = useState<number>();
+  const [dragging, setDragging] = useState<number>();
   const blocks = items.map((item) => item.block);
   const problems = blockProblems(table, blocks);
   const ready = title.trim() !== '' && problems.length === 0;
@@ -321,7 +357,7 @@ function Designer(props: {
               const item = items[index];
               if (!item) return element;
               return (
-                <div className='space-y-4'>
+                <div className='flex h-full flex-col gap-4'>
                   <BlockFrame
                     index={index}
                     count={items.length}
@@ -333,6 +369,16 @@ function Designer(props: {
                     onRemove={() => {
                       setItems(items.filter((other) => other.id !== item.id));
                       if (selectedId === item.id) setSelectedId(undefined);
+                    }}
+                    dropTarget={dragging !== undefined && dragging !== item.id}
+                    onDragStart={() => setDragging(item.id)}
+                    onDragEnd={() => setDragging(undefined)}
+                    onDrop={() => {
+                      const from = items.findIndex(
+                        (other) => other.id === dragging,
+                      );
+                      setDragging(undefined);
+                      if (from >= 0) setItems(movedTo(items, from, index));
                     }}
                   >
                     {element}

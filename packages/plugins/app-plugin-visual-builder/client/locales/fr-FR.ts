@@ -521,6 +521,22 @@ const frFR: VisualBuilderResource = {
     otherFields: 'Autres champs',
     fieldUp: 'Monter {{field}}',
     fieldDown: 'Descendre {{field}}',
+    width: 'Largeur',
+    widths: {
+      w12: 'Ligne entière',
+      w9: 'Trois quarts',
+      w8: 'Deux tiers',
+      w6: 'Moitié',
+      w4: 'Un tiers',
+      w3: 'Un quart',
+    },
+    columns: 'Colonnes des champs',
+    columnCounts: {
+      c1: '1 colonne',
+      c2: '2 colonnes',
+      c3: '3 colonnes',
+      c4: '4 colonnes',
+    },
     kinds: {
       related: 'Enregistrements liés',
       table: 'Table',
@@ -536,6 +552,7 @@ const frFR: VisualBuilderResource = {
     },
   },
   designer: {
+    drag: 'Faire glisser le bloc {{kind}}',
     edit: 'Modifier la page',
     editOnPage: 'Modifier sur la page',
     editing: 'Modification de cette page',

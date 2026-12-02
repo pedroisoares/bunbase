@@ -504,6 +504,22 @@ const viVN: VisualBuilderResource = {
     otherFields: 'Trường khác',
     fieldUp: 'Đưa {{field}} lên',
     fieldDown: 'Đưa {{field}} xuống',
+    width: 'Độ rộng',
+    widths: {
+      w12: 'Cả hàng',
+      w9: 'Ba phần tư',
+      w8: 'Hai phần ba',
+      w6: 'Một nửa',
+      w4: 'Một phần ba',
+      w3: 'Một phần tư',
+    },
+    columns: 'Số cột của trường',
+    columnCounts: {
+      c1: '1 cột',
+      c2: '2 cột',
+      c3: '3 cột',
+      c4: '4 cột',
+    },
     kinds: {
       related: 'Bản ghi liên kết',
       table: 'Bảng',
@@ -518,6 +534,7 @@ const viVN: VisualBuilderResource = {
     },
   },
   designer: {
+    drag: 'Kéo khối {{kind}}',
     edit: 'Sửa trang',
     editOnPage: 'Sửa ngay trên trang',
     editing: 'Đang sửa trang này',

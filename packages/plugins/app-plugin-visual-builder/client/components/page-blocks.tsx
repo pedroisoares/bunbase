@@ -20,6 +20,7 @@ import {
   useRecords,
 } from '../api.js';
 import { errorKey, violatedFields } from '../lib/names.js';
+import { columnsClass } from '../lib/page-grid.js';
 import { useRecordFormat } from '../lib/record-format.js';
 import {
   chosenFields,
@@ -70,7 +71,7 @@ export function BlockCard(props: {
   readonly children: ReactNode;
 }): ReactElement {
   return (
-    <section className='rounded-lg border bg-card p-4 text-card-foreground sm:p-6'>
+    <section className='h-full rounded-lg border bg-card p-4 text-card-foreground sm:p-6'>
       {props.title || props.action ? (
         <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
           {props.title ? (
@@ -296,7 +297,7 @@ export function FormBlock(props: {
           submit();
         }}
       >
-        <div className='grid gap-3 sm:grid-cols-2'>
+        <div className={`grid gap-3 ${columnsClass(props.block)}`}>
           {fields.map((field) =>
             field.kind === 'attachment' ? (
               <FileField
@@ -414,7 +415,7 @@ export function DetailsBlock(props: {
     );
   else
     body = (
-      <dl className='grid gap-x-6 gap-y-3 sm:grid-cols-2'>
+      <dl className={`grid gap-x-6 gap-y-3 ${columnsClass(props.block)}`}>
         {fields.map((field) => (
           <div key={field.name} className='min-w-0'>
             <dt className='text-xs text-muted-foreground'>{title(field)}</dt>

@@ -474,6 +474,22 @@ const zhCN: VisualBuilderResource = {
     otherFields: '其他字段',
     fieldUp: '上移 {{field}}',
     fieldDown: '下移 {{field}}',
+    width: '宽度',
+    widths: {
+      w12: '整行',
+      w9: '四分之三',
+      w8: '三分之二',
+      w6: '一半',
+      w4: '三分之一',
+      w3: '四分之一',
+    },
+    columns: '字段列数',
+    columnCounts: {
+      c1: '1 列',
+      c2: '2 列',
+      c3: '3 列',
+      c4: '4 列',
+    },
     kinds: {
       related: '关联记录',
       table: '表格',
@@ -488,6 +504,7 @@ const zhCN: VisualBuilderResource = {
     },
   },
   designer: {
+    drag: '拖动{{kind}}区块',
     edit: '编辑页面',
     editOnPage: '在页面上编辑',
     editing: '正在编辑此页面',

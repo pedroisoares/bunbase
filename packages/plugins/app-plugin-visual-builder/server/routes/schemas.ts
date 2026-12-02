@@ -62,6 +62,8 @@ import {
 } from '../../shared/tables.js';
 import {
   BLOCK_KINDS,
+  BLOCK_WIDTHS,
+  FIELD_COLUMNS,
   MAX_BLOCKS,
   MAX_BLOCK_FIELDS,
   MAX_VIEWS,
@@ -771,6 +773,14 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
     views: z.array(SavedViewSchema).max(MAX_VIEWS).optional().meta({
       description:
         'For a table block, the saved views offered above it after «All», each the records that meet its conditions, in its order.',
+    }),
+    width: z.literal(BLOCK_WIDTHS).optional().meta({
+      description:
+        "The twelfths of the page's row the block takes (12, 9, 8, 6, 4 or 3); blocks that fit in a row sit side by side. Without it, the whole row.",
+    }),
+    columns: z.literal(FIELD_COLUMNS).optional().meta({
+      description:
+        'For a form or details block, the columns its fields are laid out in (1 to 4). Without it, two.',
     }),
   })
   .meta({ ref: 'VisualBuilderPageBlock' });

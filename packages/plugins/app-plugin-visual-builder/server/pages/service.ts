@@ -9,6 +9,7 @@ import type { DatabaseConnection } from '@nocobase/db';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
+  COLUMN_KINDS,
   showsSystemField,
   type PageBlock,
   type PageInput,
@@ -141,6 +142,12 @@ export function blockViolations(
             description: problem,
           });
       }
+    if (block.columns !== undefined && !COLUMN_KINDS.includes(block.kind))
+      violations.push({
+        field: `blocks.${index}.columns`,
+        description:
+          'Only a form or details block lays its fields out in columns.',
+      });
     if (block.kind === 'form')
       for (const field of table.fields)
         if (
