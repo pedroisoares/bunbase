@@ -63,9 +63,18 @@ function captureSms() {
   };
 }
 
+// The tests start at the top of the current hour, so that hourly windows line up, but never in the past: a session
+// signed in at a fixed date expires once that date is more than a session's lifetime ago, as the server reads the
+// real clock for it, and the signed-in person would then count as anonymous.
+const start = Math.floor(Date.now() / 3_600_000) * 3_600_000;
+
+/** The instant `milliseconds` after the tests' start, as the API writes it. */
+const at = (milliseconds: number) =>
+  new Date(start + milliseconds).toISOString();
+
 function time() {
   const clock = vi.spyOn(Date, 'now');
-  let now = new Date('2026-11-25T17:00:00.000Z').getTime();
+  let now = start;
   clock.mockImplementation(() => now);
   return {
     advance: (milliseconds: number) => {
@@ -155,7 +164,7 @@ test('rejects a resend across scenes and reports the next allowed time and hourl
   expect(await resend.json()).toMatchObject({
     error: {
       reason: 'VERIFICATION_SEND_TOO_FREQUENT',
-      metadata: { retryAt: '2026-11-25T17:00:10.000Z' },
+      metadata: { retryAt: at(10_000) },
     },
   });
 
@@ -169,7 +178,7 @@ test('rejects a resend across scenes and reports the next allowed time and hourl
   expect(await hourly.json()).toMatchObject({
     error: {
       reason: 'VERIFICATION_NUMBER_SEND_LIMIT',
-      metadata: { retryAt: '2026-11-25T18:00:00.000Z' },
+      metadata: { retryAt: at(3_600_000) },
     },
   });
   expect(transport.messages).toHaveLength(3);
@@ -199,7 +208,7 @@ test('uses one conservative IP bucket for requests without a trusted peer', asyn
   expect(await blocked.json()).toMatchObject({
     error: {
       reason: 'VERIFICATION_IP_SEND_LIMIT',
-      metadata: { retryAt: '2026-11-25T18:00:00.000Z' },
+      metadata: { retryAt: at(3_600_000) },
     },
   });
   expect(transport.messages).toHaveLength(8);
@@ -298,7 +307,7 @@ test('uses trusted proxy chains for anonymous limits and keeps signed-in quotas 
   expect(await blocked.json()).toMatchObject({
     error: {
       reason: 'VERIFICATION_USER_SEND_LIMIT',
-      metadata: { retryAt: '2026-11-25T18:00:00.000Z' },
+      metadata: { retryAt: at(3_600_000) },
     },
   });
   const other = await person(testApp, 'other');
@@ -476,8 +485,8 @@ test('drives the application routes through the public client API and a real ses
   const input = { scene: 'bindPhone', phone };
   const timing = await sendVerificationCode(api, input);
   expect(timing).toEqual({
-    expiresAt: '2026-11-25T17:05:00.000Z',
-    resendAt: '2026-11-25T17:00:10.000Z',
+    expiresAt: at(300_000),
+    resendAt: at(10_000),
   });
   const limited = await sendVerificationCode(api, input).catch(
     (error: unknown) => error,
