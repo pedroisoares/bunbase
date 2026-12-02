@@ -175,3 +175,77 @@ test('keeps where each block sits and how its fields are laid out', async ({
     'blocks.0.columns: Only a form or details block lays its fields out in columns.',
   ]);
 });
+
+test('keeps tabs, badges, counts and the columns of each field', async ({
+  connection,
+}) => {
+  const { pages, tables } = await setup(connection);
+  await tables.apply({
+    type: 'addField',
+    table: 'loanRequests',
+    field: {
+      name: 'state',
+      kind: 'choice',
+      title: 'Situação',
+      choices: ['Aberto', 'Fechado'],
+    },
+  });
+  const blocks = [
+    {
+      kind: 'table',
+      fields: ['borrower', 'state'],
+      views: [
+        {
+          title: 'Abertos',
+          conditions: [{ field: 'state', op: 'eq', value: 'Aberto' }],
+        },
+      ],
+      counts: true,
+      colors: { state: { Aberto: 'yellow', Fechado: 'green' } },
+    },
+    {
+      kind: 'details',
+      tab: 'Informações',
+      columns: 3,
+      spans: { notes: 3 },
+      fields: ['borrower', 'notes', 'state'],
+      colors: { state: { Aberto: 'yellow' } },
+    },
+    { kind: 'form', tab: 'Novo', fields: ['borrower', 'notes'] },
+  ] as const;
+  const created = await pages.create({
+    name: 'loanDesk',
+    title: 'Balcão',
+    table: 'loanRequests',
+    blocks,
+  });
+  expect(created.blocks).toEqual(blocks);
+
+  expect(
+    await refusal(
+      pages.update('loanDesk', {
+        blocks: [
+          {
+            kind: 'form',
+            fields: ['borrower'],
+            spans: { notes: 2 },
+            colors: { state: { Aberto: 'red' } },
+          },
+          {
+            kind: 'details',
+            fields: ['borrower'],
+            counts: true,
+            colors: { borrower: { Ana: 'red' }, state: { Perdido: 'red' } },
+          },
+        ],
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'blocks.0.spans: The block does not show "notes".',
+    'blocks.0.colors: A form shows no badges.',
+    'blocks.1.colors: The table has no choice field "borrower".',
+    'blocks.1.colors.state: "state" offers no choice "Perdido".',
+    'blocks.1.counts: Only a table block counts the records of its saved views.',
+  ]);
+});

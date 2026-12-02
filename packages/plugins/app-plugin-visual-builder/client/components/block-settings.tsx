@@ -4,9 +4,13 @@ import type { ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
+  BADGE_COLORS,
   BLOCK_WIDTHS,
+  COLOR_KINDS,
   COLUMN_KINDS,
   FIELD_COLUMNS,
+  MAX_TAB_LENGTH,
+  type BadgeColor,
   type BlockWidth,
   type FieldColumns,
   type PageBlock,
@@ -46,6 +50,8 @@ export function BlockSettings(props: {
   readonly block: PageBlock;
   readonly invalid: boolean;
   readonly onChange: (block: PageBlock) => void;
+  /** The page's tabs, offered for the block's own; without them the block has no tab setting. */
+  readonly tabs?: readonly string[];
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { block, table } = props;
@@ -53,7 +59,40 @@ export function BlockSettings(props: {
   const byName = new Map(options.map((field) => [field.name, field]));
   const shown = block.fields.flatMap((name) => byName.get(name) ?? []);
   const others = options.filter((field) => !block.fields.includes(field.name));
-  const setFields = (fields: string[]) => props.onChange({ ...block, fields });
+  const setFields = (fields: string[]) => {
+    // A field that leaves the block takes the columns it was given with it.
+    const spans = Object.fromEntries(
+      Object.entries(block.spans ?? {}).filter(([name]) =>
+        fields.includes(name),
+      ),
+    );
+    const { spans: _spans, ...rest } = block;
+    props.onChange(
+      Object.keys(spans).length
+        ? { ...rest, fields, spans }
+        : { ...rest, fields },
+    );
+  };
+  const columns = COLUMN_KINDS.includes(block.kind) ? (block.columns ?? 2) : 1;
+  const setSpan = (name: string, span: FieldColumns) => {
+    const { [name]: _old, ...others } = block.spans ?? {};
+    const spans = span === 1 ? others : { ...others, [name]: span };
+    const { spans: _spans, ...rest } = block;
+    props.onChange(Object.keys(spans).length ? { ...rest, spans } : rest);
+  };
+  const setColor = (name: string, value: string, color: BadgeColor | '') => {
+    const { [name]: field = {}, ...otherFields } = block.colors ?? {};
+    const { [value]: _old, ...otherValues } = field;
+    const values = color ? { ...otherValues, [value]: color } : otherValues;
+    const colors = Object.keys(values).length
+      ? { ...otherFields, [name]: values }
+      : otherFields;
+    const { colors: _colors, ...rest } = block;
+    props.onChange(Object.keys(colors).length ? { ...rest, colors } : rest);
+  };
+  const choiceFields = COLOR_KINDS.includes(block.kind)
+    ? shown.filter((field) => field.kind === 'choice')
+    : [];
 
   const fieldRow = (field: FieldView, index?: number) => {
     const on = index !== undefined;
@@ -87,7 +126,27 @@ export function BlockSettings(props: {
           ) : null}
         </label>
         {on ? (
-          <span className='flex shrink-0'>
+          <span className='flex shrink-0 items-center'>
+            {columns > 1 ? (
+              <select
+                className='h-6 rounded border border-input bg-transparent px-1 text-xs'
+                aria-label={t('blocks.fieldSpan', { field: label })}
+                title={t('blocks.fieldSpan', { field: label })}
+                value={Math.min(block.spans?.[field.name] ?? 1, columns)}
+                onChange={(event) =>
+                  setSpan(
+                    field.name,
+                    Number(event.target.value) as FieldColumns,
+                  )
+                }
+              >
+                {FIELD_COLUMNS.filter((span) => span <= columns).map((span) => (
+                  <option key={span} value={span}>
+                    {t(`blocks.spanCounts.s${String(span)}`)}
+                  </option>
+                ))}
+              </select>
+            ) : null}
             <Button
               size='icon-xs'
               variant='ghost'
@@ -178,6 +237,30 @@ export function BlockSettings(props: {
           }}
         />
       </label>
+      {props.tabs ? (
+        <label className='grid gap-1 text-sm'>
+          {t('tabs.blockTab')}
+          <Input
+            list='visual-builder-page-tabs'
+            value={block.tab ?? ''}
+            maxLength={MAX_TAB_LENGTH}
+            placeholder={t('tabs.noTab')}
+            onChange={(event) => {
+              const { tab: _tab, ...rest } = block;
+              const tab = event.target.value.trimStart();
+              props.onChange(tab ? { ...rest, tab } : rest);
+            }}
+          />
+          <datalist id='visual-builder-page-tabs'>
+            {props.tabs.map((tab) => (
+              <option key={tab} value={tab} />
+            ))}
+          </datalist>
+          <span className='text-xs text-muted-foreground'>
+            {t('tabs.blockTabHint')}
+          </span>
+        </label>
+      ) : null}
       <div className='grid grid-cols-2 gap-3'>
         <label className='grid gap-1 text-sm'>
           {t('blocks.width')}
@@ -235,6 +318,61 @@ export function BlockSettings(props: {
           </ul>
         ) : null}
       </fieldset>
+      {choiceFields.map((field) => (
+        <details key={field.name} className='rounded-lg border p-2'>
+          <summary className='cursor-pointer text-sm'>
+            {t('blocks.colorsOf', { field: fieldTitle(field, t) })}
+          </summary>
+          <div className='mt-2 grid gap-1'>
+            {(field.choices ?? []).map((choice) => (
+              <label
+                key={choice}
+                className='flex items-center justify-between gap-2 text-sm'
+              >
+                <span className='truncate'>{choice}</span>
+                <select
+                  className='h-7 rounded border border-input bg-transparent px-1 text-xs'
+                  aria-label={t('blocks.colorOf', {
+                    field: fieldTitle(field, t),
+                    value: choice,
+                  })}
+                  value={block.colors?.[field.name]?.[choice] ?? ''}
+                  onChange={(event) =>
+                    setColor(
+                      field.name,
+                      choice,
+                      event.target.value as BadgeColor | '',
+                    )
+                  }
+                >
+                  <option value=''>{t('blocks.noColor')}</option>
+                  {BADGE_COLORS.map((color) => (
+                    <option key={color} value={color}>
+                      {t(`blocks.colorNames.${color}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        </details>
+      ))}
+      {block.kind === 'table' && (block.views ?? []).length > 0 ? (
+        <label className='flex items-center gap-2 text-sm'>
+          <input
+            type='checkbox'
+            className='size-4'
+            checked={block.counts === true}
+            onChange={(event) => {
+              const { counts: _counts, ...rest } = block;
+              props.onChange(
+                event.target.checked ? { ...rest, counts: true } : rest,
+              );
+            }}
+          />
+          {t('blocks.counts')}
+        </label>
+      ) : null}
       {block.kind === 'table' && table ? (
         <ViewsEditor
           table={table}

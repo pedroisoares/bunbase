@@ -61,8 +61,12 @@ import {
   type TitlesPatch,
 } from '../../shared/tables.js';
 import {
+  BADGE_COLORS,
   BLOCK_KINDS,
   BLOCK_WIDTHS,
+  MAX_TAB_LENGTH,
+  MAX_TABS,
+  pageTabs,
   FIELD_COLUMNS,
   MAX_BLOCKS,
   MAX_BLOCK_FIELDS,
@@ -782,10 +786,38 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
       description:
         'For a form or details block, the columns its fields are laid out in (1 to 4). Without it, two.',
     }),
+    spans: z.record(BlockFieldName, z.literal(FIELD_COLUMNS)).optional().meta({
+      description:
+        'For a form or details block, by field name, the columns a field takes (1 to 4). Without it, one.',
+    }),
+    tab: z.string().trim().min(1).max(MAX_TAB_LENGTH).optional().meta({
+      description:
+        'The tab of the page the block sits on, by title. Blocks without a tab show on every tab, above the tabs.',
+    }),
+    colors: z
+      .record(
+        BlockFieldName,
+        z.record(z.string().max(200), z.enum(BADGE_COLORS)),
+      )
+      .optional()
+      .meta({
+        description:
+          "For a table, details or related block, by choice field and then by choice, the colour of the value's badge.",
+      }),
+    counts: z.boolean().optional().meta({
+      description:
+        'For a table block with saved views, whether each view shows how many records it holds.',
+    }),
   })
   .meta({ ref: 'VisualBuilderPageBlock' });
 
-const Blocks = z.array(PageBlockSchema).min(1).max(MAX_BLOCKS);
+const Blocks = z
+  .array(PageBlockSchema)
+  .min(1)
+  .max(MAX_BLOCKS)
+  .refine((blocks) => pageTabs(blocks).length <= MAX_TABS, {
+    message: `A page has at most ${String(MAX_TABS)} tabs.`,
+  });
 
 export const PageInputSchema: z.ZodType<PageInput> = z
   .strictObject({
