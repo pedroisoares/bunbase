@@ -347,6 +347,13 @@ export interface ImportRequest {
   readonly dryRun?: boolean;
   /** The importer's time zone, as minutes behind UTC (`Date#getTimezoneOffset`), for dates and times without one. */
   readonly timeZoneOffset?: number;
+  /**
+   * Empties the table first, in the same transaction, so that the file replaces its records and their ids start at 1
+   * again. Needs «Manage tables», and `confirm` repeating the table's name unless it is a dry run.
+   */
+  readonly replace?: boolean;
+  /** With `replace`, the table's name, repeated to confirm that its records are deleted. */
+  readonly confirm?: string;
 }
 
 /** What an import did, or would do: every row is added, or none when any cell has a problem. */
@@ -363,4 +370,34 @@ export interface ImportResult {
   readonly problems: readonly ImportProblem[];
   /** All the problems, including those `problems` leaves out. */
   readonly problemCount: number;
+  /** With `replace`: the records the table held, deleted before the import; 0 on a dry run or when there are problems. */
+  readonly deleted?: number;
+}
+
+/** Records of another table that link to a table's records, which keep the table from being emptied. */
+export interface LinkedRecords {
+  readonly table: string;
+  readonly tableTitle: string;
+  readonly field: string;
+  readonly fieldTitle: string;
+  /** How many of its records link to one. */
+  readonly count: number;
+}
+
+/** `GET /api/visualBuilder/tables/{table}/emptyPreview`: what emptying the table would delete, and what keeps it from it. */
+export interface EmptyTablePreview {
+  /** The records that would be deleted. */
+  readonly records: number;
+  /** The records of other tables that link to this one's; while there are any, the table cannot be emptied. */
+  readonly linked: readonly LinkedRecords[];
+  /** Whether the next record gets id 1 again on this database. */
+  readonly restartsIds: boolean;
+}
+
+/** `POST /api/visualBuilder/tables/{table}/empty`. */
+export interface EmptyTableResult {
+  /** The records deleted. */
+  readonly deleted: number;
+  /** Whether the next record gets id 1 again: true on SQLite and PostgreSQL. */
+  readonly idsRestarted: boolean;
 }

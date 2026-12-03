@@ -190,7 +190,7 @@ function TableDetail(props: {
           aria-labelledby='table-tab-records'
           className='rounded-lg border bg-card p-4 text-card-foreground sm:p-6'
         >
-          <RecordsPanel table={table.name} />
+          <RecordsPanel table={table.name} manage={manage} />
         </section>
       ) : (
         <section

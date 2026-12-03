@@ -142,12 +142,32 @@ const zhCN: VisualBuilderResource = {
     typeName: '输入 {{name}} 以确认',
     confirm: '永久删除',
   },
+  empty: {
+    button: '清空表',
+    title: '清空表 {{title}}？',
+    warning:
+      '表中的所有记录及其历史和文件都会从数据库中删除。表、字段、页面、规则和文档保留。此操作无法撤销。',
+    records_one: '将删除 {{count}} 条记录。',
+    records_other: '将删除 {{count}} 条记录。',
+    restartsIds: '下一条记录的 ID 将重新从 1 开始。',
+    keepsIds: '在此数据库上 ID 不会重置：下一条记录从最后一个 ID 继续计数。',
+    linked: '其他表的记录链接到这些记录，因此无法清空此表：',
+    linkedItem: '{{table}} · {{field}}：{{n}}',
+    linkedHint: '请先清空这些表，或清除其记录中的这些字段。',
+    confirm: '永久清空',
+    done_one: '已删除 {{count}} 条记录。',
+    done_other: '已删除 {{count}} 条记录。',
+    idsRestarted: '下一条记录的 ID 为 1。',
+    idsKept: 'ID 从最后一个继续计数。',
+  },
   actions: {
     cancel: '取消',
     save: '保存',
     close: '关闭',
   },
   errors: {
+    TABLE_RECORDS_LINKED:
+      '其他表的记录链接到此表的记录。请先清空这些表，或清除其记录中的这些字段。',
     DOCUMENT_EXISTS: '已存在同名文档。',
     DOCUMENT_NOT_FOUND: '文档已不存在。',
     NOT_RECORD_OWNER: '你只能修改自己创建的记录。',
@@ -217,6 +237,11 @@ const zhCN: VisualBuilderResource = {
     close: '关闭',
     submit_one: '导入 {{count}} 条记录',
     submit_other: '导入 {{count}} 条记录',
+    replace: '导入前清空此表',
+    replaceHint:
+      '删除现有记录及其历史和文件，并以文件内容替代，使 ID 从 1 重新开始。如果文件有问题，则不会删除任何内容。',
+    submitReplace_one: '清空并导入 {{count}} 条记录',
+    submitReplace_other: '清空并导入 {{count}} 条记录',
     problems: {
       missingColumn: '文件中没有这个必填字段的列。',
       columnNameMismatch:

@@ -154,12 +154,37 @@ const esES: VisualBuilderResource = {
     typeName: 'Escribe {{name}} para confirmar',
     confirm: 'Eliminar definitivamente',
   },
+  empty: {
+    button: 'Vaciar tabla',
+    title: '¿Vaciar la tabla {{title}}?',
+    warning:
+      'Todos los registros de la tabla se eliminan de la base de datos, con su historial y sus archivos. La tabla, sus campos, páginas, reglas y documentos se mantienen. No se puede deshacer.',
+    records_one: 'Se eliminará {{count}} registro.',
+    records_other: 'Se eliminarán {{count}} registros.',
+    records_many: 'Se eliminarán {{count}} registros.',
+    restartsIds: 'El próximo registro vuelve a tener el id 1.',
+    keepsIds:
+      'En esta base de datos los ids no se reinician: el próximo registro sigue contando desde el último id.',
+    linked:
+      'Registros de otras tablas están vinculados a estos, así que la tabla no se puede vaciar:',
+    linkedItem: '{{table}} · {{field}}: {{n}}',
+    linkedHint:
+      'Vacía antes esas tablas, o borra esos campos en sus registros.',
+    confirm: 'Vaciar definitivamente',
+    done_one: '{{count}} registro eliminado.',
+    done_other: '{{count}} registros eliminados.',
+    done_many: '{{count}} registros eliminados.',
+    idsRestarted: 'El próximo registro tendrá el id 1.',
+    idsKept: 'Los ids siguen contando desde el último.',
+  },
   actions: {
     cancel: 'Cancelar',
     save: 'Guardar',
     close: 'Cerrar',
   },
   errors: {
+    TABLE_RECORDS_LINKED:
+      'Registros de otras tablas están vinculados a los de esta. Vacía antes esas tablas, o borra esos campos en sus registros.',
     DOCUMENT_EXISTS: 'Ya existe un documento con este nombre.',
     DOCUMENT_NOT_FOUND: 'El documento ya no existe.',
     NOT_RECORD_OWNER: 'Solo puedes cambiar los registros que creaste.',
@@ -238,6 +263,12 @@ const esES: VisualBuilderResource = {
     close: 'Cerrar',
     submit_one: 'Importar {{count}} registro',
     submit_other: 'Importar {{count}} registros',
+    replace: 'Vaciar la tabla antes de importar',
+    replaceHint:
+      'Elimina los registros que tiene, con su historial y sus archivos, e importa el archivo en su lugar, para que los ids empiecen de nuevo en 1. Si el archivo tiene algún problema, no se elimina nada.',
+    submitReplace_one: 'Vaciar e importar {{count}} registro',
+    submitReplace_other: 'Vaciar e importar {{count}} registros',
+    submitReplace_many: 'Vaciar e importar {{count}} registros',
     problems: {
       missingColumn: 'El archivo no tiene columna para este campo obligatorio.',
       columnNameMismatch:

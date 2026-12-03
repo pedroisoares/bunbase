@@ -142,12 +142,32 @@ const zhTW: VisualBuilderResource = {
     typeName: '輸入 {{name}} 以確認',
     confirm: '永久刪除',
   },
+  empty: {
+    button: '清空資料表',
+    title: '清空資料表 {{title}}？',
+    warning:
+      '資料表中的所有記錄及其歷史與檔案都會從資料庫刪除。資料表、欄位、頁面、規則與文件保留。此操作無法復原。',
+    records_one: '將刪除 {{count}} 筆記錄。',
+    records_other: '將刪除 {{count}} 筆記錄。',
+    restartsIds: '下一筆記錄的 ID 將重新從 1 開始。',
+    keepsIds: '在此資料庫上 ID 不會重設：下一筆記錄從最後一個 ID 繼續計數。',
+    linked: '其他資料表的記錄連結到這些記錄，因此無法清空此資料表：',
+    linkedItem: '{{table}} · {{field}}：{{n}}',
+    linkedHint: '請先清空這些資料表，或清除其記錄中的這些欄位。',
+    confirm: '永久清空',
+    done_one: '已刪除 {{count}} 筆記錄。',
+    done_other: '已刪除 {{count}} 筆記錄。',
+    idsRestarted: '下一筆記錄的 ID 為 1。',
+    idsKept: 'ID 從最後一個繼續計數。',
+  },
   actions: {
     cancel: '取消',
     save: '儲存',
     close: '關閉',
   },
   errors: {
+    TABLE_RECORDS_LINKED:
+      '其他資料表的記錄連結到此資料表的記錄。請先清空這些資料表，或清除其記錄中的這些欄位。',
     DOCUMENT_EXISTS: '已存在同名文件。',
     DOCUMENT_NOT_FOUND: '文件已不存在。',
     NOT_RECORD_OWNER: '你只能修改自己建立的記錄。',
@@ -217,6 +237,11 @@ const zhTW: VisualBuilderResource = {
     close: '關閉',
     submit_one: '匯入 {{count}} 筆記錄',
     submit_other: '匯入 {{count}} 筆記錄',
+    replace: '匯入前清空此資料表',
+    replaceHint:
+      '刪除現有記錄及其歷史與檔案，並以檔案內容取代，使 ID 從 1 重新開始。如果檔案有問題，則不會刪除任何內容。',
+    submitReplace_one: '清空並匯入 {{count}} 筆記錄',
+    submitReplace_other: '清空並匯入 {{count}} 筆記錄',
     problems: {
       missingColumn: '檔案中沒有這個必填欄位的欄。',
       columnNameMismatch:

@@ -23,6 +23,8 @@ import {
   type RecordSort,
   IMPORT_PROBLEM_CODES,
   MAX_IMPORT_BYTES,
+  type EmptyTablePreview,
+  type EmptyTableResult,
   type ImportRequest,
   type ImportResult,
   type RecordLabels,
@@ -559,6 +561,14 @@ export const ImportRequestSchema: z.ZodType<ImportRequest> = z
       description:
         'The importer’s time zone, as minutes behind UTC, for dates and times written without one.',
     }),
+    replace: z.boolean().optional().meta({
+      description:
+        'Empties the table first, in the same transaction, so that the file replaces its records and their ids start at 1 again on SQLite and PostgreSQL. Requires the `manage` action of the `visualBuilder.studio` settings item, and `confirm` unless it is a dry run; refused with `TABLE_RECORDS_LINKED` while records of other tables link to the table’s records.',
+    }),
+    confirm: z.string().optional().meta({
+      description:
+        'With `replace`, the table’s name, repeated to confirm that its records are deleted. Without it the import is refused with `CONFIRMATION_REQUIRED`.',
+    }),
   })
   .meta({ ref: 'VisualBuilderImportRequest' });
 
@@ -583,8 +593,58 @@ export const ImportResultSchema: z.ZodType<ImportResult> = z
       }),
     ),
     problemCount: z.number().int(),
+    deleted: z.number().int().optional().meta({
+      description:
+        'With `replace`: the records deleted before the import, or 0 on a dry run or when any cell has a problem.',
+    }),
   })
   .meta({ ref: 'VisualBuilderImportResult' });
+
+export const EmptyTableRequest: z.ZodType<{ confirm: string }> = z.strictObject(
+  {
+    confirm: z.string().meta({
+      description:
+        'The table’s name, repeated to confirm that its records are deleted. Any other value is refused with `CONFIRMATION_REQUIRED`.',
+    }),
+  },
+);
+
+export const EmptyTablePreviewSchema: z.ZodType<EmptyTablePreview> = z
+  .object({
+    records: z
+      .number()
+      .int()
+      .meta({ description: 'The records emptying the table deletes.' }),
+    linked: z
+      .array(
+        z.object({
+          table: z.string(),
+          tableTitle: z.string(),
+          field: z.string(),
+          fieldTitle: z.string(),
+          count: z.number().int(),
+        }),
+      )
+      .meta({
+        description:
+          'Each link field of another table whose records link to this table’s records, with how many do. While there are any, the table cannot be emptied.',
+      }),
+    restartsIds: z.boolean().meta({
+      description:
+        'Whether the next record gets id 1 again: true on SQLite and PostgreSQL.',
+    }),
+  })
+  .meta({ ref: 'VisualBuilderEmptyTablePreview' });
+
+export const EmptyTableResultSchema: z.ZodType<EmptyTableResult> = z
+  .object({
+    deleted: z.number().int().meta({ description: 'The records deleted.' }),
+    idsRestarted: z.boolean().meta({
+      description:
+        'Whether the next record gets id 1 again: true on SQLite and PostgreSQL.',
+    }),
+  })
+  .meta({ ref: 'VisualBuilderEmptyTableResult' });
 
 /** A multipart body holding one `file`; validated by the handler, documented here. */
 export const singleFileBody: OpenAPIV3_1.RequestBodyObject = {

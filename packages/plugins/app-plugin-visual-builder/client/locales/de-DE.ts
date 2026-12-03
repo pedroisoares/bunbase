@@ -155,12 +155,35 @@ const deDE: VisualBuilderResource = {
     typeName: 'Geben Sie zur Bestätigung {{name}} ein',
     confirm: 'Endgültig löschen',
   },
+  empty: {
+    button: 'Tabelle leeren',
+    title: 'Tabelle {{title}} leeren?',
+    warning:
+      'Alle Datensätze der Tabelle werden mit ihrem Verlauf und ihren Dateien aus der Datenbank gelöscht. Die Tabelle, ihre Felder, Seiten, Regeln und Dokumente bleiben. Dies kann nicht rückgängig gemacht werden.',
+    records_one: '{{count}} Datensatz wird gelöscht.',
+    records_other: '{{count}} Datensätze werden gelöscht.',
+    restartsIds: 'Der nächste Datensatz erhält wieder die ID 1.',
+    keepsIds:
+      'Auf dieser Datenbank beginnen die IDs nicht neu: Der nächste Datensatz zählt ab der letzten ID weiter.',
+    linked:
+      'Datensätze anderer Tabellen verweisen auf diese, daher kann die Tabelle nicht geleert werden:',
+    linkedItem: '{{table}} · {{field}}: {{n}}',
+    linkedHint:
+      'Leeren Sie zuerst diese Tabellen oder leeren Sie diese Felder in deren Datensätzen.',
+    confirm: 'Endgültig leeren',
+    done_one: '{{count}} Datensatz gelöscht.',
+    done_other: '{{count}} Datensätze gelöscht.',
+    idsRestarted: 'Der nächste Datensatz erhält die ID 1.',
+    idsKept: 'Die IDs zählen ab der letzten weiter.',
+  },
   actions: {
     cancel: 'Abbrechen',
     save: 'Speichern',
     close: 'Schließen',
   },
   errors: {
+    TABLE_RECORDS_LINKED:
+      'Datensätze anderer Tabellen verweisen auf die Datensätze dieser Tabelle. Leeren Sie zuerst diese Tabellen oder leeren Sie diese Felder in deren Datensätzen.',
     DOCUMENT_EXISTS: 'Es gibt bereits ein Dokument mit diesem Namen.',
     DOCUMENT_NOT_FOUND: 'Das Dokument existiert nicht mehr.',
     NOT_RECORD_OWNER:
@@ -244,6 +267,11 @@ const deDE: VisualBuilderResource = {
     close: 'Schließen',
     submit_one: '{{count}} Datensatz importieren',
     submit_other: '{{count}} Datensätze importieren',
+    replace: 'Tabelle vor dem Import leeren',
+    replaceHint:
+      'Löscht ihre Datensätze mit Verlauf und Dateien und importiert die Datei an ihrer Stelle, sodass die IDs wieder bei 1 beginnen. Hat die Datei ein Problem, wird nichts gelöscht.',
+    submitReplace_one: 'Leeren und {{count}} Datensatz importieren',
+    submitReplace_other: 'Leeren und {{count}} Datensätze importieren',
     problems: {
       missingColumn: 'Die Datei hat keine Spalte für dieses Pflichtfeld.',
       columnNameMismatch:

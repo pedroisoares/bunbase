@@ -47,17 +47,25 @@ const ana: BuilderRecord = {
   updatedAt: '2026-12-01T10:00:00.000Z',
 };
 
-async function renderPanel(table: DataTableView | Response) {
+async function renderPanel(
+  table: DataTableView | Response,
+  options: {
+    readonly manage?: boolean;
+    readonly answer?: (call: ApiCall) => unknown;
+  } = {},
+) {
   const calls: ApiCall[] = [];
   await renderWithApp(
     <QueryClientProvider client={new QueryClient()}>
-      <RecordsPanel table='loanRequests' />
+      <RecordsPanel table='loanRequests' manage={options.manage} />
     </QueryClientProvider>,
     {
       plugins: [plugin()],
       namespace: VISUAL_BUILDER_PACKAGE,
       fetch: answerApi((call) => {
         calls.push(call);
+        const answered = options.answer?.(call);
+        if (answered !== undefined) return answered as never;
         if (call.path === 'visualBuilder/data/loanRequests')
           return table instanceof Response ? table : { data: table };
         if (call.path === 'visualBuilder/data/loanRequests/records') {
@@ -138,5 +146,168 @@ describe('records of a builder table', () => {
         }),
       ),
     );
+  });
+
+  it('empties the table for whoever manages tables, once its name is typed', async () => {
+    const { calls } = await renderPanel(
+      loans({ create: false, update: false, delete: false }),
+      {
+        manage: true,
+        answer: (call) =>
+          call.path === 'visualBuilder/tables/loanRequests/emptyPreview'
+            ? { data: { records: 12, linked: [], restartsIds: true } }
+            : call.path === 'visualBuilder/tables/loanRequests/empty'
+              ? { data: { deleted: 12, idsRestarted: true } }
+              : undefined,
+      },
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Empty table' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText('12 records will be deleted.'),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('The next record gets id 1 again.'),
+    ).toBeInTheDocument();
+    const confirm = within(dialog).getByRole('button', {
+      name: 'Empty permanently',
+    });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'Loan requests' },
+    });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'loanRequests' },
+    });
+    fireEvent.click(confirm);
+
+    expect(
+      await within(dialog).findByText(/12 records deleted\./),
+    ).toBeInTheDocument();
+    expect(calls).toContainEqual(
+      expect.objectContaining({
+        method: 'POST',
+        path: 'visualBuilder/tables/loanRequests/empty',
+        json: { confirm: 'loanRequests' },
+      }),
+    );
+  });
+
+  it('offers no emptying to whoever does not manage tables, and none while other records link to these', async () => {
+    await renderPanel(loans({ create: true, update: false, delete: false }));
+    expect(
+      await screen.findByRole('button', { name: 'Import CSV' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Empty table' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lists the records of other tables that keep the table from being emptied', async () => {
+    await renderPanel(loans({ create: false, update: false, delete: false }), {
+      manage: true,
+      answer: (call) =>
+        call.path === 'visualBuilder/tables/loanRequests/emptyPreview'
+          ? {
+              data: {
+                records: 3,
+                linked: [
+                  {
+                    table: 'returns',
+                    tableTitle: 'Returns',
+                    field: 'loan',
+                    fieldTitle: 'Loan',
+                    count: 2,
+                  },
+                ],
+                restartsIds: true,
+              },
+            }
+          : undefined,
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Empty table' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText('Returns · Loan: 2'),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', { name: 'Empty permanently' }),
+    ).toBeDisabled();
+  });
+
+  it('replaces the records with an imported file once the table’s name is typed', async () => {
+    const result = {
+      rows: 2,
+      created: 0,
+      deleted: 0,
+      columns: [{ column: 'Borrower', field: 'borrower' }],
+      problems: [],
+      problemCount: 0,
+    };
+    const { calls } = await renderPanel(
+      loans({ create: true, update: false, delete: false }),
+      {
+        manage: true,
+        answer: (call) => {
+          if (call.path === 'visualBuilder/tables/loanRequests/emptyPreview')
+            return { data: { records: 5, linked: [], restartsIds: true } };
+          if (call.path === 'visualBuilder/data/loanRequests/records/import')
+            return {
+              data: (call.json as { dryRun?: boolean }).dryRun
+                ? result
+                : { ...result, created: 2, deleted: 5 },
+            };
+          return undefined;
+        },
+      },
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Import CSV' }));
+    const dialog = await screen.findByRole('dialog');
+    const input = dialog.querySelector('input[type=file]') as HTMLInputElement;
+    fireEvent.change(input, {
+      target: {
+        files: [new File(['Borrower\nAna\nBia'], 'loans.csv')],
+      },
+    });
+    expect(
+      await within(dialog).findByRole('button', { name: 'Import 2 records' }),
+    ).toBeEnabled();
+
+    fireEvent.click(
+      within(dialog).getByRole('checkbox', {
+        name: /Empty the table before importing/,
+      }),
+    );
+    expect(
+      await within(dialog).findByText(/5 records will be deleted\./),
+    ).toBeInTheDocument();
+    const submit = await within(dialog).findByRole('button', {
+      name: 'Empty and import 2 records',
+    });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'loanRequests' },
+    });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+
+    expect(
+      await within(dialog).findByText('5 records deleted. 2 records imported.'),
+    ).toBeInTheDocument();
+    const imports = calls.filter(
+      (call) => call.path === 'visualBuilder/data/loanRequests/records/import',
+    );
+    expect(imports.map((call) => call.json)).toEqual([
+      expect.objectContaining({ dryRun: true }),
+      expect.objectContaining({ dryRun: true, replace: true }),
+      expect.objectContaining({ replace: true, confirm: 'loanRequests' }),
+    ]);
+    expect(imports[0]?.json).not.toHaveProperty('replace');
+    expect(imports[2]?.json).not.toHaveProperty('dryRun');
   });
 });
