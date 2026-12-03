@@ -187,3 +187,115 @@ test('adds nothing when any cell cannot be imported, and says which and why', as
     (await importer.run('tickets', { csv: 'Local\nHALL' })).problems,
   ).toEqual([{ row: 1, field: 'summary', code: 'missingColumn' }]);
 });
+
+test('reads yes and no however a spreadsheet writes them, and flags anything else', async ({
+  connection,
+}) => {
+  const { records, importer } = await desk(connection);
+  // "Não" as Excel saves it in Windows-1252, decoded the way the import dialog decodes such a file.
+  const windows = new TextDecoder('windows-1252').decode(
+    new Uint8Array([0x4e, 0xe3, 0x6f]),
+  );
+  const yes = [
+    'Sim',
+    'SIM',
+    'sim',
+    ' S ',
+    's',
+    '1',
+    'true',
+    'TRUE',
+    'Verdadeiro',
+    '​Sim',
+    '"Sim"',
+  ];
+  const no = [
+    'Não',
+    'NÃO',
+    'nao',
+    'Não',
+    windows,
+    'N',
+    'n',
+    '0',
+    'false',
+    'Falso',
+  ];
+  const csv = [
+    'Número;Resumo;Urgente',
+    ...[...yes, ...no].map(
+      (value, index) => `${index + 10};Linha ${index + 10};${value}`,
+    ),
+  ].join('\r\n');
+  expect(await importer.run('tickets', { csv })).toMatchObject({
+    created: yes.length + no.length,
+    problemCount: 0,
+  });
+  const list = await records.list('tickets', {
+    page: 1,
+    pageSize: 50,
+    sort: { field: 'code', direction: 'asc' },
+  });
+  expect(
+    list.records
+      .filter((record) => record.code !== 7)
+      .map((record) => record.urgent),
+  ).toEqual([...yes.map(() => true), ...no.map(() => false)]);
+
+  const wrong = await importer.run('tickets', {
+    csv: 'Número;Resumo;Urgente\n100;A;Talvez\n101;B;Ativo',
+  });
+  expect(wrong.created).toBe(0);
+  expect(wrong.problems).toEqual([
+    { row: 2, field: 'urgent', code: 'invalid', value: 'Talvez' },
+    { row: 3, field: 'urgent', code: 'invalid', value: 'Ativo' },
+  ]);
+});
+
+test('stops when a column was most likely meant for a field no column fills', async ({
+  connection,
+}) => {
+  const { records, importer } = await desk(connection);
+  const typo = await importer.run('tickets', {
+    csv: 'Resumo;Urgentes;Observação\nSem rede;Sim;nada',
+  });
+  expect(typo.created).toBe(0);
+  expect(typo.columns).toEqual([
+    { column: 'Resumo', field: 'summary' },
+    { column: 'Urgentes', field: null },
+    { column: 'Observação', field: null },
+  ]);
+  expect(typo.problems).toEqual([
+    { row: 1, field: 'urgent', code: 'columnNameMismatch', value: 'Urgentes' },
+  ]);
+
+  expect(
+    (await importer.run('tickets', { csv: 'Resumo;fl_urgente\nSem rede;1' }))
+      .problems,
+  ).toEqual([
+    {
+      row: 1,
+      field: 'urgent',
+      code: 'columnNameMismatch',
+      value: 'fl_urgente',
+    },
+  ]);
+
+  // A column that repeats one already read, or names nothing close, is still only ignored.
+  expect(
+    await importer.run('tickets', {
+      csv: 'Resumo;Urgente;urgent;Observação\nSem rede;Sim;Não;nada',
+    }),
+  ).toMatchObject({ created: 1, problemCount: 0 });
+  expect((await records.list('tickets', { page: 1, pageSize: 20 })).total).toBe(
+    2,
+  );
+
+  // A required field whose column is mistyped is named once, by the mistyped column.
+  expect(
+    (await importer.run('tickets', { csv: 'Resumos;Urgente\nSem rede;Sim' }))
+      .problems,
+  ).toEqual([
+    { row: 1, field: 'summary', code: 'columnNameMismatch', value: 'Resumos' },
+  ]);
+});

@@ -241,6 +241,8 @@ const idID: VisualBuilderResource = {
     submit_other: 'Impor {{count}} catatan',
     problems: {
       missingColumn: 'Berkas tidak punya kolom untuk bidang wajib ini.',
+      columnNameMismatch:
+        'Nama kolom ini berbeda dari bidang ini dan akan diabaikan; ganti namanya sesuai judul bidang atau hapus kolomnya.',
       required: 'Nilai wajib diisi.',
       invalid: 'Seharusnya {{expected}}.',
       tooLong: 'Terlalu panjang untuk bidang ini.',

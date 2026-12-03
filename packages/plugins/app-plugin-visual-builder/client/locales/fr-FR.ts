@@ -245,6 +245,8 @@ const frFR: VisualBuilderResource = {
     submit_other: 'Importer {{count}} enregistrements',
     problems: {
       missingColumn: 'Le fichier n’a pas de colonne pour ce champ obligatoire.',
+      columnNameMismatch:
+        'Cette colonne n’a pas le nom de ce champ et serait ignorée ; renommez-la comme le champ ou supprimez-la.',
       required: 'Une valeur est obligatoire.',
       invalid: 'Attendu : {{expected}}.',
       tooLong: 'Trop long pour ce champ.',

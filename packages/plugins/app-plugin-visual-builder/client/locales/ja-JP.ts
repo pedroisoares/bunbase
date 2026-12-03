@@ -239,6 +239,8 @@ const jaJP: VisualBuilderResource = {
     submit_other: '{{count}} 件のレコードをインポート',
     problems: {
       missingColumn: 'この必須項目の列がファイルにありません。',
+      columnNameMismatch:
+        'この列は項目名と異なるため無視されます。列名を項目のタイトルに変えるか、列を削除してください。',
       required: '値が必要です。',
       invalid: '{{expected}}が必要です。',
       tooLong: 'この項目には長すぎます。',

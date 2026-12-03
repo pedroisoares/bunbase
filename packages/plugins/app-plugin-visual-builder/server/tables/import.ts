@@ -79,8 +79,48 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((cells) => cells.some((value) => value.trim() !== ''));
 }
 
+/** Text compared the way people read it: without accents, case, invisible characters or surrounding spaces. */
 const normal = (text: string) =>
-  text.normalize('NFD').replace(/[̀-ͯ]/gu, '').trim().toLowerCase();
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f\u200b-\u200d\u2060\ufeff]/gu, '')
+    .trim()
+    .toLowerCase();
+
+/** A header compared only by its letters and digits: `fl_ativo` and `FL ATIVO` are the same. */
+const compact = (text: string) => normal(text).replace(/[^\p{L}\p{N}]/gu, '');
+
+/** How many letters to add, remove or change to turn `a` into `b`. */
+function distance(a: string, b: string): number {
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j += 1)
+      current[j] = Math.min(
+        (previous[j] ?? 0) + 1,
+        (current[j - 1] ?? 0) + 1,
+        (previous[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    previous = current;
+  }
+  return previous[b.length] ?? 0;
+}
+
+/** Whether a header that names no field was most likely meant for `field`: `Ativo` for `Ativa`, `fl_ativo` for `Ativo`. */
+function looksLike(column: string, field: FieldView): boolean {
+  const header = compact(column);
+  if (header.length < 3) return false;
+  return [field.title, field.name].some((text) => {
+    const target = compact(text);
+    if (target.length < 3) return false;
+    return (
+      header === target ||
+      distance(header, target) <= Math.max(1, Math.floor(target.length / 5)) ||
+      (target.length >= 4 && header.includes(target)) ||
+      (header.length >= 4 && target.includes(header))
+    );
+  });
+}
 
 const YES = new Set(['sim', 's', 'yes', 'y', 'true', '1', 'x', 'verdadeiro']);
 const NO = new Set(['nao', 'n', 'no', 'false', '0', 'falso']);
@@ -304,8 +344,40 @@ export class VisualBuilderImport {
         ],
       });
 
+    // A column that names no field is ignored, and its field would be left empty in every record without a word: when
+    // its header is close to a field no other column fills, the header was most likely mistyped, so nothing is
+    // imported until it is renamed or removed.
+    const unfilled = table.fields.filter(
+      (field) =>
+        field.kind !== 'system' &&
+        isValueField(field) &&
+        !columns.includes(field),
+    );
+    const suggested = new Set<string>();
+    header.forEach((column, index) => {
+      if (columns[index] || column.trim() === '') return;
+      if (
+        columns.some((field) => field && normal(field.title) === normal(column))
+      )
+        return;
+      const field = unfilled.find(
+        (item) => !suggested.has(item.name) && looksLike(column, item),
+      );
+      if (!field) return;
+      suggested.add(field.name);
+      problem({
+        row: 1,
+        field: field.name,
+        code: 'columnNameMismatch',
+        value: column.slice(0, 100),
+      });
+    });
     for (const field of table.fields)
-      if (field.required && !columns.includes(field))
+      if (
+        field.required &&
+        !columns.includes(field) &&
+        !suggested.has(field.name)
+      )
         problem({ row: 1, field: field.name, code: 'missingColumn' });
 
     const links = await this.linkTargets(columns);

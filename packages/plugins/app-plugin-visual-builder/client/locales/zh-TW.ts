@@ -219,6 +219,8 @@ const zhTW: VisualBuilderResource = {
     submit_other: '匯入 {{count}} 筆記錄',
     problems: {
       missingColumn: '檔案中沒有這個必填欄位的欄。',
+      columnNameMismatch:
+        '此欄的名稱與該欄位不同，將被忽略；請將欄名改為欄位標題，或刪除此欄。',
       required: '必須填寫。',
       invalid: '應為{{expected}}。',
       tooLong: '超出此欄位的長度。',

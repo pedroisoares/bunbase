@@ -238,6 +238,8 @@ const viVN: VisualBuilderResource = {
     submit_other: 'Nhập {{count}} bản ghi',
     problems: {
       missingColumn: 'Tệp không có cột cho trường bắt buộc này.',
+      columnNameMismatch:
+        'Cột này có tên khác với trường này nên sẽ bị bỏ qua; hãy đổi tên cột theo tiêu đề trường hoặc xóa cột.',
       required: 'Cần có giá trị.',
       invalid: 'Cần {{expected}}.',
       tooLong: 'Quá dài cho trường này.',
