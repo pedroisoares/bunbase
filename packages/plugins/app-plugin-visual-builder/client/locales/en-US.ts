@@ -235,6 +235,8 @@ const enUS = {
     submit_other: 'Import {{count}} records',
     problems: {
       missingColumn: 'The file has no column for this required field.',
+      columnNameMismatch:
+        'This column is named differently from this field and would be ignored; rename it to the field’s title or remove it.',
       required: 'A value is required.',
       invalid: 'Expected {{expected}}.',
       tooLong: 'Too long for this field.',

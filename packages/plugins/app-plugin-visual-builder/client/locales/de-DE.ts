@@ -246,6 +246,8 @@ const deDE: VisualBuilderResource = {
     submit_other: '{{count}} Datensätze importieren',
     problems: {
       missingColumn: 'Die Datei hat keine Spalte für dieses Pflichtfeld.',
+      columnNameMismatch:
+        'Diese Spalte heißt anders als dieses Feld und würde ignoriert; benennen Sie sie wie das Feld um oder entfernen Sie sie.',
       required: 'Ein Wert ist erforderlich.',
       invalid: 'Erwartet: {{expected}}.',
       tooLong: 'Zu lang für dieses Feld.',

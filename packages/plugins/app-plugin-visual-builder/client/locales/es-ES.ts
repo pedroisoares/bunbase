@@ -240,6 +240,8 @@ const esES: VisualBuilderResource = {
     submit_other: 'Importar {{count}} registros',
     problems: {
       missingColumn: 'El archivo no tiene columna para este campo obligatorio.',
+      columnNameMismatch:
+        'Esta columna tiene un nombre distinto al de este campo y se ignoraría; cámbiele el nombre al del campo o quítela.',
       required: 'El valor es obligatorio.',
       invalid: 'Se esperaba {{expected}}.',
       tooLong: 'Demasiado largo para este campo.',

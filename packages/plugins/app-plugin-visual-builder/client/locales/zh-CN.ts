@@ -219,6 +219,8 @@ const zhCN: VisualBuilderResource = {
     submit_other: '导入 {{count}} 条记录',
     problems: {
       missingColumn: '文件中没有这个必填字段的列。',
+      columnNameMismatch:
+        '此列的名称与该字段不同，将被忽略；请将列名改为字段标题，或删除此列。',
       required: '必须填写。',
       invalid: '应为{{expected}}。',
       tooLong: '超出此字段的长度。',

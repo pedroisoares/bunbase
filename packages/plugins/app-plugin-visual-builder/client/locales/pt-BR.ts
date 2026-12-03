@@ -243,6 +243,8 @@ const ptBR: VisualBuilderResource = {
     submit_other: 'Importar {{count}} registros',
     problems: {
       missingColumn: 'O arquivo não tem coluna para este campo obrigatório.',
+      columnNameMismatch:
+        'O título desta coluna é diferente do nome deste campo, e ela seria ignorada; renomeie a coluna com o nome do campo ou remova-a.',
       required: 'O valor é obrigatório.',
       invalid: 'Esperava {{expected}}.',
       tooLong: 'Longo demais para este campo.',
