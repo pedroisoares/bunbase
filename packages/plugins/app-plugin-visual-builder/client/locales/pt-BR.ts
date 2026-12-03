@@ -156,12 +156,37 @@ const ptBR: VisualBuilderResource = {
     typeName: 'Digite {{name}} para confirmar',
     confirm: 'Excluir definitivamente',
   },
+  empty: {
+    button: 'Zerar tabela',
+    title: 'Zerar a tabela {{title}}?',
+    warning:
+      'Todos os registros da tabela são apagados do banco, com o histórico e os arquivos deles. A tabela, os campos, as páginas, as regras e os documentos continuam. Não dá para desfazer.',
+    records_one: '{{count}} registro será apagado.',
+    records_other: '{{count}} registros serão apagados.',
+    records_many: '{{count}} registros serão apagados.',
+    restartsIds: 'O próximo registro volta a ter o id 1.',
+    keepsIds:
+      'Neste banco de dados os ids não recomeçam: o próximo registro continua a contagem do último id.',
+    linked:
+      'Registros de outras tabelas estão ligados a estes, por isso a tabela não pode ser zerada:',
+    linkedItem: '{{table}} · {{field}}: {{n}}',
+    linkedHint:
+      'Zere antes essas tabelas, ou limpe esses campos nos registros delas.',
+    confirm: 'Zerar definitivamente',
+    done_one: '{{count}} registro apagado.',
+    done_other: '{{count}} registros apagados.',
+    done_many: '{{count}} registros apagados.',
+    idsRestarted: 'O próximo registro terá o id 1.',
+    idsKept: 'Os ids continuam a contagem do último.',
+  },
   actions: {
     cancel: 'Cancelar',
     save: 'Salvar',
     close: 'Fechar',
   },
   errors: {
+    TABLE_RECORDS_LINKED:
+      'Registros de outras tabelas estão ligados aos registros desta. Zere antes essas tabelas, ou limpe esses campos nos registros delas.',
     DOCUMENT_EXISTS: 'Já existe um documento com este nome.',
     DOCUMENT_NOT_FOUND: 'O documento não existe mais.',
     NOT_RECORD_OWNER: 'Você só pode alterar os registros que criou.',
@@ -241,6 +266,12 @@ const ptBR: VisualBuilderResource = {
     close: 'Fechar',
     submit_one: 'Importar {{count}} registro',
     submit_other: 'Importar {{count}} registros',
+    replace: 'Zerar a tabela antes de importar',
+    replaceHint:
+      'Apaga os registros que ela tem, com o histórico e os arquivos deles, e importa o arquivo no lugar, para que os ids recomecem do 1. Se o arquivo tiver algum problema, nada é apagado.',
+    submitReplace_one: 'Zerar e importar {{count}} registro',
+    submitReplace_other: 'Zerar e importar {{count}} registros',
+    submitReplace_many: 'Zerar e importar {{count}} registros',
     problems: {
       missingColumn: 'O arquivo não tem coluna para este campo obrigatório.',
       columnNameMismatch:

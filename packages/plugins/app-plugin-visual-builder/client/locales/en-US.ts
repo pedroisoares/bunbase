@@ -152,12 +152,35 @@ const enUS = {
     typeName: 'Type {{name}} to confirm',
     confirm: 'Delete permanently',
   },
+  empty: {
+    button: 'Empty table',
+    title: 'Empty the table {{title}}?',
+    warning:
+      'Every record of the table is deleted from the database, with its history and files. The table, its fields, pages, rules and documents stay. This cannot be undone.',
+    records_one: '{{count}} record will be deleted.',
+    records_other: '{{count}} records will be deleted.',
+    restartsIds: 'The next record gets id 1 again.',
+    keepsIds:
+      'On this database the ids do not start over: the next record keeps counting from the last id.',
+    linked:
+      'Records of other tables link to these, so the table cannot be emptied:',
+    linkedItem: '{{table}} · {{field}}: {{n}}',
+    linkedHint:
+      'Empty those tables first, or clear those fields in their records.',
+    confirm: 'Empty permanently',
+    done_one: '{{count}} record deleted.',
+    done_other: '{{count}} records deleted.',
+    idsRestarted: 'The next record gets id 1.',
+    idsKept: 'The ids keep counting from the last one.',
+  },
   actions: {
     cancel: 'Cancel',
     save: 'Save',
     close: 'Close',
   },
   errors: {
+    TABLE_RECORDS_LINKED:
+      'Records of other tables link to the records of this table. Empty those tables first, or clear those fields in their records.',
     DOCUMENT_EXISTS: 'A document with this name already exists.',
     DOCUMENT_NOT_FOUND: 'The document no longer exists.',
     NOT_RECORD_OWNER: 'You may change only the records you created.',
@@ -233,6 +256,11 @@ const enUS = {
     close: 'Close',
     submit_one: 'Import {{count}} record',
     submit_other: 'Import {{count}} records',
+    replace: 'Empty the table before importing',
+    replaceHint:
+      'Deletes the records it holds, with their history and files, and imports the file in their place, so the ids start again at 1. If the file has a problem, nothing is deleted.',
+    submitReplace_one: 'Empty and import {{count}} record',
+    submitReplace_other: 'Empty and import {{count}} records',
     problems: {
       missingColumn: 'The file has no column for this required field.',
       columnNameMismatch:

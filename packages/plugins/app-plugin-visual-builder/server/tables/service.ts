@@ -39,6 +39,12 @@ import {
   type TableView,
   type TitlesPatch,
 } from '../../shared/tables.js';
+import type {
+  EmptyTablePreview,
+  EmptyTableResult,
+  LinkedRecords,
+} from '../../shared/data.js';
+import { recordsLinked, restartIds, restartsIds } from './empty.js';
 import { problemOf } from './records.js';
 
 const domain = VISUAL_BUILDER_NAMESPACE;
@@ -153,6 +159,16 @@ function tableNotFound(name: string): ApiError {
     reason: 'TABLE_NOT_FOUND',
     domain,
     message: `The builder has no table "${name}".`,
+  });
+}
+
+function confirmationRequired(expected: string, what: string): ApiError {
+  return new ApiError({
+    status: 'FAILED_PRECONDITION',
+    reason: 'CONFIRMATION_REQUIRED',
+    domain,
+    message: `${what} deletes data; confirm with the name "${expected}".`,
+    metadata: { confirm: expected },
   });
 }
 
@@ -283,6 +299,89 @@ export class VisualBuilderTables {
     return links;
   }
 
+  /**
+   * The records of other tables that link to records of `name`, by link field; a table's links to itself are left
+   * out, since emptying it deletes both ends.
+   */
+  public async linkedRecords(name: string): Promise<LinkedRecords[]> {
+    const linked: LinkedRecords[] = [];
+    for (const link of await this.linksTo(name)) {
+      if (link.table === name) continue;
+      const source = await this.get(link.table);
+      const column = linkColumnOf(link.field);
+      const count = await this.connection()
+        .repository(source.collection)
+        .count({ filter: (filter) => filter.number(column).notEmpty() });
+      if (count)
+        linked.push({
+          table: source.name,
+          tableTitle: source.title,
+          field: link.field,
+          fieldTitle:
+            source.fields.find((field) => field.name === link.field)?.title ??
+            link.field,
+          count,
+        });
+    }
+    return linked;
+  }
+
+  /** What emptying `name` would delete, and what keeps it from it. */
+  public async emptyPreview(name: string): Promise<EmptyTablePreview> {
+    await this.require(name);
+    return {
+      records: await this.count(name),
+      linked: await this.linkedRecords(name),
+      restartsIds: restartsIds(this.connection()),
+    };
+  }
+
+  /**
+   * Deletes every record of `name` and the history kept for them, and starts its ids at 1 again where the database
+   * allows, on `connection`, which should be a transaction. The stored files of the records are the caller's to
+   * remove once it commits. Checks nothing: `empty` and a replacing import check first.
+   */
+  public async clearRecords(
+    connection: DatabaseConnection,
+    name: string,
+  ): Promise<EmptyTableResult> {
+    const collection = collectionNameOf(name);
+    const { deletedCount } = await connection
+      .repository(collection)
+      .deleteMany({ all: true });
+    // The history of a deleted record is kept, but ids that start over would hand it to the new records.
+    await connection
+      .repository(RECORD_CHANGES_COLLECTION)
+      .deleteMany({ filter: { builderTable: name } as never });
+    return {
+      deleted: deletedCount,
+      idsRestarted: await restartIds(connection, collection),
+    };
+  }
+
+  /** Refuses to empty `name` without `confirm` repeating its name, or while other tables' records link to it. */
+  public async checkEmpty(name: string, confirm?: string): Promise<void> {
+    await this.require(name);
+    if (confirm !== name) throw confirmationRequired(name, 'Emptying a table');
+    const linked = await this.linkedRecords(name);
+    if (linked.length) throw recordsLinked(name, linked);
+  }
+
+  /**
+   * Empties the table `name`: deletes every record and its history, in one transaction, and starts the ids at 1 again
+   * on SQLite and PostgreSQL. Made only when `confirm` repeats the table's name, and refused while records of other
+   * tables link to its records.
+   */
+  public async empty(
+    name: string,
+    confirm?: string,
+  ): Promise<EmptyTableResult> {
+    await this.checkEmpty(name, confirm);
+    return this.connection().transaction((connection) =>
+      this.clearRecords(connection, name),
+    );
+  }
+
   /** What `change` would do, without doing it. */
   public async preview(change: TableChange): Promise<ChangePreview> {
     const operations = await this.plan(change);
@@ -311,13 +410,7 @@ export class VisualBuilderTables {
       const expected =
         change.type === 'dropTable' ? change.table : change.field;
       if (confirm !== expected)
-        throw new ApiError({
-          status: 'FAILED_PRECONDITION',
-          reason: 'CONFIRMATION_REQUIRED',
-          domain,
-          message: `Dropping deletes data; confirm with the name "${expected}".`,
-          metadata: { confirm: expected },
-        });
+        throw confirmationRequired(expected, 'Dropping');
     }
     try {
       await this.connection().builder.apply(operations, { strict: true });

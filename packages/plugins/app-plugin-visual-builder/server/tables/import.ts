@@ -2,7 +2,8 @@
  * Adding records from a CSV file, as a spreadsheet saves it: a header row whose columns name the fields by title or by
  * name, and one record a row. Cells are read the way a person writes them (`31/12/2026`, `1.234,56`, `sim`, a linked
  * record by its label), checked like any record's values, and either every row is added, in one transaction, or none.
- * Importing fires no rules: thousands of notifications at once help nobody.
+ * Importing fires no rules: thousands of notifications at once help nobody. A replacing import empties the table in
+ * the same transaction first, so that the records it adds start again at id 1.
  */
 import { ApiError } from '@nocobase/app-server/router';
 import type {
@@ -307,6 +308,12 @@ export class VisualBuilderImport {
         }
       : all;
     await this.tables.ensureOwnerColumn(name);
+    // Replacing empties the table first, which only the checks of emptying it allow; a dry run asks no confirmation.
+    if (request.replace)
+      await this.tables.checkEmpty(
+        name,
+        request.dryRun ? name : request.confirm,
+      );
     const [header = [], ...rows] = parseCsv(request.csv);
     const columns = columnsOf(table, header);
     const offset = request.timeZoneOffset ?? 0;
@@ -320,9 +327,10 @@ export class VisualBuilderImport {
       flagged.add(`${item.row}:${item.field}`);
       if (problems.length < MAX_IMPORT_PROBLEMS) problems.push(item);
     };
-    const result = (created: number): ImportResult => ({
+    const result = (created: number, deleted = 0): ImportResult => ({
       rows: rows.length,
       created,
+      ...(request.replace ? { deleted } : {}),
       columns: header.map((column, index) => ({
         column,
         field: columns[index]?.name ?? null,
@@ -380,7 +388,11 @@ export class VisualBuilderImport {
       )
         problem({ row: 1, field: field.name, code: 'missingColumn' });
 
-    const links = await this.linkTargets(columns);
+    // The records a replacing import deletes cannot be linked to.
+    const links = await this.linkTargets(
+      columns,
+      request.replace ? name : undefined,
+    );
     const records: Record<string, unknown>[] = [];
     const seen = new Map<string, Map<string, number>>();
     rows.forEach((cells, index) => {
@@ -439,13 +451,18 @@ export class VisualBuilderImport {
       records.push(record);
     });
 
-    for (const [field, values] of seen)
-      for (const [key, line] of await this.existing(table, field, values))
-        problem({ row: line, field, code: 'alreadyExists', value: key });
+    // A replacing import empties the table first, so only the file can repeat a value.
+    if (!request.replace)
+      for (const [field, values] of seen)
+        for (const [key, line] of await this.existing(table, field, values))
+          problem({ row: line, field, code: 'alreadyExists', value: key });
 
     if (problemCount || request.dryRun || !records.length) return result(0);
     const now = new Date();
-    await this.connection().transaction(async (connection) => {
+    const deleted = await this.connection().transaction(async (connection) => {
+      const emptied = request.replace
+        ? (await this.tables.clearRecords(connection, name)).deleted
+        : 0;
       const repository = connection.repository(table.collection);
       for (let start = 0; start < records.length; start += BATCH) {
         const batch = records.slice(start, start + BATCH).map((record) => ({
@@ -456,17 +473,23 @@ export class VisualBuilderImport {
         }));
         await repository.createMany({ values: batch as never });
       }
+      return emptied;
     });
-    return result(records.length);
+    return result(records.length, deleted);
   }
 
   /** The records of each linked table a column names, by normalised label and by id. */
   private async linkTargets(
     columns: readonly (FieldView | undefined)[],
+    emptied?: string,
   ): Promise<Map<string, LinkTargets>> {
     const targets = new Map<string, LinkTargets>();
     for (const field of columns) {
       if (field?.kind !== 'link' || !field.target) continue;
+      if (field.target === emptied) {
+        targets.set(field.name, { ids: new Set(), labels: new Map() });
+        continue;
+      }
       const target = await this.tables.get(field.target);
       const label = labelFieldOf(target);
       const rows = await this.connection()

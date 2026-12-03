@@ -152,12 +152,35 @@ const viVN: VisualBuilderResource = {
     typeName: 'Nhập {{name}} để xác nhận',
     confirm: 'Xóa vĩnh viễn',
   },
+  empty: {
+    button: 'Làm trống bảng',
+    title: 'Làm trống bảng {{title}}?',
+    warning:
+      'Mọi bản ghi của bảng bị xóa khỏi cơ sở dữ liệu, cùng lịch sử và tệp của chúng. Bảng, các trường, trang, quy tắc và tài liệu vẫn được giữ. Không thể hoàn tác.',
+    records_one: '{{count}} bản ghi sẽ bị xóa.',
+    records_other: '{{count}} bản ghi sẽ bị xóa.',
+    restartsIds: 'Bản ghi tiếp theo lại có id 1.',
+    keepsIds:
+      'Trên cơ sở dữ liệu này id không bắt đầu lại: bản ghi tiếp theo đếm tiếp từ id cuối cùng.',
+    linked:
+      'Bản ghi của các bảng khác liên kết tới các bản ghi này, nên không thể làm trống bảng:',
+    linkedItem: '{{table}} · {{field}}: {{n}}',
+    linkedHint:
+      'Hãy làm trống các bảng đó trước, hoặc xóa giá trị các trường đó trong bản ghi của chúng.',
+    confirm: 'Làm trống vĩnh viễn',
+    done_one: 'Đã xóa {{count}} bản ghi.',
+    done_other: 'Đã xóa {{count}} bản ghi.',
+    idsRestarted: 'Bản ghi tiếp theo có id 1.',
+    idsKept: 'Id đếm tiếp từ giá trị cuối cùng.',
+  },
   actions: {
     cancel: 'Hủy',
     save: 'Lưu',
     close: 'Đóng',
   },
   errors: {
+    TABLE_RECORDS_LINKED:
+      'Bản ghi của các bảng khác liên kết tới bản ghi của bảng này. Hãy làm trống các bảng đó trước, hoặc xóa giá trị các trường đó.',
     DOCUMENT_EXISTS: 'Đã có tài liệu với tên này.',
     DOCUMENT_NOT_FOUND: 'Tài liệu không còn tồn tại.',
     NOT_RECORD_OWNER: 'Bạn chỉ có thể sửa các bản ghi do bạn tạo.',
@@ -236,6 +259,11 @@ const viVN: VisualBuilderResource = {
     close: 'Đóng',
     submit_one: 'Nhập {{count}} bản ghi',
     submit_other: 'Nhập {{count}} bản ghi',
+    replace: 'Làm trống bảng trước khi nhập',
+    replaceHint:
+      'Xóa các bản ghi hiện có, cùng lịch sử và tệp, rồi nhập tệp thay thế để id bắt đầu lại từ 1. Nếu tệp có lỗi, không có gì bị xóa.',
+    submitReplace_one: 'Làm trống và nhập {{count}} bản ghi',
+    submitReplace_other: 'Làm trống và nhập {{count}} bản ghi',
     problems: {
       missingColumn: 'Tệp không có cột cho trường bắt buộc này.',
       columnNameMismatch:

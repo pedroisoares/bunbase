@@ -154,12 +154,35 @@ const idID: VisualBuilderResource = {
     typeName: 'Ketik {{name}} untuk mengonfirmasi',
     confirm: 'Hapus permanen',
   },
+  empty: {
+    button: 'Kosongkan tabel',
+    title: 'Kosongkan tabel {{title}}?',
+    warning:
+      'Semua catatan tabel dihapus dari basis data, beserta riwayat dan berkasnya. Tabel, bidang, halaman, aturan, dan dokumennya tetap ada. Tidak dapat dibatalkan.',
+    records_one: '{{count}} catatan akan dihapus.',
+    records_other: '{{count}} catatan akan dihapus.',
+    restartsIds: 'Catatan berikutnya kembali mendapat id 1.',
+    keepsIds:
+      'Di basis data ini id tidak dimulai ulang: catatan berikutnya melanjutkan dari id terakhir.',
+    linked:
+      'Catatan dari tabel lain tertaut ke catatan ini, jadi tabel tidak dapat dikosongkan:',
+    linkedItem: '{{table}} · {{field}}: {{n}}',
+    linkedHint:
+      'Kosongkan dulu tabel tersebut, atau hapus isi bidang itu di catatannya.',
+    confirm: 'Kosongkan permanen',
+    done_one: '{{count}} catatan dihapus.',
+    done_other: '{{count}} catatan dihapus.',
+    idsRestarted: 'Catatan berikutnya mendapat id 1.',
+    idsKept: 'Id melanjutkan dari yang terakhir.',
+  },
   actions: {
     cancel: 'Batal',
     save: 'Simpan',
     close: 'Tutup',
   },
   errors: {
+    TABLE_RECORDS_LINKED:
+      'Catatan dari tabel lain tertaut ke catatan tabel ini. Kosongkan dulu tabel tersebut, atau hapus isi bidang itu di catatannya.',
     DOCUMENT_EXISTS: 'Sudah ada dokumen dengan nama ini.',
     DOCUMENT_NOT_FOUND: 'Dokumen sudah tidak ada.',
     NOT_RECORD_OWNER: 'Anda hanya boleh mengubah catatan yang Anda buat.',
@@ -239,6 +262,11 @@ const idID: VisualBuilderResource = {
     close: 'Tutup',
     submit_one: 'Impor {{count}} catatan',
     submit_other: 'Impor {{count}} catatan',
+    replace: 'Kosongkan tabel sebelum mengimpor',
+    replaceHint:
+      'Menghapus catatan yang ada, beserta riwayat dan berkasnya, lalu mengimpor berkas sebagai gantinya, sehingga id dimulai lagi dari 1. Jika berkas bermasalah, tidak ada yang dihapus.',
+    submitReplace_one: 'Kosongkan dan impor {{count}} catatan',
+    submitReplace_other: 'Kosongkan dan impor {{count}} catatan',
     problems: {
       missingColumn: 'Berkas tidak punya kolom untuk bidang wajib ini.',
       columnNameMismatch:

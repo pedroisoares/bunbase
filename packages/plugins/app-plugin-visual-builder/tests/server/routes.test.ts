@@ -248,6 +248,8 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderGetTable',
       'visualBuilderUpdateTable',
       'visualBuilderDeleteTable',
+      'visualBuilderPreviewEmptyTable',
+      'visualBuilderEmptyTable',
       'visualBuilderCreateField',
       'visualBuilderUpdateField',
       'visualBuilderDeleteField',
@@ -410,6 +412,89 @@ describe('/api/visualBuilder/tables', () => {
     expect(
       (await router.request('/visualBuilder/tables/loanRequests')).status,
     ).toBe(404);
+  });
+
+  test('empties a table only for a holder of «Manage tables», confirmed, and lets an import replace its records', async ({
+    connection,
+  }) => {
+    let holds: readonly string[] = ['use', 'manage', '*.create', '*.read'];
+    const { router } = await application(
+      () => ({ signedIn: true, holds }),
+      connection,
+    );
+    await router.request('/visualBuilder/tables', json(loans));
+    for (const borrower of ['Ana', 'Bia'])
+      await router.request(
+        '/visualBuilder/data/loanRequests/records',
+        json({ values: { borrower } }),
+      );
+
+    const preview = await router.request(
+      '/visualBuilder/tables/loanRequests/emptyPreview',
+    );
+    expect(await preview.json()).toEqual({
+      data: { records: 2, linked: [], restartsIds: true },
+    });
+    const refused = await router.request(
+      '/visualBuilder/tables/loanRequests/empty',
+      json({ confirm: 'Empréstimos' }),
+    );
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({
+      error: { reason: 'CONFIRMATION_REQUIRED', domain: 'visualBuilder' },
+    });
+    const emptied = await router.request(
+      '/visualBuilder/tables/loanRequests/empty',
+      json({ confirm: 'loanRequests' }),
+    );
+    expect(emptied.status).toBe(200);
+    expect(await emptied.json()).toEqual({
+      data: { deleted: 2, idsRestarted: true },
+    });
+
+    const replace = {
+      csv: 'Quem pegou\nCaio',
+      replace: true,
+      confirm: 'loanRequests',
+    };
+    expect(
+      await (
+        await router.request(
+          '/visualBuilder/data/loanRequests/records/import',
+          json(replace),
+        )
+      ).json(),
+    ).toMatchObject({ data: { created: 1, deleted: 0 } });
+
+    // Creating records is not emptying the table.
+    holds = ['use', '*.create', '*.read'];
+    for (const path of [
+      '/visualBuilder/tables/loanRequests/emptyPreview',
+      '/visualBuilder/tables/loanRequests/empty',
+      '/visualBuilder/data/loanRequests/records/import',
+    ])
+      expect(
+        (
+          await router.request(
+            path,
+            path.endsWith('emptyPreview')
+              ? {}
+              : json(
+                  path.endsWith('empty')
+                    ? { confirm: 'loanRequests' }
+                    : replace,
+                ),
+          )
+        ).status,
+      ).toBe(403);
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/data/loanRequests/records/import',
+          json({ csv: 'Quem pegou\nDani' }),
+        )
+      ).status,
+    ).toBe(200);
   });
 
   test('refuses invalid names and choice fields without choices', async ({

@@ -156,12 +156,37 @@ const frFR: VisualBuilderResource = {
     typeName: 'Saisissez {{name}} pour confirmer',
     confirm: 'Supprimer définitivement',
   },
+  empty: {
+    button: 'Vider la table',
+    title: 'Vider la table {{title}} ?',
+    warning:
+      'Tous les enregistrements de la table sont supprimés de la base, avec leur historique et leurs fichiers. La table, ses champs, pages, règles et documents restent. Action irréversible.',
+    records_one: '{{count}} enregistrement sera supprimé.',
+    records_other: '{{count}} enregistrements seront supprimés.',
+    records_many: '{{count}} enregistrements seront supprimés.',
+    restartsIds: 'Le prochain enregistrement reprend l’id 1.',
+    keepsIds:
+      'Sur cette base de données, les ids ne repartent pas de zéro : le prochain enregistrement poursuit après le dernier id.',
+    linked:
+      'Des enregistrements d’autres tables sont liés à ceux-ci, la table ne peut donc pas être vidée :',
+    linkedItem: '{{table}} · {{field}} : {{n}}',
+    linkedHint:
+      'Videz d’abord ces tables, ou effacez ces champs dans leurs enregistrements.',
+    confirm: 'Vider définitivement',
+    done_one: '{{count}} enregistrement supprimé.',
+    done_other: '{{count}} enregistrements supprimés.',
+    done_many: '{{count}} enregistrements supprimés.',
+    idsRestarted: 'Le prochain enregistrement aura l’id 1.',
+    idsKept: 'Les ids poursuivent après le dernier.',
+  },
   actions: {
     cancel: 'Annuler',
     save: 'Enregistrer',
     close: 'Fermer',
   },
   errors: {
+    TABLE_RECORDS_LINKED:
+      'Des enregistrements d’autres tables sont liés à ceux de cette table. Videz d’abord ces tables, ou effacez ces champs dans leurs enregistrements.',
     DOCUMENT_EXISTS: 'Un document porte déjà ce nom.',
     DOCUMENT_NOT_FOUND: 'Le document n’existe plus.',
     NOT_RECORD_OWNER:
@@ -243,6 +268,12 @@ const frFR: VisualBuilderResource = {
     close: 'Fermer',
     submit_one: 'Importer {{count}} enregistrement',
     submit_other: 'Importer {{count}} enregistrements',
+    replace: 'Vider la table avant l’import',
+    replaceHint:
+      'Supprime ses enregistrements, avec leur historique et leurs fichiers, et importe le fichier à leur place, pour que les ids repartent de 1. Si le fichier a un problème, rien n’est supprimé.',
+    submitReplace_one: 'Vider et importer {{count}} enregistrement',
+    submitReplace_other: 'Vider et importer {{count}} enregistrements',
+    submitReplace_many: 'Vider et importer {{count}} enregistrements',
     problems: {
       missingColumn: 'Le fichier n’a pas de colonne pour ce champ obligatoire.',
       columnNameMismatch:

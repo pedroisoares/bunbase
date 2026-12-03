@@ -16,6 +16,8 @@ import {
 import type {
   BuilderRecord,
   DataTableView,
+  EmptyTablePreview,
+  EmptyTableResult,
   ImportRequest,
   ImportResult,
   LinkOption,
@@ -665,6 +667,47 @@ export function useOpenFile(
 }
 
 /** Imports records into `table` from CSV with `POST /api/visualBuilder/data/{table}/records/import`. */
+/** Reads `GET /api/visualBuilder/tables/{table}/emptyPreview`: what emptying the table would delete, and what keeps it from it. */
+export function useEmptyPreview(
+  table: string,
+  enabled = true,
+): UseQueryResult<EmptyTablePreview> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: ['visualBuilder', 'tables', table, 'emptyPreview'],
+    enabled,
+    queryFn: async () =>
+      (
+        await api.request<{ data: EmptyTablePreview }>({
+          path: `${base}/tables/${encodeURIComponent(table)}/emptyPreview`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  });
+}
+
+/** `POST /api/visualBuilder/tables/{table}/empty`: deletes every record of the table, confirmed by its name. */
+export function useEmptyTable(
+  table: string,
+): UseMutationResult<EmptyTableResult, Error, { confirm: string }> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { confirm: string }) =>
+      (
+        await api.request<{ data: EmptyTableResult }>({
+          path: `${base}/tables/${encodeURIComponent(table)}/empty`,
+          method: 'POST',
+          json: body,
+        })
+      ).data,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: dataKey(table) }),
+  });
+}
+
 export function useImportRecords(
   table: string,
 ): UseMutationResult<ImportResult, Error, ImportRequest> {
@@ -682,7 +725,9 @@ export function useImportRecords(
     onSuccess: (result) =>
       result.created
         ? queryClient.invalidateQueries({
-            queryKey: [...dataKey(table), 'records'],
+            queryKey: result.deleted
+              ? dataKey(table)
+              : [...dataKey(table), 'records'],
           })
         : undefined,
   });

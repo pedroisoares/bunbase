@@ -42,6 +42,7 @@ export function errorKey(error: unknown): string {
     case 'RULE_NOT_FOUND':
     case 'TABLE_LINKED':
     case 'RECORD_LINKED':
+    case 'TABLE_RECORDS_LINKED':
     case 'VALUES_NOT_UNIQUE':
     case 'LINK_TARGET_NOT_EXPORTED':
     case 'FILE_TOO_LARGE':

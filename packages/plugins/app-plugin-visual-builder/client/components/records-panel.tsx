@@ -1,6 +1,6 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import { ApiClientError } from '@nocobase/app-client';
-import { FileUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Eraser, FileUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
@@ -17,6 +17,7 @@ import {
 } from '../api.js';
 import { errorKey } from '../lib/names.js';
 import { PrintButton } from './document-print.js';
+import { EmptyTableDialog } from './empty-dialog.js';
 import { useRecordFormat } from '../lib/record-format.js';
 import { editableFields } from '../lib/record-values.js';
 import { ImportDialog } from './import-dialog.js';
@@ -86,14 +87,19 @@ export function DeleteRecordDialog(props: {
 type Open =
   | { readonly kind: 'create' }
   | { readonly kind: 'import' }
+  | { readonly kind: 'empty' }
   | { readonly kind: 'edit'; readonly record: BuilderRecord }
   | { readonly kind: 'delete'; readonly record: BuilderRecord };
 
 /**
  * The records of a builder table, as the person's role allows: reading needs «read» on the table, and the buttons to
- * add, change and delete appear only with the matching grant. Building the table grants none of them.
+ * add, change and delete appear only with the matching grant. Building the table grants none of them; whoever manages
+ * the builder's tables (`manage`) may also empty it, or replace its records with an imported file.
  */
-export function RecordsPanel(props: { readonly table: string }): ReactElement {
+export function RecordsPanel(props: {
+  readonly table: string;
+  readonly manage?: boolean;
+}): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const table = useDataTable(props.table);
 
@@ -119,11 +125,14 @@ export function RecordsPanel(props: { readonly table: string }): ReactElement {
       </p>
     );
 
-  return <RecordsList view={table.data} />;
+  return <RecordsList view={table.data} manage={props.manage === true} />;
 }
 
 /** The records of a table the person may read, with a search, conditions and an order. */
-function RecordsList(props: { readonly view: DataTableView }): ReactElement {
+function RecordsList(props: {
+  readonly view: DataTableView;
+  readonly manage: boolean;
+}): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { view } = props;
   const [open, setOpen] = useState<Open>();
@@ -149,20 +158,35 @@ function RecordsList(props: { readonly view: DataTableView }): ReactElement {
         <p className='text-sm text-muted-foreground'>
           {records.isSuccess ? t('records.count', { count: total }) : ''}
         </p>
-        {permissions.create ? (
-          <div className='flex gap-2'>
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={() => setOpen({ kind: 'import' })}
-            >
-              <FileUp data-icon='inline-start' />
-              {t('import.button')}
-            </Button>
-            <Button size='sm' onClick={() => setOpen({ kind: 'create' })}>
-              <Plus data-icon='inline-start' />
-              {t('records.new')}
-            </Button>
+        {permissions.create || props.manage ? (
+          <div className='flex flex-wrap gap-2'>
+            {props.manage ? (
+              <Button
+                size='sm'
+                variant='outline'
+                className='text-destructive'
+                onClick={() => setOpen({ kind: 'empty' })}
+              >
+                <Eraser data-icon='inline-start' />
+                {t('empty.button')}
+              </Button>
+            ) : null}
+            {permissions.create ? (
+              <>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  onClick={() => setOpen({ kind: 'import' })}
+                >
+                  <FileUp data-icon='inline-start' />
+                  {t('import.button')}
+                </Button>
+                <Button size='sm' onClick={() => setOpen({ kind: 'create' })}>
+                  <Plus data-icon='inline-start' />
+                  {t('records.new')}
+                </Button>
+              </>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -305,7 +329,14 @@ function RecordsList(props: { readonly view: DataTableView }): ReactElement {
         <RecordDialog table={view} onClose={close} />
       ) : null}
       {open?.kind === 'import' ? (
-        <ImportDialog table={view} onClose={close} />
+        <ImportDialog table={view} replace={props.manage} onClose={close} />
+      ) : null}
+      {open?.kind === 'empty' ? (
+        <EmptyTableDialog
+          table={view.name}
+          title={view.title}
+          onClose={close}
+        />
       ) : null}
       {open?.kind === 'edit' ? (
         <RecordDialog table={view} record={open.record} onClose={close} />

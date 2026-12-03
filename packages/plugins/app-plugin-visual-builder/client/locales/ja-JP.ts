@@ -151,12 +151,35 @@ const jaJP: VisualBuilderResource = {
     typeName: '確認のため {{name}} と入力してください',
     confirm: '完全に削除',
   },
+  empty: {
+    button: 'テーブルを空にする',
+    title: 'テーブル {{title}} を空にしますか？',
+    warning:
+      'テーブルのすべてのレコードが、履歴とファイルとともにデータベースから削除されます。テーブル、フィールド、ページ、ルール、ドキュメントは残ります。元に戻せません。',
+    records_one: '{{count}} 件のレコードが削除されます。',
+    records_other: '{{count}} 件のレコードが削除されます。',
+    restartsIds: '次のレコードは再び ID 1 になります。',
+    keepsIds:
+      'このデータベースでは ID はリセットされず、次のレコードは最後の ID から続きます。',
+    linked:
+      '他のテーブルのレコードがこれらにリンクしているため、テーブルを空にできません：',
+    linkedItem: '{{table}} · {{field}}：{{n}}',
+    linkedHint:
+      '先にそれらのテーブルを空にするか、それらのレコードのフィールドを空にしてください。',
+    confirm: '完全に空にする',
+    done_one: '{{count}} 件のレコードを削除しました。',
+    done_other: '{{count}} 件のレコードを削除しました。',
+    idsRestarted: '次のレコードは ID 1 になります。',
+    idsKept: 'ID は最後の値から続きます。',
+  },
   actions: {
     cancel: 'キャンセル',
     save: '保存',
     close: '閉じる',
   },
   errors: {
+    TABLE_RECORDS_LINKED:
+      '他のテーブルのレコードがこのテーブルのレコードにリンクしています。先にそれらのテーブルを空にするか、それらのフィールドを空にしてください。',
     DOCUMENT_EXISTS: 'この名前のドキュメントは既にあります。',
     DOCUMENT_NOT_FOUND: 'ドキュメントはもう存在しません。',
     NOT_RECORD_OWNER: '変更できるのは自分が作成したレコードだけです。',
@@ -237,6 +260,11 @@ const jaJP: VisualBuilderResource = {
     close: '閉じる',
     submit_one: '{{count}} 件のレコードをインポート',
     submit_other: '{{count}} 件のレコードをインポート',
+    replace: 'インポート前にテーブルを空にする',
+    replaceHint:
+      '既存のレコードを履歴とファイルとともに削除し、代わりにファイルをインポートするので、ID は 1 から始まります。ファイルに問題がある場合は何も削除されません。',
+    submitReplace_one: '空にして {{count}} 件をインポート',
+    submitReplace_other: '空にして {{count}} 件をインポート',
     problems: {
       missingColumn: 'この必須項目の列がファイルにありません。',
       columnNameMismatch:

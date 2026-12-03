@@ -84,6 +84,9 @@ import {
   FileContentQuery,
   ImportRequestSchema,
   ImportResultSchema,
+  EmptyTablePreviewSchema,
+  EmptyTableRequest,
+  EmptyTableResultSchema,
   singleFileBody,
   RecordValuesSchema,
   RecordsMetaSchema,
@@ -583,6 +586,53 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       },
     );
 
+    routes.get(
+      '/tables/:table/emptyPreview',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Preview emptying a builder table',
+        operationId: 'visualBuilderPreviewEmptyTable',
+        description: `Answers what emptying a builder table would do, without doing it: how many records it deletes, which records of other tables link to them and so keep it from being emptied, and whether the ids start at 1 again on this database. ${MANAGE_NOTE}`,
+        responses: {
+          200: dataResponse(EmptyTablePreviewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      async (context) =>
+        context.json({
+          data: await tables.emptyPreview(context.req.valid('param').table),
+        }),
+    );
+
+    routes.post(
+      '/tables/:table/empty',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Empty a builder table',
+        operationId: 'visualBuilderEmptyTable',
+        description: `Deletes every record of a builder table, with their history and files, in one transaction, and starts the ids at 1 again on SQLite and PostgreSQL; the table, its fields, pages, rules and documents stay. Refused with \`CONFIRMATION_REQUIRED\` unless \`confirm\` repeats the table name, and with \`TABLE_RECORDS_LINKED\` while records of other tables link to its records. Fires no rules. ${MANAGE_NOTE}`,
+        responses: {
+          200: dataResponse(EmptyTableResultSchema),
+          ...writeErrors,
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('json', EmptyTableRequest),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const data = await tables.empty(
+          table,
+          context.req.valid('json').confirm,
+        );
+        await files.removeAll(table);
+        return context.json({ data });
+      },
+    );
+
     routes.post(
       '/tables/:table/fields',
       ...manager,
@@ -818,10 +868,14 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         tags,
         summary: 'Import records into a builder table from CSV',
         operationId: 'visualBuilderImportRecords',
-        description: `Adds a record for each row of a CSV file, at most ${MAX_IMPORT_ROWS} rows: every row, in one transaction, or none when any cell cannot be imported, listed in \`problems\`. Columns that name no field are ignored, attachment fields included. Importing fires no rules. ${dataNote('create')}`,
+        description: `Adds a record for each row of a CSV file, at most ${MAX_IMPORT_ROWS} rows: every row, in one transaction, or none when any cell cannot be imported, listed in \`problems\`. Columns that name no field are ignored, attachment fields included. Importing fires no rules. With \`replace\`, the table is emptied first in the same transaction, as \`POST /tables/{table}/empty\` does, which also requires the \`use\` and \`manage\` actions of the \`visualBuilder.studio\` settings item. ${dataNote('create')}`,
         responses: {
           200: dataResponse(ImportResultSchema),
           ...apiErrorResponses,
+          400: apiErrorResponse(
+            400,
+            'When a replacing import is not confirmed, or records of other tables link to the table.',
+          ),
           404: apiErrorResponse(404),
           413: apiErrorResponse(
             413,
@@ -845,14 +899,20 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('json', ImportRequestSchema),
       async (context) => {
         const { table } = context.req.valid('param');
+        const request = context.req.valid('json');
         const authz = context.get('authz');
+        // Replacing empties the table, which only those who manage the builder's tables may do.
+        if (request.replace) {
+          await authz.require(BUILDER_USE);
+          await authz.require(BUILDER_MANAGE);
+        }
         const user = userOf(authz);
-        return context.json({
-          data: await importer.run(table, context.req.valid('json'), {
-            access: await accessOf(authz, table, 'create'),
-            ...(user === undefined ? {} : { actor: user }),
-          }),
+        const data = await importer.run(table, request, {
+          access: await accessOf(authz, table, 'create'),
+          ...(user === undefined ? {} : { actor: user }),
         });
+        if (data.deleted) await files.removeAll(table);
+        return context.json({ data });
       },
     );
 
