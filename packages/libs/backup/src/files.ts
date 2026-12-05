@@ -13,7 +13,13 @@ import { join, relative, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { describeEntry } from './archive.js';
 import { BackupError, checkAbort } from './errors.js';
-import { assertArchivePath, canonical, contains, fileStat } from './paths.js';
+import {
+  assertArchivePath,
+  canonical,
+  contains,
+  fileStat,
+  isWindowsStreamSidecar,
+} from './paths.js';
 import type {
   BackupDisk,
   BackupTarget,
@@ -34,6 +40,16 @@ const internal = (segment: string) =>
   segment === '.nocobase-backup' ||
   segment.startsWith('.nocobase-backup-upload-') ||
   segment.startsWith('.nocobase-restore-');
+const isSafeSegment = (segment: string) =>
+  !segment.includes('/') && isSafeArchivePath(segment);
+const isSafeArchivePath = (path: string) => {
+  try {
+    assertArchivePath(path);
+    return true;
+  } catch {
+    return false;
+  }
+};
 const beneath = (parent: string, child: string) =>
   parent === child || child.startsWith(parent + '/');
 const portableRelative = (parent: string, child: string) =>
@@ -80,7 +96,7 @@ export async function resolveDisks(
         );
         for (const disk of nested) paths.add(portableRelative(root, disk.root));
         for (const path of config.excludePaths ?? []) {
-          assertArchivePath(path);
+          assertArchivePath(path, { disk: config.name });
           // Protect both the configured name and any resolved path within the disk.
           paths.add(path);
           const resolved = await canonical(join(root, path));
@@ -132,7 +148,16 @@ export async function copyDisk(
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       checkAbort(signal);
       const key = relativePath ? relativePath + '/' + entry.name : entry.name;
-      assertArchivePath(key);
+      // Not archived and not listed as skipped: its name cannot be stored in the manifest.
+      if (isWindowsStreamSidecar(entry.name) && !entry.isDirectory()) continue;
+      if (!isSafeSegment(entry.name)) {
+        throw new BackupError(
+          'BACKUP_UNSAFE_PATH',
+          `The file disk "${config.name}" contains ${JSON.stringify(key)}, whose name cannot be stored in a backup archive. Rename it or remove it, or exclude its directory with backup.disks.${config.name}.excludePaths.`,
+          { disk: config.name, path: key },
+        );
+      }
+      assertArchivePath(key, { disk: config.name });
       if (internal(entry.name) || entry.isSymbolicLink()) {
         skipped.add(key);
         continue;
@@ -339,7 +364,12 @@ export function missingFromArchive(
   const missing: FileReference[] = [];
   for (const ref of refs) {
     if (!included.has(ref.disk)) continue;
-    assertArchivePath(ref.key);
+    if (!isSafeArchivePath(ref.key))
+      throw new BackupError(
+        'BACKUP_UNSAFE_PATH',
+        `A database row references the file ${JSON.stringify(ref.key)} on disk "${ref.disk}", whose key cannot be stored in a backup archive.`,
+        { disk: ref.disk, path: ref.key },
+      );
     if (!files.has(`files/${ref.disk}/${ref.key}`)) missing.push(ref);
   }
   return missing;
