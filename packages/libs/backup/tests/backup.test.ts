@@ -430,6 +430,43 @@ describe('SQLite application backup', () => {
     rolledBack.close();
   });
 
+  it('leaves out Windows Zone.Identifier sidecars that WSL keeps beside copied files', async () => {
+    await writeFile(join(disk, 'upload.txt:Zone.Identifier'), '[ZoneTransfer]');
+    const created = await createOnline();
+    expect(created.manifest.disks[0]).toMatchObject({ count: 1 });
+    expect(
+      created.manifest.disks[0].mode === 'files' &&
+        created.manifest.disks[0].skippedPaths,
+    ).not.toContain('upload.txt:Zone.Identifier');
+    await expect(
+      verifyBackup(archive, { target, sha256: created.sha256 }),
+    ).resolves.toMatchObject({ ok: true });
+  });
+
+  it('names the file disk entry whose name cannot be archived', async () => {
+    await mkdir(join(disk, 'imports'));
+    await writeFile(join(disk, 'imports', 'report 10:30.csv'), 'data');
+    await expect(createOnline()).rejects.toMatchObject({
+      code: 'BACKUP_UNSAFE_PATH',
+      message: expect.stringContaining('"imports/report 10:30.csv"'),
+      details: { disk: 'local', path: 'imports/report 10:30.csv' },
+    });
+    expect(await readdir(join(disk, 'exports'))).toEqual([]);
+  });
+
+  it('names a database file reference whose key cannot be archived', async () => {
+    const db = new Sqlite(dbFile);
+    try {
+      db.exec("INSERT INTO uploads VALUES ('local', '../escape.txt')");
+    } finally {
+      db.close();
+    }
+    await expect(createOnline()).rejects.toMatchObject({
+      code: 'BACKUP_UNSAFE_PATH',
+      details: { disk: 'local', path: '../escape.txt' },
+    });
+  });
+
   it('rejects a non-regular archive member', async () => {
     await create({ cwd: disk, gzip: true, file: archive }, ['dangling']);
     expect(await verifyBackup(archive)).toMatchObject({

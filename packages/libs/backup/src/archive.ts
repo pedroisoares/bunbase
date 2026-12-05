@@ -339,7 +339,8 @@ function validateManifest(manifest: BackupManifest): void {
   }
   for (const disk of manifest.disks) {
     assertName(disk.name);
-    if (disk.mode === 'files') disk.skippedPaths.forEach(assertArchivePath);
+    if (disk.mode === 'files')
+      for (const path of disk.skippedPaths) assertArchivePath(path);
   }
 }
 

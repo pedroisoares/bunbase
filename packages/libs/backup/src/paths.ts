@@ -11,7 +11,10 @@ import {
 import { BackupError } from './errors.js';
 
 /** Path in the portable archive namespace. */
-export function assertArchivePath(path: string): void {
+export function assertArchivePath(
+  path: string,
+  details?: Readonly<Record<string, unknown>>,
+): void {
   const segments = path.split('/');
   if (
     /[\\:]/.test(path) ||
@@ -24,8 +27,17 @@ export function assertArchivePath(path: string): void {
     throw new BackupError(
       'BACKUP_UNSAFE_PATH',
       'An archive or file reference contains an unsafe path.',
+      { ...details, path },
     );
   }
+}
+
+/**
+ * Windows writes a `<file>:Zone.Identifier` sidecar next to files copied from Windows into a WSL filesystem. It holds
+ * only the download origin, and its colon cannot be represented in the portable archive namespace.
+ */
+export function isWindowsStreamSidecar(name: string): boolean {
+  return /^[^:]+:Zone\.Identifier$/.test(name);
 }
 
 export function assertName(name: string): void {
