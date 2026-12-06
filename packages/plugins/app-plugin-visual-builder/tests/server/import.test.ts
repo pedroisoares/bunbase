@@ -36,6 +36,29 @@ describe('reading CSV', () => {
       ['1', '2'],
     ]);
   });
+
+  it('reads a file MySQL wrote, with backslash escapes and \\N for NULL', () => {
+    expect(
+      parseCsv(
+        'id,solucao,obs\n1,"Trocou o cabo \\"azul\\"\\nem 2 salas","ok"\n2,\\N,"Linha 1\\\nlinha 2"\n3,"C:\\\\temp",\\N\n',
+      ),
+    ).toEqual([
+      ['id', 'solucao', 'obs'],
+      ['1', 'Trocou o cabo "azul"\nem 2 salas', 'ok'],
+      ['2', '', 'Linha 1\nlinha 2'],
+      ['3', 'C:\\temp', ''],
+    ]);
+  });
+
+  it('keeps backslashes as written in an ordinary file', () => {
+    expect(
+      parseCsv('caminho;nota\n"C:\\temp\\";"Diz ""oi"""\nD:\\dados;\\n'),
+    ).toEqual([
+      ['caminho', 'nota'],
+      ['C:\\temp\\', 'Diz "oi"'],
+      ['D:\\dados', '\\n'],
+    ]);
+  });
 });
 
 async function desk(

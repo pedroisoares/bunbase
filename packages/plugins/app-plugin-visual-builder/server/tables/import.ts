@@ -38,30 +38,63 @@ import type { VisualBuilderTables } from './service.js';
 /** How many records one insert adds. */
 const BATCH = 500;
 
-/** The rows of a CSV text: `,`, `;` or a tab between cells, as the header uses, and `"` around a cell that holds them. */
-export function parseCsv(text: string): string[][] {
-  const source = text.replace(/^\uFEFF/u, '');
-  const header = source.slice(0, source.search(/\r?\n|$/u));
-  const separator = [';', '\t', ','].reduce((best, candidate) =>
-    header.split(candidate).length > header.split(best).length
-      ? candidate
-      : best,
-  );
+/** What a backslash before each letter stands for in a file MySQL wrote; `\N`, NULL, only as a whole cell. */
+const BACKSLASH_ESCAPES: Readonly<Record<string, string>> = {
+  n: '\n',
+  r: '\r',
+  t: '\t',
+  '0': '',
+  Z: '\u001a',
+};
+
+interface CsvRead {
+  readonly rows: string[][];
+  /** Whether a quoted cell was left open at the end of the text, or something other than a separator followed one. */
+  readonly malformed: boolean;
+}
+
+/** The rows of `source`, with `\` escaping the character after it when `backslash` is set. */
+function readCsv(
+  source: string,
+  separator: string,
+  backslash: boolean,
+): CsvRead {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
   let quoted = false;
+  let malformed = false;
   for (let index = 0; index < source.length; index += 1) {
     const char = source[index];
+    if (backslash && char === '\\' && index + 1 < source.length) {
+      index += 1;
+      const next = source[index] ?? '';
+      if (next === 'N' && !quoted && cell === '') continue;
+      if (next === '\r' && source[index + 1] === '\n') index += 1;
+      cell += next === '\r' ? '\n' : (BACKSLASH_ESCAPES[next] ?? next);
+      continue;
+    }
     if (quoted) {
       if (char === '"') {
         if (source[index + 1] === '"') {
           cell += '"';
           index += 1;
-        } else quoted = false;
+        } else {
+          quoted = false;
+          const after = source[index + 1];
+          if (
+            after !== undefined &&
+            after !== separator &&
+            after !== '\n' &&
+            after !== '\r'
+          )
+            malformed = true;
+        }
       } else cell += char;
-    } else if (char === '"' && cell === '') quoted = true;
-    else if (char === separator) {
+    } else if (char === '"' && cell.trim() === '') {
+      cell = '';
+      quoted = true;
+    } else if (char === separator) {
       row.push(cell);
       cell = '';
     } else if (char === '\n' || char === '\r') {
@@ -77,7 +110,38 @@ export function parseCsv(text: string): string[][] {
     rows.push(row);
   }
   // Lines with nothing in them, such as the last line break of the file, are not rows.
-  return rows.filter((cells) => cells.some((value) => value.trim() !== ''));
+  return {
+    rows: rows.filter((cells) => cells.some((value) => value.trim() !== '')),
+    malformed: malformed || quoted,
+  };
+}
+
+/**
+ * The rows of a CSV text: `,`, `;` or a tab between cells, as the header uses, and `"` around a cell that holds them,
+ * with `""` for a quote inside it. A file MySQL wrote (`SELECT … INTO OUTFILE`, Workbench and other clients that
+ * follow it) escapes with a backslash instead: `\"` for a quote, `\n` for a line break and `\N` for NULL. Read
+ * the usual way, such a file leaves a quote open, text after a closing quote or rows longer than the header, or holds
+ * `\N` cells, and is then read the MySQL way, unless that reads no better.
+ */
+export function parseCsv(text: string): string[][] {
+  const source = text.replace(/^\uFEFF/u, '');
+  const header = source.slice(0, source.search(/\r?\n|$/u));
+  const separator = [';', '\t', ','].reduce((best, candidate) =>
+    header.split(candidate).length > header.split(best).length
+      ? candidate
+      : best,
+  );
+  const plain = readCsv(source, separator, false);
+  if (!source.includes('\\')) return plain.rows;
+  const width = plain.rows[0]?.length ?? 0;
+  const broken =
+    plain.malformed || plain.rows.some((cells) => cells.length > width);
+  const nulls = plain.rows.some((cells) => cells.includes('\\N'));
+  if (!broken && !nulls) return plain.rows;
+  const escaped = readCsv(source, separator, true);
+  return escaped.malformed || escaped.rows.some((cells) => cells.length > width)
+    ? plain.rows
+    : escaped.rows;
 }
 
 /** Text compared the way people read it: without accents, case, invisible characters or surrounding spaces. */
