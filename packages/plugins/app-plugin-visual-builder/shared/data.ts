@@ -162,8 +162,11 @@ export interface DataTableView extends TableView {
 /** The largest page of records one request lists. */
 export const MAX_RECORDS_PAGE_SIZE = 100;
 
-/** The longest long text a record may hold. */
-export const MAX_LONG_TEXT_LENGTH = 100_000;
+/**
+ * The longest long text a record may hold: as much as MySQL's `MEDIUMTEXT`, so that the long texts of a MySQL database
+ * (e-mails kept as HTML, with their styles and pictures) can be imported whole.
+ */
+export const MAX_LONG_TEXT_LENGTH = 16_777_215;
 
 /** The largest absolute value of a decimal field, which keeps 12 digits before the point. */
 export const MAX_DECIMAL = 999_999_999_999.99;
