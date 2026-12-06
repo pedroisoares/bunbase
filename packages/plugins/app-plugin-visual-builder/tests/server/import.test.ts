@@ -36,6 +36,29 @@ describe('reading CSV', () => {
       ['1', '2'],
     ]);
   });
+
+  it('reads a file MySQL wrote, with backslash escapes and \\N for NULL', () => {
+    expect(
+      parseCsv(
+        'id,solucao,obs\n1,"Trocou o cabo \\"azul\\"\\nem 2 salas","ok"\n2,\\N,"Linha 1\\\nlinha 2"\n3,"C:\\\\temp",\\N\n',
+      ),
+    ).toEqual([
+      ['id', 'solucao', 'obs'],
+      ['1', 'Trocou o cabo "azul"\nem 2 salas', 'ok'],
+      ['2', '', 'Linha 1\nlinha 2'],
+      ['3', 'C:\\temp', ''],
+    ]);
+  });
+
+  it('keeps backslashes as written in an ordinary file', () => {
+    expect(
+      parseCsv('caminho;nota\n"C:\\temp\\";"Diz ""oi"""\nD:\\dados;\\n'),
+    ).toEqual([
+      ['caminho', 'nota'],
+      ['C:\\temp\\', 'Diz "oi"'],
+      ['D:\\dados', '\\n'],
+    ]);
+  });
 });
 
 async function desk(
@@ -153,6 +176,27 @@ test('imports every row, reading cells as people write them', async ({
     [3, 'Monitor', null, null, null, null, null, null],
     [7, 'Já existe', null, null, null, null, null, null],
   ]);
+});
+
+test('imports long texts as long as a MySQL MEDIUMTEXT holds', async ({
+  connection,
+}) => {
+  const { records, importer } = await desk(connection);
+  await new VisualBuilderTables(() => connection).apply({
+    type: 'createTable',
+    name: 'notes',
+    title: 'Notas',
+    fields: [{ name: 'body', kind: 'longText', title: 'Solução' }],
+  });
+  const body = `<div style="direction:ltr">${'x'.repeat(300_000)}</div>`;
+  expect(
+    await importer.run('notes', {
+      csv: `Solução\n"${body.replace(/"/gu, '""')}"`,
+    }),
+  ).toMatchObject({ created: 1, problemCount: 0 });
+  const [note] = (await records.list('notes', { page: 1, pageSize: 1 }))
+    .records;
+  expect(note?.body).toBe(body);
 });
 
 test('adds nothing when any cell cannot be imported, and says which and why', async ({

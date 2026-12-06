@@ -57,7 +57,7 @@ export interface LinkOption {
 }
 
 const MAX_OPTIONS = 20;
-const MAX_LONG_TEXT_LENGTH = 100000;
+const MAX_LONG_TEXT_LENGTH = 16777215;
 const MAX_DECIMAL = 999999999999.99;
 const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
 
