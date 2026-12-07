@@ -215,6 +215,21 @@ const viVN: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Bạn không có quyền «Trình dựng trực quan · Quản lý bảng».',
     unknown: 'Đã xảy ra lỗi. Hãy thử lại.',
+    server: 'Máy chủ gặp lỗi ngoài dự kiến (HTTP {{status}}).',
+    requestId:
+      'Gửi mã này cho quản trị viên để tìm nguyên nhân trong nhật ký máy chủ: {{requestId}}.',
+    noResponse: 'Máy chủ không phản hồi. Hãy kiểm tra kết nối.',
+    violations: {
+      requiredWhen:
+        '“Chỉ bắt buộc khi trường khác có giá trị” chỉ áp dụng cho trường không luôn bắt buộc và có chứa giá trị.',
+      requiredWhenField:
+        'Hãy chọn một trường khác của bảng này cho điều kiện: văn bản, lựa chọn, số, có hoặc không, hoặc ngày.',
+      requiredWhenEquals:
+        'Giá trị của điều kiện không hợp với trường được so sánh: hãy chọn một lựa chọn của nó hoặc một giá trị hợp lệ.',
+      transitions: 'Các trạng thái nêu một lựa chọn mà trường không có.',
+      choices: 'Chỉ trường lựa chọn mới có các lựa chọn.',
+      indexed: 'Trường này không thể có chỉ mục.',
+    },
   },
   files: {
     usage: 'Tệp đính kèm của trình tạo trực quan',

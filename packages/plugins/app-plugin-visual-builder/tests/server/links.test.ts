@@ -123,6 +123,46 @@ test('a link must name a table, and a linked table cannot be dropped', async ({
   expect((await tables.list()).map((table) => table.name)).toEqual(['tickets']);
 });
 
+test('a link field takes a new title and description, and can be required while another field holds a value', async ({
+  connection,
+}) => {
+  const { tables, records } = await desk(connection);
+  const table = await tables.updateField('tickets', 'parent', {
+    title: 'Chamado de origem',
+    description: 'O chamado que este continua.',
+    requiredWhen: { field: 'summary', equals: 'Continuação' },
+  });
+  expect(table.fields.find(({ name }) => name === 'parent')).toMatchObject({
+    kind: 'link',
+    target: 'tickets',
+    title: 'Chamado de origem',
+    description: 'O chamado que este continua.',
+    required: false,
+    requiredWhen: { field: 'summary', equals: 'Continuação' },
+  });
+  expect(
+    (
+      await tables.updateField('tickets', 'parent', { description: null })
+    ).fields.find(({ name }) => name === 'parent'),
+  ).not.toHaveProperty('description');
+
+  const room = await records.create('places', { acronym: 'SALA2' });
+  expect(
+    await failure(
+      records.create('tickets', { summary: 'Continuação', place: room.id }),
+    ),
+  ).toEqual(['INVALID_INPUT', 'values.parent']);
+  const first = await records.create('tickets', {
+    summary: 'Sem rede',
+    place: room.id,
+  });
+  await records.create('tickets', {
+    summary: 'Continuação',
+    place: room.id,
+    parent: first.id,
+  });
+});
+
 test('records link by id, name what they link to, and keep linked records from being deleted', async ({
   connection,
 }) => {

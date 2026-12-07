@@ -122,6 +122,18 @@ test('an attachment field reads back without a column, and a record answers how 
   expect(
     tickets.fields.find((field) => field.name === 'evidence'),
   ).toMatchObject({ required: false });
+  expect(
+    (
+      await tables.updateField('tickets', 'evidence', {
+        title: 'Fotos',
+        description: 'Prints do problema.',
+      })
+    ).fields.find((field) => field.name === 'evidence'),
+  ).toMatchObject({
+    kind: 'attachment',
+    title: 'Fotos',
+    description: 'Prints do problema.',
+  });
 
   const ticket = await records.create('tickets', { summary: 'Sem rede' });
   expect(ticket.evidence).toBe(0);

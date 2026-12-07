@@ -223,6 +223,21 @@ const frFR: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Vous n’avez pas « Constructeur visuel · Gérer les tables ».',
     unknown: 'Une erreur est survenue. Réessayez.',
+    server: 'Le serveur a échoué de manière inattendue (HTTP {{status}}).',
+    requestId:
+      'Donnez à un administrateur ce code, qui retrouve la cause dans le journal du serveur : {{requestId}}.',
+    noResponse: 'Le serveur n’a pas répondu. Vérifiez la connexion.',
+    violations: {
+      requiredWhen:
+        '« Obligatoire seulement quand un autre champ a une valeur » ne vaut que pour un champ qui n’est pas toujours obligatoire et qui contient une valeur.',
+      requiredWhenField:
+        'Choisissez pour la condition un autre champ de cette table : texte, choix, nombre, oui ou non, ou date.',
+      requiredWhenEquals:
+        'La valeur de la condition ne convient pas au champ comparé : choisissez l’un de ses choix ou une valeur valide.',
+      transitions: 'Les états nomment un choix que le champ n’a pas.',
+      choices: 'Seul un champ à choix a des choix.',
+      indexed: 'Ce champ ne peut pas avoir d’index.',
+    },
   },
   files: {
     usage: 'Pièces jointes du constructeur visuel',

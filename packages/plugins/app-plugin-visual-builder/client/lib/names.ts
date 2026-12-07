@@ -59,6 +59,48 @@ export function errorKey(error: unknown): string {
   }
 }
 
+/** A line that says more about a failed request: a translation key and its values. */
+export interface ErrorDetail {
+  readonly key: string;
+  readonly values?: Readonly<Record<string, string | number>>;
+}
+
+/** The translation keys of the parts of a field's settings a refused change names, by `fieldViolations[].field`. */
+const VIOLATION_KEYS: Readonly<Record<string, string>> = {
+  requiredWhen: 'errors.violations.requiredWhen',
+  'requiredWhen.field': 'errors.violations.requiredWhenField',
+  'requiredWhen.equals': 'errors.violations.requiredWhenEquals',
+  transitions: 'errors.violations.transitions',
+  choices: 'errors.violations.choices',
+  indexed: 'errors.violations.indexed',
+};
+
+/**
+ * What else a failed request tells: which settings a refused change got wrong, or, for a failure the page has no
+ * message for, the HTTP status and the request id an administrator finds the cause under in the server's log.
+ */
+export function errorDetails(error: unknown): readonly ErrorDetail[] {
+  if (!error) return [];
+  if (!(error instanceof ApiClientError)) return [{ key: 'errors.noResponse' }];
+  if (errorKey(error) !== 'errors.unknown') {
+    const body = error.payload as {
+      error?: { fieldViolations?: readonly { field?: unknown }[] };
+    } | null;
+    const keys = (body?.error?.fieldViolations ?? []).flatMap(({ field }) =>
+      typeof field === 'string' && VIOLATION_KEYS[field]
+        ? [VIOLATION_KEYS[field]]
+        : [],
+    );
+    return [...new Set(keys)].map((key) => ({ key }));
+  }
+  return [
+    { key: 'errors.server', values: { status: error.status } },
+    ...(error.requestId
+      ? [{ key: 'errors.requestId', values: { requestId: error.requestId } }]
+      : []),
+  ];
+}
+
 /** The fields a refused record names, as `fieldViolations` lists them (`values.borrower` is `borrower`). */
 export function violatedFields(error: unknown): readonly string[] {
   if (!(error instanceof ApiClientError)) return [];

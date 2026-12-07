@@ -222,6 +222,21 @@ const deDE: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Ihnen fehlt «Visueller Builder · Tabellen verwalten».',
     unknown: 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
+    server: 'Der Server ist unerwartet fehlgeschlagen (HTTP {{status}}).',
+    requestId:
+      'Geben Sie einem Administrator diesen Code, mit dem er die Ursache im Serverprotokoll findet: {{requestId}}.',
+    noResponse: 'Der Server hat nicht geantwortet. Prüfen Sie die Verbindung.',
+    violations: {
+      requiredWhen:
+        '„Nur erforderlich, wenn ein anderes Feld einen Wert hat“ gilt nur für ein Feld, das nicht immer erforderlich ist und einen Wert enthält.',
+      requiredWhenField:
+        'Wählen Sie für die Bedingung ein anderes Feld dieser Tabelle: Text, Auswahl, Zahl, Ja oder Nein oder Datum.',
+      requiredWhenEquals:
+        'Der Wert der Bedingung passt nicht zum verglichenen Feld: Wählen Sie eine seiner Optionen oder einen gültigen Wert.',
+      transitions: 'Die Zustände nennen eine Option, die das Feld nicht hat.',
+      choices: 'Nur ein Auswahlfeld hat Optionen.',
+      indexed: 'Dieses Feld kann keinen Index haben.',
+    },
   },
   files: {
     usage: 'Anhänge des visuellen Builders',

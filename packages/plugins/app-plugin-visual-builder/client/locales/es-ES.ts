@@ -219,6 +219,21 @@ const esES: VisualBuilderResource = {
       'Algunos valores no son válidos. Revisa los nombres, títulos y opciones.',
     AUTHORIZATION_DENIED: 'No tienes «Constructor visual · Gestionar tablas».',
     unknown: 'Algo salió mal. Inténtalo de nuevo.',
+    server: 'El servidor falló de forma inesperada (HTTP {{status}}).',
+    requestId:
+      'Da a un administrador este código, que localiza la causa en el registro del servidor: {{requestId}}.',
+    noResponse: 'El servidor no respondió. Comprueba la conexión.',
+    violations: {
+      requiredWhen:
+        '«Obligatorio solo cuando otro campo tenga un valor» solo sirve para un campo que no es siempre obligatorio y que guarda un valor.',
+      requiredWhenField:
+        'Elige para la condición otro campo de esta tabla: texto, opción, número, sí o no, o fecha.',
+      requiredWhenEquals:
+        'El valor de la condición no encaja con el campo que compara: elige una de sus opciones o un valor válido.',
+      transitions: 'Los estados nombran una opción que el campo no tiene.',
+      choices: 'Solo un campo de opciones tiene opciones.',
+      indexed: 'Este campo no admite índice.',
+    },
   },
   files: {
     usage: 'Adjuntos del constructor visual',

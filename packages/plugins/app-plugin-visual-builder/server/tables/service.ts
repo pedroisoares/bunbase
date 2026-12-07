@@ -540,17 +540,22 @@ export class VisualBuilderTables {
           metadata: { removed },
         });
     }
-    await this.connection().collectionMetadata.updateField(
-      collectionNameOf(name),
-      field,
-      {
-        ...(patch.title === undefined ? {} : { title: patch.title }),
-        ...(patch.description === undefined
-          ? {}
-          : { description: patch.description || null }),
-        ...(patch.choices === undefined ? {} : { values: [...patch.choices] }),
-      },
-    );
+    if (current.kind === 'link' || current.kind === 'attachment')
+      await this.retitleRelation(name, field, patch);
+    else
+      await this.connection().collectionMetadata.updateField(
+        collectionNameOf(name),
+        field,
+        {
+          ...(patch.title === undefined ? {} : { title: patch.title }),
+          ...(patch.description === undefined
+            ? {}
+            : { description: patch.description || null }),
+          ...(patch.choices === undefined
+            ? {}
+            : { values: [...patch.choices] }),
+        },
+      );
     if (
       patch.transitions !== undefined ||
       patch.requiredWhen !== undefined ||
@@ -751,6 +756,34 @@ export class VisualBuilderTables {
 
   private async count(name: string): Promise<number> {
     return this.connection().repository(collectionNameOf(name)).count();
+  }
+
+  /**
+   * Changes the title or description of a link or attachment field. Such a field is a relation, so its title is kept
+   * with the relation and not as field metadata: a field entry under the same name would clash with the relation.
+   */
+  private async retitleRelation(
+    name: string,
+    field: string,
+    patch: TitlesPatch,
+  ): Promise<void> {
+    if (patch.title === undefined && patch.description === undefined) return;
+    const metadata = this.connection().collectionMetadata;
+    const collection = collectionNameOf(name);
+    const relation = (await metadata.get(collection))?.document.relations?.[
+      field
+    ];
+    if (!relation) throw fieldNotFound(name, field);
+    const { description: _previous, ...rest } = relation;
+    const description =
+      patch.description === undefined
+        ? relation.description
+        : patch.description || undefined;
+    await metadata.setRelation(collection, field, {
+      ...rest,
+      ...(patch.title === undefined ? {} : { title: patch.title }),
+      ...(description ? { description } : {}),
+    });
   }
 
   /** Keeps `behaviour` for the field, or forgets it when it holds nothing. */

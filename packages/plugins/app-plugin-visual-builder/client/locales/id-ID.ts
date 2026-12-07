@@ -218,6 +218,21 @@ const idID: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Anda tidak memiliki «Pembangun visual · Kelola tabel».',
     unknown: 'Terjadi kesalahan. Coba lagi.',
+    server: 'Server gagal secara tak terduga (HTTP {{status}}).',
+    requestId:
+      'Berikan kode ini kepada administrator untuk menemukan penyebabnya di log server: {{requestId}}.',
+    noResponse: 'Server tidak menjawab. Periksa koneksi Anda.',
+    violations: {
+      requiredWhen:
+        '“Wajib hanya jika bidang lain berisi nilai” hanya berlaku untuk bidang yang tidak selalu wajib dan menyimpan nilai.',
+      requiredWhenField:
+        'Pilih bidang lain dari tabel ini untuk kondisi: teks, pilihan, angka, ya atau tidak, atau tanggal.',
+      requiredWhenEquals:
+        'Nilai kondisi tidak cocok dengan bidang yang dibandingkan: pilih salah satu pilihannya atau nilai yang valid.',
+      transitions: 'Status menyebut pilihan yang tidak dimiliki bidang ini.',
+      choices: 'Hanya bidang pilihan yang memiliki pilihan.',
+      indexed: 'Bidang ini tidak dapat diberi indeks.',
+    },
   },
   files: {
     usage: 'Lampiran pembuat visual',
