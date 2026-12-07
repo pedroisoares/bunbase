@@ -390,6 +390,25 @@ const zhTW: VisualBuilderResource = {
     },
   },
   rules: {
+    placeholders: {
+      noField:
+        '{{placeholder}}：「{{table}}」沒有名為「{{field}}」的欄位。請寫欄位的名稱，而不是標題。',
+      noLink:
+        '{{placeholder}}：「{{table}}」沒有名為「{{field}}」的關聯欄位。點號前請寫關聯欄位的名稱，而不是標題。',
+      noLinkedField:
+        '{{placeholder}}：「{{link}}」關聯的「{{table}}」沒有名為「{{field}}」的欄位。請寫欄位的名稱，而不是標題。',
+    },
+    where: {
+      line: '{{where}}：{{description}}',
+      action: '動作 {{number}}（{{kind}}）',
+      actionField: '動作 {{number}}（{{kind}}），欄位「{{field}}」',
+      condition: '條件',
+      schedule: '排程',
+      recipients: '接收人',
+      message: '訊息',
+      page: '開啟的頁面',
+      other: '{{path}}',
+    },
     notify: '通知人員',
     heading: '規則',
     new: '新增規則',

@@ -24,6 +24,7 @@ import {
 } from '../api.js';
 import { linkedTable } from '../lib/action-draft.js';
 import { errorKey, suggestName } from '../lib/names.js';
+import { ruleViolations } from '../lib/rule-problems.js';
 import {
   EMPTY_RULE,
   conditionFields,
@@ -37,7 +38,7 @@ import {
   type RuleDraft,
 } from '../lib/rule-draft.js';
 import { FieldControl } from './record-dialog.js';
-import { RuleActions } from './rule-actions.js';
+import { PlaceholderProblems, RuleActions } from './rule-actions.js';
 import { Button } from './ui/button.js';
 import {
   Dialog,
@@ -435,6 +436,10 @@ export function RuleDialog(props: {
       actionsLoaded: true,
     });
   const editing = !!props.rule;
+  // The actions the failed save sent are the draft's, numbered as the dialog shows them.
+  const violations = action.isError
+    ? ruleViolations(action.error, draft.actions, table.data, tableOf)
+    : [];
   const problems = draftProblems(draft, table.data, tableOf);
   const ready =
     problems.length === 0 &&
@@ -656,6 +661,11 @@ export function RuleDialog(props: {
                 }
               />
             </label>
+            <PlaceholderProblems
+              text={`${draft.messageTitle} ${draft.messageBody}`}
+              table={table.data}
+              tableOf={tableOf}
+            />
             {table.data ? (
               <div className='flex flex-wrap items-center gap-1'>
                 <span className='text-xs text-muted-foreground'>
@@ -733,9 +743,28 @@ export function RuleDialog(props: {
         </label>
 
         {action.isError ? (
-          <p role='alert' className='text-sm text-destructive'>
-            {t(errorKey(action.error))}
-          </p>
+          <div role='alert' className='grid gap-1 text-sm text-destructive'>
+            <p>{t(errorKey(action.error))}</p>
+            {violations.length ? (
+              <ul className='grid list-disc gap-0.5 pl-5 text-xs'>
+                {violations.map((violation) => (
+                  <li key={`${violation.path}-${violation.description}`}>
+                    {t('rules.where.line', {
+                      where: t(violation.where.key, {
+                        ...violation.where.values,
+                        ...(violation.where.values?.kind
+                          ? { kind: t(String(violation.where.values.kind)) }
+                          : {}),
+                        interpolation: { escapeValue: false },
+                      }),
+                      description: violation.description,
+                      interpolation: { escapeValue: false },
+                    })}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         ) : null}
         {props.rule?.event === 'scheduled' ? (
           <div className='flex flex-wrap items-center gap-2'>

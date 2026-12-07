@@ -430,6 +430,25 @@ const deDE: VisualBuilderResource = {
     },
   },
   rules: {
+    placeholders: {
+      noField:
+        '{{placeholder}}: „{{table}}“ hat kein Feld mit dem Namen „{{field}}“. Schreiben Sie den Namen des Feldes, nicht seinen Titel.',
+      noLink:
+        '{{placeholder}}: „{{table}}“ hat kein Verknüpfungsfeld mit dem Namen „{{field}}“. Schreiben Sie vor den Punkt den Namen eines Verknüpfungsfeldes, nicht seinen Titel.',
+      noLinkedField:
+        '{{placeholder}}: „{{table}}“, auf die „{{link}}“ verweist, hat kein Feld mit dem Namen „{{field}}“. Schreiben Sie den Namen des Feldes, nicht seinen Titel.',
+    },
+    where: {
+      line: '{{where}}: {{description}}',
+      action: 'Aktion {{number}} ({{kind}})',
+      actionField: 'Aktion {{number}} ({{kind}}), Feld „{{field}}“',
+      condition: 'Bedingung',
+      schedule: 'Zeitplan',
+      recipients: 'Empfänger',
+      message: 'Nachricht',
+      page: 'Zu öffnende Seite',
+      other: '{{path}}',
+    },
     notify: 'Personen benachrichtigen',
     heading: 'Regeln',
     new: 'Neue Regel',

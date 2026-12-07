@@ -421,6 +421,25 @@ const jaJP: VisualBuilderResource = {
     },
   },
   rules: {
+    placeholders: {
+      noField:
+        '{{placeholder}}：「{{table}}」に「{{field}}」という名前のフィールドはありません。タイトルではなくフィールドの名前を書いてください。',
+      noLink:
+        '{{placeholder}}：「{{table}}」に「{{field}}」という名前のリンクフィールドはありません。ドットの前には、タイトルではなくリンクフィールドの名前を書いてください。',
+      noLinkedField:
+        '{{placeholder}}：「{{link}}」のリンク先「{{table}}」に「{{field}}」という名前のフィールドはありません。タイトルではなくフィールドの名前を書いてください。',
+    },
+    where: {
+      line: '{{where}}：{{description}}',
+      action: 'アクション {{number}}（{{kind}}）',
+      actionField: 'アクション {{number}}（{{kind}}）、フィールド「{{field}}」',
+      condition: '条件',
+      schedule: 'スケジュール',
+      recipients: '通知先',
+      message: 'メッセージ',
+      page: '開くページ',
+      other: '{{path}}',
+    },
     notify: '通知する',
     heading: 'ルール',
     new: '新しいルール',

@@ -426,6 +426,25 @@ const esES: VisualBuilderResource = {
     },
   },
   rules: {
+    placeholders: {
+      noField:
+        '{{placeholder}}: «{{table}}» no tiene ningún campo llamado “{{field}}”. Escriba el nombre del campo, no su título.',
+      noLink:
+        '{{placeholder}}: «{{table}}» no tiene ningún campo de enlace llamado “{{field}}”. Antes del punto, escriba el nombre de un campo de enlace, no su título.',
+      noLinkedField:
+        '{{placeholder}}: «{{table}}», a la que enlaza «{{link}}», no tiene ningún campo llamado “{{field}}”. Escriba el nombre del campo, no su título.',
+    },
+    where: {
+      line: '{{where}}: {{description}}',
+      action: 'Acción {{number}} ({{kind}})',
+      actionField: 'Acción {{number}} ({{kind}}), campo «{{field}}»',
+      condition: 'Condición',
+      schedule: 'Horario',
+      recipients: 'Quién recibe el aviso',
+      message: 'Mensaje',
+      page: 'Página que se abre',
+      other: '{{path}}',
+    },
     notify: 'Avisar a personas',
     heading: 'Reglas',
     new: 'Nueva regla',

@@ -30,6 +30,7 @@ import {
   type ValueSource,
 } from '../lib/action-draft.js';
 import type { TableOf } from '../lib/rule-draft.js';
+import { templateProblems } from '../lib/rule-problems.js';
 import { FieldControl } from './record-dialog.js';
 import { Button } from './ui/button.js';
 import { Input } from './ui/input.js';
@@ -38,6 +39,29 @@ const SELECT_CLASS =
   'h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30';
 const TEXTAREA_CLASS =
   'min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30';
+
+/** Why the `{{field}}` placeholders of `text` name nothing the record holds, one line each. */
+export function PlaceholderProblems(props: {
+  readonly text: string;
+  readonly table: TableView | undefined;
+  readonly tableOf: TableOf;
+}): ReactElement | null {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const problems = templateProblems(props.text, props.table, props.tableOf);
+  if (!problems.length) return null;
+  return (
+    <div role='alert' className='grid gap-0.5 text-xs text-destructive'>
+      {problems.map((problem) => (
+        <p key={`${problem.key}-${problem.values.placeholder}`}>
+          {t(`rules.placeholders.${problem.key}`, {
+            ...problem.values,
+            interpolation: { escapeValue: false },
+          })}
+        </p>
+      ))}
+    </div>
+  );
+}
 
 /** An e-mail a rule sends: to addresses written or held by the record, with a subject and text. */
 function EmailEditor(props: {
@@ -121,6 +145,11 @@ function EmailEditor(props: {
           }
         />
       </label>
+      <PlaceholderProblems
+        text={action.subject}
+        table={props.table}
+        tableOf={props.tableOf}
+      />
       <label className='grid gap-1 text-sm'>
         {t('ruleActions.emailBody')}
         <textarea
@@ -133,6 +162,11 @@ function EmailEditor(props: {
           }
         />
       </label>
+      <PlaceholderProblems
+        text={action.body}
+        table={props.table}
+        tableOf={props.tableOf}
+      />
     </>
   );
 }
@@ -141,6 +175,8 @@ function EmailEditor(props: {
 function ValueEditor(props: {
   readonly target: FieldView;
   readonly source: TableView;
+  /** Finds the tables the source's link fields link to, for `{{link.field}}`. */
+  readonly tableOf: TableOf;
   readonly adding: boolean;
   /** For a field of a linked record, which may be kept as it is. */
   readonly changing?: boolean;
@@ -191,6 +227,11 @@ function ValueEditor(props: {
           })}
           value={value.template}
           maxLength={1000}
+          aria-invalid={
+            templateProblems(value.template, source, props.tableOf).length
+              ? true
+              : undefined
+          }
           onChange={(event) =>
             props.onChange({ ...value, template: event.target.value })
           }
@@ -211,6 +252,15 @@ function ValueEditor(props: {
             </option>
           ))}
         </select>
+      ) : null}
+      {value.source === 'template' ? (
+        <div className='sm:col-span-2'>
+          <PlaceholderProblems
+            text={value.template}
+            table={source}
+            tableOf={props.tableOf}
+          />
+        </div>
       ) : null}
     </div>
   );
@@ -299,6 +349,7 @@ export function RuleActions(props: {
                 <ValueEditor
                   target={target}
                   source={table}
+                  tableOf={props.tableOf}
                   adding={false}
                   value={action.to}
                   onChange={(to) => replace(index, { ...action, to })}
@@ -370,6 +421,7 @@ export function RuleActions(props: {
                       <ValueEditor
                         target={field}
                         source={table}
+                        tableOf={props.tableOf}
                         adding={false}
                         changing
                         value={
@@ -435,6 +487,7 @@ export function RuleActions(props: {
                     <ValueEditor
                       target={field}
                       source={table}
+                      tableOf={props.tableOf}
                       adding
                       value={
                         action.values[field.name] ??

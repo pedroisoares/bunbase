@@ -390,6 +390,25 @@ const zhCN: VisualBuilderResource = {
     },
   },
   rules: {
+    placeholders: {
+      noField:
+        '{{placeholder}}：「{{table}}」没有名为“{{field}}”的字段。请写字段的名称，而不是标题。',
+      noLink:
+        '{{placeholder}}：「{{table}}」没有名为“{{field}}”的关联字段。点号前请写关联字段的名称，而不是标题。',
+      noLinkedField:
+        '{{placeholder}}：「{{link}}」关联的「{{table}}」没有名为“{{field}}”的字段。请写字段的名称，而不是标题。',
+    },
+    where: {
+      line: '{{where}}：{{description}}',
+      action: '动作 {{number}}（{{kind}}）',
+      actionField: '动作 {{number}}（{{kind}}），字段「{{field}}」',
+      condition: '条件',
+      schedule: '计划',
+      recipients: '接收人',
+      message: '消息',
+      page: '打开的页面',
+      other: '{{path}}',
+    },
     notify: '通知人员',
     heading: '规则',
     new: '新建规则',

@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import plugin from '../../client/plugin.js';
 import { RecordDialog } from '../../client/components/record-dialog.js';
+import { RuleActions } from '../../client/components/rule-actions.js';
 import { EditDialog } from '../../client/components/table-dialogs.js';
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import type { BuilderRecord } from '../../shared/data.js';
@@ -208,5 +209,55 @@ describe('states and conditional requirements', () => {
         'The condition’s value does not fit the field it compares',
       ),
     );
+  });
+});
+
+describe('rule actions', () => {
+  it('says which placeholder of an action names no field', async () => {
+    const history: TableView = {
+      name: 'history',
+      collection: 'bbHistory',
+      tableName: 'bb_history',
+      title: 'History',
+      fields: [
+        { name: 'note', kind: 'text', title: 'Note', required: false },
+        {
+          name: 'ticket',
+          kind: 'link',
+          title: 'Ticket',
+          required: false,
+          target: 'tickets',
+        },
+      ],
+    };
+    await render(
+      <RuleActions
+        table={history}
+        event='created'
+        tables={[]}
+        tableOf={(name) => (name === 'tickets' ? tickets : undefined)}
+        actions={[
+          {
+            type: 'set',
+            field: 'note',
+            to: {
+              source: 'template',
+              input: '',
+              template: '{{item.summary}} {{ticket.summary}} {{ticket.nope}}',
+              field: '',
+            },
+          },
+        ]}
+        onChange={() => undefined}
+      />,
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      '{{item.summary}}: «History» has no link field named “item”.',
+    );
+    expect(alert).toHaveTextContent(
+      '{{ticket.nope}}: «Tickets», which «Ticket» links to, has no field named “nope”.',
+    );
+    expect(alert).not.toHaveTextContent('{{ticket.summary}}');
   });
 });

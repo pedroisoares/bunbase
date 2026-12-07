@@ -14,6 +14,10 @@ import { isDateField, isTimeOfDay } from '../../shared/schedule.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
 import { actionDraftOf, actionOf, type ActionDraft } from './action-draft.js';
 import { inputOf, valueOf, type InputValue } from './record-values.js';
+import {
+  actionHasPlaceholderProblem,
+  templateProblems,
+} from './rule-problems.js';
 
 /** Finds a table the draft names, once it has loaded. */
 export type TableOf = (name: string) => TableView | undefined;
@@ -176,6 +180,11 @@ export function draftProblems(
   if (draft.notify) {
     if (!draft.roles.length && !draft.users.length) problems.push('recipients');
     if (!draft.messageTitle.trim()) problems.push('message');
+    else if (
+      templateProblems(draft.messageTitle, table, tableOf).length ||
+      templateProblems(draft.messageBody, table, tableOf).length
+    )
+      problems.push('placeholders');
   } else if (!draft.actions.length) problems.push('nothing');
   if (
     draft.actions.some(
@@ -183,6 +192,12 @@ export function draftProblems(
     )
   )
     problems.push('actions');
+  else if (
+    draft.actions.some((action) =>
+      actionHasPlaceholderProblem(action, table, tableOf),
+    )
+  )
+    problems.push('placeholders');
   return problems;
 }
 
