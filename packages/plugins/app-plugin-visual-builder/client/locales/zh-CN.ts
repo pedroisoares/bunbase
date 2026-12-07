@@ -79,6 +79,7 @@ const zhCN: VisualBuilderResource = {
     actions: '操作',
     editField: '编辑 {{title}}',
     dropField: '删除 {{title}}',
+    renameField: '重命名 {{title}}',
     loadFailed: '无法加载此表，它可能已被删除。',
   },
   fields: {
@@ -127,6 +128,25 @@ const zhCN: VisualBuilderResource = {
   addField: {
     title: '向 {{table}} 添加字段',
     submit: '添加字段',
+  },
+  rename: {
+    title: '重命名字段「{{title}}」',
+    description:
+      '更改字段的内部名称。其值保留，使用它的构建器页面、规则和文档会改用新名称。',
+    current: '当前名称：',
+    name: '新名称',
+    warning: '仅用于开发和测试。对于正在使用的系统，请新建字段并迁移数据。',
+    save: '重命名',
+    done: '字段现在名为 {{name}}。',
+    updated:
+      '同时更新：{{pages}} 个页面、{{rules}} 条规则、{{documents}} 个文档、{{behaviours}} 项字段设置、{{history}} 条历史记录和 {{files}} 个文件。',
+    notUpdated: '以下仍使用旧名称，请手动修改：',
+    leftovers: {
+      restrictedGrants: '各角色对此受限字段的权限：请重新授予。',
+      outsideBuilder:
+        '构建器之外的一切：API 集成、为导入保存的 CSV 文件、之前导出的系统。',
+    },
+    close: '关闭',
   },
   edit: {
     title: '编辑 {{title}}',
@@ -189,6 +209,9 @@ const zhCN: VisualBuilderResource = {
     RECORD_NOT_FOUND: '该记录已不存在。',
     TABLE_EXISTS: '已存在同名的表。',
     FIELD_EXISTS: '该表已有同名字段。',
+    FIELD_RENAME_DISABLED:
+      '此应用已关闭字段重命名。仅在开发或测试环境中、并在 config.yml 中设置 visualBuilder.allowFieldRename 时允许。',
+    UNRESTRICTED_REQUIRED: '只有 root 管理员可以重命名字段。',
     CHOICES_REMOVED: '已有选项不能删除，因为记录可能正在使用它们。',
     CONFIRMATION_REQUIRED: '请输入完全一致的名称以确认。',
     INVALID_INPUT: '部分值无效，请检查名称、标题和选项。',

@@ -60,4 +60,9 @@ export const ACCESS_SECTION = 'visualBuilder';
 export interface VisualBuilderMe {
   /** Whether the caller holds `manage`, and so may create, alter and drop the builder's tables. */
   readonly manageTables: boolean;
+  /**
+   * Whether the caller may rename a field of a builder table: only an unrestricted identity (root), and only where the
+   * application switches it on with `visualBuilder.allowFieldRename` outside production.
+   */
+  readonly renameFields: boolean;
 }

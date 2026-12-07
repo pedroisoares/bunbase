@@ -80,6 +80,7 @@ const esES: VisualBuilderResource = {
     actions: 'Acciones',
     editField: 'Editar {{title}}',
     dropField: 'Eliminar {{title}}',
+    renameField: 'Renombrar {{title}}',
     loadFailed: 'No se pudo cargar esta tabla. Puede que se haya eliminado.',
   },
   fields: {
@@ -135,6 +136,27 @@ const esES: VisualBuilderResource = {
   addField: {
     title: 'Añadir un campo a {{table}}',
     submit: 'Añadir campo',
+  },
+  rename: {
+    title: 'Renombrar el campo «{{title}}»',
+    description:
+      'Cambia el nombre interno del campo. Sus valores se conservan, y las páginas, reglas y documentos del constructor que lo usan pasan al nombre nuevo.',
+    current: 'Nombre actual:',
+    name: 'Nombre nuevo',
+    warning:
+      'Solo para desarrollo y pruebas. En un sistema en uso, cree un campo nuevo y traslade los datos.',
+    save: 'Renombrar',
+    done: 'El campo ahora se llama {{name}}.',
+    updated:
+      'También actualizados: {{pages}} páginas, {{rules}} reglas, {{documents}} documentos, {{behaviours}} ajustes de campo, {{history}} entradas de historial y {{files}} archivos.',
+    notUpdated: 'Sigue usando el nombre anterior, cámbielo a mano:',
+    leftovers: {
+      restrictedGrants:
+        'Los permisos de los roles sobre este campo restringido: vuelva a concederlos.',
+      outsideBuilder:
+        'Todo lo que está fuera del constructor: integraciones por API, archivos CSV guardados para importar, sistemas exportados antes.',
+    },
+    close: 'Cerrar',
   },
   edit: {
     title: 'Editar {{title}}',
@@ -212,6 +234,9 @@ const esES: VisualBuilderResource = {
     RECORD_NOT_FOUND: 'Este registro ya no existe.',
     TABLE_EXISTS: 'Ya existe una tabla con este nombre.',
     FIELD_EXISTS: 'Esta tabla ya tiene un campo con este nombre.',
+    FIELD_RENAME_DISABLED:
+      'Renombrar campos está desactivado en esta aplicación. Solo se permite en desarrollo o pruebas, con visualBuilder.allowFieldRename en config.yml.',
+    UNRESTRICTED_REQUIRED: 'Solo el administrador root puede renombrar campos.',
     CHOICES_REMOVED:
       'Las opciones existentes no se pueden quitar, porque los registros pueden usarlas.',
     CONFIRMATION_REQUIRED: 'Escribe el nombre exacto para confirmar.',

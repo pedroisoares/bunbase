@@ -79,6 +79,7 @@ const zhTW: VisualBuilderResource = {
     actions: '操作',
     editField: '編輯 {{title}}',
     dropField: '刪除 {{title}}',
+    renameField: '重新命名 {{title}}',
     loadFailed: '無法載入此資料表，它可能已被刪除。',
   },
   fields: {
@@ -127,6 +128,25 @@ const zhTW: VisualBuilderResource = {
   addField: {
     title: '向 {{table}} 新增欄位',
     submit: '新增欄位',
+  },
+  rename: {
+    title: '重新命名欄位「{{title}}」',
+    description:
+      '變更欄位的內部名稱。其值保留，使用它的建構器頁面、規則和文件會改用新名稱。',
+    current: '目前名稱：',
+    name: '新名稱',
+    warning: '僅用於開發和測試。對於正在使用的系統，請新增欄位並遷移資料。',
+    save: '重新命名',
+    done: '欄位現在名為 {{name}}。',
+    updated:
+      '同時更新：{{pages}} 個頁面、{{rules}} 條規則、{{documents}} 份文件、{{behaviours}} 項欄位設定、{{history}} 筆歷史記錄和 {{files}} 個檔案。',
+    notUpdated: '以下仍使用舊名稱，請手動修改：',
+    leftovers: {
+      restrictedGrants: '各角色對此受限欄位的權限：請重新授予。',
+      outsideBuilder:
+        '建構器之外的一切：API 整合、為匯入保存的 CSV 檔案、之前匯出的系統。',
+    },
+    close: '關閉',
   },
   edit: {
     title: '編輯 {{title}}',
@@ -189,6 +209,9 @@ const zhTW: VisualBuilderResource = {
     RECORD_NOT_FOUND: '這筆記錄已不存在。',
     TABLE_EXISTS: '已有同名的資料表。',
     FIELD_EXISTS: '此資料表已有同名欄位。',
+    FIELD_RENAME_DISABLED:
+      '此應用已關閉欄位重新命名。僅在開發或測試環境中、並在 config.yml 中設定 visualBuilder.allowFieldRename 時允許。',
+    UNRESTRICTED_REQUIRED: '只有 root 管理員可以重新命名欄位。',
     CHOICES_REMOVED: '既有選項不能刪除，因為記錄可能正在使用。',
     CONFIRMATION_REQUIRED: '請輸入完全一致的名稱以確認。',
     INVALID_INPUT: '部分值無效，請檢查名稱、標題和選項。',

@@ -63,6 +63,11 @@ import { createRecipientDirectory } from '../rules/directory.js';
 import type { RecordChange } from '../rules/runner.js';
 import { VisualBuilderFiles, contentHeaders } from '../tables/files.js';
 import { VisualBuilderImport } from '../tables/import.js';
+import {
+  fieldRenameEnabled,
+  renameField,
+  type VisualBuilderConfig,
+} from '../tables/rename.js';
 import type { RecordAccess } from '../tables/records.js';
 import {
   BuilderRecordSchema,
@@ -102,6 +107,8 @@ import {
   FieldInputSchema,
   FieldParams,
   FieldPatchSchema,
+  FieldRenameRequest,
+  FieldRenameResultSchema,
   MeSchema,
   OpenPageViewSchema,
   PageInputSchema,
@@ -239,6 +246,16 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     };
     const router = new Hono();
     const routes = new Hono<AuthorizationEnv>();
+
+    /** Whether the application switches renaming fields on, outside production. */
+    const renameEnabled = () =>
+      fieldRenameEnabled(
+        app.config.get<VisualBuilderConfig>('visualBuilder'),
+        app.nodeEnv,
+      );
+    /** Whether the caller may rename fields: renaming is switched on, and they are unrestricted (root). */
+    const mayRenameFields = async (authz: Authz): Promise<boolean> =>
+      renameEnabled() && (await authz.snapshot()).unrestricted;
 
     const mayUse: MiddlewareHandler<AuthorizationEnv> = async (
       context,
@@ -445,8 +462,11 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         responses: { 200: dataResponse(MeSchema), ...apiErrorResponses },
       }),
       async (context) => {
+        const authz = context.get('authz');
+        const manageTables = await authz.can(BUILDER_MANAGE);
         const data: VisualBuilderMe = {
-          manageTables: await context.get('authz').can(BUILDER_MANAGE),
+          manageTables,
+          renameFields: manageTables && (await mayRenameFields(authz)),
         };
         return context.json({ data });
       },
@@ -681,6 +701,48 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
             context.req.valid('json'),
           ),
         });
+      },
+    );
+
+    routes.post(
+      '/tables/:table/fields/:field/rename',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Rename a field of a builder table',
+        operationId: 'visualBuilderRenameField',
+        description: `Changes a field's internal name: its column keeps its values, and the builder's pages, rules, documents, field states and conditions, attached files and history that name it are rewritten in one transaction where the database allows. What lies outside the builder, such as grants on a restricted field, API clients and systems exported earlier, keeps the old name and is listed in \`notUpdated\`. Meant for building a system, not for one in use: refused with \`FIELD_RENAME_DISABLED\` unless the application sets \`visualBuilder.allowFieldRename\` and does not run in production, and with \`UNRESTRICTED_REQUIRED\` for anyone but an unrestricted identity (root). ${MANAGE_NOTE}`,
+        responses: {
+          200: dataResponse(FieldRenameResultSchema),
+          ...writeErrors,
+          409: apiErrorResponse(409),
+        },
+      }),
+      apiValidator('param', FieldParams),
+      apiValidator('json', FieldRenameRequest),
+      async (context) => {
+        if (!renameEnabled())
+          throw new ApiError({
+            status: 'FAILED_PRECONDITION',
+            reason: 'FIELD_RENAME_DISABLED',
+            domain: VISUAL_BUILDER_NAMESPACE,
+            message:
+              'Renaming fields is switched off: set visualBuilder.allowFieldRename in a development or test application.',
+          });
+        if (!(await context.get('authz').snapshot()).unrestricted)
+          throw new ApiError({
+            status: 'PERMISSION_DENIED',
+            reason: 'UNRESTRICTED_REQUIRED',
+            domain: VISUAL_BUILDER_NAMESPACE,
+            message: 'Only an unrestricted identity (root) may rename a field.',
+          });
+        const { table, field } = context.req.valid('param');
+        const data = await renameField(tables, connection, {
+          table,
+          from: field,
+          to: context.req.valid('json').name,
+        });
+        return context.json({ data });
       },
     );
 

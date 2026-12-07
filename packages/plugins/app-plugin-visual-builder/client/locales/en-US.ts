@@ -80,6 +80,7 @@ const enUS = {
     actions: 'Actions',
     editField: 'Edit {{title}}',
     dropField: 'Delete {{title}}',
+    renameField: 'Rename {{title}}',
     loadFailed: 'This table could not be loaded. It may have been deleted.',
   },
   fields: {
@@ -135,6 +136,27 @@ const enUS = {
   addField: {
     title: 'Add a field to {{table}}',
     submit: 'Add field',
+  },
+  rename: {
+    title: 'Rename the field «{{title}}»',
+    description:
+      'Changes the internal name of the field. Its values stay, and the pages, rules and documents of the builder that use it follow the new name.',
+    current: 'Current name:',
+    name: 'New name',
+    warning:
+      'Only for development and testing. In a system in use, create a new field and move the data instead.',
+    save: 'Rename',
+    done: 'The field is now called {{name}}.',
+    updated:
+      'Also updated: {{pages}} pages, {{rules}} rules, {{documents}} documents, {{behaviours}} field settings, {{history}} history entries and {{files}} files.',
+    notUpdated: 'Still uses the old name, change it by hand:',
+    leftovers: {
+      restrictedGrants:
+        'The permissions of the roles on this restricted field: grant them again.',
+      outsideBuilder:
+        'Anything outside the builder: API integrations, CSV files kept for import, systems exported earlier.',
+    },
+    close: 'Close',
   },
   edit: {
     title: 'Edit {{title}}',
@@ -205,6 +227,9 @@ const enUS = {
     RECORD_NOT_FOUND: 'This record no longer exists.',
     TABLE_EXISTS: 'A table with this name already exists.',
     FIELD_EXISTS: 'This table already has a field with this name.',
+    FIELD_RENAME_DISABLED:
+      'Renaming fields is switched off in this application. It is allowed only in development or testing, with visualBuilder.allowFieldRename in config.yml.',
+    UNRESTRICTED_REQUIRED: 'Only the root administrator may rename fields.',
     CHOICES_REMOVED:
       'Existing choices cannot be removed, because records may use them.',
     CONFIRMATION_REQUIRED: 'Type the exact name to confirm.',
