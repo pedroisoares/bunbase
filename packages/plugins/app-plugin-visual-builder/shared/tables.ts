@@ -314,3 +314,28 @@ export function labelFieldOf(table: {
 }): string | undefined {
   return table.fields.find((field) => field.kind === 'text')?.name;
 }
+
+/** What renaming a field changed besides the field itself, and what still names it by its old name. */
+export interface FieldRenameResult {
+  readonly table: TableView;
+  /** How many of each the rename rewrote. */
+  readonly updated: {
+    readonly pages: number;
+    readonly rules: number;
+    readonly documents: number;
+    readonly behaviours: number;
+    readonly history: number;
+    readonly files: number;
+  };
+  /** What still names the field by its old name and has to be changed by hand. */
+  readonly notUpdated: readonly RenameLeftover[];
+}
+
+/**
+ * What a rename cannot reach: `restrictedGrants`, the grants on a restricted field in the permission sets, and
+ * `outsideBuilder`, anything outside the builder that uses the name, such as API clients, CSV files kept for import and
+ * systems exported earlier.
+ */
+export const RENAME_LEFTOVERS = ['restrictedGrants', 'outsideBuilder'] as const;
+
+export type RenameLeftover = (typeof RENAME_LEFTOVERS)[number];

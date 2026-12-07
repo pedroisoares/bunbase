@@ -80,6 +80,7 @@ const jaJP: VisualBuilderResource = {
     actions: '操作',
     editField: '{{title}} を編集',
     dropField: '{{title}} を削除',
+    renameField: '{{title}} の名前を変更',
     loadFailed:
       'このテーブルを読み込めませんでした。削除された可能性があります。',
   },
@@ -134,6 +135,27 @@ const jaJP: VisualBuilderResource = {
   addField: {
     title: '{{table}} にフィールドを追加',
     submit: 'フィールドを追加',
+  },
+  rename: {
+    title: 'フィールド「{{title}}」の名前を変更',
+    description:
+      'フィールドの内部名を変更します。値はそのまま残り、それを使うビルダーのページ、ルール、ドキュメントは新しい名前に追従します。',
+    current: '現在の名前:',
+    name: '新しい名前',
+    warning:
+      '開発とテスト専用です。運用中のシステムでは、新しいフィールドを作りデータを移してください。',
+    save: '名前を変更',
+    done: 'フィールド名は {{name}} になりました。',
+    updated:
+      '同時に更新: ページ {{pages}} 件、ルール {{rules}} 件、ドキュメント {{documents}} 件、フィールド設定 {{behaviours}} 件、履歴 {{history}} 件、ファイル {{files}} 件。',
+    notUpdated: 'まだ古い名前を使っているため、手動で変更してください:',
+    leftovers: {
+      restrictedGrants:
+        'この制限付きフィールドに対するロールの権限: もう一度付与してください。',
+      outsideBuilder:
+        'ビルダー外のすべて: API 連携、インポート用に保存した CSV、以前にエクスポートしたシステム。',
+    },
+    close: '閉じる',
   },
   edit: {
     title: '{{title}} を編集',
@@ -207,6 +229,9 @@ const jaJP: VisualBuilderResource = {
     RECORD_NOT_FOUND: 'このレコードはもう存在しません。',
     TABLE_EXISTS: '同じ名前のテーブルがすでにあります。',
     FIELD_EXISTS: 'このテーブルには同じ名前のフィールドがすでにあります。',
+    FIELD_RENAME_DISABLED:
+      'このアプリケーションではフィールド名の変更が無効です。開発またはテスト環境で、config.yml の visualBuilder.allowFieldRename を有効にした場合のみ許可されます。',
+    UNRESTRICTED_REQUIRED: 'フィールド名を変更できるのは root 管理者だけです。',
     CHOICES_REMOVED:
       '既存の選択肢はレコードで使われている可能性があるため削除できません。',
     CONFIRMATION_REQUIRED: '確認のため正確な名前を入力してください。',

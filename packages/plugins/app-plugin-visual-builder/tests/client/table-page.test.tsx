@@ -31,7 +31,7 @@ const loans: TableView = {
   ],
 };
 
-async function renderTable(manageTables: boolean) {
+async function renderTable(manageTables: boolean, renameFields = false) {
   const calls: ApiCall[] = [];
   await renderWithApp(
     <QueryClientProvider client={new QueryClient()}>
@@ -46,7 +46,26 @@ async function renderTable(manageTables: boolean) {
       route: '/visual-builder/tables/loanRequests',
       fetch: answerApi((call) => {
         calls.push(call);
-        if (call.path === 'visualBuilder/me') return { data: { manageTables } };
+        if (call.path === 'visualBuilder/me')
+          return { data: { manageTables, renameFields } };
+        if (
+          call.path ===
+          'visualBuilder/tables/loanRequests/fields/borrower/rename'
+        )
+          return {
+            data: {
+              table: loans,
+              updated: {
+                pages: 2,
+                rules: 1,
+                documents: 0,
+                behaviours: 0,
+                history: 0,
+                files: 0,
+              },
+              notUpdated: ['outsideBuilder'],
+            },
+          };
         if (
           call.path === 'visualBuilder/tables/loanRequests' &&
           call.method === 'GET'
@@ -139,5 +158,43 @@ describe('visual builder table page', () => {
     );
 
     expect(await screen.findByText('Table list')).toBeInTheDocument();
+  });
+
+  it('offers renaming a field only where the server allows it, and reports what it rewrote', async () => {
+    await renderTable(true);
+    await screen.findByRole('button', { name: 'Delete Borrower' });
+    expect(
+      screen.queryByRole('button', { name: 'Rename Borrower' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renames a field for root where renaming is switched on', async () => {
+    const { calls } = await renderTable(true, true);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Rename Borrower' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    const save = within(dialog).getByRole('button', { name: 'Rename' });
+    expect(save).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'status' },
+    });
+    expect(save).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'person' },
+    });
+    fireEvent.click(save);
+    expect(
+      await within(dialog).findByText('The field is now called person.'),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/2 pages, 1 rules/)).toBeInTheDocument();
+    expect(calls).toContainEqual(
+      expect.objectContaining({
+        path: 'visualBuilder/tables/loanRequests/fields/borrower/rename',
+        method: 'POST',
+        json: { name: 'person' },
+      }),
+    );
   });
 });

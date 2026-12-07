@@ -81,6 +81,7 @@ const ptBR: VisualBuilderResource = {
     actions: 'Ações',
     editField: 'Editar {{title}}',
     dropField: 'Excluir {{title}}',
+    renameField: 'Renomear {{title}}',
     loadFailed:
       'Não foi possível carregar esta tabela. Ela pode ter sido excluída.',
   },
@@ -137,6 +138,27 @@ const ptBR: VisualBuilderResource = {
   addField: {
     title: 'Adicionar campo em {{table}}',
     submit: 'Adicionar campo',
+  },
+  rename: {
+    title: 'Renomear o campo «{{title}}»',
+    description:
+      'Muda o nome interno do campo. Os valores continuam, e as páginas, regras e documentos do construtor que o usam passam a usar o nome novo.',
+    current: 'Nome atual:',
+    name: 'Nome novo',
+    warning:
+      'Somente para desenvolvimento e teste. Num sistema em uso, crie um campo novo e migre os dados.',
+    save: 'Renomear',
+    done: 'O campo agora se chama {{name}}.',
+    updated:
+      'Também atualizados: {{pages}} páginas, {{rules}} regras, {{documents}} documentos, {{behaviours}} configurações de campo, {{history}} itens de histórico e {{files}} arquivos.',
+    notUpdated: 'Ainda usa o nome antigo, ajuste à mão:',
+    leftovers: {
+      restrictedGrants:
+        'As permissões dos papéis neste campo restrito: conceda-as de novo.',
+      outsideBuilder:
+        'Tudo o que está fora do construtor: integrações pela API, planilhas CSV guardadas para importar, sistemas exportados antes.',
+    },
+    close: 'Fechar',
   },
   edit: {
     title: 'Editar {{title}}',
@@ -214,6 +236,9 @@ const ptBR: VisualBuilderResource = {
     RECORD_NOT_FOUND: 'Este registro não existe mais.',
     TABLE_EXISTS: 'Já existe uma tabela com esse nome.',
     FIELD_EXISTS: 'Esta tabela já tem um campo com esse nome.',
+    FIELD_RENAME_DISABLED:
+      'Renomear campos está desligado nesta aplicação. Só é permitido em desenvolvimento ou teste, com visualBuilder.allowFieldRename no config.yml.',
+    UNRESTRICTED_REQUIRED: 'Somente o administrador root pode renomear campos.',
     CHOICES_REMOVED:
       'Opções existentes não podem ser removidas, porque registros podem usá-las.',
     CONFIRMATION_REQUIRED: 'Digite o nome exato para confirmar.',

@@ -55,6 +55,7 @@ import type {
   TableSummary,
   TableView,
   TitlesPatch,
+  FieldRenameResult,
 } from '../shared/tables.js';
 
 const base = VISUAL_BUILDER_NAMESPACE;
@@ -228,6 +229,31 @@ export function useTableAction(): UseMutationResult<
     },
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['visualBuilder', 'tables'] }),
+  });
+}
+
+/**
+ * `POST /api/visualBuilder/tables/{table}/fields/{field}/rename`: renames a field, which rewrites the pages, rules and
+ * documents that name it, so everything the builder shows is read again once it succeeds.
+ */
+export function useRenameField(): UseMutationResult<
+  FieldRenameResult,
+  Error,
+  { readonly table: string; readonly field: string; readonly name: string }
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ table, field, name }) =>
+      (
+        await api.request<{ data: FieldRenameResult }>({
+          path: `${base}/tables/${encodeURIComponent(table)}/fields/${encodeURIComponent(field)}/rename`,
+          method: 'POST',
+          json: { name },
+        })
+      ).data,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['visualBuilder'] }),
   });
 }
 

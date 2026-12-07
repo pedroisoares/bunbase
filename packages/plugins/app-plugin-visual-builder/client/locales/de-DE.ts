@@ -81,6 +81,7 @@ const deDE: VisualBuilderResource = {
     actions: 'Aktionen',
     editField: '{{title}} bearbeiten',
     dropField: '{{title}} löschen',
+    renameField: '{{title}} umbenennen',
     loadFailed:
       'Diese Tabelle konnte nicht geladen werden. Vielleicht wurde sie gelöscht.',
   },
@@ -137,6 +138,27 @@ const deDE: VisualBuilderResource = {
   addField: {
     title: 'Feld zu {{table}} hinzufügen',
     submit: 'Feld hinzufügen',
+  },
+  rename: {
+    title: 'Feld «{{title}}» umbenennen',
+    description:
+      'Ändert den internen Namen des Feldes. Seine Werte bleiben, und die Seiten, Regeln und Dokumente des Builders, die es verwenden, folgen dem neuen Namen.',
+    current: 'Aktueller Name:',
+    name: 'Neuer Name',
+    warning:
+      'Nur für Entwicklung und Test. In einem System im Betrieb legen Sie ein neues Feld an und übertragen die Daten.',
+    save: 'Umbenennen',
+    done: 'Das Feld heißt jetzt {{name}}.',
+    updated:
+      'Ebenfalls aktualisiert: {{pages}} Seiten, {{rules}} Regeln, {{documents}} Dokumente, {{behaviours}} Feldeinstellungen, {{history}} Verlaufseinträge und {{files}} Dateien.',
+    notUpdated: 'Verwendet noch den alten Namen, von Hand ändern:',
+    leftovers: {
+      restrictedGrants:
+        'Die Berechtigungen der Rollen auf dieses eingeschränkte Feld: erneut vergeben.',
+      outsideBuilder:
+        'Alles außerhalb des Builders: API-Integrationen, für den Import aufbewahrte CSV-Dateien, früher exportierte Systeme.',
+    },
+    close: 'Schließen',
   },
   edit: {
     title: '{{title}} bearbeiten',
@@ -214,6 +236,9 @@ const deDE: VisualBuilderResource = {
     RECORD_NOT_FOUND: 'Dieser Datensatz existiert nicht mehr.',
     TABLE_EXISTS: 'Eine Tabelle mit diesem Namen gibt es bereits.',
     FIELD_EXISTS: 'Diese Tabelle hat bereits ein Feld mit diesem Namen.',
+    FIELD_RENAME_DISABLED:
+      'Das Umbenennen von Feldern ist in dieser Anwendung ausgeschaltet. Es ist nur in Entwicklung oder Test erlaubt, mit visualBuilder.allowFieldRename in config.yml.',
+    UNRESTRICTED_REQUIRED: 'Nur der Root-Administrator darf Felder umbenennen.',
     CHOICES_REMOVED:
       'Vorhandene Werte können nicht entfernt werden, da Datensätze sie verwenden können.',
     CONFIRMATION_REQUIRED: 'Geben Sie zur Bestätigung den genauen Namen ein.',

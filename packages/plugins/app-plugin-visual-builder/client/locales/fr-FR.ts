@@ -81,6 +81,7 @@ const frFR: VisualBuilderResource = {
     actions: 'Actions',
     editField: 'Modifier {{title}}',
     dropField: 'Supprimer {{title}}',
+    renameField: 'Renommer {{title}}',
     loadFailed:
       'Cette table n’a pas pu être chargée. Elle a peut-être été supprimée.',
   },
@@ -137,6 +138,27 @@ const frFR: VisualBuilderResource = {
   addField: {
     title: 'Ajouter un champ à {{table}}',
     submit: 'Ajouter le champ',
+  },
+  rename: {
+    title: 'Renommer le champ «{{title}}»',
+    description:
+      'Change le nom interne du champ. Ses valeurs restent, et les pages, règles et documents du constructeur qui l’utilisent suivent le nouveau nom.',
+    current: 'Nom actuel :',
+    name: 'Nouveau nom',
+    warning:
+      'Seulement pour le développement et les tests. Dans un système en service, créez un nouveau champ et déplacez les données.',
+    save: 'Renommer',
+    done: 'Le champ s’appelle désormais {{name}}.',
+    updated:
+      'Également mis à jour : {{pages}} pages, {{rules}} règles, {{documents}} documents, {{behaviours}} réglages de champ, {{history}} entrées d’historique et {{files}} fichiers.',
+    notUpdated: 'Utilise encore l’ancien nom, à modifier à la main :',
+    leftovers: {
+      restrictedGrants:
+        'Les permissions des rôles sur ce champ restreint : accordez-les de nouveau.',
+      outsideBuilder:
+        'Tout ce qui est hors du constructeur : intégrations par API, fichiers CSV gardés pour l’import, systèmes exportés auparavant.',
+    },
+    close: 'Fermer',
   },
   edit: {
     title: 'Modifier {{title}}',
@@ -215,6 +237,10 @@ const frFR: VisualBuilderResource = {
     RECORD_NOT_FOUND: 'Cet enregistrement n’existe plus.',
     TABLE_EXISTS: 'Une table porte déjà ce nom.',
     FIELD_EXISTS: 'Cette table a déjà un champ de ce nom.',
+    FIELD_RENAME_DISABLED:
+      'Le renommage des champs est désactivé dans cette application. Il n’est permis qu’en développement ou en test, avec visualBuilder.allowFieldRename dans config.yml.',
+    UNRESTRICTED_REQUIRED:
+      'Seul l’administrateur root peut renommer des champs.',
     CHOICES_REMOVED:
       'Les choix existants ne peuvent pas être retirés, car des enregistrements peuvent les utiliser.',
     CONFIRMATION_REQUIRED: 'Saisissez le nom exact pour confirmer.',

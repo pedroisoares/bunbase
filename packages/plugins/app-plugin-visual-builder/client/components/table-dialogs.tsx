@@ -5,11 +5,12 @@ import { useState, type ReactElement } from 'react';
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
   INDEX_KINDS,
+  isFieldName,
   isTableName,
   type FieldView,
   type TableView,
 } from '../../shared/tables.js';
-import { useTableAction } from '../api.js';
+import { useRenameField, useTableAction } from '../api.js';
 import { errorDetails, errorKey, suggestName } from '../lib/names.js';
 import {
   emptyField,
@@ -399,6 +400,99 @@ export function EditDialog(props: {
           >
             {t('actions.save')}
           </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Renames a field's internal name, for root in an application under development that switches it on. The field keeps
+ * its values, and the builder's pages, rules and documents that name it follow; what lies outside the builder is
+ * listed once it is done.
+ */
+export function RenameFieldDialog(props: {
+  readonly table: TableView;
+  readonly field: FieldView;
+  readonly onClose: () => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const rename = useRenameField();
+  const [name, setName] = useState(props.field.name);
+  const taken = props.table.fields.some(
+    (field) => field.name === name && field.name !== props.field.name,
+  );
+  const ready = isFieldName(name) && !taken && name !== props.field.name;
+  const done = rename.data;
+
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+      <DialogContent className='max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl'>
+        <DialogHeader>
+          <DialogTitle>
+            {t('rename.title', { title: props.field.title })}
+          </DialogTitle>
+          <DialogDescription>{t('rename.description')}</DialogDescription>
+        </DialogHeader>
+        {done ? (
+          <div role='status' className='grid gap-2 text-sm'>
+            <p className='font-medium'>{t('rename.done', { name })}</p>
+            <p>{t('rename.updated', done.updated)}</p>
+            <p>{t('rename.notUpdated')}</p>
+            <ul className='list-disc pl-5'>
+              {done.notUpdated.map((item) => (
+                <li key={item}>{t(`rename.leftovers.${item}`)}</li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <>
+            <p className='text-sm'>
+              {t('rename.current')}{' '}
+              <code className='text-xs'>{props.field.name}</code>
+            </p>
+            <label className='grid gap-1 text-sm'>
+              {t('rename.name')}
+              <Input
+                value={name}
+                maxLength={40}
+                aria-invalid={
+                  (name !== '' && !isFieldName(name)) || taken || undefined
+                }
+                onChange={(e) => setName(e.target.value.trim())}
+              />
+              <span className='text-xs text-muted-foreground'>
+                {t('fields.nameHint')}
+              </span>
+            </label>
+            <p className='text-xs text-muted-foreground'>
+              {t('rename.warning')}
+            </p>
+          </>
+        )}
+        <ErrorLine error={rename.error} />
+        <DialogFooter>
+          {done ? (
+            <Button onClick={props.onClose}>{t('rename.close')}</Button>
+          ) : (
+            <>
+              <Button variant='outline' onClick={props.onClose}>
+                {t('actions.cancel')}
+              </Button>
+              <Button
+                disabled={!ready || rename.isPending}
+                onClick={() =>
+                  rename.mutate({
+                    table: props.table.name,
+                    field: props.field.name,
+                    name,
+                  })
+                }
+              >
+                {t('rename.save')}
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

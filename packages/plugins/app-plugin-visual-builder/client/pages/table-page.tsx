@@ -1,6 +1,6 @@
 import { usePageBreadcrumb } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, TextCursorInput, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useNavigate, useParams, useResolvedPath } from 'react-router';
 
@@ -10,7 +10,11 @@ import { useTable, useTables, useVisualBuilderMe } from '../api.js';
 import { DropDialog } from '../components/drop-dialog.js';
 import { RecordsPanel } from '../components/records-panel.js';
 import { DocumentsPanel } from '../components/documents-panel.js';
-import { AddFieldDialog, EditDialog } from '../components/table-dialogs.js';
+import {
+  AddFieldDialog,
+  EditDialog,
+  RenameFieldDialog,
+} from '../components/table-dialogs.js';
 import { Badge } from '../components/ui/badge.js';
 import { Button } from '../components/ui/button.js';
 
@@ -20,6 +24,7 @@ type Open =
   | { readonly kind: 'addField' }
   | { readonly kind: 'dropTable' }
   | { readonly kind: 'editField'; readonly field: FieldView }
+  | { readonly kind: 'renameField'; readonly field: FieldView }
   | { readonly kind: 'dropField'; readonly field: FieldView };
 
 function FieldRow(props: {
@@ -29,6 +34,8 @@ function FieldRow(props: {
   readonly manage: boolean;
   readonly onEdit: () => void;
   readonly onDrop: () => void;
+  /** Renames the field; absent where the caller may not rename fields. */
+  readonly onRename?: () => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { field } = props;
@@ -83,6 +90,16 @@ function FieldRow(props: {
             >
               <Pencil />
             </Button>
+            {props.onRename ? (
+              <Button
+                size='icon-sm'
+                variant='ghost'
+                aria-label={t('table.renameField', { title: field.title })}
+                onClick={props.onRename}
+              >
+                <TextCursorInput />
+              </Button>
+            ) : null}
             <Button
               size='icon-sm'
               variant='ghost'
@@ -101,6 +118,8 @@ function FieldRow(props: {
 function TableDetail(props: {
   readonly table: TableView;
   readonly manage: boolean;
+  /** Whether the caller may rename fields: root, where the application switches it on outside production. */
+  readonly renameFields?: boolean;
   readonly listPath: string;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -235,6 +254,12 @@ function TableDetail(props: {
                     manage={manage}
                     onEdit={() => setOpen({ kind: 'editField', field })}
                     onDrop={() => setOpen({ kind: 'dropField', field })}
+                    {...(props.renameFields
+                      ? {
+                          onRename: () =>
+                            setOpen({ kind: 'renameField', field }),
+                        }
+                      : {})}
                   />
                 ))}
               </tbody>
@@ -248,6 +273,9 @@ function TableDetail(props: {
       ) : null}
       {open?.kind === 'editField' ? (
         <EditDialog table={table} field={open.field} onClose={close} />
+      ) : null}
+      {open?.kind === 'renameField' ? (
+        <RenameFieldDialog table={table} field={open.field} onClose={close} />
       ) : null}
       {open?.kind === 'addField' ? (
         <AddFieldDialog table={table} onClose={close} />
@@ -310,6 +338,7 @@ export default function TablePage(): ReactElement {
     <TableDetail
       table={table.data}
       manage={me.data?.manageTables === true}
+      renameFields={me.data?.renameFields === true}
       listPath={listPath}
     />
   );

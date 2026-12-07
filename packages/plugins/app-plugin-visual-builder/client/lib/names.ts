@@ -29,6 +29,8 @@ export function errorKey(error: unknown): string {
   switch (reason) {
     case 'TABLE_EXISTS':
     case 'FIELD_EXISTS':
+    case 'FIELD_RENAME_DISABLED':
+    case 'UNRESTRICTED_REQUIRED':
     case 'CHOICES_REMOVED':
     case 'CONFIRMATION_REQUIRED':
     case 'INVALID_INPUT':

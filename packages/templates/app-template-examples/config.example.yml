@@ -321,3 +321,8 @@ logging:
 #       type: mail-example-microsoft
 #     demo-imap-smtp:
 #       type: mail-example-imap-smtp
+
+# Lets root rename a field of a visual builder table while a system is being built. Off by default, and ignored when
+# the application runs with NODE_ENV=production: renaming a field of a system in use means migrating its data.
+# visualBuilder:
+#   allowFieldRename: true

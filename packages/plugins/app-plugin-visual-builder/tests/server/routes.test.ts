@@ -51,10 +51,17 @@ interface Directory {
 /** The user every signed-in request is made by. */
 const ME = 'u-me';
 
+/** How the application is configured: whether it switches renaming fields on, and its NODE_ENV. */
+interface Setup {
+  readonly allowFieldRename?: boolean;
+  readonly nodeEnv?: string;
+}
+
 async function application(
   identity: () => Identity,
   connection?: DatabaseConnection,
   directory: Directory = { roles: {}, people: {} },
+  setup: Setup = {},
 ) {
   const required = vi.fn();
   const checked = vi.fn();
@@ -146,6 +153,13 @@ async function application(
             checked(access);
             return Promise.resolve(holds(access));
           },
+          // `root` in what the caller holds stands for an unrestricted identity.
+          snapshot: () => {
+            const who = identity();
+            return Promise.resolve({
+              unrestricted: who.signedIn && who.holds.includes('root'),
+            });
+          },
         });
         await next();
       },
@@ -178,7 +192,16 @@ async function application(
     notificationServiceToken,
     () => ({ notify: notified }) as never,
   );
-  const app = { container } as unknown as AppPluginApplication;
+  const app = {
+    container,
+    nodeEnv: setup.nodeEnv ?? 'test',
+    config: {
+      get: (key: string) =>
+        key === 'visualBuilder' && setup.allowFieldRename !== undefined
+          ? { allowFieldRename: setup.allowFieldRename }
+          : undefined,
+    },
+  } as unknown as AppPluginApplication;
   return {
     router: await apiRoutes.createRouter(app),
     required,
@@ -197,13 +220,17 @@ describe('GET /api/visualBuilder/me', () => {
 
     const user = await router.request('/visualBuilder/me');
     expect(user.status).toBe(200);
-    expect(await user.json()).toEqual({ data: { manageTables: false } });
+    expect(await user.json()).toEqual({
+      data: { manageTables: false, renameFields: false },
+    });
     expect(required).toHaveBeenCalledWith(BUILDER_USE);
     expect(checked).toHaveBeenCalledWith(BUILDER_MANAGE);
 
     holds = ['use', 'manage'];
     const manager = await router.request('/visualBuilder/me');
-    expect(await manager.json()).toEqual({ data: { manageTables: true } });
+    expect(await manager.json()).toEqual({
+      data: { manageTables: true, renameFields: false },
+    });
   });
 
   it('refuses whoever does not hold «Use», even with «Manage tables»', async () => {
@@ -253,6 +280,7 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderCreateField',
       'visualBuilderUpdateField',
       'visualBuilderDeleteField',
+      'visualBuilderRenameField',
       'visualBuilderListDataTables',
       'visualBuilderGetDataTable',
       'visualBuilderListRecords',
@@ -367,6 +395,10 @@ describe('/api/visualBuilder/tables', () => {
       [
         '/visualBuilder/tables/loanRequests/fields/borrower?confirm=borrower',
         { method: 'DELETE' },
+      ],
+      [
+        '/visualBuilder/tables/loanRequests/fields/borrower/rename',
+        json({ name: 'person' }),
       ],
     ] as const) {
       expect(
@@ -1341,3 +1373,85 @@ async function tables(connection: DatabaseConnection): Promise<string[]> {
     (table) => table.name,
   );
 }
+
+describe('POST /api/visualBuilder/tables/:table/fields/:field/rename', () => {
+  const rename = (router: { request: typeof fetch }) =>
+    router.request(
+      '/visualBuilder/tables/loanRequests/fields/borrower/rename',
+      json({ name: 'person' }),
+    );
+
+  test('is switched off unless the application switches it on outside production', async ({
+    connection,
+  }) => {
+    const identity: Identity = {
+      signedIn: true,
+      holds: ['use', 'manage', 'root'],
+    };
+    for (const setup of [
+      {},
+      { allowFieldRename: false },
+      { allowFieldRename: true, nodeEnv: 'production' },
+    ]) {
+      const { router } = await application(
+        () => identity,
+        connection,
+        undefined,
+        setup,
+      );
+      if (!Object.keys(setup).length)
+        expect(
+          (await router.request('/visualBuilder/tables', json(loans))).status,
+        ).toBe(201);
+      const me = await router.request('/visualBuilder/me');
+      expect(await me.json()).toEqual({
+        data: { manageTables: true, renameFields: false },
+      });
+      const refused = await rename(router as never);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({
+        error: { reason: 'FIELD_RENAME_DISABLED' },
+      });
+    }
+  });
+
+  test('lets only root rename a field where it is switched on', async ({
+    connection,
+  }) => {
+    let holds = ['use', 'manage'];
+    const { router } = await application(
+      () => ({ signedIn: true, holds }),
+      connection,
+      undefined,
+      { allowFieldRename: true, nodeEnv: 'development' },
+    );
+    expect(
+      (await router.request('/visualBuilder/tables', json(loans))).status,
+    ).toBe(201);
+    expect(await (await router.request('/visualBuilder/me')).json()).toEqual({
+      data: { manageTables: true, renameFields: false },
+    });
+    const denied = await rename(router as never);
+    expect(denied.status).toBe(403);
+    expect(await denied.json()).toMatchObject({
+      error: { reason: 'UNRESTRICTED_REQUIRED' },
+    });
+
+    holds = ['use', 'manage', 'root'];
+    expect(await (await router.request('/visualBuilder/me')).json()).toEqual({
+      data: { manageTables: true, renameFields: true },
+    });
+    const renamed = await rename(router as never);
+    expect(renamed.status).toBe(200);
+    const body = (await renamed.json()) as {
+      data: { table: { fields: { name: string }[] }; notUpdated: string[] };
+    };
+    expect(body.data.table.fields.map((field) => field.name)).toContain(
+      'person',
+    );
+    expect(body.data.table.fields.map((field) => field.name)).not.toContain(
+      'borrower',
+    );
+    expect(body.data.notUpdated.length).toBeGreaterThan(0);
+  });
+});

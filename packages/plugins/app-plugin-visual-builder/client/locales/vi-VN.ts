@@ -80,6 +80,7 @@ const viVN: VisualBuilderResource = {
     actions: 'Thao tác',
     editField: 'Sửa {{title}}',
     dropField: 'Xóa {{title}}',
+    renameField: 'Đổi tên {{title}}',
     loadFailed: 'Không thể tải bảng này. Có thể bảng đã bị xóa.',
   },
   fields: {
@@ -135,6 +136,27 @@ const viVN: VisualBuilderResource = {
   addField: {
     title: 'Thêm trường vào {{table}}',
     submit: 'Thêm trường',
+  },
+  rename: {
+    title: 'Đổi tên trường «{{title}}»',
+    description:
+      'Đổi tên nội bộ của trường. Giá trị được giữ nguyên, và các trang, quy tắc, tài liệu của trình dựng dùng nó sẽ theo tên mới.',
+    current: 'Tên hiện tại:',
+    name: 'Tên mới',
+    warning:
+      'Chỉ dùng khi phát triển và kiểm thử. Với hệ thống đang dùng, hãy tạo trường mới và chuyển dữ liệu.',
+    save: 'Đổi tên',
+    done: 'Trường giờ có tên {{name}}.',
+    updated:
+      'Cũng đã cập nhật: {{pages}} trang, {{rules}} quy tắc, {{documents}} tài liệu, {{behaviours}} thiết lập trường, {{history}} mục lịch sử và {{files}} tệp.',
+    notUpdated: 'Vẫn dùng tên cũ, cần sửa tay:',
+    leftovers: {
+      restrictedGrants:
+        'Quyền của các vai trò trên trường bị hạn chế này: hãy cấp lại.',
+      outsideBuilder:
+        'Mọi thứ ngoài trình dựng: tích hợp API, tệp CSV giữ để nhập, hệ thống đã xuất trước đó.',
+    },
+    close: 'Đóng',
   },
   edit: {
     title: 'Sửa {{title}}',
@@ -207,6 +229,9 @@ const viVN: VisualBuilderResource = {
     RECORD_NOT_FOUND: 'Bản ghi này không còn tồn tại.',
     TABLE_EXISTS: 'Đã có bảng trùng tên.',
     FIELD_EXISTS: 'Bảng này đã có trường trùng tên.',
+    FIELD_RENAME_DISABLED:
+      'Đổi tên trường đang tắt trong ứng dụng này. Chỉ được phép khi phát triển hoặc kiểm thử, với visualBuilder.allowFieldRename trong config.yml.',
+    UNRESTRICTED_REQUIRED: 'Chỉ quản trị viên root mới được đổi tên trường.',
     CHOICES_REMOVED:
       'Không thể xóa lựa chọn hiện có vì bản ghi có thể đang dùng.',
     CONFIRMATION_REQUIRED: 'Nhập đúng tên để xác nhận.',

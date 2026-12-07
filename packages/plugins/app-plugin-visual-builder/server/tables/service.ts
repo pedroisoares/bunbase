@@ -950,7 +950,7 @@ export class VisualBuilderTables {
 }
 
 /** The name of the index the builder adds to a field. */
-function indexNameOf(table: string, column: string): string {
+export function indexNameOf(table: string, column: string): string {
   return `${BUILDER_TABLE_PREFIX}${snake(table)}_${snake(column)}_index`;
 }
 

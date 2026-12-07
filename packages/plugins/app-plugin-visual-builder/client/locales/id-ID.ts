@@ -81,6 +81,7 @@ const idID: VisualBuilderResource = {
     actions: 'Tindakan',
     editField: 'Ubah {{title}}',
     dropField: 'Hapus {{title}}',
+    renameField: 'Ganti nama {{title}}',
     loadFailed: 'Tabel ini tidak dapat dimuat. Mungkin sudah dihapus.',
   },
   fields: {
@@ -136,6 +137,26 @@ const idID: VisualBuilderResource = {
   addField: {
     title: 'Tambah kolom ke {{table}}',
     submit: 'Tambah kolom',
+  },
+  rename: {
+    title: 'Ganti nama kolom «{{title}}»',
+    description:
+      'Mengubah nama internal kolom. Nilainya tetap, dan halaman, aturan, serta dokumen pembangun yang memakainya mengikuti nama baru.',
+    current: 'Nama sekarang:',
+    name: 'Nama baru',
+    warning:
+      'Hanya untuk pengembangan dan pengujian. Di sistem yang sedang dipakai, buat kolom baru dan pindahkan datanya.',
+    save: 'Ganti nama',
+    done: 'Kolom ini sekarang bernama {{name}}.',
+    updated:
+      'Ikut diperbarui: {{pages}} halaman, {{rules}} aturan, {{documents}} dokumen, {{behaviours}} pengaturan kolom, {{history}} entri riwayat, dan {{files}} berkas.',
+    notUpdated: 'Masih memakai nama lama, ubah secara manual:',
+    leftovers: {
+      restrictedGrants: 'Izin peran pada kolom terbatas ini: berikan lagi.',
+      outsideBuilder:
+        'Semua yang di luar pembangun: integrasi API, berkas CSV yang disimpan untuk impor, sistem yang diekspor sebelumnya.',
+    },
+    close: 'Tutup',
   },
   edit: {
     title: 'Ubah {{title}}',
@@ -210,6 +231,10 @@ const idID: VisualBuilderResource = {
     RECORD_NOT_FOUND: 'Catatan ini sudah tidak ada.',
     TABLE_EXISTS: 'Sudah ada tabel dengan nama ini.',
     FIELD_EXISTS: 'Tabel ini sudah punya kolom dengan nama ini.',
+    FIELD_RENAME_DISABLED:
+      'Mengganti nama kolom dimatikan di aplikasi ini. Hanya diizinkan saat pengembangan atau pengujian, dengan visualBuilder.allowFieldRename di config.yml.',
+    UNRESTRICTED_REQUIRED:
+      'Hanya administrator root yang boleh mengganti nama kolom.',
     CHOICES_REMOVED:
       'Pilihan yang ada tidak dapat dihapus karena mungkin dipakai catatan.',
     CONFIRMATION_REQUIRED: 'Ketik nama yang persis untuk mengonfirmasi.',

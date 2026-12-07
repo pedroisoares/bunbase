@@ -50,11 +50,13 @@ import {
   NAME_PATTERN,
   UNIQUE_KINDS,
   INDEX_KINDS,
+  RENAME_LEFTOVERS,
   isFieldName,
   isTableName,
   type ChangePreview,
   type FieldCondition,
   type FieldInput,
+  type FieldRenameResult,
   type FieldTransitions,
   type FieldView,
   type TableChange,
@@ -117,6 +119,10 @@ export const MeSchema: z.ZodType<VisualBuilderMe> = z
     manageTables: z.boolean().meta({
       description:
         'Whether the caller holds the `manage` action of the `visualBuilder.studio` settings item, and so may create, alter and drop the tables the builder owns.',
+    }),
+    renameFields: z.boolean().meta({
+      description:
+        'Whether the caller may rename a field of a builder table: only an unrestricted identity (root), and only where the application sets `visualBuilder.allowFieldRename` outside production.',
     }),
   })
   .meta({ ref: 'VisualBuilderMe' });
@@ -1510,3 +1516,32 @@ export const DocumentsQuery: z.ZodType<{ table?: string }> = z.strictObject({
     description: 'Only the documents of this table.',
   }),
 });
+
+export const FieldRenameRequest: z.ZodType<{ name: string }> = z.strictObject({
+  name: FieldName.meta({
+    description: 'The field’s new name, in camel case, such as `item`.',
+  }),
+});
+
+export const FieldRenameResultSchema: z.ZodType<FieldRenameResult> = z
+  .object({
+    table: TableViewSchema,
+    updated: z
+      .object({
+        pages: z.number().int(),
+        rules: z.number().int(),
+        documents: z.number().int(),
+        behaviours: z.number().int(),
+        history: z.number().int(),
+        files: z.number().int(),
+      })
+      .meta({
+        description:
+          'How many pages, rules, documents, field states and conditions, history entries and attached files the rename rewrote.',
+      }),
+    notUpdated: z.array(z.enum(RENAME_LEFTOVERS)).meta({
+      description:
+        'What still names the field by its old name and has to be changed by hand: `restrictedGrants`, the grants on a restricted field in the permission sets, and `outsideBuilder`, anything outside the builder such as API clients, CSV files kept for import and systems exported earlier.',
+    }),
+  })
+  .meta({ ref: 'VisualBuilderFieldRenameResult' });
