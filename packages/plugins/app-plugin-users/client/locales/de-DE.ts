@@ -119,6 +119,16 @@ const deDE: LocaleResource<typeof enUS> = {
       'Das Passwort entspricht nicht der aktuellen Passwortrichtlinie.',
     required: 'Füllen Sie dieses Feld aus',
     retry: 'Erneut versuchen',
+    passwordSection: 'Passwort',
+    resetPasswordSectionHint:
+      'Wenn dieser Benutzer sein Passwort vergessen hat, können Sie ein neues festlegen.',
+    resetPassword: 'Passwort zurücksetzen',
+    resetPasswordTitle: 'Passwort von „{{name}}“ zurücksetzen',
+    resetPasswordHint:
+      'Geben Sie ein neues Passwort für diesen Benutzer ein. Er wird überall abgemeldet und muss sich mit dem neuen Passwort anmelden.',
+    newPassword: 'Neues Passwort',
+    confirmPassword: 'Neues Passwort bestätigen',
+    passwordMismatch: 'Die Passwörter stimmen nicht überein.',
     revokeHint: 'Dieser Benutzer muss sich erneut anmelden.',
     revokeRoleHint:
       'Der durch die aufgeführten Rollen gewährte Zugriff wird entfernt.',
@@ -141,6 +151,7 @@ const deDE: LocaleResource<typeof enUS> = {
     userActionSaved: {
       disable: 'Benutzer „{{name}}“ deaktiviert',
       enable: 'Benutzer „{{name}}“ aktiviert',
+      resetPassword: 'Passwort von „{{name}}“ zurückgesetzt',
       revokeSessions: 'Aktive Sitzungen von „{{name}}“ widerrufen',
     },
     userSearch: 'Namen, Benutzernamen oder E-Mail-Adressen suchen',

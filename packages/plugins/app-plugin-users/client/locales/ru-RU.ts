@@ -116,6 +116,16 @@ const ruRU: LocaleResource<typeof enUS> = {
     passwordPolicy: 'Пароль не соответствует текущей политике паролей.',
     required: 'Заполните это поле',
     retry: 'Повторить',
+    passwordSection: 'Пароль',
+    resetPasswordSectionHint:
+      'Если пользователь забыл пароль, вы можете задать ему новый.',
+    resetPassword: 'Сбросить пароль',
+    resetPasswordTitle: 'Сбросить пароль «{{name}}»',
+    resetPasswordHint:
+      'Введите новый пароль для этого пользователя. Он выйдет из всех сеансов и должен будет войти с новым паролем.',
+    newPassword: 'Новый пароль',
+    confirmPassword: 'Подтвердите новый пароль',
+    passwordMismatch: 'Пароли не совпадают.',
     revokeHint: 'Этому пользователю нужно будет снова войти в систему.',
     revokeRoleHint:
       'Доступ, предоставленный перечисленными ролями, будет отозван.',
@@ -138,6 +148,7 @@ const ruRU: LocaleResource<typeof enUS> = {
     userActionSaved: {
       disable: 'Пользователь «{{name}}» отключён',
       enable: 'Пользователь «{{name}}» включён',
+      resetPassword: 'Пароль «{{name}}» сброшен',
       revokeSessions: 'Активные сеансы пользователя «{{name}}» завершены',
     },
     userSearch: 'Поиск по имени, имени пользователя или эл. почте',

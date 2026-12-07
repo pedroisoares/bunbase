@@ -114,6 +114,16 @@ const jaJP: LocaleResource<typeof enUS> = {
     passwordPolicy: 'パスワードが現在のパスワードポリシーを満たしていません。',
     required: 'この項目を入力してください',
     retry: '再試行',
+    passwordSection: 'パスワード',
+    resetPasswordSectionHint:
+      'このユーザーがパスワードを忘れた場合、新しいパスワードを設定できます。',
+    resetPassword: 'パスワードをリセット',
+    resetPasswordTitle: '「{{name}}」のパスワードをリセット',
+    resetPasswordHint:
+      'このユーザーの新しいパスワードを入力してください。ユーザーはすべての場所からサインアウトされ、新しいパスワードでサインインする必要があります。',
+    newPassword: '新しいパスワード',
+    confirmPassword: '新しいパスワード（確認）',
+    passwordMismatch: 'パスワードが一致しません。',
     revokeHint: 'このユーザーは再度サインインする必要があります。',
     revokeRoleHint:
       '表示されているロールによって付与されたアクセス権が削除されます。',
@@ -136,6 +146,7 @@ const jaJP: LocaleResource<typeof enUS> = {
     userActionSaved: {
       disable: 'ユーザー「{{name}}」を無効にしました',
       enable: 'ユーザー「{{name}}」を有効にしました',
+      resetPassword: '「{{name}}」のパスワードをリセットしました',
       revokeSessions: '「{{name}}」のアクティブなセッションを取り消しました',
     },
     userSearch: '氏名、ユーザー名、メールアドレスで検索',

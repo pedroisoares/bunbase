@@ -712,3 +712,67 @@ it('explains the username rules and shows a refused username under its field', a
   );
   expect(username).toHaveAttribute('aria-invalid', 'true');
 });
+
+it('lets an administrator reset a forgotten password from the Edit user drawer', async () => {
+  const user = userEvent.setup();
+  const view = await renderUsers('/users', '/alice/edit');
+  const drawer = await screen.findByRole('dialog', { name: 'Edit user' });
+  await waitFor(() =>
+    expect(within(drawer).getByRole('textbox', { name: 'Name *' })).toHaveValue(
+      'Alice',
+    ),
+  );
+  await user.click(
+    await within(drawer).findByRole('button', {
+      name: enUS.management.resetPassword,
+    }),
+  );
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Reset the password of "Alice"',
+  });
+  const password = within(dialog).getByLabelText('New password *');
+  const confirmation = within(dialog).getByLabelText('Confirm new password *');
+  await user.type(password, 'new-secret-123');
+  await user.type(confirmation, 'different-456');
+  await user.click(
+    within(dialog).getByRole('button', { name: enUS.management.resetPassword }),
+  );
+  expect(
+    await within(dialog).findByText(enUS.management.passwordMismatch),
+  ).toBeVisible();
+  const resets = () =>
+    view.calls.mock.calls.filter(([call]) =>
+      call.path.endsWith('/resetPassword'),
+    );
+  expect(resets()).toHaveLength(0);
+  await user.clear(confirmation);
+  await user.type(confirmation, 'new-secret-123');
+  await user.click(
+    within(dialog).getByRole('button', { name: enUS.management.resetPassword }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('dialog', { name: 'Reset the password of "Alice"' }),
+    ).not.toBeInTheDocument(),
+  );
+  expect(resets()).toHaveLength(1);
+  expect(view.calls).toHaveBeenCalledWith(
+    expect.objectContaining({
+      path: 'users/alice/resetPassword',
+      method: 'POST',
+      json: { password: 'new-secret-123' },
+    }),
+  );
+  expect(view.toasts()).toHaveLength(1);
+  // The Edit user drawer stays open; resetting a password is separate from saving the profile.
+  expect(screen.getByRole('dialog', { name: 'Edit user' })).toBeInTheDocument();
+});
+
+it('hides password reset from someone who may edit the user but not reset the password', async () => {
+  await renderUsers('/users', '/alice/edit', false, false, ['read', 'update']);
+  const name = await screen.findByRole('textbox', { name: 'Name *' });
+  await waitFor(() => expect(name).toHaveValue('Alice'));
+  expect(
+    screen.queryByRole('button', { name: enUS.management.resetPassword }),
+  ).not.toBeInTheDocument();
+});

@@ -111,6 +111,16 @@ const koKR: LocaleResource<typeof enUS> = {
     passwordPolicy: '비밀번호가 현재 비밀번호 정책을 충족하지 않습니다.',
     required: '이 필드를 입력하세요',
     retry: '다시 시도',
+    passwordSection: '비밀번호',
+    resetPasswordSectionHint:
+      '이 사용자가 비밀번호를 잊은 경우 새 비밀번호를 설정할 수 있습니다.',
+    resetPassword: '비밀번호 재설정',
+    resetPasswordTitle: '"{{name}}"의 비밀번호 재설정',
+    resetPasswordHint:
+      '이 사용자의 새 비밀번호를 입력하세요. 사용자는 모든 곳에서 로그아웃되며 새 비밀번호로 로그인해야 합니다.',
+    newPassword: '새 비밀번호',
+    confirmPassword: '새 비밀번호 확인',
+    passwordMismatch: '비밀번호가 일치하지 않습니다.',
     revokeHint: '이 사용자는 다시 로그인해야 합니다.',
     revokeRoleHint: '나열된 역할로 부여된 접근 권한이 제거됩니다.',
     revokeRoleTitle: '"{{name}}"의 역할을 취소할까요?',
@@ -131,6 +141,7 @@ const koKR: LocaleResource<typeof enUS> = {
     userActionSaved: {
       disable: '사용자 "{{name}}"을(를) 비활성화했습니다',
       enable: '사용자 "{{name}}"을(를) 활성화했습니다',
+      resetPassword: '"{{name}}"의 비밀번호를 재설정했습니다',
       revokeSessions: '"{{name}}"의 활성 세션을 취소했습니다',
     },
     userSearch: '이름, 사용자 이름 또는 이메일 검색',

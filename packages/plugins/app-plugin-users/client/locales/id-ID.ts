@@ -114,6 +114,16 @@ const idID: LocaleResource<typeof enUS> = {
     passwordPolicy: 'Kata sandi tidak memenuhi kebijakan kata sandi saat ini.',
     required: 'Isi bidang ini',
     retry: 'Coba lagi',
+    passwordSection: 'Kata sandi',
+    resetPasswordSectionHint:
+      'Jika pengguna ini lupa kata sandinya, Anda dapat menetapkan kata sandi baru.',
+    resetPassword: 'Atur ulang kata sandi',
+    resetPasswordTitle: 'Atur ulang kata sandi "{{name}}"',
+    resetPasswordHint:
+      'Masukkan kata sandi baru untuk pengguna ini. Pengguna akan dikeluarkan dari semua sesi dan harus masuk dengan kata sandi baru.',
+    newPassword: 'Kata sandi baru',
+    confirmPassword: 'Konfirmasi kata sandi baru',
+    passwordMismatch: 'Kata sandi tidak cocok.',
     revokeHint: 'Pengguna ini perlu masuk lagi.',
     revokeRoleHint:
       'Akses yang diberikan oleh peran yang tercantum akan dicabut.',
@@ -136,6 +146,7 @@ const idID: LocaleResource<typeof enUS> = {
     userActionSaved: {
       disable: 'Pengguna "{{name}}" dinonaktifkan',
       enable: 'Pengguna "{{name}}" diaktifkan',
+      resetPassword: 'Kata sandi "{{name}}" diatur ulang',
       revokeSessions: 'Sesi aktif "{{name}}" dicabut',
     },
     userSearch: 'Cari nama, nama pengguna, atau email',

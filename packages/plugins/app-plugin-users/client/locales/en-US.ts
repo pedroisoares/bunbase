@@ -109,6 +109,16 @@ const messages = {
     passwordPolicy: 'Password does not meet the current password policy.',
     required: 'Enter a value for this field',
     retry: 'Retry',
+    passwordSection: 'Password',
+    resetPasswordSectionHint:
+      'If this user forgot their password, you can set a new one for them.',
+    resetPassword: 'Reset password',
+    resetPasswordTitle: 'Reset the password of "{{name}}"',
+    resetPasswordHint:
+      'Enter a new password for this user. They will be signed out everywhere and must sign in with the new password.',
+    newPassword: 'New password',
+    confirmPassword: 'Confirm new password',
+    passwordMismatch: 'The passwords do not match.',
     revokeHint: 'This user will need to sign in again.',
     revokeRoleHint: 'Access granted by the listed roles will be removed.',
     revokeRoleTitle: 'Revoke roles from "{{name}}"?',
@@ -130,6 +140,7 @@ const messages = {
     userActionSaved: {
       disable: 'Disabled user "{{name}}"',
       enable: 'Enabled user "{{name}}"',
+      resetPassword: 'Password of "{{name}}" reset',
       revokeSessions: 'Revoked active sessions for "{{name}}"',
     },
     userSearch: 'Search names, usernames or emails',
