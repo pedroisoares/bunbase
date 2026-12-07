@@ -118,6 +118,16 @@ const frFR: LocaleResource<typeof enUS> = {
       'Le mot de passe ne respecte pas la politique de mot de passe actuelle.',
     required: 'Renseignez ce champ',
     retry: 'Réessayer',
+    passwordSection: 'Mot de passe',
+    resetPasswordSectionHint:
+      'Si cet utilisateur a oublié son mot de passe, vous pouvez lui en définir un nouveau.',
+    resetPassword: 'Réinitialiser le mot de passe',
+    resetPasswordTitle: 'Réinitialiser le mot de passe de « {{name}} »',
+    resetPasswordHint:
+      'Saisissez un nouveau mot de passe pour cet utilisateur. Il sera déconnecté partout et devra se connecter avec le nouveau mot de passe.',
+    newPassword: 'Nouveau mot de passe',
+    confirmPassword: 'Confirmer le nouveau mot de passe',
+    passwordMismatch: 'Les mots de passe ne correspondent pas.',
     revokeHint: 'Cet utilisateur devra se reconnecter.',
     revokeRoleHint: 'L’accès accordé par les rôles listés sera retiré.',
     revokeRoleTitle: 'Retirer des rôles à « {{name}} » ?',
@@ -139,6 +149,7 @@ const frFR: LocaleResource<typeof enUS> = {
     userActionSaved: {
       disable: 'Utilisateur « {{name}} » désactivé',
       enable: 'Utilisateur « {{name}} » activé',
+      resetPassword: 'Mot de passe de « {{name}} » réinitialisé',
       revokeSessions: 'Sessions actives de « {{name}} » révoquées',
     },
     userSearch: 'Rechercher par nom, nom d’utilisateur ou e-mail',

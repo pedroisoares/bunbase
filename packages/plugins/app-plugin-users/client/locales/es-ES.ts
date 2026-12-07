@@ -116,6 +116,16 @@ const esES: LocaleResource<typeof enUS> = {
       'La contraseña no cumple la política de contraseñas actual.',
     required: 'Rellena este campo',
     retry: 'Reintentar',
+    passwordSection: 'Contraseña',
+    resetPasswordSectionHint:
+      'Si este usuario olvidó su contraseña, puede establecerle una nueva.',
+    resetPassword: 'Restablecer contraseña',
+    resetPasswordTitle: 'Restablecer la contraseña de "{{name}}"',
+    resetPasswordHint:
+      'Introduzca una nueva contraseña para este usuario. Se cerrarán todas sus sesiones y deberá iniciar sesión con la nueva contraseña.',
+    newPassword: 'Nueva contraseña',
+    confirmPassword: 'Confirmar nueva contraseña',
+    passwordMismatch: 'Las contraseñas no coinciden.',
     revokeHint: 'Este usuario tendrá que volver a iniciar sesión.',
     revokeRoleHint: 'Se retirará el acceso otorgado por los roles indicados.',
     revokeRoleTitle: '¿Retirar roles a "{{name}}"?',
@@ -137,6 +147,7 @@ const esES: LocaleResource<typeof enUS> = {
     userActionSaved: {
       disable: 'Usuario "{{name}}" desactivado',
       enable: 'Usuario "{{name}}" activado',
+      resetPassword: 'Contraseña de "{{name}}" restablecida',
       revokeSessions: 'Sesiones activas de "{{name}}" revocadas',
     },
     userSearch: 'Buscar por nombre, usuario o correo electrónico',

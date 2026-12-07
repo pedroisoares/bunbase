@@ -47,6 +47,7 @@ import {
   ComboboxEmpty,
 } from '../../components/ui/combobox.js';
 import { ConfirmAction, SettingsError, SettingsLoading } from './shared.js';
+import { ResetPasswordSection } from './reset-password.js';
 
 /** What a list route passes its user form through `<Outlet context>`. */
 export interface UserFormOutletContext {
@@ -231,6 +232,7 @@ function UserEditor(): ReactElement {
   const canCreate = useUserPermission('create');
   const canAssign = useUserPermission('assign-role', userId ?? '*');
   const canUpdate = useUserPermission('update', userId ?? '*');
+  const canResetPassword = useUserPermission('reset-password', userId ?? '*');
   const [draftFields, setDraftFields] = useState<{
     name: string;
     username: string;
@@ -601,6 +603,14 @@ function UserEditor(): ReactElement {
             ))}
           </FeedbackForm>
         )
+      )}
+      {!creating && userId && canResetPassword && initial && !data.error && (
+        <ResetPasswordSection
+          client={client}
+          userId={userId}
+          name={initial.name}
+          disabled={busy}
+        />
       )}
       {leave.dialog}
     </>

@@ -113,6 +113,16 @@ const viVN: LocaleResource<typeof enUS> = {
     passwordPolicy: 'Mật khẩu không đáp ứng chính sách mật khẩu hiện tại.',
     required: 'Hãy nhập giá trị cho trường này',
     retry: 'Thử lại',
+    passwordSection: 'Mật khẩu',
+    resetPasswordSectionHint:
+      'Nếu người dùng này quên mật khẩu, bạn có thể đặt mật khẩu mới cho họ.',
+    resetPassword: 'Đặt lại mật khẩu',
+    resetPasswordTitle: 'Đặt lại mật khẩu của "{{name}}"',
+    resetPasswordHint:
+      'Nhập mật khẩu mới cho người dùng này. Họ sẽ bị đăng xuất khỏi mọi nơi và phải đăng nhập bằng mật khẩu mới.',
+    newPassword: 'Mật khẩu mới',
+    confirmPassword: 'Xác nhận mật khẩu mới',
+    passwordMismatch: 'Mật khẩu không khớp.',
     revokeHint: 'Người dùng này sẽ cần đăng nhập lại.',
     revokeRoleHint:
       'Quyền truy cập do các vai trò được liệt kê cấp sẽ bị gỡ bỏ.',
@@ -135,6 +145,7 @@ const viVN: LocaleResource<typeof enUS> = {
     userActionSaved: {
       disable: 'Đã vô hiệu hóa người dùng "{{name}}"',
       enable: 'Đã kích hoạt người dùng "{{name}}"',
+      resetPassword: 'Đã đặt lại mật khẩu của "{{name}}"',
       revokeSessions: 'Đã thu hồi các phiên đang hoạt động của "{{name}}"',
     },
     userSearch: 'Tìm theo tên, tên đăng nhập hoặc email',

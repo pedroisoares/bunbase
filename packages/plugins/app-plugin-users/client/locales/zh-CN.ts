@@ -104,6 +104,15 @@ const zhCN: UsersResource = {
     passwordPolicy: '密码不符合当前密码策略。',
     required: '请填写此字段',
     retry: '重试',
+    passwordSection: '密码',
+    resetPasswordSectionHint: '如果该用户忘记了密码，你可以为其设置新密码。',
+    resetPassword: '重置密码',
+    resetPasswordTitle: '重置“{{name}}”的密码',
+    resetPasswordHint:
+      '为该用户输入新密码。该用户将在所有设备上退出登录，并需使用新密码重新登录。',
+    newPassword: '新密码',
+    confirmPassword: '确认新密码',
+    passwordMismatch: '两次输入的密码不一致。',
     revokeHint: '该用户需要重新登录。',
     revokeRoleHint: '将移除所列角色授予的访问权限。',
     revokeRoleTitle: '撤销“{{name}}”的角色？',
@@ -124,6 +133,7 @@ const zhCN: UsersResource = {
     userActionSaved: {
       disable: '已禁用用户“{{name}}”',
       enable: '已启用用户“{{name}}”',
+      resetPassword: '已重置“{{name}}”的密码',
       revokeSessions: '已撤销“{{name}}”的登录会话',
     },
     userSearch: '搜索姓名、用户名或邮箱',

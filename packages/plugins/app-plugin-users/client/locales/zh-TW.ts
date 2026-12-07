@@ -106,6 +106,15 @@ const zhTW: LocaleResource<typeof enUS> = {
     passwordPolicy: '密碼不符合目前的密碼原則。',
     required: '請填寫此欄位',
     retry: '重試',
+    passwordSection: '密碼',
+    resetPasswordSectionHint: '如果該使用者忘記了密碼，你可以為其設定新密碼。',
+    resetPassword: '重設密碼',
+    resetPasswordTitle: '重設「{{name}}」的密碼',
+    resetPasswordHint:
+      '為該使用者輸入新密碼。該使用者將在所有裝置上登出，並需使用新密碼重新登入。',
+    newPassword: '新密碼',
+    confirmPassword: '確認新密碼',
+    passwordMismatch: '兩次輸入的密碼不一致。',
     revokeHint: '此使用者需要重新登入。',
     revokeRoleHint: '將移除所列角色授予的存取權。',
     revokeRoleTitle: '撤銷「{{name}}」的角色？',
@@ -126,6 +135,7 @@ const zhTW: LocaleResource<typeof enUS> = {
     userActionSaved: {
       disable: '已停用使用者「{{name}}」',
       enable: '已啟用使用者「{{name}}」',
+      resetPassword: '已重設「{{name}}」的密碼',
       revokeSessions: '已撤銷「{{name}}」的登入工作階段',
     },
     userSearch: '搜尋姓名、使用者名稱或電子郵件',

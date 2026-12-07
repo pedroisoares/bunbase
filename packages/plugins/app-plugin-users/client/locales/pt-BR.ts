@@ -115,6 +115,16 @@ const ptBR: LocaleResource<typeof enUS> = {
     passwordPolicy: 'A senha não atende à política de senhas atual.',
     required: 'Preencha este campo',
     retry: 'Tentar novamente',
+    passwordSection: 'Senha',
+    resetPasswordSectionHint:
+      'Se este usuário esqueceu a senha, você pode definir uma nova para ele.',
+    resetPassword: 'Redefinir senha',
+    resetPasswordTitle: 'Redefinir a senha de "{{name}}"',
+    resetPasswordHint:
+      'Digite uma nova senha para este usuário. Ele será desconectado de todos os lugares e precisará entrar com a nova senha.',
+    newPassword: 'Nova senha',
+    confirmPassword: 'Confirmar nova senha',
+    passwordMismatch: 'As senhas não coincidem.',
     revokeHint: 'Este usuário precisará entrar novamente.',
     revokeRoleHint: 'O acesso concedido pelos papéis listados será removido.',
     revokeRoleTitle: 'Revogar papéis de "{{name}}"?',
@@ -136,6 +146,7 @@ const ptBR: LocaleResource<typeof enUS> = {
     userActionSaved: {
       disable: 'Usuário "{{name}}" desativado',
       enable: 'Usuário "{{name}}" ativado',
+      resetPassword: 'Senha de "{{name}}" redefinida',
       revokeSessions: 'Sessões ativas de "{{name}}" revogadas',
     },
     userSearch: 'Buscar nomes, nomes de usuário ou e-mails',
