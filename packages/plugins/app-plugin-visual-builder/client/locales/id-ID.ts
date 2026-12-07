@@ -423,6 +423,25 @@ const idID: VisualBuilderResource = {
     },
   },
   rules: {
+    placeholders: {
+      noField:
+        '{{placeholder}}: «{{table}}» tidak punya kolom bernama “{{field}}”. Tulis nama kolom, bukan judulnya.',
+      noLink:
+        '{{placeholder}}: «{{table}}» tidak punya kolom tautan bernama “{{field}}”. Sebelum titik, tulis nama kolom tautan, bukan judulnya.',
+      noLinkedField:
+        '{{placeholder}}: «{{table}}», yang ditautkan oleh «{{link}}», tidak punya kolom bernama “{{field}}”. Tulis nama kolom, bukan judulnya.',
+    },
+    where: {
+      line: '{{where}}: {{description}}',
+      action: 'Aksi {{number}} ({{kind}})',
+      actionField: 'Aksi {{number}} ({{kind}}), kolom «{{field}}»',
+      condition: 'Kondisi',
+      schedule: 'Jadwal',
+      recipients: 'Penerima',
+      message: 'Pesan',
+      page: 'Halaman yang dibuka',
+      other: '{{path}}',
+    },
     notify: 'Beri tahu orang',
     heading: 'Aturan',
     new: 'Aturan baru',

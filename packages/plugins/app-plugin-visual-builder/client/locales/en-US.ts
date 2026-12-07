@@ -418,6 +418,25 @@ const enUS = {
     },
   },
   rules: {
+    placeholders: {
+      noField:
+        '{{placeholder}}: «{{table}}» has no field named “{{field}}”. Write the field’s name, not its title.',
+      noLink:
+        '{{placeholder}}: «{{table}}» has no link field named “{{field}}”. Before the dot, write the name of a link field, not its title.',
+      noLinkedField:
+        '{{placeholder}}: «{{table}}», which «{{link}}» links to, has no field named “{{field}}”. Write the field’s name, not its title.',
+    },
+    where: {
+      line: '{{where}}: {{description}}',
+      action: 'Action {{number}} ({{kind}})',
+      actionField: 'Action {{number}} ({{kind}}), field «{{field}}»',
+      condition: 'Condition',
+      schedule: 'Schedule',
+      recipients: 'Who is notified',
+      message: 'Message',
+      page: 'Page to open',
+      other: '{{path}}',
+    },
     notify: 'Notify people',
     heading: 'Rules',
     new: 'New rule',

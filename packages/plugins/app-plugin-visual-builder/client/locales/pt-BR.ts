@@ -428,6 +428,25 @@ const ptBR: VisualBuilderResource = {
     },
   },
   rules: {
+    placeholders: {
+      noField:
+        '{{placeholder}}: «{{table}}» não tem campo com o nome “{{field}}”. Escreva o nome do campo, não o título.',
+      noLink:
+        '{{placeholder}}: «{{table}}» não tem campo de ligação com o nome “{{field}}”. Antes do ponto, escreva o nome de um campo de ligação, não o título.',
+      noLinkedField:
+        '{{placeholder}}: «{{table}}», a tabela a que «{{link}}» liga, não tem campo com o nome “{{field}}”. Escreva o nome do campo, não o título.',
+    },
+    where: {
+      line: '{{where}}: {{description}}',
+      action: 'Ação {{number}} ({{kind}})',
+      actionField: 'Ação {{number}} ({{kind}}), campo «{{field}}»',
+      condition: 'Condição',
+      schedule: 'Horários',
+      recipients: 'Quem recebe',
+      message: 'Mensagem',
+      page: 'Página a abrir',
+      other: '{{path}}',
+    },
     notify: 'Avisar pessoas',
     heading: 'Regras',
     new: 'Nova regra',

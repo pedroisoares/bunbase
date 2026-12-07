@@ -434,6 +434,25 @@ const frFR: VisualBuilderResource = {
     },
   },
   rules: {
+    placeholders: {
+      noField:
+        '{{placeholder}} : « {{table}} » n’a aucun champ nommé « {{field}} ». Écrivez le nom du champ, pas son titre.',
+      noLink:
+        '{{placeholder}} : « {{table}} » n’a aucun champ de lien nommé « {{field}} ». Avant le point, écrivez le nom d’un champ de lien, pas son titre.',
+      noLinkedField:
+        '{{placeholder}} : « {{table}} », vers laquelle « {{link}} » pointe, n’a aucun champ nommé « {{field}} ». Écrivez le nom du champ, pas son titre.',
+    },
+    where: {
+      line: '{{where}} : {{description}}',
+      action: 'Action {{number}} ({{kind}})',
+      actionField: 'Action {{number}} ({{kind}}), champ « {{field}} »',
+      condition: 'Condition',
+      schedule: 'Planification',
+      recipients: 'Destinataires',
+      message: 'Message',
+      page: 'Page à ouvrir',
+      other: '{{path}}',
+    },
     notify: 'Notifier des personnes',
     heading: 'Règles',
     new: 'Nouvelle règle',

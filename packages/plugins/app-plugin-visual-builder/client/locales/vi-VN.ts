@@ -419,6 +419,25 @@ const viVN: VisualBuilderResource = {
     },
   },
   rules: {
+    placeholders: {
+      noField:
+        '{{placeholder}}: «{{table}}» không có trường nào tên “{{field}}”. Hãy viết tên của trường, không phải tiêu đề.',
+      noLink:
+        '{{placeholder}}: «{{table}}» không có trường liên kết nào tên “{{field}}”. Trước dấu chấm, hãy viết tên của một trường liên kết, không phải tiêu đề.',
+      noLinkedField:
+        '{{placeholder}}: «{{table}}», bảng mà «{{link}}» liên kết tới, không có trường nào tên “{{field}}”. Hãy viết tên của trường, không phải tiêu đề.',
+    },
+    where: {
+      line: '{{where}}: {{description}}',
+      action: 'Hành động {{number}} ({{kind}})',
+      actionField: 'Hành động {{number}} ({{kind}}), trường «{{field}}»',
+      condition: 'Điều kiện',
+      schedule: 'Lịch',
+      recipients: 'Người nhận',
+      message: 'Tin nhắn',
+      page: 'Trang được mở',
+      other: '{{path}}',
+    },
     notify: 'Thông báo cho mọi người',
     heading: 'Quy tắc',
     new: 'Quy tắc mới',
