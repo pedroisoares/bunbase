@@ -71,6 +71,35 @@ async function render(element: React.ReactElement) {
           };
         if (call.path === 'visualBuilder/tables/tickets/fields/status')
           return { data: tickets };
+        if (call.path === 'visualBuilder/tables/tickets/fields/solution')
+          return (call.json as { title?: string }).title === 'Refused'
+            ? Response.json(
+                {
+                  error: {
+                    status: 'INVALID_ARGUMENT',
+                    reason: 'INVALID_INPUT',
+                    domain: 'visualBuilder',
+                    message:
+                      'The field’s states or condition do not fit the table.',
+                    fieldViolations: [
+                      { field: 'requiredWhen.equals', description: 'x' },
+                    ],
+                  },
+                },
+                { status: 400 },
+              )
+            : Response.json(
+                {
+                  error: {
+                    status: 'INTERNAL',
+                    reason: 'INTERNAL_ERROR',
+                    domain: 'app',
+                    message: 'Internal server error.',
+                    requestId: 'req-42',
+                  },
+                },
+                { status: 500 },
+              );
         throw new Error(`Unexpected ${call.method} ${call.path}`);
       }),
     },
@@ -150,6 +179,34 @@ describe('states and conditional requirements', () => {
           Closed: ['Open'],
         },
       }),
+    );
+  });
+
+  it('says what failed when saving a field does not work', async () => {
+    await render(
+      <EditDialog
+        table={tickets}
+        field={tickets.fields[3]!}
+        onClose={() => undefined}
+      />,
+    );
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent('Something went wrong. Try again.');
+    expect(alert).toHaveTextContent(
+      'The server failed unexpectedly (HTTP 500).',
+    );
+    expect(alert).toHaveTextContent('req-42');
+
+    fireEvent.change(within(dialog).getByDisplayValue('Solution'), {
+      target: { value: 'Refused' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('alert')).toHaveTextContent(
+        'The condition’s value does not fit the field it compares',
+      ),
     );
   });
 });

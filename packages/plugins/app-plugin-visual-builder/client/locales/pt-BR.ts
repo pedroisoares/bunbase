@@ -222,6 +222,21 @@ const ptBR: VisualBuilderResource = {
     AUTHORIZATION_DENIED:
       'Você não tem «Construtor visual · Gerenciar tabelas».',
     unknown: 'Algo deu errado. Tente de novo.',
+    server: 'O servidor falhou de forma inesperada (HTTP {{status}}).',
+    requestId:
+      'Passe a um administrador este código, que acha a causa no log do servidor: {{requestId}}.',
+    noResponse: 'O servidor não respondeu. Verifique a conexão.',
+    violations: {
+      requiredWhen:
+        '“Obrigatório só quando outro campo tiver um valor” só vale para um campo que não é sempre obrigatório e que guarda um valor.',
+      requiredWhenField:
+        'Escolha para a condição outro campo desta tabela: texto, opção, número, sim ou não, ou data.',
+      requiredWhenEquals:
+        'O valor da condição não cabe no campo comparado: escolha uma das opções dele ou um valor válido.',
+      transitions: 'As situações citam uma opção que o campo não tem.',
+      choices: 'Só um campo de opções tem opções.',
+      indexed: 'Este campo não pode ter índice.',
+    },
   },
   files: {
     usage: 'Anexos do Construtor Visual',

@@ -10,7 +10,7 @@ import {
   type TableView,
 } from '../../shared/tables.js';
 import { useTableAction } from '../api.js';
-import { errorKey, suggestName } from '../lib/names.js';
+import { errorDetails, errorKey, suggestName } from '../lib/names.js';
 import {
   emptyField,
   fieldInputOf,
@@ -39,9 +39,14 @@ import { Input } from './ui/input.js';
 function ErrorLine(props: { readonly error: unknown }): ReactElement | null {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   return props.error ? (
-    <p role='alert' className='text-sm text-destructive'>
-      {t(errorKey(props.error))}
-    </p>
+    <div role='alert' className='grid gap-1 text-sm text-destructive'>
+      <p>{t(errorKey(props.error))}</p>
+      {errorDetails(props.error).map(({ key, values }) => (
+        <p key={key} className='text-xs'>
+          {t(key, values)}
+        </p>
+      ))}
+    </div>
   ) : null;
 }
 

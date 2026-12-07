@@ -194,6 +194,21 @@ const zhTW: VisualBuilderResource = {
     INVALID_INPUT: '部分值無效，請檢查名稱、標題和選項。',
     AUTHORIZATION_DENIED: '你沒有「視覺化建構器 · 管理資料表」權限。',
     unknown: '發生錯誤，請重試。',
+    server: '伺服器發生非預期的錯誤（HTTP {{status}}）。',
+    requestId:
+      '請將此代碼提供給管理員，以便在伺服器日誌中找到原因：{{requestId}}。',
+    noResponse: '伺服器沒有回應，請檢查網路連線。',
+    violations: {
+      requiredWhen:
+        '「僅當其他欄位有值時必填」只適用於非一律必填且保存值的欄位。',
+      requiredWhenField:
+        '請為條件選擇本表的另一個欄位：文字、選項、數字、是或否、或日期。',
+      requiredWhenEquals:
+        '條件的值與所比較的欄位不符：請選擇它的某個選項或有效的值。',
+      transitions: '狀態中包含該欄位沒有的選項。',
+      choices: '只有選項欄位才有選項。',
+      indexed: '此欄位不能加上索引。',
+    },
   },
   files: {
     usage: '視覺化建構器附件',

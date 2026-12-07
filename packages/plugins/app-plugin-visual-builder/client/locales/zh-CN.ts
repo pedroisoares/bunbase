@@ -194,6 +194,21 @@ const zhCN: VisualBuilderResource = {
     INVALID_INPUT: '部分值无效，请检查名称、标题和选项。',
     AUTHORIZATION_DENIED: '你没有「可视化构建器 · 管理数据表」权限。',
     unknown: '出错了，请重试。',
+    server: '服务器发生意外错误（HTTP {{status}}）。',
+    requestId:
+      '请将此代码提供给管理员，以便在服务器日志中找到原因：{{requestId}}。',
+    noResponse: '服务器没有响应，请检查网络连接。',
+    violations: {
+      requiredWhen:
+        '“仅当其他字段有值时必填”只适用于非始终必填且保存值的字段。',
+      requiredWhenField:
+        '请为条件选择本表的另一个字段：文本、选项、数字、是或否、或日期。',
+      requiredWhenEquals:
+        '条件的值与所比较的字段不符：请选择它的某个选项或有效的值。',
+      transitions: '状态中包含该字段没有的选项。',
+      choices: '只有选项字段才有选项。',
+      indexed: '此字段不能添加索引。',
+    },
   },
   files: {
     usage: '可视化构建器附件',

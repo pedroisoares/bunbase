@@ -212,6 +212,21 @@ const enUS = {
       'Some values are not valid. Check the names, titles and choices.',
     AUTHORIZATION_DENIED: 'You do not have «Visual builder · Manage tables».',
     unknown: 'Something went wrong. Try again.',
+    server: 'The server failed unexpectedly (HTTP {{status}}).',
+    requestId:
+      'Give an administrator this code, which finds the cause in the server log: {{requestId}}.',
+    noResponse: 'The server did not answer. Check your connection.',
+    violations: {
+      requiredWhen:
+        '“Required only while another field holds a value” works only on a field that is not always required and holds a value.',
+      requiredWhenField:
+        'Choose another field of this table for the condition: text, choice, number, yes or no, or date.',
+      requiredWhenEquals:
+        'The condition’s value does not fit the field it compares: choose one of its choices or a valid value.',
+      transitions: 'The states name a choice the field does not have.',
+      choices: 'Only a choice field has choices.',
+      indexed: 'This field cannot take an index.',
+    },
   },
   files: {
     usage: 'Visual builder attachments',
