@@ -58,6 +58,19 @@ export function newRelatedBlock(link: IncomingLink): PageBlock {
   };
 }
 
+/**
+ * Related block `block` made to list `link.table` by `link.via` instead, with that table's fields; where the block
+ * shows on the page (its heading, width and tab) stays as it was.
+ */
+export function relinkedBlock(block: PageBlock, link: IncomingLink): PageBlock {
+  return {
+    ...newRelatedBlock(link),
+    ...(block.title !== undefined ? { title: block.title } : {}),
+    ...(block.width !== undefined ? { width: block.width } : {}),
+    ...(block.tab !== undefined ? { tab: block.tab } : {}),
+  };
+}
+
 /** The blocks a new page starts with: the records as a table, and a form that adds one. */
 export function defaultBlocks(table: TableView): PageBlock[] {
   return [newBlock('table', table), newBlock('form', table)];
