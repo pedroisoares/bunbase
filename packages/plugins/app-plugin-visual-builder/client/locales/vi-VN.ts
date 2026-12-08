@@ -701,6 +701,10 @@ const viVN: VisualBuilderResource = {
     descriptionPlaceholder: 'Không có mô tả',
     relatedAfterSave: 'Khối này hiển thị bản ghi sau khi trang được lưu.',
     formPreview: 'Biểu mẫu không thêm gì trong khi trang đang được sửa.',
+    detailsSample:
+      'Xem trước với bản ghi {{id}}, bản ghi mới nhất. Khi mở từ một dòng của bảng, trang hiển thị bản ghi của dòng đó.',
+    detailsNoRecord:
+      'Bảng chưa có bản ghi: các trường sẽ hiển thị giá trị khi có bản ghi.',
   },
   openPages: {
     editInPlace: 'Đang thay đổi bản ghi {{id}}',

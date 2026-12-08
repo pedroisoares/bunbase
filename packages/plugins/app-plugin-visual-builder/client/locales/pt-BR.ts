@@ -715,6 +715,10 @@ const ptBR: VisualBuilderResource = {
     relatedAfterSave:
       'Este bloco mostra os registros depois que a página for salva.',
     formPreview: 'O formulário não inclui nada enquanto a tela está em edição.',
+    detailsSample:
+      'Prévia com o registro {{id}}, o mais recente. Aberta pela linha de uma tabela, a página mostra o registro daquela linha.',
+    detailsNoRecord:
+      'A tabela ainda não tem registros: os campos mostram os valores quando houver um.',
   },
   openPages: {
     editInPlace: 'Alterando o registro {{id}}',

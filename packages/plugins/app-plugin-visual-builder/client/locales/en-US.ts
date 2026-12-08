@@ -703,6 +703,10 @@ const enUS = {
     descriptionPlaceholder: 'No description',
     relatedAfterSave: 'This block shows its records once the page is saved.',
     formPreview: 'The form adds nothing while the page is being edited.',
+    detailsSample:
+      "Sample: record {{id}}, the newest. Opened from a table row, the page shows that row's record.",
+    detailsNoRecord:
+      'No records yet: the fields show their values once the table has one.',
   },
   openPages: {
     editInPlace: 'Changing record {{id}}',

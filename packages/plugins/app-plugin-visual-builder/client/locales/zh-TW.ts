@@ -666,6 +666,9 @@ const zhTW: VisualBuilderResource = {
     descriptionPlaceholder: '無描述',
     relatedAfterSave: '頁面儲存後，此區塊才顯示記錄。',
     formPreview: '編輯頁面時，表單不會新增任何記錄。',
+    detailsSample:
+      '預覽最新的記錄 {{id}}。從表格列開啟時，頁面顯示該列的記錄。',
+    detailsNoRecord: '表中還沒有記錄：有記錄後欄位會顯示其值。',
   },
   openPages: {
     editInPlace: '正在修改記錄 {{id}}',

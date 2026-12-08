@@ -705,6 +705,10 @@ const jaJP: VisualBuilderResource = {
     descriptionPlaceholder: '説明なし',
     relatedAfterSave: 'このブロックはページの保存後にレコードを表示します。',
     formPreview: 'ページの編集中、フォームは何も追加しません。',
+    detailsSample:
+      '最新のレコード {{id}} でプレビューしています。テーブルの行から開くと、その行のレコードを表示します。',
+    detailsNoRecord:
+      'レコードがまだありません。レコードができるとフィールドの値が表示されます。',
   },
   openPages: {
     editInPlace: 'レコード {{id}} を変更中',

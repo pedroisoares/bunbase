@@ -709,6 +709,10 @@ const idID: VisualBuilderResource = {
     descriptionPlaceholder: 'Tanpa deskripsi',
     relatedAfterSave: 'Blok ini menampilkan datanya setelah halaman disimpan.',
     formPreview: 'Formulir tidak menambahkan apa pun selama halaman diedit.',
+    detailsSample:
+      'Pratinjau dengan data {{id}}, yang terbaru. Dibuka dari baris tabel, halaman menampilkan data baris itu.',
+    detailsNoRecord:
+      'Tabel belum punya data: kolom menampilkan nilainya setelah ada data.',
   },
   openPages: {
     editInPlace: 'Mengubah record {{id}}',
