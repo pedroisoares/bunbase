@@ -242,4 +242,48 @@ describe('a page in tabs, with badges, counts and wide fields', () => {
       ]),
     );
   });
+
+  it('reorders the tabs by dragging one onto another, or with the arrows beside them', async () => {
+    const { calls } = await renderPage(true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit page' }));
+    await screen.findByText('Editing this page');
+    const tabNames = () =>
+      within(screen.getByRole('tablist', { name: 'Page tabs' }))
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent);
+    await waitFor(() =>
+      expect(tabNames()).toEqual(['Information', 'Open a ticket']),
+    );
+
+    const tab = (name: string) => screen.getByRole('tab', { name });
+    fireEvent.dragStart(tab('Open a ticket'), {
+      dataTransfer: { setData: () => undefined, effectAllowed: 'move' },
+    });
+    fireEvent.dragOver(tab('Information'));
+    fireEvent.drop(tab('Information'));
+    expect(tabNames()).toEqual(['Open a ticket', 'Information']);
+
+    // The arrows move the tab shown.
+    fireEvent.click(tab('Open a ticket'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Move this tab right' }),
+    );
+    expect(tabNames()).toEqual(['Information', 'Open a ticket']);
+    fireEvent.click(screen.getByRole('button', { name: 'Move this tab left' }));
+    expect(tabNames()).toEqual(['Open a ticket', 'Information']);
+    expect(
+      screen.getByRole('button', { name: 'Move this tab left' }),
+    ).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(
+        (
+          calls.find((call) => call.method === 'PATCH')?.json as {
+            blocks: PageBlock[];
+          }
+        ).blocks.map((block) => block.tab ?? null),
+      ).toEqual([null, 'Open a ticket', 'Information']),
+    );
+  });
 });

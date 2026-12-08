@@ -1,5 +1,10 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { useState, type ReactElement, type ReactNode } from 'react';
+import {
+  useState,
+  type DragEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
@@ -37,6 +42,8 @@ export function PageBlocks(props: {
   /** The tab shown, when the caller chooses it; otherwise the page keeps its own, starting on the first. */
   readonly tab?: string;
   readonly onTab?: (tab: string) => void;
+  /** Moves tab `from` to where tab `to` is, when the tabs can be dragged onto one another, as in the editing mode. */
+  readonly onMoveTab?: (from: string, to: string) => void;
   /** Shown at the end of the row of tabs, such as the editing mode's button that adds one. */
   readonly tabsEnd?: ReactNode;
   /** Shown under a tab that has no blocks yet, such as the editing mode's place to add one. */
@@ -64,6 +71,9 @@ export function PageBlocks(props: {
   const selected = props.record ?? chosen ?? sample;
   const tabs = pageTabs(props.blocks);
   const [ownTab, setOwnTab] = useState<string>();
+  const [draggedTab, setDraggedTab] = useState<string>();
+  const [overTab, setOverTab] = useState<string>();
+  const moveTab = props.onMoveTab;
   const wanted = props.tab ?? ownTab;
   const tab =
     wanted !== undefined && (tabs.includes(wanted) || props.tab !== undefined)
@@ -172,12 +182,45 @@ export function PageBlocks(props: {
                 type='button'
                 role='tab'
                 aria-selected={title === tab}
-                className={
+                className={`${
                   title === tab
                     ? '-mb-px rounded-t-lg border border-b-card bg-card px-3 py-1.5 text-sm font-medium text-primary'
                     : '-mb-px rounded-t-lg border border-transparent px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground'
-                }
+                }${moveTab && tabs.includes(title) ? ' cursor-grab active:cursor-grabbing' : ''}${
+                  overTab === title
+                    ? ' outline-2 outline-primary outline-dashed'
+                    : ''
+                }`}
                 onClick={() => chooseTab(title)}
+                {...(moveTab && tabs.includes(title)
+                  ? {
+                      draggable: true,
+                      title: t('tabs.drag'),
+                      onDragStart: (event: DragEvent<HTMLButtonElement>) => {
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData('text/plain', title);
+                        setDraggedTab(title);
+                      },
+                      onDragEnd: () => {
+                        setDraggedTab(undefined);
+                        setOverTab(undefined);
+                      },
+                      onDragOver: (event: DragEvent<HTMLButtonElement>) => {
+                        if (draggedTab === undefined || draggedTab === title)
+                          return;
+                        event.preventDefault();
+                        setOverTab(title);
+                      },
+                      onDragLeave: () => setOverTab(undefined),
+                      onDrop: (event: DragEvent<HTMLButtonElement>) => {
+                        event.preventDefault();
+                        if (draggedTab !== undefined && draggedTab !== title)
+                          moveTab(draggedTab, title);
+                        setDraggedTab(undefined);
+                        setOverTab(undefined);
+                      },
+                    }
+                  : {})}
               >
                 {title}
               </button>

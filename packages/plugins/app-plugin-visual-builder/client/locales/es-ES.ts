@@ -661,6 +661,9 @@ const esES: VisualBuilderResource = {
   },
   tabs: {
     label: 'Pestañas de la página',
+    drag: 'Arrastra sobre otra pestaña para cambiar el orden',
+    moveLeft: 'Mover esta pestaña a la izquierda',
+    moveRight: 'Mover esta pestaña a la derecha',
     blockTab: 'Pestaña',
     noTab: 'Sin pestaña: se ve en todas',
     blockTabHint:

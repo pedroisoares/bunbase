@@ -1,6 +1,8 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   GripVertical,
   PencilRuler,
@@ -36,6 +38,7 @@ import {
   blockTable,
   incomingLinks,
   moved,
+  movedTab,
   newBlock,
   newRelatedBlock,
   type IncomingLink,
@@ -325,6 +328,11 @@ function Designer(props: {
     setTab(title);
   };
 
+  /** Moves tab `from` to where tab `to` is, with its blocks. */
+  const moveTab = (from: string, to: string) =>
+    setItems(movedTab(items, (item) => item.block.tab, from, to));
+  const tabAt = tab === undefined ? -1 : tabs.indexOf(tab);
+
   const newTab = () => {
     let number = tabs.length + 1;
     while (tabs.includes(t('tabs.newName', { number }))) number += 1;
@@ -411,8 +419,33 @@ function Designer(props: {
             {...(props.record !== undefined ? { record: props.record } : {})}
             {...(tab !== undefined ? { tab } : {})}
             onTab={setTab}
+            onMoveTab={moveTab}
             tabsEnd={
               <div className='ml-auto flex items-center gap-1 pb-1'>
+                {tab !== undefined && tabAt >= 0 && tabs.length > 1 ? (
+                  <>
+                    <Button
+                      size='icon-xs'
+                      variant='ghost'
+                      aria-label={t('tabs.moveLeft')}
+                      title={t('tabs.moveLeft')}
+                      disabled={tabAt === 0}
+                      onClick={() => moveTab(tab, tabs[tabAt - 1] ?? tab)}
+                    >
+                      <ArrowLeft />
+                    </Button>
+                    <Button
+                      size='icon-xs'
+                      variant='ghost'
+                      aria-label={t('tabs.moveRight')}
+                      title={t('tabs.moveRight')}
+                      disabled={tabAt === tabs.length - 1}
+                      onClick={() => moveTab(tab, tabs[tabAt + 1] ?? tab)}
+                    >
+                      <ArrowRight />
+                    </Button>
+                  </>
+                ) : null}
                 {tab !== undefined ? (
                   <Input
                     aria-label={t('tabs.rename')}

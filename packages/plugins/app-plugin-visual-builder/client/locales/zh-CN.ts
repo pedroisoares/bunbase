@@ -614,6 +614,9 @@ const zhCN: VisualBuilderResource = {
   },
   tabs: {
     label: '页面标签页',
+    drag: '拖到另一个标签页上以调整顺序',
+    moveLeft: '将此标签页左移',
+    moveRight: '将此标签页右移',
     blockTab: '标签页',
     noTab: '无标签页：在所有标签页显示',
     blockTabHint: '同一标签页的区块会一起显示在该标签页下。',

@@ -652,6 +652,9 @@ const enUS = {
   },
   tabs: {
     label: 'Page tabs',
+    drag: 'Drag onto another tab to change the order',
+    moveLeft: 'Move this tab left',
+    moveRight: 'Move this tab right',
     blockTab: 'Tab',
     noTab: 'No tab: shows on every tab',
     blockTabHint: 'Blocks with the same tab show together under it.',
