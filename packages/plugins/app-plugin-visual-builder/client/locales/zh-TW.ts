@@ -537,6 +537,9 @@ const zhTW: VisualBuilderResource = {
     },
   },
   blocks: {
+    filter: '只顯示符合以下條件的記錄',
+    filterHint:
+      '此區塊列出的每筆記錄都符合這些條件，無論選擇哪個檢視或搜尋，例如只顯示未關閉的工單。這不是權限：權限請使用角色。',
     readOnly: '不允許在此修改 {{field}}',
     opens: '點擊列時開啟',
     opensNothing: '無：選取該列',
@@ -795,6 +798,8 @@ const zhTW: VisualBuilderResource = {
       '這些資料表上的 {{rules}} 條規則不會匯出：程式碼不會發送通知。',
     fieldsLeftOut:
       '頁面 {{page}} 顯示了其資料表已不存在的欄位（{{fields}}），這些欄位將被省略。',
+    filterLeftOut:
+      '頁面「{{page}}」的表格區塊只列出部分記錄；匯出的頁面會列出全部記錄。',
     viewsLeftOut:
       '頁面 {{page}} 的已儲存檢視（{{views}}）、搜尋和依欄排序不會匯出。',
     relatedLeftOut: '頁面 {{page}} 有 {{blocks}} 個關聯記錄區塊，不會匯出。',

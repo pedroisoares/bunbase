@@ -127,6 +127,11 @@ export interface PageBlock {
   readonly via?: string;
   /** For a `table` block: the saved views offered above it, after «All». */
   readonly views?: readonly SavedView[];
+  /**
+   * For a `table` block: the conditions every record it lists meets, whatever view, search or conditions the person
+   * chooses, such as only the open tickets. Not a permission: the records API still answers the others.
+   */
+  readonly filter?: readonly RecordCondition[];
   /** The twelfths of the page's row the block takes; without it, the whole row. */
   readonly width?: BlockWidth;
   /** For a `form` or `details` block: the columns its fields are laid out in; without it, two. */

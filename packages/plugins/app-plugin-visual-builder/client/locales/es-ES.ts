@@ -581,6 +581,9 @@ const esES: VisualBuilderResource = {
     },
   },
   blocks: {
+    filter: 'Mostrar solo los registros que',
+    filterHint:
+      'Todo registro que lista este bloque cumple estas condiciones, sea cual sea la vista o la búsqueda elegida, como solo los tickets abiertos. No es un permiso: para eso, usa los roles.',
     readOnly: 'No dejar cambiar {{field}} aquí',
     opens: 'Al hacer clic en una fila se abre',
     opensNothing: 'Nada: la fila se selecciona',
@@ -847,6 +850,8 @@ const esES: VisualBuilderResource = {
       '{{rules}} regla(s) de estas tablas no se exportan: el código no envía notificaciones.',
     fieldsLeftOut:
       'La página {{page}} muestra campos que su tabla ya no tiene ({{fields}}); se omiten.',
+    filterLeftOut:
+      'La página "{{page}}" lista solo algunos registros en sus bloques de tabla; la página exportada los lista todos.',
     viewsLeftOut:
       'La página {{page}} tiene vistas guardadas ({{views}}), búsqueda y orden por columna, que no se exportan.',
     relatedLeftOut:

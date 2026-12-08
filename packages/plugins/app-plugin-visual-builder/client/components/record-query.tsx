@@ -430,6 +430,38 @@ function viewDraftOf(table: TableView, view?: SavedView): ViewDraft {
 }
 
 /**
+ * The conditions every record a table block lists meets, such as only the open tickets; a condition still being
+ * chosen is left out of the block until it is complete.
+ */
+export function BlockFilterEditor(props: {
+  readonly table: TableView;
+  readonly filter: readonly RecordCondition[];
+  readonly onChange: (filter: RecordCondition[]) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { table } = props;
+  const [drafts, setDrafts] = useState<ConditionDraft[]>(() =>
+    props.filter.map((condition) => draftOf(table, condition)),
+  );
+  return (
+    <fieldset className='mt-3'>
+      <legend className='text-sm'>{t('blocks.filter')}</legend>
+      <p className='text-xs text-muted-foreground'>{t('blocks.filterHint')}</p>
+      <div className='mt-2'>
+        <ConditionsEditor
+          table={table}
+          drafts={drafts}
+          onChange={(next) => {
+            setDrafts(next);
+            props.onChange(conditionsOf(table, next));
+          }}
+        />
+      </div>
+    </fieldset>
+  );
+}
+
+/**
  * The saved views of a table block: each a title, its conditions and an order. A view without a title, and a
  * condition still being chosen, are left out of the block until they are complete.
  */

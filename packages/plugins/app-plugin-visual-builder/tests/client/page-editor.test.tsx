@@ -125,4 +125,36 @@ describe('the page editor', () => {
     );
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
+
+  it('lists only the records that meet the conditions a table block is given', async () => {
+    const { calls } = await renderEditor();
+    const table = screen.getByRole('listitem', { name: 'Block 1: Table' });
+    const filter = within(table).getByRole('group', {
+      name: 'Show only the records that',
+    });
+    fireEvent.click(
+      within(filter).getByRole('button', { name: 'Add condition' }),
+    );
+    fireEvent.change(within(filter).getByLabelText('Field'), {
+      target: { value: 'borrower' },
+    });
+    fireEvent.change(within(filter).getByLabelText('Value'), {
+      target: { value: 'Ana' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(
+        (
+          calls.find((call) => call.method === 'PATCH')?.json as {
+            blocks: unknown[];
+          }
+        ).blocks[0],
+      ).toEqual({
+        kind: 'table',
+        fields: ['borrower'],
+        filter: [{ field: 'borrower', op: 'contains', value: 'Ana' }],
+      }),
+    );
+  });
 });

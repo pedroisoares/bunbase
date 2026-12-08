@@ -149,13 +149,15 @@ export function TableBlock(props: {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const activate =
     props.onOpen ?? (props.selectable ? props.onSelect : undefined);
-  const state = useRecordQuery(props.table, props.block.views, props.fixed);
+  // The block's own conditions always hold, with those of the block's place, such as a related block's link.
+  const fixed = [...(props.block.filter ?? []), ...(props.fixed ?? [])];
+  const state = useRecordQuery(props.table, props.block.views, fixed);
   const { page, setPage } = state;
   const records = useRecords(props.table.name, page, true, state.query);
   const views = props.block.views ?? [];
   const counts = useRecordCounts(
     props.table.name,
-    [undefined, ...views].map((view) => effectiveQuery(view, {}, props.fixed)),
+    [undefined, ...views].map((view) => effectiveQuery(view, {}, fixed)),
     props.block.counts === true && views.length > 0,
   );
   const format = useBlockFormat(props.block);

@@ -144,6 +144,17 @@ export function blockViolations(
             description: problem,
           });
       }
+    if (block.filter !== undefined && block.kind !== 'table')
+      violations.push({
+        field: `blocks.${index}.filter`,
+        description: 'Only a table block lists its records by conditions.',
+      });
+    else
+      for (const violation of conditionViolations(table, block.filter ?? []))
+        violations.push({
+          field: `blocks.${index}.filter.${violation.field}`,
+          description: violation.description,
+        });
     for (const name of Object.keys(block.spans ?? {}))
       if (!COLUMN_KINDS.includes(block.kind))
         violations.push({

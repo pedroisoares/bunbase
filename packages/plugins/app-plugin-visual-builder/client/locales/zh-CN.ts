@@ -537,6 +537,9 @@ const zhCN: VisualBuilderResource = {
     },
   },
   blocks: {
+    filter: '只显示满足以下条件的记录',
+    filterHint:
+      '此区块列出的每条记录都满足这些条件，无论选择哪个视图或搜索，例如只显示未关闭的工单。这不是权限：权限请使用角色。',
     readOnly: '不允许在此修改 {{field}}',
     opens: '点击行时打开',
     opensNothing: '无：选中该行',
@@ -793,6 +796,8 @@ const zhCN: VisualBuilderResource = {
     rulesLeftOut: '这些数据表上的 {{rules}} 条规则不会导出：代码不会发送通知。',
     fieldsLeftOut:
       '页面 {{page}} 显示了其数据表已不存在的字段（{{fields}}），这些字段将被省略。',
+    filterLeftOut:
+      '页面“{{page}}”的表格区块只列出部分记录；导出的页面会列出全部记录。',
     viewsLeftOut:
       '页面 {{page}} 的已保存视图（{{views}}）、搜索和按列排序不会导出。',
     relatedLeftOut: '页面 {{page}} 有 {{blocks}} 个关联记录区块，不会导出。',

@@ -592,6 +592,9 @@ const frFR: VisualBuilderResource = {
     },
   },
   blocks: {
+    filter: 'Afficher seulement les enregistrements qui',
+    filterHint:
+      "Chaque enregistrement listé par ce bloc remplit ces conditions, quelle que soit la vue ou la recherche choisie, comme seulement les tickets ouverts. Ce n'est pas une permission : utilisez les rôles pour cela.",
     readOnly: 'Empêcher de modifier {{field}} ici',
     opens: 'Cliquer sur une ligne ouvre',
     opensNothing: 'Rien : la ligne est sélectionnée',
@@ -859,6 +862,8 @@ const frFR: VisualBuilderResource = {
       '{{rules}} règle(s) de ces tables ne sont pas exportées : le code n’envoie aucune notification.',
     fieldsLeftOut:
       'La page {{page}} affiche des champs que sa table n’a plus ({{fields}}) ; ils sont omis.',
+    filterLeftOut:
+      'La page « {{page}} » ne liste que certains enregistrements dans ses blocs tableau ; la page exportée les liste tous.',
     viewsLeftOut:
       'La page {{page}} a des vues enregistrées ({{views}}), une recherche et un tri par colonne, qui ne sont pas exportés.',
     relatedLeftOut:

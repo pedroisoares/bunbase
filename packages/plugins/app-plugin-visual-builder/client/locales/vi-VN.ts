@@ -572,6 +572,9 @@ const viVN: VisualBuilderResource = {
     },
   },
   blocks: {
+    filter: 'Chỉ hiển thị các bản ghi',
+    filterHint:
+      'Mọi bản ghi khối này liệt kê đều thỏa các điều kiện này, dù người dùng chọn chế độ xem hay tìm kiếm nào, ví dụ chỉ các phiếu đang mở. Đây không phải là quyền: hãy dùng vai trò cho việc đó.',
     readOnly: 'Không cho thay đổi {{field}} ở đây',
     opens: 'Bấm vào một hàng sẽ mở',
     opensNothing: 'Không gì cả: hàng được chọn',
@@ -833,6 +836,8 @@ const viVN: VisualBuilderResource = {
       '{{rules}} quy tắc của các bảng này không được xuất: mã không gửi thông báo.',
     fieldsLeftOut:
       'Trang {{page}} hiển thị các trường mà bảng của nó không còn nữa ({{fields}}); chúng bị bỏ qua.',
+    filterLeftOut:
+      'Trang "{{page}}" chỉ liệt kê một số bản ghi trong các khối bảng; trang xuất ra liệt kê tất cả.',
     viewsLeftOut:
       'Trang {{page}} có chế độ xem đã lưu ({{views}}), tìm kiếm và sắp xếp theo cột, những thứ này không được xuất.',
     relatedLeftOut:
