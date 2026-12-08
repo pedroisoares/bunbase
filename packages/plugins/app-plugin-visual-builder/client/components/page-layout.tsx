@@ -12,7 +12,8 @@ import {
   type OpenPageView,
   type PageBlock,
 } from '../../shared/pages.js';
-import { useRecords } from '../api.js';
+import { useDataTable, useRecords } from '../api.js';
+import type { DataTableView } from '../../shared/data.js';
 import { widthClass } from '../lib/page-grid.js';
 import {
   BlockCard,
@@ -21,6 +22,62 @@ import {
   RelatedBlock,
   TableBlock,
 } from './page-blocks.js';
+
+interface RelatedProps {
+  readonly block: PageBlock;
+  /** The page's table, which the block's `via` must link to. */
+  readonly table: string;
+  readonly selected?: number;
+  readonly sample?: boolean;
+}
+
+/**
+ * A related block on the table `other`, or nothing when the person may not read it or it no longer links to the
+ * page's table; while the page is edited, a note in place of the block says why it shows nothing.
+ */
+function LinkedBlock(
+  props: RelatedProps & {
+    readonly other: DataTableView | undefined;
+    readonly preview?: boolean | undefined;
+  },
+): ReactElement | null {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { block, other } = props;
+  const via = other?.fields.find((field) => field.name === block.via);
+  if (!other || via?.kind !== 'link' || via.target !== props.table)
+    return props.preview ? (
+      <BlockCard title={block.title ?? t('blocks.kinds.related')}>
+        <p className='text-sm text-muted-foreground'>
+          {t('designer.relatedAfterSave')}
+        </p>
+      </BlockCard>
+    ) : null;
+  return (
+    <RelatedBlock
+      table={other}
+      block={block}
+      via={via.name}
+      {...(props.selected !== undefined ? { selected: props.selected } : {})}
+      {...(props.preview ? { preview: true } : {})}
+      {...(props.sample ? { sample: true } : {})}
+    />
+  );
+}
+
+/** A related block added while the page is edited, whose table the page does not list until it is saved. */
+function UnsavedRelatedBlock(props: RelatedProps): ReactElement | null {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const other = useDataTable(props.block.table ?? '');
+  if (other.isPending)
+    return (
+      <BlockCard title={props.block.title ?? t('blocks.kinds.related')}>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('page.loading')}
+        </p>
+      </BlockCard>
+    );
+  return <LinkedBlock {...props} other={other.data} preview />;
+}
 
 /**
  * The blocks of a page, top to bottom, as the person sees them. A details or related block follows the row selected in
@@ -69,6 +126,7 @@ export function PageBlocks(props: {
   const samples = useRecords(table.name, 1, sampling);
   const sample = sampling ? samples.data?.records[0]?.id : undefined;
   const selected = props.record ?? chosen ?? sample;
+  const sampled = sample !== undefined && selected === sample;
   const tabs = pageTabs(props.blocks);
   const [ownTab, setOwnTab] = useState<string>();
   const [draggedTab, setDraggedTab] = useState<string>();
@@ -94,6 +152,7 @@ export function PageBlocks(props: {
             selectable={selectable}
             selected={selected}
             onSelect={setChosen}
+            {...(props.preview ? { preview: true } : {})}
             {...(block.opens !== undefined && props.onOpen
               ? {
                   onOpen: (id: number) => props.onOpen?.(block.opens ?? '', id),
@@ -116,9 +175,7 @@ export function PageBlocks(props: {
             block={block}
             selected={selected}
             {...(props.preview ? { preview: true } : {})}
-            {...(sample !== undefined && selected === sample
-              ? { sample: true }
-              : {})}
+            {...(sampled ? { sample: true } : {})}
             onDeleted={() =>
               props.record === undefined
                 ? setChosen(undefined)
@@ -127,25 +184,17 @@ export function PageBlocks(props: {
           />
         );
       case 'related': {
-        // A block whose table the person may not read, or that no longer links here, is not shown.
         const other = related.find((item) => item.name === block.table);
-        const via = other?.fields.find((field) => field.name === block.via);
-        if (!other || via?.kind !== 'link' || via.target !== table.name)
-          return props.preview ? (
-            <BlockCard title={block.title ?? t('blocks.kinds.related')}>
-              <p className='text-sm text-muted-foreground'>
-                {t('designer.relatedAfterSave')}
-              </p>
-            </BlockCard>
-          ) : null;
-        return (
-          <RelatedBlock
-            table={other}
-            block={block}
-            via={via.name}
-            selected={selected}
-          />
-        );
+        const shown = {
+          block,
+          table: table.name,
+          ...(selected !== undefined ? { selected } : {}),
+          ...(sampled ? { sample: true } : {}),
+        };
+        // While the page is edited, a block just added reads its table itself: the page lists it once saved.
+        if (!other && props.preview)
+          return <UnsavedRelatedBlock key={block.table} {...shown} />;
+        return <LinkedBlock other={other} {...shown} preview={props.preview} />;
       }
     }
   };
