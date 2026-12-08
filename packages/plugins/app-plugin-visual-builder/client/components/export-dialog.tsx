@@ -129,15 +129,19 @@ export function ExportDialog(props: {
                                     table: warning.table,
                                     fields: warning.fields.join(', '),
                                   })
-                                : warning.code === 'viewsLeftOut'
-                                  ? t('export.viewsLeftOut', {
+                                : warning.code === 'filterLeftOut'
+                                  ? t('export.filterLeftOut', {
                                       page: warning.page,
-                                      views: warning.titles.join(', '),
                                     })
-                                  : t('export.fieldsLeftOut', {
-                                      page: warning.page,
-                                      fields: warning.fields.join(', '),
-                                    })}
+                                  : warning.code === 'viewsLeftOut'
+                                    ? t('export.viewsLeftOut', {
+                                        page: warning.page,
+                                        views: warning.titles.join(', '),
+                                      })
+                                    : t('export.fieldsLeftOut', {
+                                        page: warning.page,
+                                        fields: warning.fields.join(', '),
+                                      })}
                   </li>
                 ))}
               </ul>

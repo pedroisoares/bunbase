@@ -573,6 +573,9 @@ const enUS = {
     },
   },
   blocks: {
+    filter: 'Show only the records that',
+    filterHint:
+      'Every record this block lists meets these conditions, whatever view or search the person chooses, such as only the open tickets. It is not a permission: use the roles for that.',
     readOnly: 'Keep {{field}} from being changed here',
     opens: 'Clicking a row opens',
     opensNothing: 'Nothing: the row is selected',
@@ -835,6 +838,8 @@ const enUS = {
       '{{rules}} rule(s) on these tables are not exported: the code sends no notifications.',
     fieldsLeftOut:
       'The page {{page}} shows fields its table no longer has ({{fields}}); they are left out.',
+    filterLeftOut:
+      'The page "{{page}}" lists only some records in its table blocks; the exported page lists them all.',
     viewsLeftOut:
       'The page {{page}} has saved views ({{views}}), a search and column ordering, which are not exported.',
     relatedLeftOut:

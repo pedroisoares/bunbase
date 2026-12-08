@@ -574,6 +574,9 @@ const jaJP: VisualBuilderResource = {
     },
   },
   blocks: {
+    filter: '次の条件を満たすレコードだけを表示',
+    filterHint:
+      'このブロックが一覧するレコードは、どのビューや検索を選んでも、これらの条件を満たします（例：未完了のチケットだけ）。権限ではありません。権限にはロールを使ってください。',
     readOnly: '{{field}} をここで変更できないようにする',
     opens: '行をクリックすると開く',
     opensNothing: 'なし：行が選択されます',
@@ -837,6 +840,8 @@ const jaJP: VisualBuilderResource = {
       'これらのテーブルの {{rules}} 件のルールはエクスポートされません。コードは通知を送信しません。',
     fieldsLeftOut:
       'ページ {{page}} は、テーブルにもう存在しないフィールド（{{fields}}）を表示しています。これらは省かれます。',
+    filterLeftOut:
+      'ページ「{{page}}」のテーブルブロックは一部のレコードだけを一覧します。エクスポートしたページはすべてを一覧します。',
     viewsLeftOut:
       'ページ {{page}} の保存済みビュー（{{views}}）、検索、列の並べ替えはエクスポートされません。',
     relatedLeftOut:

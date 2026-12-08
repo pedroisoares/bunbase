@@ -293,3 +293,46 @@ test('a table block keeps saved views whose conditions fit its table', async ({
     'blocks.1.views',
   ]);
 });
+
+test('a table block keeps conditions that fit its table as the records it lists', async ({
+  connection,
+}) => {
+  const { tables } = await desk(connection);
+  const pages = new VisualBuilderPages(tables, () => connection);
+  const page = await pages.create({
+    name: 'openDesk',
+    title: 'Abertos',
+    table: 'tickets',
+    blocks: [
+      {
+        kind: 'table',
+        fields: ['summary', 'status'],
+        filter: [{ field: 'status', op: 'eq', value: 'Aberto' }],
+      },
+    ],
+  });
+  expect(page.blocks[0]?.filter).toEqual([
+    { field: 'status', op: 'eq', value: 'Aberto' },
+  ]);
+  expect(
+    await failure(
+      pages.create({
+        name: 'wrongFilter',
+        title: 'Errada',
+        table: 'tickets',
+        blocks: [
+          {
+            kind: 'table',
+            fields: ['summary'],
+            filter: [{ field: 'nothing', op: 'eq', value: 1 }],
+          },
+          {
+            kind: 'details',
+            fields: ['summary'],
+            filter: [{ field: 'status', op: 'eq', value: 'Aberto' }],
+          },
+        ],
+      }),
+    ),
+  ).toEqual(['INVALID_INPUT', 'blocks.0.filter.0', 'blocks.1.filter']);
+});

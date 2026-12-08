@@ -873,6 +873,15 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
       description:
         'For a table block, the saved views offered above it after «All», each the records that meet its conditions, in its order.',
     }),
+    filter: z
+      .array(RecordConditionSchema)
+      .min(1)
+      .max(MAX_CONDITIONS)
+      .optional()
+      .meta({
+        description:
+          'For a table block, the conditions every record it lists meets, on top of the view, search and conditions the person chooses. A display choice, not a permission.',
+      }),
     width: z.literal(BLOCK_WIDTHS).optional().meta({
       description:
         "The twelfths of the page's row the block takes (12, 9, 8, 6, 4 or 3); blocks that fit in a row sit side by side. Without it, the whole row.",
@@ -1397,6 +1406,11 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             fields: z.array(z.string()),
           }),
           z.object({
+            code: z.literal('filterLeftOut'),
+            page: z.string(),
+            blocks: z.number().int(),
+          }),
+          z.object({
             code: z.literal('viewsLeftOut'),
             page: z.string(),
             views: z.number().int(),
@@ -1406,7 +1420,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), and the saved views of its table blocks (`viewsLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });

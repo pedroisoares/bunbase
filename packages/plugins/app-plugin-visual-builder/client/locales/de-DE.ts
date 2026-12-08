@@ -587,6 +587,9 @@ const deDE: VisualBuilderResource = {
     },
   },
   blocks: {
+    filter: 'Nur Datensätze zeigen, die',
+    filterHint:
+      'Jeder Datensatz, den dieser Block listet, erfüllt diese Bedingungen, welche Ansicht oder Suche auch gewählt ist, etwa nur die offenen Tickets. Das ist keine Berechtigung: Dafür gibt es die Rollen.',
     readOnly: '{{field}} hier nicht ändern lassen',
     opens: 'Klick auf eine Zeile öffnet',
     opensNothing: 'Nichts: Die Zeile wird ausgewählt',
@@ -854,6 +857,8 @@ const deDE: VisualBuilderResource = {
       '{{rules}} Regel(n) dieser Tabellen werden nicht exportiert: Der Code sendet keine Benachrichtigungen.',
     fieldsLeftOut:
       'Die Seite {{page}} zeigt Felder, die ihre Tabelle nicht mehr hat ({{fields}}); sie werden weggelassen.',
+    filterLeftOut:
+      'Die Seite „{{page}}“ listet in ihren Tabellenblöcken nur einige Datensätze; die exportierte Seite listet alle.',
     viewsLeftOut:
       'Die Seite {{page}} hat gespeicherte Ansichten ({{views}}), eine Suche und Sortierung nach Spalten, die nicht exportiert werden.',
     relatedLeftOut:

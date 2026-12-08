@@ -24,7 +24,7 @@ import {
   type IncomingLink,
 } from '../lib/page-draft.js';
 import { ButtonsEditor } from './buttons-editor.js';
-import { ViewsEditor } from './record-query.js';
+import { BlockFilterEditor, ViewsEditor } from './record-query.js';
 import { Button } from './ui/button.js';
 import { Input } from './ui/input.js';
 
@@ -454,6 +454,16 @@ export function BlockSettings(props: {
           onChange={(buttons) => {
             const { buttons: _buttons, ...rest } = block;
             props.onChange(buttons.length ? { ...rest, buttons } : rest);
+          }}
+        />
+      ) : null}
+      {block.kind === 'table' && table ? (
+        <BlockFilterEditor
+          table={table}
+          filter={block.filter ?? []}
+          onChange={(filter) => {
+            const { filter: _filter, ...rest } = block;
+            props.onChange(filter.length ? { ...rest, filter } : rest);
           }}
         />
       ) : null}

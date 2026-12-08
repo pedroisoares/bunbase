@@ -583,6 +583,9 @@ const ptBR: VisualBuilderResource = {
     },
   },
   blocks: {
+    filter: 'Mostrar só os registros que',
+    filterHint:
+      'Todo registro que este bloco lista atende a estas condições, seja qual for a visão ou a busca escolhida, como só os chamados abertos. Não é uma permissão: para isso, use os papéis.',
     readOnly: 'Não deixar alterar {{field}} aqui',
     opens: 'Clicar numa linha abre',
     opensNothing: 'Nada: a linha é selecionada',
@@ -847,6 +850,8 @@ const ptBR: VisualBuilderResource = {
       '{{rules}} regra(s) destas tabelas não são exportadas: o código não envia notificações.',
     fieldsLeftOut:
       'A página {{page}} mostra campos que a tabela dela não tem mais ({{fields}}); eles ficam de fora.',
+    filterLeftOut:
+      'A página "{{page}}" lista só alguns registros nos blocos Tabela; a página exportada lista todos.',
     viewsLeftOut:
       'A página {{page}} tem visões salvas ({{views}}), busca e ordenação por coluna, que não são exportadas.',
     relatedLeftOut:

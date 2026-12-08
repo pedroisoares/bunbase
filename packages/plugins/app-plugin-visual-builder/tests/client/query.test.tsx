@@ -66,7 +66,7 @@ const view: OpenPageView = {
   related: [],
 };
 
-async function renderPage() {
+async function renderPage(page: OpenPageView = view) {
   const calls: ApiCall[] = [];
   await renderWithApp(
     <QueryClientProvider client={new QueryClient()}>
@@ -80,7 +80,7 @@ async function renderPage() {
       route: '/pages/desk',
       fetch: answerApi((call) => {
         calls.push(call);
-        if (call.path === 'visualBuilder/pageViews/desk') return { data: view };
+        if (call.path === 'visualBuilder/pageViews/desk') return { data: page };
         if (call.path === 'visualBuilder/data/tickets/records')
           return {
             data: [
@@ -167,6 +167,32 @@ describe('searching, filtering and ordering a table block', () => {
       expect(JSON.parse(String(last().filter))).toEqual([
         { field: 'notes', op: 'contains', value: 'cable' },
       ]),
+    );
+  });
+
+  it("lists only the records that meet the block's own conditions, whatever view is chosen", async () => {
+    const closed = { field: 'status', op: 'eq', value: 'Closed' } as const;
+    const { last } = await renderPage({
+      ...view,
+      page: {
+        ...view.page,
+        blocks: [{ ...view.page.blocks[0]!, filter: [closed] }],
+      },
+    });
+    const block = (
+      await screen.findByRole('heading', { name: 'Tickets' })
+    ).closest('section')!;
+    await within(block).findByRole('row', { name: /No network/ });
+    expect(JSON.parse(String(last().filter))).toEqual([closed]);
+
+    fireEvent.click(within(block).getByRole('tab', { name: 'Open ones' }));
+    await waitFor(() =>
+      expect(JSON.parse(String(last().filter))).toEqual(
+        expect.arrayContaining([
+          closed,
+          { field: 'status', op: 'eq', value: 'Open' },
+        ]),
+      ),
     );
   });
 });

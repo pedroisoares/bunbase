@@ -64,6 +64,12 @@ export type ExportWarning =
       readonly table: string;
       readonly fields: readonly string[];
     }
+  /** The conditions a page's table blocks list their records by, which the exported pages do not have. */
+  | {
+      readonly code: 'filterLeftOut';
+      readonly page: string;
+      readonly blocks: number;
+    }
   /** The saved views of a page's table blocks, which the exported pages do not have. */
   | {
       readonly code: 'viewsLeftOut';

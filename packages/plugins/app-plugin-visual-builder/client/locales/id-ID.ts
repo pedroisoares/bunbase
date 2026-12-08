@@ -578,6 +578,9 @@ const idID: VisualBuilderResource = {
     },
   },
   blocks: {
+    filter: 'Tampilkan hanya data yang',
+    filterHint:
+      'Setiap data yang dicantumkan blok ini memenuhi kondisi ini, apa pun tampilan atau pencarian yang dipilih, misalnya hanya tiket yang terbuka. Ini bukan izin: gunakan peran untuk itu.',
     readOnly: 'Jangan izinkan {{field}} diubah di sini',
     opens: 'Mengklik baris membuka',
     opensNothing: 'Tidak ada: baris dipilih',
@@ -841,6 +844,8 @@ const idID: VisualBuilderResource = {
       '{{rules}} aturan pada tabel ini tidak diekspor: kode tidak mengirim notifikasi.',
     fieldsLeftOut:
       'Halaman {{page}} menampilkan kolom yang tidak lagi dimiliki tabelnya ({{fields}}); kolom itu dilewati.',
+    filterLeftOut:
+      'Halaman "{{page}}" hanya mencantumkan sebagian data di blok tabelnya; halaman yang diekspor mencantumkan semuanya.',
     viewsLeftOut:
       'Halaman {{page}} memiliki tampilan tersimpan ({{views}}), pencarian, dan pengurutan kolom, yang tidak diekspor.',
     relatedLeftOut:

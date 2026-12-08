@@ -155,6 +155,7 @@ describe('the rewriters', () => {
             },
           ],
           colors: { equipamento: {} },
+          filter: [{ field: 'equipamento', op: 'notEmpty' }],
         },
         {
           kind: 'related',
@@ -180,6 +181,7 @@ describe('the rewriters', () => {
         },
       ],
       colors: { item: {} },
+      filter: [{ field: 'item', op: 'notEmpty' }],
     });
     expect(related).toMatchObject({ via: 'item', fields: ['item'] });
     expect(other).toMatchObject({

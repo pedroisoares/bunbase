@@ -720,6 +720,8 @@ function describeWarning(warning: ExportWarning): string {
       return `${warning.documents} printable document(s) of these tables are not exported. Print them from a page of the application, filling the text with the record's values.`;
     case 'restrictedLeftOut':
       return `The fields of "${warning.table}" (${warning.fields.join(', ')}) are restricted to some roles; the generated records API lets whoever reads the table read and change them, and keeps neither who created each record nor its history. Check the fields in \`records.ts\`.`;
+    case 'filterLeftOut':
+      return `${warning.blocks} table block(s) of the page "${warning.page}" list only the records that meet their conditions; the exported page lists them all. Add the conditions to the generated table block as filters on the records API.`;
     case 'viewsLeftOut':
       return `The page "${warning.page}" offers ${warning.views} saved view(s) (${warning.titles.join(', ')}), which are not exported, nor are its search and column ordering. Add them to the generated table block as filters on the records API.`;
   }
@@ -891,6 +893,13 @@ export function generateExport(source: ExportInput): ExportResult {
         code: 'relatedLeftOut',
         page: page.title,
         blocks: related.length,
+      });
+    const filtered = page.blocks.filter((block) => block.filter?.length);
+    if (filtered.length)
+      warnings.push({
+        code: 'filterLeftOut',
+        page: page.title,
+        blocks: filtered.length,
       });
     const views = page.blocks.flatMap((block) => block.views ?? []);
     if (views.length)

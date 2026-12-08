@@ -144,6 +144,15 @@ export function renamePageBlocks(
       ...(block.views
         ? { views: block.views.map((view) => renameView(view, from, to)) }
         : {}),
+      ...(block.filter
+        ? {
+            filter: block.filter.map((condition) =>
+              condition.field === from
+                ? { ...condition, field: to }
+                : condition,
+            ),
+          }
+        : {}),
       ...(block.spans ? { spans: renameKeys(block.spans, from, to) } : {}),
       ...(block.colors ? { colors: renameKeys(block.colors, from, to) } : {}),
       ...(block.readOnly

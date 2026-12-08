@@ -106,6 +106,8 @@ A list of records (a table block, a related block and the Records tab) has a sea
 
 A table block may also have saved views (`views`, at most 10), each a title, conditions and an order, offered as tabs above it after **All**. The builder edits them in the page editor; the people who use the page choose among them and add their own search, conditions and order on top, which last until they leave the page.
 
+A table block may also list only the records that meet its own conditions (`filter`, «Show only the records that» in the page editor), such as only the open tickets on one tab and only the closed ones on another. They hold under every view, search and condition the person chooses. They choose what the block shows, not what the person may read: the roles do that.
+
 ## Rules
 
 A rule notifies people when a record of a builder table is `created`, `updated` or `deleted`, optionally only when one field holds a value (a text, choice, number, yes or no, or date field). For a change, a rule with a condition fires when the record comes to meet it: the record before the change did not, the record after it does («when Status becomes Approved»), and later changes while it still does send nothing. A rule without a condition fires on every change.
@@ -148,7 +150,7 @@ The archive holds, relative to the application root:
 - `client/pages/{module}/`: one page per exported page with its blocks, their routes (each its own page grant), `permissions.ts` for `client/pages/settings/permission-workspace.ts`, and `locales.ts` in English, Portuguese and Chinese.
 - `EXPORT-{module}.md`: the lines to add to the application, the commands to run, and what is left out.
 
-Rules, documents, related blocks, saved views, attachment fields with their files, and the states and conditional requirements of fields are not exported: the generated code sends no notifications and runs no actions, its records API checks no states or conditions, its table blocks have no search, conditions or ordering, and `EXPORT-{module}.md` names the pages whose related blocks and views were left out, and the tables whose attachment fields and field behaviours were. Indexes are. Grants on the builder tables do not carry over to the business objects.
+Rules, documents, related blocks, saved views, attachment fields with their files, and the states and conditional requirements of fields are not exported: the generated code sends no notifications and runs no actions, its records API checks no states or conditions, its table blocks have no search, conditions or ordering, and `EXPORT-{module}.md` names the pages whose related blocks, views and table block conditions were left out, and the tables whose attachment fields and field behaviours were. Indexes are. Grants on the builder tables do not carry over to the business objects.
 
 ## Endpoints
 
