@@ -727,6 +727,10 @@ const frFR: VisualBuilderResource = {
       'Ce bloc affiche ses enregistrements une fois la page enregistrée.',
     formPreview:
       'Le formulaire n’ajoute rien pendant la modification de la page.',
+    detailsSample:
+      "Aperçu avec l'enregistrement {{id}}, le plus récent. Ouverte depuis une ligne de table, la page affiche l'enregistrement de cette ligne.",
+    detailsNoRecord:
+      "La table n'a pas encore d'enregistrement : les champs affichent leurs valeurs dès qu'il y en a un.",
   },
   openPages: {
     editInPlace: "Modification de l'enregistrement {{id}}",

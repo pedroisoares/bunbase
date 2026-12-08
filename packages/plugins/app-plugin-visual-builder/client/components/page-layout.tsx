@@ -7,6 +7,7 @@ import {
   type OpenPageView,
   type PageBlock,
 } from '../../shared/pages.js';
+import { useRecords } from '../api.js';
 import { widthClass } from '../lib/page-grid.js';
 import {
   BlockCard,
@@ -24,7 +25,8 @@ import {
  * twelve columns, each taking its width. Blocks on a tab show under the row of tabs while their tab is chosen; the row
  * selected in a table block stays selected across tabs, so a details block on another tab shows that record. A page
  * opened on a `record` shows that one in its details and related blocks instead, and its table blocks select nothing;
- * a table block that opens a page calls `onOpen` when a row is clicked.
+ * a table block that opens a page calls `onOpen` when a row is clicked. In `preview`, with no record chosen, the details
+ * and related blocks show the table's newest record as a sample, so the fields a block shows appear while it is built.
  */
 export function PageBlocks(props: {
   readonly view: OpenPageView;
@@ -49,7 +51,17 @@ export function PageBlocks(props: {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { table, related } = props.view;
   const [chosen, setChosen] = useState<number>();
-  const selected = props.record ?? chosen;
+  const wantsRecord = props.blocks.some(
+    (block) => block.kind === 'details' || block.kind === 'related',
+  );
+  const sampling =
+    props.preview === true &&
+    props.record === undefined &&
+    chosen === undefined &&
+    wantsRecord;
+  const samples = useRecords(table.name, 1, sampling);
+  const sample = sampling ? samples.data?.records[0]?.id : undefined;
+  const selected = props.record ?? chosen ?? sample;
   const tabs = pageTabs(props.blocks);
   const [ownTab, setOwnTab] = useState<string>();
   const wanted = props.tab ?? ownTab;
@@ -61,11 +73,7 @@ export function PageBlocks(props: {
     setOwnTab(next);
     props.onTab?.(next);
   };
-  const selectable =
-    props.record === undefined &&
-    props.blocks.some(
-      (block) => block.kind === 'details' || block.kind === 'related',
-    );
+  const selectable = props.record === undefined && wantsRecord;
   const render = (block: PageBlock): ReactElement | null => {
     switch (block.kind) {
       case 'table':
@@ -97,6 +105,10 @@ export function PageBlocks(props: {
             table={table}
             block={block}
             selected={selected}
+            {...(props.preview ? { preview: true } : {})}
+            {...(sample !== undefined && selected === sample
+              ? { sample: true }
+              : {})}
             onDeleted={() =>
               props.record === undefined
                 ? setChosen(undefined)

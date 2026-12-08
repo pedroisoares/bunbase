@@ -67,7 +67,11 @@ const denied = () =>
 
 async function renderPage(
   answer: OpenPageView | Response,
-  { builder = false, route = '/pages/loanDesk' } = {},
+  {
+    builder = false,
+    route = '/pages/loanDesk',
+    records = [ana] as BuilderRecord[],
+  } = {},
 ) {
   const calls: ApiCall[] = [];
   await renderWithApp(
@@ -122,7 +126,10 @@ async function renderPage(
         if (call.path === 'visualBuilder/data/loanRequests/records') {
           if (call.method === 'POST')
             return Response.json({ data: { ...ana, id: 8 } }, { status: 201 });
-          return { data: [ana], meta: { page: 1, pageSize: 20, total: 1 } };
+          return {
+            data: records,
+            meta: { page: 1, pageSize: 20, total: records.length },
+          };
         }
         if (call.path === 'visualBuilder/data/loanRequests/records/7')
           return { data: ana };
@@ -291,6 +298,57 @@ describe('editing a builder page in place', () => {
     await waitFor(() =>
       expect(screen.queryByText('Editing this page')).not.toBeInTheDocument(),
     );
+  });
+
+  it('shows the fields a details block shows on the newest record while it is built', async () => {
+    await renderPage(view({ create: true, update: true, delete: true }), {
+      builder: true,
+      route: '/pages/loanDesk?design=1',
+    });
+    const details = await screen.findByRole('group', {
+      name: 'Block 2: Details',
+    });
+    expect(
+      await within(details).findByText(
+        "Sample: record 7, the newest. Opened from a table row, the page shows that row's record.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(details).getByText('Projector')).toBeInTheDocument();
+    // Nothing changes the sample record while the page is edited.
+    expect(
+      within(details).getByRole('button', { name: 'Edit' }),
+    ).toBeDisabled();
+    expect(
+      within(details).getByRole('button', { name: 'Delete' }),
+    ).toBeDisabled();
+
+    // A field checked in the panel appears in the block at once.
+    fireEvent.click(
+      within(details).getByRole('button', {
+        name: 'Configure the Details block',
+      }),
+    );
+    const panel = screen.getByRole('complementary', { name: 'Block settings' });
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'ID' }));
+    expect(within(details).getByText('ID')).toBeInTheDocument();
+  });
+
+  it('lists the fields of a details block with empty values when the table has no records', async () => {
+    await renderPage(view({ create: true, update: true, delete: true }), {
+      builder: true,
+      route: '/pages/loanDesk?design=1',
+      records: [],
+    });
+    const details = await screen.findByRole('group', {
+      name: 'Block 2: Details',
+    });
+    expect(
+      await within(details).findByText(
+        'No records yet: the fields show their values once the table has one.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(details).getByText('Borrower')).toBeInTheDocument();
+    expect(within(details).getByText('Notes')).toBeInTheDocument();
   });
 
   it('sets blocks side by side, lays a form out in columns and moves a block by dragging it', async () => {

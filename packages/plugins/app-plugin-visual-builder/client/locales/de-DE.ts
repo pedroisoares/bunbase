@@ -721,6 +721,10 @@ const deDE: VisualBuilderResource = {
       'Dieser Block zeigt seine Datensätze, sobald die Seite gespeichert ist.',
     formPreview:
       'Das Formular fügt nichts hinzu, solange die Seite bearbeitet wird.',
+    detailsSample:
+      'Vorschau mit Datensatz {{id}}, dem neuesten. Aus einer Tabellenzeile geöffnet, zeigt die Seite den Datensatz dieser Zeile.',
+    detailsNoRecord:
+      'Noch keine Datensätze: Die Felder zeigen ihre Werte, sobald die Tabelle einen hat.',
   },
   openPages: {
     editInPlace: 'Datensatz {{id}} wird geändert',

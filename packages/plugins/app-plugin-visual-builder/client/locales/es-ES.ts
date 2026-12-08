@@ -715,6 +715,10 @@ const esES: VisualBuilderResource = {
     relatedAfterSave:
       'Este bloque muestra sus registros cuando se guarda la página.',
     formPreview: 'El formulario no añade nada mientras se edita la página.',
+    detailsSample:
+      'Vista previa con el registro {{id}}, el más reciente. Abierta desde una fila de una tabla, la página muestra el registro de esa fila.',
+    detailsNoRecord:
+      'La tabla aún no tiene registros: los campos muestran sus valores cuando haya uno.',
   },
   openPages: {
     editInPlace: 'Cambiando el registro {{id}}',

@@ -560,6 +560,7 @@ function BlockButtons(props: {
   readonly table: DataTableView;
   readonly block: PageBlock;
   readonly record: BuilderRecord;
+  readonly preview?: boolean;
 }): ReactElement | null {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const action = useRecordAction(props.table.name);
@@ -576,7 +577,7 @@ function BlockButtons(props: {
           <Button
             key={JSON.stringify(button)}
             size='sm'
-            disabled={action.isPending}
+            disabled={props.preview === true || action.isPending}
             className={buttonClass(button.color)}
             onClick={() =>
               action.mutate({
@@ -603,12 +604,16 @@ function BlockButtons(props: {
  * The block's fields of the record selected in a table block, or of the record its page is opened on, with edit and
  * delete as the person's grants allow. Edit opens a dialog, or turns the block into a form when the block changes the
  * record in place; the fields the block keeps (`readOnly`) are shown but not changed. The block's buttons each set
- * fields of the record.
+ * fields of the record. In `preview`, while the page is being edited, nothing changes the record: its actions are shown
+ * but disabled, and with no record the block lists its fields with empty values. A `sample` record is one the editor
+ * chose to show the block's fields, which the block says.
  */
 export function DetailsBlock(props: {
   readonly table: DataTableView;
   readonly block: PageBlock;
   readonly selected?: number;
+  readonly preview?: boolean;
+  readonly sample?: boolean;
   readonly onDeleted: () => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -646,8 +651,36 @@ export function DetailsBlock(props: {
   const inPlace =
     open === 'edit' && props.block.editInPlace === true && current;
 
+  const list = (value: (field: FieldView) => ReactNode) => (
+    <dl className={`grid gap-x-6 gap-y-3 ${columnsClass(props.block)}`}>
+      {fields.map((field) => (
+        <div
+          key={field.name}
+          className={`min-w-0 ${spanClass(props.block, field.name)}`}
+        >
+          <dt className='text-xs text-muted-foreground'>{title(field)}</dt>
+          <dd className='text-sm break-words whitespace-pre-wrap'>
+            {value(field)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+  const preview = props.preview === true;
+
   let body: ReactNode;
-  if (props.selected === undefined)
+  if (props.selected === undefined && preview)
+    body = (
+      <>
+        <p className='mb-3 text-xs text-muted-foreground'>
+          {t('designer.detailsNoRecord')}
+        </p>
+        {list(() => (
+          <span className='text-muted-foreground'>—</span>
+        ))}
+      </>
+    );
+  else if (props.selected === undefined)
     body = (
       <p className='text-sm text-muted-foreground'>
         {t('openPages.selectRecord')}
@@ -681,24 +714,23 @@ export function DetailsBlock(props: {
         onDone={() => setOpen(undefined)}
       />
     );
-  } else
+  } else {
+    const data = record.data;
     body = (
-      <dl className={`grid gap-x-6 gap-y-3 ${columnsClass(props.block)}`}>
-        {fields.map((field) => (
-          <div
-            key={field.name}
-            className={`min-w-0 ${spanClass(props.block, field.name)}`}
-          >
-            <dt className='text-xs text-muted-foreground'>{title(field)}</dt>
-            <dd className='text-sm break-words whitespace-pre-wrap'>
-              {field.kind === 'attachment'
-                ? fileList(field)
-                : format(field, record.data[field.name], links.data)}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <>
+        {props.sample ? (
+          <p className='mb-3 text-xs text-muted-foreground'>
+            {t('designer.detailsSample', { id: data.id })}
+          </p>
+        ) : null}
+        {list((field) =>
+          field.kind === 'attachment'
+            ? fileList(field)
+            : format(field, data[field.name], links.data),
+        )}
+      </>
     );
+  }
 
   return (
     <BlockCard
@@ -715,6 +747,7 @@ export function DetailsBlock(props: {
               <Button
                 size='sm'
                 variant='outline'
+                disabled={preview}
                 onClick={() => setOpen('edit')}
               >
                 <Pencil data-icon='inline-start' />
@@ -725,6 +758,7 @@ export function DetailsBlock(props: {
               <Button
                 size='sm'
                 variant='outline'
+                disabled={preview}
                 onClick={() => setOpen('delete')}
               >
                 <Trash2 data-icon='inline-start' />
@@ -740,6 +774,7 @@ export function DetailsBlock(props: {
           table={props.table}
           block={props.block}
           record={current}
+          {...(preview ? { preview: true } : {})}
         />
       ) : null}
       {body}

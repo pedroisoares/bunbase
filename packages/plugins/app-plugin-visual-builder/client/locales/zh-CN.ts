@@ -665,6 +665,9 @@ const zhCN: VisualBuilderResource = {
     descriptionPlaceholder: '无描述',
     relatedAfterSave: '页面保存后，此区块才显示记录。',
     formPreview: '编辑页面时，表单不会添加任何记录。',
+    detailsSample:
+      '预览最新的记录 {{id}}。从表格行打开时，页面显示该行的记录。',
+    detailsNoRecord: '表中还没有记录：有记录后字段会显示其值。',
   },
   openPages: {
     editInPlace: '正在修改记录 {{id}}',
