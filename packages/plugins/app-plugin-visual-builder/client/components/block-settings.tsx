@@ -19,7 +19,7 @@ import type { FieldView, TableView } from '../../shared/tables.js';
 import {
   blockFieldOptions,
   moved,
-  newRelatedBlock,
+  relinkedBlock,
   toggledField,
   type IncomingLink,
 } from '../lib/page-draft.js';
@@ -235,11 +235,7 @@ export function BlockSettings(props: {
                 (item) =>
                   `${item.table.name}.${item.via.name}` === event.target.value,
               );
-              if (link)
-                props.onChange({
-                  ...newRelatedBlock(link),
-                  ...(block.title ? { title: block.title } : {}),
-                });
+              if (link) props.onChange(relinkedBlock(block, link));
             }}
           >
             {props.links.map((link) => (
