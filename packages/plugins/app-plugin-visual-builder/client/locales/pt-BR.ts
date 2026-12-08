@@ -662,6 +662,9 @@ const ptBR: VisualBuilderResource = {
   },
   tabs: {
     label: 'Abas da página',
+    drag: 'Arraste sobre outra aba para mudar a ordem',
+    moveLeft: 'Mover esta aba para a esquerda',
+    moveRight: 'Mover esta aba para a direita',
     blockTab: 'Aba',
     noTab: 'Sem aba: aparece em todas',
     blockTabHint: 'Blocos com a mesma aba aparecem juntos nela.',

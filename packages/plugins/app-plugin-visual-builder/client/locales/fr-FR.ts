@@ -672,6 +672,9 @@ const frFR: VisualBuilderResource = {
   },
   tabs: {
     label: 'Onglets de la page',
+    drag: "Faites glisser sur un autre onglet pour changer l'ordre",
+    moveLeft: 'Déplacer cet onglet vers la gauche',
+    moveRight: 'Déplacer cet onglet vers la droite',
     blockTab: 'Onglet',
     noTab: 'Sans onglet : visible sur tous',
     blockTabHint:

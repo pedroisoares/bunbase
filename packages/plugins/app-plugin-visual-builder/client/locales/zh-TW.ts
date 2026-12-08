@@ -615,6 +615,9 @@ const zhTW: VisualBuilderResource = {
   },
   tabs: {
     label: '頁面分頁',
+    drag: '拖到另一個分頁上以調整順序',
+    moveLeft: '將此分頁左移',
+    moveRight: '將此分頁右移',
     blockTab: '分頁',
     noTab: '無分頁：在所有分頁顯示',
     blockTabHint: '同一分頁的區塊會一起顯示在該分頁下。',

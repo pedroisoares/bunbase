@@ -657,6 +657,9 @@ const idID: VisualBuilderResource = {
   },
   tabs: {
     label: 'Tab halaman',
+    drag: 'Seret ke tab lain untuk mengubah urutan',
+    moveLeft: 'Pindahkan tab ini ke kiri',
+    moveRight: 'Pindahkan tab ini ke kanan',
     blockTab: 'Tab',
     noTab: 'Tanpa tab: tampil di semua tab',
     blockTabHint: 'Blok dengan tab yang sama tampil bersama di tab itu.',

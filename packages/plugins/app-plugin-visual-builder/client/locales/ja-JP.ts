@@ -653,6 +653,9 @@ const jaJP: VisualBuilderResource = {
   },
   tabs: {
     label: 'ページのタブ',
+    drag: '別のタブへドラッグして順序を変更',
+    moveLeft: 'このタブを左へ移動',
+    moveRight: 'このタブを右へ移動',
     blockTab: 'タブ',
     noTab: 'タブなし：すべてのタブに表示',
     blockTabHint: '同じタブのブロックはそのタブにまとめて表示されます。',

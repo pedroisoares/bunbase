@@ -650,6 +650,9 @@ const viVN: VisualBuilderResource = {
   },
   tabs: {
     label: 'Các thẻ của trang',
+    drag: 'Kéo lên tab khác để đổi thứ tự',
+    moveLeft: 'Chuyển tab này sang trái',
+    moveRight: 'Chuyển tab này sang phải',
     blockTab: 'Thẻ',
     noTab: 'Không có thẻ: hiện ở mọi thẻ',
     blockTabHint: 'Các khối cùng thẻ hiển thị cùng nhau trong thẻ đó.',

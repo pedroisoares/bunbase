@@ -667,6 +667,9 @@ const deDE: VisualBuilderResource = {
   },
   tabs: {
     label: 'Seitenreiter',
+    drag: 'Auf einen anderen Reiter ziehen, um die Reihenfolge zu ändern',
+    moveLeft: 'Diesen Reiter nach links verschieben',
+    moveRight: 'Diesen Reiter nach rechts verschieben',
     blockTab: 'Reiter',
     noTab: 'Kein Reiter: auf allen sichtbar',
     blockTabHint: 'Blöcke mit demselben Reiter erscheinen zusammen darunter.',

@@ -99,6 +99,33 @@ export function moved<T>(blocks: readonly T[], index: number, by: -1 | 1): T[] {
 }
 
 /**
+ * `items` with tab `from` moved to where tab `to` is, `tabOf` naming an item's tab. A page orders its tabs by their
+ * first block, so the blocks without a tab come first, then each tab's blocks in the new order of the tabs, each tab
+ * keeping its blocks' order. Unchanged when either tab has no blocks.
+ */
+export function movedTab<T>(
+  items: readonly T[],
+  tabOf: (item: T) => string | undefined,
+  from: string,
+  to: string,
+): T[] {
+  const tabs: string[] = [];
+  for (const item of items) {
+    const tab = tabOf(item);
+    if (tab !== undefined && !tabs.includes(tab)) tabs.push(tab);
+  }
+  const at = tabs.indexOf(from);
+  const target = tabs.indexOf(to);
+  if (at < 0 || target < 0 || at === target) return [...items];
+  tabs.splice(at, 1);
+  tabs.splice(target, 0, from);
+  return [
+    ...items.filter((item) => tabOf(item) === undefined),
+    ...tabs.flatMap((tab) => items.filter((item) => tabOf(item) === tab)),
+  ];
+}
+
+/**
  * The blocks that cannot be saved on `table`, by index: each shows a field, a form offers every required field, and
  * every button has a title.
  */
