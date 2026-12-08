@@ -141,6 +141,10 @@ export function TableBlock(props: {
   readonly action?: ReactNode;
   /** Opens a record when its row is clicked, in place of selecting it, as a block that opens a page does. */
   readonly onOpen?: (id: number) => void;
+  /** While the page is edited: with no records, the block still shows its columns. */
+  readonly preview?: boolean;
+  /** Shown above the records, such as the editor's note on a sample record. */
+  readonly note?: ReactNode;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const activate =
@@ -176,6 +180,7 @@ export function TableBlock(props: {
         ) : undefined
       }
     >
+      {props.note}
       <QueryBar {...state.bar} {...(props.block.counts ? { counts } : {})} />
       {records.isError ? (
         <p role='alert' className='text-sm text-destructive'>
@@ -186,9 +191,13 @@ export function TableBlock(props: {
           {t('page.loading')}
         </p>
       ) : records.data.records.length === 0 ? (
-        <p className='py-6 text-center text-sm text-muted-foreground'>
-          {t('records.empty')}
-        </p>
+        props.preview ? (
+          <EmptyColumns columns={columns.map(title)} />
+        ) : (
+          <p className='py-6 text-center text-sm text-muted-foreground'>
+            {t('records.empty')}
+          </p>
+        )
       ) : (
         <div className='overflow-x-auto'>
           <table className='w-full text-sm'>
@@ -804,25 +813,71 @@ export function DetailsBlock(props: {
   );
 }
 
+/** The headings of a table block's columns over an empty row, so the editor shows the columns a block has chosen. */
+function EmptyColumns(props: { readonly columns: readonly string[] }) {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  return (
+    <div className='overflow-x-auto'>
+      <table className='w-full text-sm'>
+        <thead>
+          <tr className='border-b text-left text-muted-foreground'>
+            {props.columns.map((column) => (
+              <th key={column} className='py-2 pr-3 font-medium'>
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td
+              colSpan={Math.max(1, props.columns.length)}
+              className='py-6 text-center text-muted-foreground'
+            >
+              {t('records.empty')}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /**
  * The records of another table whose link field `via` links to the record selected in a table block, with the
- * block's fields as columns, and a button that adds one already linked for people who may create its records.
+ * block's fields as columns, and a button that adds one already linked for people who may create its records. In
+ * `preview`, while the page is edited, the block shows its columns even with no records and adds nothing; a `sample`
+ * record is one the editor chose to show the block, which the block says.
  */
 export function RelatedBlock(props: {
   readonly table: DataTableView;
   readonly block: PageBlock;
   readonly via: string;
   readonly selected?: number;
+  readonly preview?: boolean;
+  readonly sample?: boolean;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const title = useFieldTitle();
   const [adding, setAdding] = useState(false);
-  const title = props.block.title ?? props.table.title;
+  const heading = props.block.title ?? props.table.title;
   if (props.selected === undefined)
     return (
-      <BlockCard title={title}>
-        <p className='text-sm text-muted-foreground'>
-          {t('openPages.selectRecord')}
-        </p>
+      <BlockCard title={heading}>
+        {props.preview ? (
+          <>
+            <p className='mb-3 text-xs text-muted-foreground'>
+              {t('designer.detailsNoRecord')}
+            </p>
+            <EmptyColumns
+              columns={shownFields(props.table, props.block).map(title)}
+            />
+          </>
+        ) : (
+          <p className='text-sm text-muted-foreground'>
+            {t('openPages.selectRecord')}
+          </p>
+        )}
       </BlockCard>
     );
   const selected = props.selected;
@@ -831,13 +886,28 @@ export function RelatedBlock(props: {
       <TableBlock
         key={selected}
         table={props.table}
-        block={{ ...props.block, title }}
+        block={{ ...props.block, title: heading }}
         selectable={false}
         onSelect={() => undefined}
         fixed={[{ field: props.via, op: 'eq', value: selected }]}
+        {...(props.preview ? { preview: true } : {})}
+        {...(props.sample
+          ? {
+              note: (
+                <p className='mb-3 text-xs text-muted-foreground'>
+                  {t('designer.detailsSample', { id: selected })}
+                </p>
+              ),
+            }
+          : {})}
         action={
           props.table.permissions.create ? (
-            <Button size='sm' variant='outline' onClick={() => setAdding(true)}>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={props.preview === true}
+              onClick={() => setAdding(true)}
+            >
               <Plus data-icon='inline-start' />
               {t('openPages.addRelated')}
             </Button>

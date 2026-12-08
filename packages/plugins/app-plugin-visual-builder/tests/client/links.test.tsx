@@ -94,7 +94,32 @@ const ticketDesk: OpenPageView = {
   related: [],
 };
 
-async function renderPage(route = '/pages/placeDesk') {
+/** A record page of places, with a related block just added: the page does not list its table yet. */
+const placePage: OpenPageView = {
+  page: {
+    name: 'placePage',
+    title: 'Place',
+    table: 'places',
+    blocks: [
+      {
+        kind: 'related',
+        title: 'Tickets here',
+        table: 'tickets',
+        via: 'place',
+        fields: ['summary'],
+      },
+    ],
+    createdAt: '2026-12-01T10:00:00.000Z',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+  },
+  table: places,
+  related: [],
+};
+
+const schema = ({ permissions: _permissions, ...table }: DataTableView) =>
+  table;
+
+async function renderPage(route = '/pages/placeDesk', ticketRecords = 1) {
   const calls: ApiCall[] = [];
   await renderWithApp(
     <QueryClientProvider client={new QueryClient()}>
@@ -112,6 +137,28 @@ async function renderPage(route = '/pages/placeDesk') {
           return { data: view };
         if (call.path === 'visualBuilder/pageViews/ticketDesk')
           return { data: ticketDesk };
+        if (call.path === 'visualBuilder/pageViews/placePage')
+          return { data: placePage };
+        // What the editing mode reads, for people who hold the builder.
+        if (call.path === 'visualBuilder/me')
+          return { data: { manageTables: false } };
+        if (call.path === 'visualBuilder/tables')
+          return {
+            data: [places, tickets].map((table) => ({
+              name: table.name,
+              title: table.title,
+              collection: table.collection,
+              tableName: table.tableName,
+              fieldCount: table.fields.length,
+            })),
+          };
+        if (call.path === 'visualBuilder/tables/places')
+          return { data: schema(places) };
+        if (call.path === 'visualBuilder/tables/tickets')
+          return { data: schema(tickets) };
+        if (call.path === 'visualBuilder/pages') return { data: [] };
+        if (call.path === 'visualBuilder/data/tickets')
+          return { data: tickets };
         if (call.path === 'visualBuilder/data/places/options')
           return {
             data: call.query?.search
@@ -134,11 +181,14 @@ async function renderPage(route = '/pages/placeDesk') {
               { status: 201 },
             );
           return {
-            data: [{ id: 5, summary: 'No network', place: 3, ...stamp }],
+            data: [{ id: 5, summary: 'No network', place: 3, ...stamp }].slice(
+              0,
+              ticketRecords,
+            ),
             meta: {
               page: 1,
               pageSize: 20,
-              total: 1,
+              total: ticketRecords,
               labels: { place: { '3': 'SALA2' } },
             },
           };
@@ -214,5 +264,41 @@ describe('links between tables on a page', () => {
         values: { summary: 'No network', place: 4 },
       }),
     );
+  });
+
+  it('shows a related block just added on the newest record while its page is edited', async () => {
+    const { calls } = await renderPage('/pages/placePage?design=1');
+    const block = await screen.findByRole('group', {
+      name: 'Block 1: Related records',
+    });
+    expect(
+      await within(block).findByText(
+        "Sample: record 3, the newest. Opened from a table row, the page shows that row's record.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      await within(block).findByRole('row', { name: 'No network' }),
+    ).toBeInTheDocument();
+    expect(
+      calls.find((call) => call.path === 'visualBuilder/data/tickets/records')
+        ?.query?.filter,
+    ).toBe('[{"field":"place","op":"eq","value":3}]');
+    // Nothing is added while the page is edited.
+    expect(within(block).getByRole('button', { name: 'Add' })).toBeDisabled();
+  });
+
+  it('shows the columns of a related block with no linked records while its page is edited', async () => {
+    await renderPage('/pages/placePage?design=1', 0);
+    const block = await screen.findByRole('group', {
+      name: 'Block 1: Related records',
+    });
+    // The sample record has no tickets: the block still shows its columns.
+    await within(block).findByText(/^Sample: record 3/);
+    expect(
+      await within(block).findByText('No records yet.'),
+    ).toBeInTheDocument();
+    expect(
+      within(block).getByRole('columnheader', { name: 'Summary' }),
+    ).toBeInTheDocument();
   });
 });
