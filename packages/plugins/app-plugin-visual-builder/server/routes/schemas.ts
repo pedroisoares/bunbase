@@ -12,6 +12,12 @@ import type { VisualBuilderMe } from '../../shared/access.js';
 import { MAX_DEFAULT_TEXT, type FieldDefault } from '../../shared/defaults.js';
 import { TEXT_FORMATS, type TextFormat } from '../../shared/formats.js';
 import {
+  MAX_SEQUENCE_DIGITS,
+  MAX_SEQUENCE_PREFIX,
+  MIN_SEQUENCE_DIGITS,
+  type FieldSequence,
+} from '../../shared/sequences.js';
+import {
   MAX_LINK_OPTIONS,
   MAX_RECORDS_PAGE_SIZE,
   type BuilderRecord,
@@ -335,6 +341,19 @@ export const FieldDefaultSchema: z.ZodType<FieldDefault> = z
       "The value a new record starts with: a fixed `value` of the field's kind, the day it is created in `timeZone` (`today`, date fields), or the instant it is created (`now`, date and time fields). Link, attachment and unique fields take none.",
   });
 
+export const FieldSequenceSchema: z.ZodType<FieldSequence> = z
+  .strictObject({
+    prefix: z.string().max(MAX_SEQUENCE_PREFIX),
+    digits: z.number().int().min(MIN_SEQUENCE_DIGITS).max(MAX_SEQUENCE_DIGITS),
+    yearly: z.boolean(),
+    timeZone: z.string().min(1).max(64),
+  })
+  .meta({
+    ref: 'VisualBuilderFieldSequence',
+    description:
+      'The numbering of a unique text field: each new record gets `prefix`, the year in `timeZone` and a dash when `yearly` (starting again at 1 each year), and the next number with at least `digits` digits, such as `CH-2026-000123`. Numbers records already hold are skipped and numbers are never given twice.',
+  });
+
 export const FieldPatchSchema: z.ZodType<
   TitlesPatch & {
     readonly choices?: readonly string[];
@@ -343,6 +362,7 @@ export const FieldPatchSchema: z.ZodType<
     readonly requiredWhen?: FieldCondition | null;
     readonly format?: TextFormat | null;
     readonly defaultValue?: FieldDefault | null;
+    readonly sequence?: FieldSequence | null;
     readonly restricted?: boolean;
   }
 > = z
@@ -372,6 +392,10 @@ export const FieldPatchSchema: z.ZodType<
     defaultValue: FieldDefaultSchema.nullable().optional().meta({
       description:
         'The value a new record starts with when it is created without one; `null` lets it start empty again.',
+    }),
+    sequence: FieldSequenceSchema.nullable().optional().meta({
+      description:
+        'Numbers the records of a unique text field from now on; `null` lets people fill it in again. Values already stored are kept.',
     }),
     restricted: z.boolean().optional().meta({
       description:
@@ -445,6 +469,10 @@ export const FieldViewSchema: z.ZodType<FieldView> = z
     defaultValue: FieldDefaultSchema.optional().meta({
       description:
         'Present when a new record created without a value for the field starts with this one.',
+    }),
+    sequence: FieldSequenceSchema.optional().meta({
+      description:
+        'Present on a unique text field the builder numbers; the records API refuses a value for it.',
     }),
     restricted: z.literal(true).optional().meta({
       description:

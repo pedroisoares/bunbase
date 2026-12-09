@@ -210,6 +210,8 @@ export function blockViolations(
         if (
           field.kind !== 'system' &&
           field.required &&
+          !field.defaultValue &&
+          !field.sequence &&
           !block.fields.includes(field.name)
         )
           violations.push({

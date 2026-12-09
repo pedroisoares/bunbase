@@ -278,13 +278,15 @@ export function RecordDialog(props: {
   const mayUpload =
     (props.table as Partial<DataTableView>).permissions?.update ?? true;
   const allFields = chosenFields(props.table, props.fields)
+    // A numbered field is shown on a saved record without being changed, and left out of a new one, which gets it.
     .map((field) =>
-      props.readOnly?.includes(field.name)
+      props.readOnly?.includes(field.name) || field.sequence
         ? { ...field, readOnly: true }
         : field,
     )
     .filter(
       (field) =>
+        !(field.sequence && !props.record) &&
         !(props.preset && field.name in props.preset) &&
         (field.kind !== 'attachment' || (mayUpload && !field.readOnly)),
     );

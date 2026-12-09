@@ -245,6 +245,8 @@ const jaJP: VisualBuilderResource = {
       '管理者にこのコードを伝えてください。サーバーログで原因を特定できます：{{requestId}}。',
     noResponse: 'サーバーが応答しませんでした。接続を確認してください。',
     violations: {
+      sequence:
+        '採番は一意のテキスト項目だけで使え、接頭辞は 20 文字以内の文字・数字・空白・- / . _ #、桁数は 1〜10 です。形式や既定値は設定できません。',
       defaultValue:
         '既定値が項目に合いません。種類・形式・選択肢を確認してください。一意の項目とリンク項目には設定できません。',
       format: '形式を設定できるのはテキスト項目だけです。',
@@ -394,6 +396,14 @@ const jaJP: VisualBuilderResource = {
       'このページが表示するテーブルはもうありません。ページを削除するか、テーブルを作り直してください。',
   },
   behaviour: {
+    sequence: '自動採番',
+    sequenceOn: '新しいレコードに自動で番号を付ける（受付番号）',
+    sequencePrefix: '接頭辞',
+    sequenceDigits: '桁数',
+    sequenceYearly: '毎年 1 から振り直し、番号に年を含める',
+    sequenceExample: '最初の番号の例:',
+    sequenceHint:
+      '新しいレコードは保存時に次の番号を受け取り、誰も入力・変更しません。既に使われている番号は飛ばし、同じ番号は二度と付けません。テーブルを空にすると 1 から再開します。',
     defaultValue: '既定値',
     defaultOn: '新しいレコードに値を入れる',
     default_today: 'レコードが作成された日',

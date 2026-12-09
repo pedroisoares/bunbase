@@ -242,6 +242,8 @@ const enUS = {
       'Give an administrator this code, which finds the cause in the server log: {{requestId}}.',
     noResponse: 'The server did not answer. Check your connection.',
     violations: {
+      sequence:
+        'Numbering works only on a unique text field, with a prefix of at most 20 letters, digits, spaces or - / . _ # and 1 to 10 digits; it takes no format or default value.',
       defaultValue:
         'The default value does not fit the field: check its kind, format and choices. Unique and link fields take none.',
       format: 'Only a text field takes a format.',
@@ -390,6 +392,14 @@ const enUS = {
       'The table this page shows no longer exists. Delete the page, or create the table again.',
   },
   behaviour: {
+    sequence: 'Automatic numbering',
+    sequenceOn: 'Number new records automatically (protocol)',
+    sequencePrefix: 'Prefix',
+    sequenceDigits: 'Digits',
+    sequenceYearly: 'Start again at 1 each year, with the year in the number',
+    sequenceExample: 'The first number will look like',
+    sequenceHint:
+      'Each new record gets the next number when it is saved; nobody types or changes it. Numbers records already hold are skipped, and a number is never given twice. Emptying the table starts again at 1.',
     defaultValue: 'Default value',
     defaultOn: 'Fill new records with a value',
     default_today: 'The day the record is created',

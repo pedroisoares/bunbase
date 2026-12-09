@@ -6,6 +6,7 @@
  */
 
 import type { FieldDefault } from './defaults.js';
+import type { FieldSequence } from './sequences.js';
 import type { TextFormat } from './formats.js';
 
 /** The prefix of every builder table's name in the database. */
@@ -202,6 +203,8 @@ export interface FieldView {
   readonly format?: TextFormat;
   /** The value a new record starts with when it is created without one (`FieldDefault`); absent when it starts empty. */
   readonly defaultValue?: FieldDefault;
+  /** For a unique text field, the numbering the builder gives each new record (`FieldSequence`); nobody writes it. */
+  readonly sequence?: FieldSequence;
   /**
    * Present, and true, when only the roles granted it read the field (`visualBuilder.field` `read` on
    * `{table}.{field}`) and only those granted `update` change it.
@@ -243,8 +246,12 @@ export interface FieldBehaviour {
   readonly requiredWhen?: FieldCondition;
   readonly format?: TextFormat;
   readonly defaultValue?: FieldDefault;
+  readonly sequence?: FieldSequence;
   readonly restricted?: boolean;
 }
+
+/** The collection that keeps the last number each numbered field gave in each period. */
+export const SEQUENCES_COLLECTION = 'visualBuilderSequences';
 
 /** The column every builder table keeps the creator of each record in; it is not a field. */
 export const OWNER_COLUMN = 'createdById';

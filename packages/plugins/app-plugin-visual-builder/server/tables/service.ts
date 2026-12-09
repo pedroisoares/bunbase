@@ -20,6 +20,13 @@ import {
   type FieldDefault,
 } from '../../shared/defaults.js';
 import {
+  MAX_SEQUENCE_DIGITS,
+  MAX_SEQUENCE_PREFIX,
+  MIN_SEQUENCE_DIGITS,
+  SEQUENCE_PREFIX_PATTERN,
+  type FieldSequence,
+} from '../../shared/sequences.js';
+import {
   formatProblem,
   isTextFormat,
   meetsFormat,
@@ -56,6 +63,7 @@ import type {
   LinkedRecords,
 } from '../../shared/data.js';
 import { recordsLinked, restartIds, restartsIds } from './empty.js';
+import { forgetSequences } from './sequences.js';
 import { problemOf } from './records.js';
 
 const domain = VISUAL_BUILDER_NAMESPACE;
@@ -364,6 +372,8 @@ export class VisualBuilderTables {
     await connection
       .repository(RECORD_CHANGES_COLLECTION)
       .deleteMany({ filter: { builderTable: name } as never });
+    // An emptied table numbers its records from 1 again, as its ids start again.
+    await forgetSequences(connection, name);
     return {
       deleted: deletedCount,
       idsRestarted: await restartIds(connection, collection),
@@ -442,6 +452,7 @@ export class VisualBuilderTables {
     }
     if (change.type === 'dropTable') {
       this.owned.delete(change.table);
+      await forgetSequences(this.connection(), change.table);
       await this.behaviours().deleteMany({
         filter: { builderTable: change.table } as never,
       });
@@ -450,10 +461,12 @@ export class VisualBuilderTables {
         .deleteMany({ filter: { builderTable: change.table } as never });
       return undefined;
     }
-    if (change.type === 'dropField')
+    if (change.type === 'dropField') {
       await this.behaviours().deleteMany({
         filter: { builderTable: change.table, field: change.field } as never,
       });
+      await forgetSequences(this.connection(), change.table, change.field);
+    }
     return this.get(change.type === 'createTable' ? change.name : change.table);
   }
 
@@ -489,6 +502,7 @@ export class VisualBuilderTables {
       readonly requiredWhen?: FieldCondition | null;
       readonly format?: TextFormat | null;
       readonly defaultValue?: FieldDefault | null;
+      readonly sequence?: FieldSequence | null;
       readonly restricted?: boolean;
     },
   ): Promise<TableView> {
@@ -507,6 +521,8 @@ export class VisualBuilderTables {
           patch.defaultValue === undefined
             ? current.defaultValue
             : patch.defaultValue,
+        sequence:
+          patch.sequence === undefined ? current.sequence : patch.sequence,
       },
     );
     if (behaviourViolations.length)
@@ -582,6 +598,7 @@ export class VisualBuilderTables {
       patch.requiredWhen !== undefined ||
       patch.format !== undefined ||
       patch.defaultValue !== undefined ||
+      patch.sequence !== undefined ||
       patch.restricted !== undefined
     )
       await this.saveBehaviour(name, field, {
@@ -594,6 +611,10 @@ export class VisualBuilderTables {
           patch.defaultValue === undefined
             ? current.defaultValue
             : (patch.defaultValue ?? undefined),
+        sequence:
+          patch.sequence === undefined
+            ? current.sequence
+            : (patch.sequence ?? undefined),
         transitions:
           patch.transitions === undefined
             ? current.transitions
@@ -830,6 +851,7 @@ export class VisualBuilderTables {
       requiredWhen: behaviour.requiredWhen ?? null,
       format: behaviour.format ?? null,
       defaultValue: behaviour.defaultValue ?? null,
+      sequence: behaviour.sequence ?? null,
       restricted: behaviour.restricted ? true : null,
       updatedAt: new Date(),
     };
@@ -839,6 +861,7 @@ export class VisualBuilderTables {
       !behaviour.requiredWhen &&
       !behaviour.format &&
       !behaviour.defaultValue &&
+      !behaviour.sequence &&
       !behaviour.restricted
     ) {
       if (existing) await repository.deleteMany({ filter });
@@ -867,6 +890,7 @@ export class VisualBuilderTables {
           requiredWhen: json<FieldCondition>(row.requiredWhen),
           format: isTextFormat(row.format) ? row.format : undefined,
           defaultValue: json<FieldDefault>(row.defaultValue),
+          sequence: json<FieldSequence>(row.sequence),
           restricted: !!row.restricted,
         },
       ]),
@@ -899,8 +923,16 @@ export class VisualBuilderTables {
           }).length
             ? behaviour.defaultValue
             : undefined;
+        const sequence =
+          behaviour.sequence &&
+          !behaviourProblems(table, field, field.choices ?? [], {
+            sequence: behaviour.sequence,
+          }).length
+            ? behaviour.sequence
+            : undefined;
         return {
           ...field,
+          ...(sequence ? { sequence } : {}),
           ...(transitions ? { transitions } : {}),
           ...(requiredWhen ? { requiredWhen } : {}),
           ...(format ? { format } : {}),
@@ -1060,9 +1092,20 @@ export function behaviourProblems(
     readonly requiredWhen?: FieldCondition | null;
     readonly format?: TextFormat | null;
     readonly defaultValue?: FieldDefault | null;
+    readonly sequence?: FieldSequence | null;
   },
 ): { field: string; description: string }[] {
   const problems: { field: string; description: string }[] = [];
+  if (patch.sequence) {
+    const problem = sequenceProblem(field, patch.sequence);
+    if (problem) problems.push({ field: 'sequence', description: problem });
+    else if (patch.format || patch.defaultValue)
+      problems.push({
+        field: 'sequence',
+        description:
+          'A numbered field takes no format or default: the builder writes its values.',
+      });
+  }
   if (patch.defaultValue) {
     const problem = defaultProblem(field, patch.defaultValue, patch.format);
     if (problem) problems.push({ field: 'defaultValue', description: problem });
@@ -1153,4 +1196,27 @@ function defaultProblem(
       return undefined;
     }
   }
+}
+
+/** Why `sequence` cannot number `field`, or undefined when it can. */
+function sequenceProblem(
+  field: FieldView,
+  sequence: FieldSequence,
+): string | undefined {
+  if (field.kind !== 'text' || !field.unique)
+    return 'Only a unique text field is numbered.';
+  if (
+    sequence.prefix.length > MAX_SEQUENCE_PREFIX ||
+    !SEQUENCE_PREFIX_PATTERN.test(sequence.prefix)
+  )
+    return `A prefix holds at most ${MAX_SEQUENCE_PREFIX} letters, digits, spaces and the marks - / . _ #.`;
+  if (
+    !Number.isInteger(sequence.digits) ||
+    sequence.digits < MIN_SEQUENCE_DIGITS ||
+    sequence.digits > MAX_SEQUENCE_DIGITS
+  )
+    return `A number is written with ${MIN_SEQUENCE_DIGITS} to ${MAX_SEQUENCE_DIGITS} digits.`;
+  if (!isTimeZone(sequence.timeZone))
+    return `"${sequence.timeZone}" is not a time zone.`;
+  return undefined;
 }

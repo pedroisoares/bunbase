@@ -15,6 +15,7 @@ import type {
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import { defaultValueAt } from '../../shared/defaults.js';
 import { meetsFormat } from '../../shared/formats.js';
+import { takeSequenceValues } from './sequences.js';
 
 import {
   MAX_DECIMAL,
@@ -450,6 +451,7 @@ export class VisualBuilderImport {
       if (
         field.required &&
         !field.defaultValue &&
+        !field.sequence &&
         !columns.includes(field) &&
         !suggested.has(field.name)
       )
@@ -470,7 +472,7 @@ export class VisualBuilderImport {
         if (!field) return;
         const text = (cells[column] ?? '').trim();
         if (text === '') {
-          if (field.required && !field.defaultValue)
+          if (field.required && !field.defaultValue && !field.sequence)
             problem({ row: line, field: field.name, code: 'required' });
           return;
         }
@@ -555,6 +557,7 @@ export class VisualBuilderImport {
       const emptied = request.replace
         ? (await this.tables.clearRecords(connection, name)).deleted
         : 0;
+      await this.number(connection, table, records, now);
       const repository = connection.repository(table.collection);
       for (let start = 0; start < records.length; start += BATCH) {
         const batch = records.slice(start, start + BATCH).map((record) => ({
@@ -568,6 +571,49 @@ export class VisualBuilderImport {
       return emptied;
     });
     return result(records.length, deleted);
+  }
+
+  /**
+   * Gives each record without a value in a numbered field the next number, in the order of the file, after the table
+   * is emptied for a replacing import. A number the file itself holds, such as one from an earlier system, is kept and
+   * skipped.
+   */
+  private async number(
+    connection: DatabaseConnection,
+    table: TableView,
+    records: Record<string, unknown>[],
+    at: Date,
+  ): Promise<void> {
+    for (const field of table.fields) {
+      if (!field.sequence) continue;
+      const empty = records.filter(
+        (record) => record[field.name] === undefined,
+      );
+      const inFile = new Set(
+        records.flatMap((record) =>
+          typeof record[field.name] === 'string'
+            ? [record[field.name] as string]
+            : [],
+        ),
+      );
+      const values: string[] = [];
+      while (values.length < empty.length)
+        values.push(
+          ...(
+            await takeSequenceValues(
+              connection,
+              table,
+              field.name,
+              field.sequence,
+              empty.length - values.length,
+              at,
+            )
+          ).filter((value) => !inFile.has(value)),
+        );
+      empty.forEach((record, index) => {
+        record[field.name] = values[index];
+      });
+    }
   }
 
   /** The records of each linked table a column names, by normalised label and by id. */

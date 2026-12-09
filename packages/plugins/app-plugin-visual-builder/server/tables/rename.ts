@@ -24,6 +24,7 @@ import {
   FIELD_BEHAVIOURS_COLLECTION,
   FILES_COLLECTION,
   RECORD_CHANGES_COLLECTION,
+  SEQUENCES_COLLECTION,
   collectionNameOf,
   isFieldName,
   linkColumnOf,
@@ -537,6 +538,12 @@ async function rewriteReferences(
     counts.documents += 1;
   }
 
+  // Where a numbered field's numbering stands is kept by table and field: its rows follow the field.
+  await tx.repository(SEQUENCES_COLLECTION).updateMany({
+    filter: { builderTable: rename.table, field: from } as never,
+    values: { field: to } as never,
+  });
+
   // A field's states and condition are kept by table and field, which is the row's key: the row moves.
   const behaviours = tx.repository(FIELD_BEHAVIOURS_COLLECTION);
   for (const row of await behaviours.findMany({
@@ -553,6 +560,7 @@ async function rewriteReferences(
         : (requiredWhen ?? null),
       format: row.format ?? null,
       defaultValue: json(row.defaultValue) ?? null,
+      sequence: json(row.sequence) ?? null,
       restricted: row.restricted ? true : null,
       updatedAt: new Date(),
     };

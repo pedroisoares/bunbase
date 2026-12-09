@@ -254,6 +254,8 @@ const frFR: VisualBuilderResource = {
       'Donnez à un administrateur ce code, qui retrouve la cause dans le journal du serveur : {{requestId}}.',
     noResponse: 'Le serveur n’a pas répondu. Vérifiez la connexion.',
     violations: {
+      sequence:
+        'La numérotation ne fonctionne que sur un champ texte unique, avec un préfixe d’au plus 20 lettres, chiffres, espaces ou - / . _ # et 1 à 10 chiffres ; elle n’accepte ni format ni valeur par défaut.',
       defaultValue:
         'La valeur par défaut ne convient pas au champ : vérifiez son type, son format et ses choix. Les champs uniques et de liaison n’en acceptent pas.',
       format: 'Seul un champ texte accepte un format.',
@@ -407,6 +409,15 @@ const frFR: VisualBuilderResource = {
       "La table que montre cette page n'existe plus. Supprimez la page ou recréez la table.",
   },
   behaviour: {
+    sequence: 'Numérotation automatique',
+    sequenceOn:
+      'Numéroter automatiquement les nouveaux enregistrements (protocole)',
+    sequencePrefix: 'Préfixe',
+    sequenceDigits: 'Chiffres',
+    sequenceYearly: 'Recommencer à 1 chaque année, avec l’année dans le numéro',
+    sequenceExample: 'Le premier numéro ressemblera à :',
+    sequenceHint:
+      'Chaque nouvel enregistrement reçoit le numéro suivant à l’enregistrement ; personne ne le saisit ni ne le modifie. Les numéros déjà présents sont sautés et un numéro n’est jamais donné deux fois. Vider la table recommence à 1.',
     defaultValue: 'Valeur par défaut',
     defaultOn: 'Remplir les nouveaux enregistrements avec une valeur',
     default_today: 'Le jour de création de l’enregistrement',

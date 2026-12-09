@@ -16,6 +16,7 @@ import type {
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import { defaultValueAt } from '../../shared/defaults.js';
 import { formatProblem, meetsFormat } from '../../shared/formats.js';
+import { takeSequenceValues } from './sequences.js';
 import {
   MAX_DECIMAL,
   MAX_LINK_OPTIONS,
@@ -385,6 +386,23 @@ export interface PendingChange {
 /** Answers the values automations add to a change before it is saved, which win over the person's. */
 export type RecordAutomation = (change: PendingChange) => Promise<RecordValues>;
 
+/** A value given for a numbered field, which only the builder writes. */
+export function numberedViolations(
+  table: TableView,
+  values: RecordValues,
+): Violation[] {
+  return table.fields.flatMap((field) =>
+    field.sequence && values[field.name] !== undefined
+      ? [
+          {
+            field: field.name,
+            description: 'This field is numbered automatically.',
+          },
+        ]
+      : [],
+  );
+}
+
 /** `values` with the default of each field it does not name, as a record created at `at` starts. */
 export function withDefaults(
   table: TableView,
@@ -675,18 +693,33 @@ export class VisualBuilderRecords {
     } = {},
   ): Promise<BuilderRecord> {
     const table = await this.tables.get(name);
-    const forbidden = forbiddenViolations(input, options.access ?? {});
+    const forbidden = [
+      ...forbiddenViolations(input, options.access ?? {}),
+      ...numberedViolations(table, input),
+    ];
     if (forbidden.length) throw invalidValues(forbidden);
     await this.tables.ensureOwnerColumn(name);
+    const at = new Date();
     const values = await this.automated(
       table,
       'created',
       undefined,
-      withDefaults(table, input, new Date()),
+      withDefaults(table, input, at),
       options.automate,
     );
     const data = this.checked(table, values, 'create');
     await this.checkReferences(table, values);
+    // Numbers are taken once the record is known to be valid, so that a refused record uses none.
+    for (const field of table.fields)
+      if (field.sequence)
+        [data[field.name]] = await takeSequenceValues(
+          this.connection(),
+          table,
+          field.name,
+          field.sequence,
+          1,
+          at,
+        );
     const { record } = await this.connection()
       .repository(table.collection)
       .createOne({
@@ -716,7 +749,10 @@ export class VisualBuilderRecords {
     const row = await this.find(table, id);
     if (access.owner !== undefined && row[OWNER_COLUMN] !== access.owner)
       throw notOwner(name, id);
-    const forbidden = forbiddenViolations(input, access);
+    const forbidden = [
+      ...forbiddenViolations(input, access),
+      ...numberedViolations(table, input),
+    ];
     if (forbidden.length) throw invalidValues(forbidden);
     const before = this.answer(table, row, await this.fileCounts(table, [id]));
     const values = await this.automated(
@@ -1105,6 +1141,7 @@ export class VisualBuilderRecords {
         if (
           field.kind !== 'system' &&
           field.required &&
+          !field.sequence &&
           !(field.name in values)
         )
           violations.push({

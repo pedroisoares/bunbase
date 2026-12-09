@@ -222,6 +222,8 @@ const zhCN: VisualBuilderResource = {
       '请将此代码提供给管理员，以便在服务器日志中找到原因：{{requestId}}。',
     noResponse: '服务器没有响应，请检查网络连接。',
     violations: {
+      sequence:
+        '自动编号仅适用于唯一的文本字段，前缀最多 20 个字母、数字、空格或 - / . _ #，位数为 1 到 10；不能设置格式或默认值。',
       defaultValue:
         '默认值与字段不符：请检查类型、格式和选项。唯一字段和关联字段不能设置默认值。',
       format: '只有文本字段可以设置格式。',
@@ -364,6 +366,14 @@ const zhCN: VisualBuilderResource = {
     tableMissing: '此页面展示的数据表已不存在。请删除页面或重新创建数据表。',
   },
   behaviour: {
+    sequence: '自动编号',
+    sequenceOn: '自动为新记录编号（受理号）',
+    sequencePrefix: '前缀',
+    sequenceDigits: '位数',
+    sequenceYearly: '每年从 1 重新开始，并在编号中包含年份',
+    sequenceExample: '第一个编号示例：',
+    sequenceHint:
+      '每条新记录在保存时获得下一个编号，任何人都不能输入或修改。已被记录占用的编号会被跳过，编号不会重复。清空表后从 1 重新开始。',
     defaultValue: '默认值',
     defaultOn: '为新记录填入一个值',
     default_today: '记录创建的日期',
