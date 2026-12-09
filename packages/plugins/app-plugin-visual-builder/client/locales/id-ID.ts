@@ -248,6 +248,8 @@ const idID: VisualBuilderResource = {
       'Berikan kode ini kepada administrator untuk menemukan penyebabnya di log server: {{requestId}}.',
     noResponse: 'Server tidak menjawab. Periksa koneksi Anda.',
     violations: {
+      sequence:
+        'Penomoran hanya untuk bidang teks unik, dengan awalan paling banyak 20 huruf, angka, spasi atau - / . _ # dan 1 sampai 10 digit; tanpa format atau nilai bawaan.',
       defaultValue:
         'Nilai bawaan tidak cocok dengan bidang: periksa jenis, format, dan pilihannya. Bidang unik dan tautan tidak memilikinya.',
       format: 'Hanya bidang teks yang dapat memiliki format.',
@@ -395,6 +397,14 @@ const idID: VisualBuilderResource = {
       'Tabel yang ditampilkan halaman ini sudah tidak ada. Hapus halaman atau buat ulang tabelnya.',
   },
   behaviour: {
+    sequence: 'Penomoran otomatis',
+    sequenceOn: 'Beri nomor otomatis pada rekaman baru (protokol)',
+    sequencePrefix: 'Awalan',
+    sequenceDigits: 'Digit',
+    sequenceYearly: 'Mulai lagi dari 1 setiap tahun, dengan tahun di nomor',
+    sequenceExample: 'Nomor pertama akan terlihat seperti',
+    sequenceHint:
+      'Setiap rekaman baru mendapat nomor berikutnya saat disimpan; tidak ada yang mengetik atau mengubahnya. Nomor yang sudah dipakai dilewati dan nomor tidak pernah diberikan dua kali. Mengosongkan tabel memulai lagi dari 1.',
     defaultValue: 'Nilai bawaan',
     defaultOn: 'Isi rekaman baru dengan sebuah nilai',
     default_today: 'Hari rekaman dibuat',

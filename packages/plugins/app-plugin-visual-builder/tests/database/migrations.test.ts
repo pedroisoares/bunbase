@@ -245,3 +245,28 @@ describeMigration('202612010110_visual_builder_add_field_defaults', {
     );
   },
 });
+
+describeMigration('202612010120_visual_builder_add_field_sequences', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderFieldBehaviours').toHaveField(
+      'sequence',
+      { type: 'json', nullable: true },
+    );
+    await expectCollection('visualBuilderSequences').toExist();
+    await expectCollection('visualBuilderSequences').toHaveField('last', {
+      nullable: false,
+    });
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderSequences').not.toExist();
+    await expectCollection('visualBuilderFieldBehaviours').not.toHaveField(
+      'sequence',
+    );
+  },
+});

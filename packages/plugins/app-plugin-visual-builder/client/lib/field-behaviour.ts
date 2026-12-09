@@ -6,6 +6,13 @@ import type {
 } from '../../shared/tables.js';
 import { DEFAULT_KINDS, type FieldDefault } from '../../shared/defaults.js';
 import { meetsFormat } from '../../shared/formats.js';
+import {
+  MAX_SEQUENCE_DIGITS,
+  MAX_SEQUENCE_PREFIX,
+  MIN_SEQUENCE_DIGITS,
+  SEQUENCE_PREFIX_PATTERN,
+  type FieldSequence,
+} from '../../shared/sequences.js';
 import { inputOf, valueOf, type InputValue } from './record-values.js';
 import { conditionFields } from './rule-draft.js';
 
@@ -142,4 +149,72 @@ export function sameDefault(
   if (a.kind !== b.kind) return false;
   if (a.kind === 'value' && b.kind === 'value') return a.value === b.value;
   return true;
+}
+
+/** A field's numbering as its editor holds it. */
+export interface SequenceDraft {
+  readonly on: boolean;
+  readonly prefix: string;
+  readonly digits: string;
+  readonly yearly: boolean;
+}
+
+/** Whether a field can be numbered: a unique text field. */
+export function mayNumber(field: FieldView): boolean {
+  return field.kind === 'text' && !!field.unique;
+}
+
+/** The editor's starting point for `field`'s numbering. */
+export function sequenceDraftOf(field: FieldView): SequenceDraft {
+  const current = field.sequence;
+  return current
+    ? {
+        on: true,
+        prefix: current.prefix,
+        digits: String(current.digits),
+        yearly: current.yearly,
+      }
+    : { on: false, prefix: '', digits: '6', yearly: true };
+}
+
+/**
+ * The numbering the draft describes: `null` when it is off, `undefined` while its prefix or digits are not valid. A
+ * yearly numbering keeps the time zone of the browser it is chosen in, or the one it had.
+ */
+export function sequenceOf(
+  field: FieldView,
+  draft: SequenceDraft,
+): FieldSequence | null | undefined {
+  if (!draft.on) return null;
+  const digits = Number(draft.digits);
+  if (
+    !Number.isInteger(digits) ||
+    digits < MIN_SEQUENCE_DIGITS ||
+    digits > MAX_SEQUENCE_DIGITS ||
+    draft.prefix.length > MAX_SEQUENCE_PREFIX ||
+    !SEQUENCE_PREFIX_PATTERN.test(draft.prefix)
+  )
+    return undefined;
+  return {
+    prefix: draft.prefix,
+    digits,
+    yearly: draft.yearly,
+    timeZone:
+      field.sequence?.timeZone ??
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+  };
+}
+
+/** Whether two numberings are the same, so that saving the field leaves it alone. */
+export function sameSequence(
+  a: FieldSequence | null | undefined,
+  b: FieldSequence | null | undefined,
+): boolean {
+  if (!a || !b) return !a && !b;
+  return (
+    a.prefix === b.prefix &&
+    a.digits === b.digits &&
+    a.yearly === b.yearly &&
+    a.timeZone === b.timeZone
+  );
 }

@@ -252,6 +252,8 @@ const ptBR: VisualBuilderResource = {
       'Passe a um administrador este código, que acha a causa no log do servidor: {{requestId}}.',
     noResponse: 'O servidor não respondeu. Verifique a conexão.',
     violations: {
+      sequence:
+        'A numeração só funciona em campo de texto único, com prefixo de até 20 letras, dígitos, espaços ou - / . _ # e de 1 a 10 dígitos; ela não aceita formato nem valor padrão.',
       defaultValue:
         'O valor padrão não serve para o campo: confira o tipo, o formato e as escolhas. Campos únicos e de ligação não aceitam valor padrão.',
       format: 'Só um campo de texto aceita formato.',
@@ -400,6 +402,14 @@ const ptBR: VisualBuilderResource = {
       'A tabela que esta página mostra não existe mais. Exclua a página ou crie a tabela de novo.',
   },
   behaviour: {
+    sequence: 'Numeração automática',
+    sequenceOn: 'Numerar novos registros automaticamente (protocolo)',
+    sequencePrefix: 'Prefixo',
+    sequenceDigits: 'Dígitos',
+    sequenceYearly: 'Recomeçar do 1 a cada ano, com o ano no número',
+    sequenceExample: 'O primeiro número ficará assim:',
+    sequenceHint:
+      'Cada novo registro recebe o próximo número ao ser salvo; ninguém digita nem altera. Números que já existem nos registros são pulados, e um número nunca se repete. Esvaziar a tabela recomeça do 1.',
     defaultValue: 'Valor padrão',
     defaultOn: 'Preencher novos registros com um valor',
     default_today: 'O dia em que o registro é criado',

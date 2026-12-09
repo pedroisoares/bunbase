@@ -298,8 +298,11 @@ export function FormBlock(props: {
   const action = useRecordAction(props.table.name);
   const uploadQueued = useUploadQueued(props.table.name);
   // Files are uploaded with `update` on the table.
+  // A numbered field is given when the record is saved.
   const allFields = chosenFields(props.table, props.block.fields).filter(
-    (field) => field.kind !== 'attachment' || props.table.permissions.update,
+    (field) =>
+      !field.sequence &&
+      (field.kind !== 'attachment' || props.table.permissions.update),
   );
   const [inputs, setInputs] = useState(() => inputsOf(allFields));
   const fields = fieldsNow(allFields, inputs);
@@ -468,7 +471,10 @@ function InPlaceForm(props: {
   const kept = new Set(props.block.readOnly ?? []);
   const changeable = chosenFields(props.table, props.block.fields).filter(
     (field) =>
-      field.kind !== 'attachment' && !field.readOnly && !kept.has(field.name),
+      field.kind !== 'attachment' &&
+      !field.readOnly &&
+      !field.sequence &&
+      !kept.has(field.name),
   );
   const [inputs, setInputs] = useState(() =>
     inputsOf(changeable, props.record),

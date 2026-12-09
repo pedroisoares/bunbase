@@ -1,5 +1,5 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import type {
@@ -10,7 +10,17 @@ import type {
 import type {
   DefaultDraft,
   RequiredWhenDraft,
+  SequenceDraft,
 } from '../lib/field-behaviour.js';
+import {
+  MAX_SEQUENCE_DIGITS,
+  MAX_SEQUENCE_PREFIX,
+  MIN_SEQUENCE_DIGITS,
+  sequencePeriod,
+  sequenceValue,
+  type FieldSequence,
+} from '../../shared/sequences.js';
+import { Input } from './ui/input.js';
 import { conditionFields } from '../lib/rule-draft.js';
 import { FieldControl } from './record-dialog.js';
 
@@ -259,6 +269,87 @@ export function DefaultEditor(props: {
           ) : null}
           <p className='text-xs text-muted-foreground'>
             {t('behaviour.defaultHint')}
+          </p>
+        </>
+      ) : null}
+    </fieldset>
+  );
+}
+
+/** The numbering of a unique text field: a prefix, the year when it starts again each year, and the digits. */
+export function SequenceEditor(props: {
+  readonly value: SequenceDraft;
+  readonly sequence: FieldSequence | null | undefined;
+  readonly onChange: (value: SequenceDraft) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { value, sequence } = props;
+  const [today] = useState(() => new Date());
+  const example = sequence
+    ? sequenceValue(sequence, sequencePeriod(sequence, today), 1)
+    : undefined;
+  return (
+    <fieldset className='grid gap-2 rounded-lg border p-3 text-sm'>
+      <legend className='px-1 font-medium'>{t('behaviour.sequence')}</legend>
+      <label className='flex items-center gap-2'>
+        <input
+          type='checkbox'
+          checked={value.on}
+          onChange={(event) =>
+            props.onChange({ ...value, on: event.target.checked })
+          }
+        />
+        {t('behaviour.sequenceOn')}
+      </label>
+      {value.on ? (
+        <>
+          <div className='grid gap-3 sm:grid-cols-2'>
+            <label className='grid content-start gap-1'>
+              {t('behaviour.sequencePrefix')}
+              <Input
+                value={value.prefix}
+                maxLength={MAX_SEQUENCE_PREFIX}
+                aria-invalid={sequence === undefined || undefined}
+                onChange={(event) =>
+                  props.onChange({ ...value, prefix: event.target.value })
+                }
+              />
+            </label>
+            <label className='grid content-start gap-1'>
+              {t('behaviour.sequenceDigits')}
+              <Input
+                type='number'
+                min={MIN_SEQUENCE_DIGITS}
+                max={MAX_SEQUENCE_DIGITS}
+                step={1}
+                value={value.digits}
+                onChange={(event) =>
+                  props.onChange({ ...value, digits: event.target.value })
+                }
+              />
+            </label>
+          </div>
+          <label className='flex items-center gap-2'>
+            <input
+              type='checkbox'
+              checked={value.yearly}
+              onChange={(event) =>
+                props.onChange({ ...value, yearly: event.target.checked })
+              }
+            />
+            {t('behaviour.sequenceYearly')}
+          </label>
+          {example ? (
+            <p className='text-sm'>
+              {t('behaviour.sequenceExample')} <code>{example}</code>
+            </p>
+          ) : (
+            <p className='text-xs text-destructive'>
+              {t('errors.violations.sequence')}
+            </p>
+          )}
+          <p className='text-xs text-muted-foreground'>
+            {t('behaviour.sequenceHint')}
           </p>
         </>
       ) : null}

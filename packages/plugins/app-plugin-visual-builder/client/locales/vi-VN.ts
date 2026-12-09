@@ -245,6 +245,8 @@ const viVN: VisualBuilderResource = {
       'Gửi mã này cho quản trị viên để tìm nguyên nhân trong nhật ký máy chủ: {{requestId}}.',
     noResponse: 'Máy chủ không phản hồi. Hãy kiểm tra kết nối.',
     violations: {
+      sequence:
+        'Đánh số chỉ dùng cho trường văn bản duy nhất, tiền tố tối đa 20 chữ cái, chữ số, khoảng trắng hoặc - / . _ # và 1 đến 10 chữ số; không có định dạng hay giá trị mặc định.',
       defaultValue:
         'Giá trị mặc định không phù hợp với trường: kiểm tra kiểu, định dạng và lựa chọn. Trường duy nhất và liên kết không có giá trị mặc định.',
       format: 'Chỉ trường văn bản mới có định dạng.',
@@ -391,6 +393,14 @@ const viVN: VisualBuilderResource = {
       'Bảng mà trang này hiển thị không còn tồn tại. Hãy xóa trang hoặc tạo lại bảng.',
   },
   behaviour: {
+    sequence: 'Đánh số tự động',
+    sequenceOn: 'Tự động đánh số bản ghi mới (mã phiếu)',
+    sequencePrefix: 'Tiền tố',
+    sequenceDigits: 'Số chữ số',
+    sequenceYearly: 'Bắt đầu lại từ 1 mỗi năm, kèm năm trong số',
+    sequenceExample: 'Số đầu tiên sẽ như sau:',
+    sequenceHint:
+      'Mỗi bản ghi mới nhận số tiếp theo khi được lưu; không ai nhập hay sửa. Số đã có trong bản ghi được bỏ qua và không số nào được cấp hai lần. Làm trống bảng sẽ bắt đầu lại từ 1.',
     defaultValue: 'Giá trị mặc định',
     defaultOn: 'Điền giá trị cho bản ghi mới',
     default_today: 'Ngày bản ghi được tạo',

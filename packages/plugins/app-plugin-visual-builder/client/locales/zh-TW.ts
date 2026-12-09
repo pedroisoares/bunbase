@@ -222,6 +222,8 @@ const zhTW: VisualBuilderResource = {
       '請將此代碼提供給管理員，以便在伺服器日誌中找到原因：{{requestId}}。',
     noResponse: '伺服器沒有回應，請檢查網路連線。',
     violations: {
+      sequence:
+        '自動編號僅適用於唯一的文字欄位，前綴最多 20 個字母、數字、空格或 - / . _ #，位數為 1 到 10；不能設定格式或預設值。',
       defaultValue:
         '預設值與欄位不符：請檢查類型、格式和選項。唯一欄位和關聯欄位不能設定預設值。',
       format: '只有文字欄位可以設定格式。',
@@ -364,6 +366,14 @@ const zhTW: VisualBuilderResource = {
     tableMissing: '此頁面呈現的資料表已不存在。請刪除頁面或重新建立資料表。',
   },
   behaviour: {
+    sequence: '自動編號',
+    sequenceOn: '自動為新記錄編號（受理號）',
+    sequencePrefix: '前綴',
+    sequenceDigits: '位數',
+    sequenceYearly: '每年從 1 重新開始，並在編號中包含年份',
+    sequenceExample: '第一個編號範例：',
+    sequenceHint:
+      '每筆新記錄在儲存時取得下一個編號，任何人都不能輸入或修改。已被記錄佔用的編號會被跳過，編號不會重複。清空表格後從 1 重新開始。',
     defaultValue: '預設值',
     defaultOn: '為新記錄填入一個值',
     default_today: '記錄建立的日期',

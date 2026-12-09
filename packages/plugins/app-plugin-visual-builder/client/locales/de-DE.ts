@@ -252,6 +252,8 @@ const deDE: VisualBuilderResource = {
       'Geben Sie einem Administrator diesen Code, mit dem er die Ursache im Serverprotokoll findet: {{requestId}}.',
     noResponse: 'Der Server hat nicht geantwortet. Prüfen Sie die Verbindung.',
     violations: {
+      sequence:
+        'Nummerierung gibt es nur für ein eindeutiges Textfeld, mit einem Präfix aus höchstens 20 Buchstaben, Ziffern, Leerzeichen oder - / . _ # und 1 bis 10 Stellen; sie hat kein Format und keinen Standardwert.',
       defaultValue:
         'Der Standardwert passt nicht zum Feld: Prüfen Sie Typ, Format und Auswahl. Eindeutige Felder und Verknüpfungen haben keinen.',
       format: 'Nur ein Textfeld kann ein Format haben.',
@@ -402,6 +404,15 @@ const deDE: VisualBuilderResource = {
       'Die Tabelle dieser Seite gibt es nicht mehr. Löschen Sie die Seite oder legen Sie die Tabelle neu an.',
   },
   behaviour: {
+    sequence: 'Automatische Nummerierung',
+    sequenceOn: 'Neue Datensätze automatisch nummerieren (Protokoll)',
+    sequencePrefix: 'Präfix',
+    sequenceDigits: 'Stellen',
+    sequenceYearly:
+      'Jedes Jahr wieder bei 1 beginnen, mit dem Jahr in der Nummer',
+    sequenceExample: 'Die erste Nummer sieht so aus:',
+    sequenceHint:
+      'Jeder neue Datensatz erhält beim Speichern die nächste Nummer; niemand tippt oder ändert sie. Bereits vergebene Nummern werden übersprungen, keine Nummer wird zweimal vergeben. Das Leeren der Tabelle beginnt wieder bei 1.',
     defaultValue: 'Standardwert',
     defaultOn: 'Neue Datensätze mit einem Wert füllen',
     default_today: 'Der Tag, an dem der Datensatz angelegt wird',

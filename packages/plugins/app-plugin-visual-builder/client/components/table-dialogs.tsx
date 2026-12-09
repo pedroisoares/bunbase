@@ -23,8 +23,12 @@ import {
   defaultDraftOf,
   defaultOf,
   mayHaveDefault,
+  mayNumber,
   mayRequireWhen,
   sameDefault,
+  sameSequence,
+  sequenceDraftOf,
+  sequenceOf,
   requiredWhenDraftOf,
   requiredWhenOf,
   transitionsOf,
@@ -32,6 +36,7 @@ import {
 import {
   DefaultEditor,
   RequiredWhenEditor,
+  SequenceEditor,
   TransitionsEditor,
 } from './field-behaviour.js';
 import { FieldEditor } from './field-editor.js';
@@ -257,10 +262,21 @@ export function EditDialog(props: {
       ? requiredWhenDraftOf(props.table, props.field)
       : { on: false, field: '', input: '' },
   );
+  const [sequenceDraft, setSequenceDraft] = useState(() =>
+    props.field ? sequenceDraftOf(props.field) : undefined,
+  );
+  const numberable = props.field !== undefined && mayNumber(props.field);
+  const sequence =
+    numberable && props.field && sequenceDraft
+      ? sequenceOf(props.field, sequenceDraft)
+      : null;
+  // A numbered field's values are the builder's: it takes no format or default.
+  const numbered = sequence !== null;
   const [defaultDraft, setDefaultDraft] = useState(() =>
     props.field ? defaultDraftOf(props.field) : undefined,
   );
-  const defaultable = props.field !== undefined && mayHaveDefault(props.field);
+  const defaultable =
+    props.field !== undefined && mayHaveDefault(props.field) && !numbered;
   // The default is checked against the format chosen in this dialog.
   const fieldNow =
     props.field && props.field.kind === 'text'
@@ -291,7 +307,8 @@ export function EditDialog(props: {
     title.trim() !== '' &&
     (props.field?.kind !== 'choice' || kept) &&
     (!conditional || condition !== undefined) &&
-    fieldDefault !== undefined;
+    fieldDefault !== undefined &&
+    sequence !== undefined;
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
@@ -351,7 +368,14 @@ export function EditDialog(props: {
             onChange={setRequiredWhen}
           />
         ) : null}
-        {props.field?.kind === 'text' ? (
+        {numberable && sequenceDraft ? (
+          <SequenceEditor
+            value={sequenceDraft}
+            sequence={sequence}
+            onChange={setSequenceDraft}
+          />
+        ) : null}
+        {props.field?.kind === 'text' && !numbered ? (
           <label className='grid gap-1 text-sm'>
             {t('behaviour.format')}
             <select
@@ -441,9 +465,20 @@ export function EditDialog(props: {
                         ...(conditional && condition !== undefined
                           ? { requiredWhen: condition }
                           : {}),
-                        ...(props.field.kind === 'text' &&
-                        format !== (props.field.format ?? '')
-                          ? { format: format || null }
+                        ...(numberable &&
+                        sequence !== undefined &&
+                        !sameSequence(sequence, props.field.sequence)
+                          ? { sequence }
+                          : {}),
+                        ...(numbered && props.field.format
+                          ? { format: null }
+                          : props.field.kind === 'text' &&
+                              !numbered &&
+                              format !== (props.field.format ?? '')
+                            ? { format: format || null }
+                            : {}),
+                        ...(numbered && props.field.defaultValue
+                          ? { defaultValue: null }
                           : {}),
                         ...(defaultable &&
                         fieldDefault !== undefined &&
