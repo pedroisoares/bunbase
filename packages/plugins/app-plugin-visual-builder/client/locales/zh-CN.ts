@@ -201,6 +201,8 @@ const zhCN: VisualBuilderResource = {
     FILE_NOT_FOUND: '此文件已不存在。',
     EXPORT_TOO_LARGE:
       '符合列表的记录超过 50,000 条。请先用搜索或条件缩小范围再导出。',
+    NOT_IN_TRASH: '此记录已不在回收站中。',
+    TRASH_NOT_ALLOWED: '只有能读取此表全部记录的人才能查看回收站。',
     IMPORT_TOO_LARGE: '文件太大，无法导入（最多 20 MB）。',
     LINK_TARGET_NOT_EXPORTED: '请同时导出这些字段关联的数据表。',
     TABLE_LINKED: '其他数据表关联到此表。请先删除它们的关联字段。',
@@ -342,7 +344,8 @@ const zhCN: VisualBuilderResource = {
     newTitle: '在 {{table}} 中新建记录',
     invalid: '请检查这些字段：{{fields}}。',
     deleteTitle: '删除记录 {{id}}',
-    deleteWarning: '该记录将从数据库中删除，且无法撤销。',
+    deleteWarning:
+      '记录会进入回收站，能读取该表全部记录的人可以恢复它。其文件和评论会被删除。',
     delete: '删除',
     yes: '是',
     no: '否',
@@ -969,6 +972,16 @@ const zhCN: VisualBuilderResource = {
     moveTo: '将记录 {{id}} 移到',
     moveToPlaceholder: '移到…',
   },
+  trash: {
+    button: '回收站',
+    title: '{{table}} 的回收站',
+    description:
+      '已删除的记录，最近删除的在前。恢复后记录会带着删除时的值回来，并按表的当前结构校验；其文件和评论不会恢复。',
+    empty: '回收站是空的。',
+    deletedBy: '由 {{who}} 删除 · {{when}}',
+    restore: '恢复',
+    newId: '已恢复为记录 {{id}}，因为其他记录已使用原来的 ID。',
+  },
   history: {
     title: '历史',
     byRule: '规则“{{rule}}”',
@@ -979,6 +992,7 @@ const zhCN: VisualBuilderResource = {
       created: '创建了记录',
       updated: '修改了',
       deleted: '删除了记录',
+      restored: '恢复了记录',
     },
     fromTo: '{{from}} → {{to}}',
     more_one: '再显示 {{count}} 条变更',

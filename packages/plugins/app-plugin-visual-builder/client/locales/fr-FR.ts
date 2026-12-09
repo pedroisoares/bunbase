@@ -225,6 +225,9 @@ const frFR: VisualBuilderResource = {
     FILE_NOT_FOUND: 'Ce fichier n’existe plus.',
     EXPORT_TOO_LARGE:
       'Plus de 50 000 enregistrements correspondent à la liste. Affinez-la avec une recherche ou une condition avant d’exporter.',
+    NOT_IN_TRASH: 'Cet enregistrement n’est plus dans la corbeille.',
+    TRASH_NOT_ALLOWED:
+      'Seul qui lit tous les enregistrements de cette table voit sa corbeille.',
     IMPORT_TOO_LARGE:
       'Le fichier est trop volumineux pour être importé (20 Mo au plus).',
     LINK_TARGET_NOT_EXPORTED:
@@ -384,7 +387,7 @@ const frFR: VisualBuilderResource = {
     invalid: 'Vérifiez ces champs : {{fields}}.',
     deleteTitle: 'Supprimer l’enregistrement {{id}}',
     deleteWarning:
-      'L’enregistrement est supprimé de la base de données. C’est irréversible.',
+      'L’enregistrement va dans la corbeille, d’où quiconque lit tous les enregistrements de la table peut le restaurer. Ses fichiers et commentaires sont supprimés.',
     delete: 'Supprimer',
     yes: 'Oui',
     no: 'Non',
@@ -1051,6 +1054,17 @@ const frFR: VisualBuilderResource = {
     moveTo: 'Déplacer l’enregistrement {{id}} vers',
     moveToPlaceholder: 'Déplacer vers…',
   },
+  trash: {
+    button: 'Corbeille',
+    title: 'Corbeille de {{table}}',
+    description:
+      'Enregistrements supprimés, les plus récents d’abord. La restauration ramène un enregistrement avec ses valeurs, vérifiées par rapport à la table telle qu’elle est maintenant ; ses fichiers et commentaires ne reviennent pas.',
+    empty: 'La corbeille est vide.',
+    deletedBy: 'Supprimé par {{who}} · {{when}}',
+    restore: 'Restaurer',
+    newId:
+      'Restauré comme enregistrement {{id}}, car un autre enregistrement a désormais son identifiant.',
+  },
   history: {
     title: 'Historique',
     byRule: 'Règle «{{rule}}»',
@@ -1061,6 +1075,7 @@ const frFR: VisualBuilderResource = {
       created: 'a créé l’enregistrement',
       updated: 'a modifié',
       deleted: 'a supprimé l’enregistrement',
+      restored: 'a restauré l’enregistrement',
     },
     fromTo: '{{from}} → {{to}}',
     more_one: 'Afficher {{count}} modification de plus',

@@ -295,6 +295,8 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderDeleteRecord',
       'visualBuilderGetRecordLabels',
       'visualBuilderListRecordChanges',
+      'visualBuilderListTrash',
+      'visualBuilderRestoreRecord',
       'visualBuilderListRecordComments',
       'visualBuilderCreateRecordComment',
       'visualBuilderListMentionablePeople',
@@ -1686,5 +1688,128 @@ describe('GET /api/visualBuilder/data/{table}/records/export', () => {
     // Whoever may not read the table exports nothing.
     identity = { signedIn: true, holds: [] };
     expect((await router.request(path)).status).toBe(403);
+  });
+});
+
+describe('/api/visualBuilder/data/{table}/trash', () => {
+  test('lets who reads every record and creates them list the trash and restore, and nobody else', async ({
+    connection,
+  }) => {
+    let identity: Identity = { signedIn: true, holds: ['use', 'manage'] };
+    const { router } = await application(() => identity, connection, {
+      roles: {},
+      people: { 'u-ana': [] },
+    });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/tables',
+          json({
+            ...loans,
+            fields: [
+              ...loans.fields,
+              { name: 'notes', kind: 'text', title: 'Notes' },
+            ],
+          }),
+        )
+      ).status,
+    ).toBe(201);
+    await router.request(
+      '/visualBuilder/tables/loanRequests/fields/notes',
+      json({ restricted: true }, 'PATCH'),
+    );
+    const clerk = [
+      'loanRequests.read',
+      'loanRequests.create',
+      'loanRequests.delete',
+    ];
+    identity = {
+      signedIn: true,
+      holds: [...clerk, 'loanRequests.notes.read', 'loanRequests.notes.update'],
+      user: 'u-ana',
+    };
+    const record = (
+      (await (
+        await router.request(
+          '/visualBuilder/data/loanRequests/records',
+          json({ values: { borrower: 'Ana', notes: 'secret' } }),
+        )
+      ).json()) as { data: { id: number } }
+    ).data;
+    expect(
+      (
+        await router.request(
+          `/visualBuilder/data/loanRequests/records/${record.id}`,
+          { method: 'DELETE' },
+        )
+      ).status,
+    ).toBe(204);
+
+    // At the own level, the trash is not theirs to read or restore from.
+    identity = {
+      signedIn: true,
+      holds: ['loanRequests.readOwn', 'loanRequests.create'],
+      user: 'u-ana',
+    };
+    for (const answer of [
+      await router.request('/visualBuilder/data/loanRequests/trash'),
+      await router.request(
+        `/visualBuilder/data/loanRequests/trash/${record.id}/restore`,
+        { method: 'POST' },
+      ),
+    ]) {
+      expect(answer.status).toBe(403);
+      expect(await answer.json()).toMatchObject({
+        error: { reason: 'TRASH_NOT_ALLOWED' },
+      });
+    }
+
+    // Reading every record, without the restricted field.
+    identity = { signedIn: true, holds: clerk, user: 'u-ana' };
+    expect(
+      await (
+        await router.request('/visualBuilder/data/loanRequests/trash')
+      ).json(),
+    ).toEqual({
+      data: [
+        {
+          recordId: record.id,
+          deletedAt: expect.any(String),
+          actor: { id: 'u-ana', name: 'ana' },
+          values: { borrower: 'Ana' },
+        },
+      ],
+      meta: { page: 1, pageSize: 20, total: 1 },
+    });
+    const restored = await router.request(
+      `/visualBuilder/data/loanRequests/trash/${record.id}/restore`,
+      { method: 'POST' },
+    );
+    expect(restored.status).toBe(201);
+    const data = ((await restored.json()) as { data: Record<string, unknown> })
+      .data;
+    expect(data).toMatchObject({ id: record.id, borrower: 'Ana' });
+    expect(data).not.toHaveProperty('notes');
+    expect(
+      (
+        await router.request(
+          `/visualBuilder/data/loanRequests/trash/${record.id}/restore`,
+          { method: 'POST' },
+        )
+      ).status,
+    ).toBe(404);
+
+    // The restricted field came back too, for who may read it.
+    identity = {
+      signedIn: true,
+      holds: [...clerk, 'loanRequests.notes.read'],
+    };
+    expect(
+      await (
+        await router.request(
+          `/visualBuilder/data/loanRequests/records/${record.id}`,
+        )
+      ).json(),
+    ).toMatchObject({ data: { notes: 'secret' } });
   });
 });

@@ -219,6 +219,9 @@ const idID: VisualBuilderResource = {
     FILE_NOT_FOUND: 'Berkas ini sudah tidak ada.',
     EXPORT_TOO_LARGE:
       'Lebih dari 50.000 catatan memenuhi daftar. Persempit dengan pencarian atau kondisi sebelum mengekspor.',
+    NOT_IN_TRASH: 'Catatan ini sudah tidak ada di tempat sampah.',
+    TRASH_NOT_ALLOWED:
+      'Hanya yang membaca semua catatan tabel ini yang melihat tempat sampahnya.',
     IMPORT_TOO_LARGE:
       'Berkas terlalu besar untuk diimpor (paling banyak 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
@@ -374,7 +377,7 @@ const idID: VisualBuilderResource = {
     invalid: 'Periksa kolom berikut: {{fields}}.',
     deleteTitle: 'Hapus catatan {{id}}',
     deleteWarning:
-      'Catatan dihapus dari basis data. Ini tidak dapat dibatalkan.',
+      'Catatan masuk ke tempat sampah, dan siapa pun yang membaca semua catatan tabel dapat memulihkannya. Berkas dan komentarnya dihapus.',
     delete: 'Hapus',
     yes: 'Ya',
     no: 'Tidak',
@@ -1031,6 +1034,17 @@ const idID: VisualBuilderResource = {
     moveTo: 'Pindahkan record {{id}} ke',
     moveToPlaceholder: 'Pindahkan ke…',
   },
+  trash: {
+    button: 'Tempat sampah',
+    title: 'Tempat sampah {{table}}',
+    description:
+      'Catatan yang dihapus, yang terbaru lebih dulu. Memulihkan mengembalikan catatan dengan nilai yang dimilikinya, diperiksa terhadap tabel saat ini; berkas dan komentarnya tidak kembali.',
+    empty: 'Tempat sampah kosong.',
+    deletedBy: 'Dihapus oleh {{who}} · {{when}}',
+    restore: 'Pulihkan',
+    newId:
+      'Dipulihkan sebagai catatan {{id}}, karena catatan lain kini memakai id-nya.',
+  },
   history: {
     title: 'Riwayat',
     byRule: 'Aturan «{{rule}}»',
@@ -1041,6 +1055,7 @@ const idID: VisualBuilderResource = {
       created: 'membuat catatan',
       updated: 'mengubah',
       deleted: 'menghapus catatan',
+      restored: 'memulihkan catatan',
     },
     fromTo: '{{from}} → {{to}}',
     more_one: 'Tampilkan {{count}} perubahan lagi',

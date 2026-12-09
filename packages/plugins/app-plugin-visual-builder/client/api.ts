@@ -27,6 +27,7 @@ import type {
   RecordQuery,
   RecordLabels,
   RecordValues,
+  TrashEntry,
 } from '../shared/data.js';
 import type {
   DocumentInput,
@@ -582,6 +583,63 @@ export function useRecordChanges(
     },
     retry: false,
     refetchOnWindowFocus: false,
+  });
+}
+
+/** One page of a table's trash. */
+export interface TrashPage {
+  readonly entries: readonly TrashEntry[];
+  readonly total: number;
+}
+
+/** The deleted records the trash lists a page at a time. */
+export const TRASH_PAGE_SIZE = 20;
+
+/** Reads `GET /api/visualBuilder/data/{table}/trash`: the deleted records that can be restored, last deleted first. */
+export function useTrash(
+  name: string,
+  page: number,
+  enabled = true,
+): UseQueryResult<TrashPage> {
+  const api = useApiClient();
+  return useQuery({
+    // Under the records, so that deleting or restoring one reads the trash again.
+    queryKey: [...dataKey(name), 'records', 'trash', page],
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const answer = await api.request<{
+        data: TrashEntry[];
+        meta: { total: number };
+      }>({
+        path: `${base}/data/${encodeURIComponent(name)}/trash`,
+        query: { page: String(page), pageSize: String(TRASH_PAGE_SIZE) },
+      });
+      return { entries: answer.data, total: answer.meta.total };
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** `POST /api/visualBuilder/data/{table}/trash/{id}/restore`: brings a deleted record back. */
+export function useRestoreRecord(
+  table: string,
+): UseMutationResult<BuilderRecord, Error, number> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) =>
+      (
+        await api.request<{ data: BuilderRecord }>({
+          path: `${base}/data/${encodeURIComponent(table)}/trash/${String(id)}/restore`,
+          method: 'POST',
+        })
+      ).data,
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: [...dataKey(table), 'records'],
+      }),
   });
 }
 

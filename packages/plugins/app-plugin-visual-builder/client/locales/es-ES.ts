@@ -222,6 +222,9 @@ const esES: VisualBuilderResource = {
     FILE_NOT_FOUND: 'Este archivo ya no existe.',
     EXPORT_TOO_LARGE:
       'Más de 50.000 registros cumplen la lista. Restrínjala con una búsqueda o condición antes de exportar.',
+    NOT_IN_TRASH: 'Este registro ya no está en la papelera.',
+    TRASH_NOT_ALLOWED:
+      'Solo quien lee todos los registros de esta tabla ve su papelera.',
     IMPORT_TOO_LARGE:
       'El archivo es demasiado grande para importar (20 MB como máximo).',
     LINK_TARGET_NOT_EXPORTED:
@@ -375,7 +378,7 @@ const esES: VisualBuilderResource = {
     invalid: 'Revisa estos campos: {{fields}}.',
     deleteTitle: 'Eliminar el registro {{id}}',
     deleteWarning:
-      'El registro se elimina de la base de datos. No se puede deshacer.',
+      'El registro va a la papelera, desde donde quien lee todos los registros de la tabla puede restaurarlo. Sus archivos y comentarios se eliminan.',
     delete: 'Eliminar',
     yes: 'Sí',
     no: 'No',
@@ -1036,6 +1039,17 @@ const esES: VisualBuilderResource = {
     moveTo: 'Mover el registro {{id}} a',
     moveToPlaceholder: 'Mover a…',
   },
+  trash: {
+    button: 'Papelera',
+    title: 'Papelera de {{table}}',
+    description:
+      'Registros eliminados, los más recientes primero. Restaurar devuelve el registro con los valores que tenía, comprobados con la tabla tal como está ahora; sus archivos y comentarios no vuelven.',
+    empty: 'La papelera está vacía.',
+    deletedBy: 'Eliminado por {{who}} · {{when}}',
+    restore: 'Restaurar',
+    newId:
+      'Restaurado como registro {{id}}, porque otro registro ya usa su id.',
+  },
   history: {
     title: 'Historial',
     byRule: 'Regla «{{rule}}»',
@@ -1046,6 +1060,7 @@ const esES: VisualBuilderResource = {
       created: 'creó el registro',
       updated: 'cambió',
       deleted: 'eliminó el registro',
+      restored: 'restauró el registro',
     },
     fromTo: '{{from}} → {{to}}',
     more_one: 'Mostrar {{count}} cambio más',

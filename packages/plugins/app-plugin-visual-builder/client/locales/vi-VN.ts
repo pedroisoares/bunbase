@@ -218,6 +218,9 @@ const viVN: VisualBuilderResource = {
     FILE_NOT_FOUND: 'Tệp này không còn tồn tại.',
     EXPORT_TOO_LARGE:
       'Có hơn 50.000 bản ghi khớp với danh sách. Hãy thu hẹp bằng tìm kiếm hoặc điều kiện trước khi xuất.',
+    NOT_IN_TRASH: 'Bản ghi này không còn trong thùng rác.',
+    TRASH_NOT_ALLOWED:
+      'Chỉ người đọc được mọi bản ghi của bảng này mới xem được thùng rác.',
     IMPORT_TOO_LARGE: 'Tệp quá lớn để nhập (tối đa 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
       'Hãy xuất cả các bảng mà các trường này liên kết đến.',
@@ -370,7 +373,8 @@ const viVN: VisualBuilderResource = {
     newTitle: 'Bản ghi mới trong {{table}}',
     invalid: 'Hãy kiểm tra các trường: {{fields}}.',
     deleteTitle: 'Xóa bản ghi {{id}}',
-    deleteWarning: 'Bản ghi bị xóa khỏi cơ sở dữ liệu. Không thể hoàn tác.',
+    deleteWarning:
+      'Bản ghi được chuyển vào thùng rác, nơi người đọc được mọi bản ghi của bảng có thể khôi phục. Tệp và bình luận của nó bị xóa.',
     delete: 'Xóa',
     yes: 'Có',
     no: 'Không',
@@ -1020,6 +1024,17 @@ const viVN: VisualBuilderResource = {
     moveTo: 'Chuyển bản ghi {{id}} sang',
     moveToPlaceholder: 'Chuyển sang…',
   },
+  trash: {
+    button: 'Thùng rác',
+    title: 'Thùng rác của {{table}}',
+    description:
+      'Các bản ghi đã xóa, mới nhất trước. Khôi phục sẽ đưa bản ghi trở lại với các giá trị cũ, được kiểm tra theo bảng hiện tại; tệp và bình luận không trở lại.',
+    empty: 'Thùng rác trống.',
+    deletedBy: 'Bị xóa bởi {{who}} · {{when}}',
+    restore: 'Khôi phục',
+    newId:
+      'Đã khôi phục thành bản ghi {{id}} vì một bản ghi khác đang dùng id của nó.',
+  },
   history: {
     title: 'Lịch sử',
     byRule: 'Quy tắc «{{rule}}»',
@@ -1030,6 +1045,7 @@ const viVN: VisualBuilderResource = {
       created: 'đã tạo bản ghi',
       updated: 'đã thay đổi',
       deleted: 'đã xóa bản ghi',
+      restored: 'đã khôi phục bản ghi',
     },
     fromTo: '{{from}} → {{to}}',
     more_one: 'Hiện thêm {{count}} thay đổi',

@@ -1,6 +1,14 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import { ApiClientError } from '@nocobase/app-client';
-import { Eraser, FileUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  ArchiveRestore,
+  Eraser,
+  FileUp,
+  Lock,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
@@ -22,6 +30,7 @@ import { useRecordFormat } from '../lib/record-format.js';
 import { editableFields } from '../lib/record-values.js';
 import { ExportCsvButton } from './export-csv-button.js';
 import { ImportDialog } from './import-dialog.js';
+import { TrashDialog } from './trash-dialog.js';
 import { RecordDialog } from './record-dialog.js';
 import { useRecordQuery } from '../lib/use-record-query.js';
 import { QueryBar, SortHeader } from './record-query.js';
@@ -89,6 +98,7 @@ type Open =
   | { readonly kind: 'create' }
   | { readonly kind: 'import' }
   | { readonly kind: 'empty' }
+  | { readonly kind: 'trash' }
   | { readonly kind: 'edit'; readonly record: BuilderRecord }
   | { readonly kind: 'delete'; readonly record: BuilderRecord };
 
@@ -166,6 +176,17 @@ function RecordsList(props: {
             query={state.query}
             disabled={!records.isSuccess || total === 0}
           />
+          {permissions.create &&
+          (permissions.reach?.read ?? 'all') === 'all' ? (
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={() => setOpen({ kind: 'trash' })}
+            >
+              <ArchiveRestore data-icon='inline-start' />
+              {t('trash.button')}
+            </Button>
+          ) : null}
           {props.manage ? (
             <Button
               size='sm'
@@ -335,6 +356,9 @@ function RecordsList(props: {
       ) : null}
       {open?.kind === 'import' ? (
         <ImportDialog table={view} replace={props.manage} onClose={close} />
+      ) : null}
+      {open?.kind === 'trash' ? (
+        <TrashDialog table={view} onClose={close} />
       ) : null}
       {open?.kind === 'empty' ? (
         <EmptyTableDialog

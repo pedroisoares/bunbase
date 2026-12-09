@@ -50,6 +50,8 @@ import {
   type RecordLabels,
   type RecordValues,
   MAX_CHANGES_PAGE_SIZE,
+  MAX_TRASH_PAGE_SIZE,
+  type TrashEntry,
   type RecordChangeView,
   type PersonOption,
 } from '../../shared/data.js';
@@ -1715,7 +1717,10 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
 export const RecordChangeSchema: z.ZodType<RecordChangeView> = z
   .object({
     id: z.number().int(),
-    event: z.enum(['created', 'updated', 'deleted']),
+    event: z.enum(['created', 'updated', 'deleted', 'restored']).meta({
+      description:
+        'What the change did; `restored` brings the record back from the trash.',
+    }),
     at: z.string(),
     actor: z
       .object({ id: z.string(), name: z.string() })
@@ -1739,6 +1744,36 @@ export const RecordChangeSchema: z.ZodType<RecordChangeView> = z
       }),
   })
   .meta({ ref: 'VisualBuilderRecordChange' });
+
+export const TrashEntrySchema: z.ZodType<TrashEntry> = z
+  .object({
+    recordId: z.number().int().meta({ description: 'The id the record had.' }),
+    deletedAt: z.string(),
+    actor: z
+      .object({ id: z.string(), name: z.string() })
+      .optional()
+      .meta({ description: 'The person who deleted it.' }),
+    rule: z
+      .string()
+      .optional()
+      .meta({ description: 'The rule whose action deleted it.' }),
+    values: z.record(z.string(), RecordValueSchema).meta({
+      description:
+        'The values the record held when it was deleted, of the fields the caller may read.',
+    }),
+  })
+  .meta({ ref: 'VisualBuilderTrashEntry' });
+
+export const TrashQuery: z.ZodType<{ page: number; pageSize: number }> =
+  z.strictObject({
+    page: z.coerce.number().int().positive().default(1),
+    pageSize: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(MAX_TRASH_PAGE_SIZE)
+      .default(20),
+  });
 
 export const ChangesQuery: z.ZodType<{ page: number; pageSize: number }> =
   z.strictObject({

@@ -42,6 +42,8 @@ import {
   type RecordValue,
   type RecordValues,
   type FieldChange,
+  MAX_TRASH_ENTRIES,
+  type RecordEvent,
 } from '../../shared/data.js';
 import {
   FILES_COLLECTION,
@@ -569,14 +571,52 @@ export interface RecordWriter {
   readonly rule?: string;
 }
 
+/** A deleted record in the trash as it is kept, before the actor is named. */
+export interface StoredTrashEntry {
+  readonly recordId: number;
+  readonly deletedAt: string;
+  readonly actorId?: string;
+  readonly rule?: string;
+  readonly values: Readonly<Record<string, RecordValue>>;
+}
+
 /** One change of a record's history as it is kept, before the actor is named. */
 export interface StoredChange {
   readonly id: number;
-  readonly event: 'created' | 'updated' | 'deleted';
+  readonly event: RecordEvent;
   readonly at: string;
   readonly actorId?: string;
   readonly rule?: string;
   readonly changes: readonly FieldChange[];
+}
+
+/** The part of the native client `moveRecordId` uses: Knex's `raw`. */
+interface RawClient {
+  raw(sql: string, bindings?: readonly unknown[]): Promise<unknown>;
+}
+
+/**
+ * Gives the row `from` of `collection` the id `to`, which no row holds: the repository lets the database choose ids, so a
+ * restored record gets its old id back through the native client, with the table and column as bound identifiers.
+ */
+async function moveRecordId(
+  connection: DatabaseConnection,
+  collection: string,
+  from: number,
+  to: number,
+): Promise<void> {
+  const physical = await connection.collections.getPhysical(collection);
+  if (!physical) return;
+  const client = await connection.client<RawClient>();
+  await client.raw('UPDATE ?? SET ?? = ? WHERE ?? = ?', [
+    physical.schema
+      ? `${physical.schema}.${physical.tableName}`
+      : physical.tableName,
+    'id',
+    to,
+    'id',
+    from,
+  ]);
 }
 
 function notOwner(table: string, id: number): ApiError {
@@ -1048,11 +1088,181 @@ export class VisualBuilderRecords {
     await this.keep(table, id, 'deleted', before, undefined, options);
   }
 
+  /**
+   * The records of `name` in the trash, last deleted first: each deletion of the table's latest `MAX_TRASH_ENTRIES` that
+   * no later restore brought back, with the values the record held, without the fields of `access.hidden`.
+   */
+  public async trash(
+    name: string,
+    page: { readonly page: number; readonly pageSize: number },
+    access: RecordAccess = {},
+  ): Promise<{ readonly entries: StoredTrashEntry[]; readonly total: number }> {
+    await this.tables.get(name);
+    const entries = (await this.trashed(name)).map((entry) => ({
+      ...entry,
+      values: Object.fromEntries(
+        Object.entries(entry.values).filter(
+          ([field]) => !access.hidden?.has(field),
+        ),
+      ),
+    }));
+    const start = (page.page - 1) * page.pageSize;
+    return {
+      total: entries.length,
+      entries: entries.slice(start, start + page.pageSize),
+    };
+  }
+
+  /**
+   * Brings the record `recordId` of `name` back from the trash with the values it held when it was deleted, under the same
+   * id while no record holds it, otherwise under a new one, and keeps `restored` in its history. The values are checked
+   * against the table as it is now: fields dropped since are left out, calculated fields are worked out again, and a
+   * value that no longer fits (a required field added since, a value another record now holds, a linked record deleted
+   * since) is refused like any other. Its creator, and when it was created, are taken back from its history. Its files
+   * and comments were deleted with it and do not come back, and no rule runs.
+   */
+  public async restore(
+    name: string,
+    recordId: number,
+    writer: RecordWriter & { readonly access?: RecordAccess } = {},
+  ): Promise<BuilderRecord> {
+    const table = await this.tables.get(name);
+    await this.tables.ensureOwnerColumn(name);
+    const entry = (await this.trashed(name)).find(
+      (item) => item.recordId === recordId,
+    );
+    if (!entry)
+      throw new ApiError({
+        status: 'NOT_FOUND',
+        reason: 'NOT_IN_TRASH',
+        domain,
+        message: `Record ${recordId} of "${name}" is not in the trash.`,
+      });
+    const fields = new Map(table.fields.map((field) => [field.name, field]));
+    const kept: Record<string, RecordValue> = {};
+    for (const [field, value] of Object.entries(entry.values)) {
+      const current = fields.get(field);
+      if (
+        current &&
+        current.kind !== 'system' &&
+        current.kind !== 'attachment' &&
+        !current.formula
+      )
+        kept[field] = value;
+    }
+    const values = { ...kept, ...calculated(table, kept) };
+    // A numbered field keeps the number the record had: it was given once and is never given again.
+    const numbered = Object.fromEntries(
+      table.fields.flatMap((field) =>
+        field.sequence && typeof values[field.name] === 'string'
+          ? [[field.name, values[field.name]] as const]
+          : [],
+      ),
+    );
+    const data = this.checked(table, values, 'create');
+    await this.checkReferences(table, values);
+    const created = await this.connection()
+      .repository(RECORD_CHANGES_COLLECTION)
+      .findOne({
+        filter: {
+          builderTable: name,
+          recordId,
+          event: 'created',
+        } as never,
+      });
+    const repository = this.connection().repository(table.collection);
+    const free = !(await repository.count({
+      filter: { id: recordId } as never,
+    }));
+    const { record: inserted } = await repository.createOne({
+      values: {
+        ...data,
+        ...numbered,
+        ...(created?.at ? { createdAt: new Date(created.at as string) } : {}),
+        [OWNER_COLUMN]:
+          typeof created?.actorId === 'string' && created.actorId
+            ? created.actorId
+            : null,
+      } as never,
+    });
+    // The database gives every new row its next id; while nobody holds the old one, the record takes it back.
+    if (free)
+      await moveRecordId(
+        this.connection(),
+        table.collection,
+        Number(inserted.id),
+        recordId,
+      );
+    const record = free
+      ? await this.find(table, recordId)
+      : (inserted as Record<string, unknown>);
+    const restored = this.answer(table, record);
+    await this.keep(
+      table,
+      restored.id,
+      'restored',
+      undefined,
+      restored,
+      writer,
+    );
+    // Restored under a new id, the deletion is marked as restored too, so the record leaves the trash.
+    if (restored.id !== recordId)
+      await this.keep(table, recordId, 'restored', undefined, restored, writer);
+    return this.answer(visibleTable(table, writer.access), record);
+  }
+
+  /** The deletions of `name` still in the trash, last deleted first. */
+  private async trashed(name: string): Promise<StoredTrashEntry[]> {
+    const repository = this.connection().repository(RECORD_CHANGES_COLLECTION);
+    const [deletions, restores] = await Promise.all(
+      (['deleted', 'restored'] as const).map((event) =>
+        repository.findMany({
+          filter: { builderTable: name, event } as never,
+          sort: (builder) => [builder.field('id').desc()],
+          limit: MAX_TRASH_ENTRIES,
+        }),
+      ),
+    );
+    // The latest restore of each record: a deletion before it was undone.
+    const restoredAt = new Map<number, number>();
+    for (const row of restores ?? []) {
+      const id = Number(row.recordId);
+      restoredAt.set(id, Math.max(restoredAt.get(id) ?? 0, Number(row.id)));
+    }
+    const seen = new Set<number>();
+    const entries: StoredTrashEntry[] = [];
+    for (const row of deletions ?? []) {
+      const recordId = Number(row.recordId);
+      // Only a record's last deletion is in the trash, and only until it is restored.
+      if (seen.has(recordId)) continue;
+      seen.add(recordId);
+      if ((restoredAt.get(recordId) ?? 0) > Number(row.id)) continue;
+      const changes =
+        typeof row.changes === 'string'
+          ? (JSON.parse(row.changes) as FieldChange[])
+          : ((row.changes ?? []) as FieldChange[]);
+      entries.push({
+        recordId,
+        deletedAt: new Date(row.at as string | Date).toISOString(),
+        ...(typeof row.actorId === 'string' && row.actorId
+          ? { actorId: row.actorId }
+          : {}),
+        ...(typeof row.rule === 'string' && row.rule ? { rule: row.rule } : {}),
+        values: Object.fromEntries(
+          changes.flatMap((change) =>
+            change.from === undefined ? [] : [[change.field, change.from]],
+          ),
+        ),
+      });
+    }
+    return entries;
+  }
+
   /** Keeps a change in the record's history; an update that changed no field leaves none. */
   private async keep(
     table: TableView,
     id: number,
-    event: 'created' | 'updated' | 'deleted',
+    event: RecordEvent,
     before: Readonly<Record<string, RecordValue>> | undefined,
     after: Readonly<Record<string, RecordValue>> | undefined,
     writer: RecordWriter,

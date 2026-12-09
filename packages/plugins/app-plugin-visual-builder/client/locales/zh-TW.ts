@@ -201,6 +201,8 @@ const zhTW: VisualBuilderResource = {
     FILE_NOT_FOUND: '此檔案已不存在。',
     EXPORT_TOO_LARGE:
       '符合清單的記錄超過 50,000 筆。請先用搜尋或條件縮小範圍再匯出。',
+    NOT_IN_TRASH: '此記錄已不在資源回收筒中。',
+    TRASH_NOT_ALLOWED: '只有能讀取此資料表全部記錄的人才能查看資源回收筒。',
     IMPORT_TOO_LARGE: '檔案太大，無法匯入（最多 20 MB）。',
     LINK_TARGET_NOT_EXPORTED: '請同時匯出這些欄位關聯的資料表。',
     TABLE_LINKED: '其他資料表關聯到此表。請先刪除它們的關聯欄位。',
@@ -342,7 +344,8 @@ const zhTW: VisualBuilderResource = {
     newTitle: '在 {{table}} 中新增記錄',
     invalid: '請檢查這些欄位：{{fields}}。',
     deleteTitle: '刪除記錄 {{id}}',
-    deleteWarning: '這筆記錄將從資料庫中刪除，且無法復原。',
+    deleteWarning:
+      '記錄會移到資源回收筒，能讀取該資料表全部記錄的人可以還原。其檔案與留言會被刪除。',
     delete: '刪除',
     yes: '是',
     no: '否',
@@ -971,6 +974,16 @@ const zhTW: VisualBuilderResource = {
     moveTo: '將記錄 {{id}} 移到',
     moveToPlaceholder: '移到…',
   },
+  trash: {
+    button: '資源回收筒',
+    title: '{{table}} 的資源回收筒',
+    description:
+      '已刪除的記錄，最近刪除的在前。還原後記錄會帶著刪除時的值回來，並依資料表目前的結構檢查；其檔案與留言不會還原。',
+    empty: '資源回收筒是空的。',
+    deletedBy: '由 {{who}} 刪除 · {{when}}',
+    restore: '還原',
+    newId: '已還原為記錄 {{id}}，因為其他記錄已使用原本的 ID。',
+  },
   history: {
     title: '歷史',
     byRule: '規則「{{rule}}」',
@@ -981,6 +994,7 @@ const zhTW: VisualBuilderResource = {
       created: '建立了記錄',
       updated: '修改了',
       deleted: '刪除了記錄',
+      restored: '還原了記錄',
     },
     fromTo: '{{from}} → {{to}}',
     more_one: '再顯示 {{count}} 筆變更',

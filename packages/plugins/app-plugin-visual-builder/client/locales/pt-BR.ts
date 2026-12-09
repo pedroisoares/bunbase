@@ -224,6 +224,9 @@ const ptBR: VisualBuilderResource = {
     FILE_NOT_FOUND: 'Este arquivo não existe mais.',
     EXPORT_TOO_LARGE:
       'Mais de 50.000 registros atendem à lista. Restrinja com uma busca ou condição antes de exportar.',
+    NOT_IN_TRASH: 'Este registro não está mais na lixeira.',
+    TRASH_NOT_ALLOWED:
+      'Só quem lê todos os registros desta tabela vê a lixeira.',
     IMPORT_TOO_LARGE:
       'O arquivo é grande demais para importar (no máximo 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
@@ -377,7 +380,8 @@ const ptBR: VisualBuilderResource = {
     newTitle: 'Novo registro em {{table}}',
     invalid: 'Confira estes campos: {{fields}}.',
     deleteTitle: 'Excluir o registro {{id}}',
-    deleteWarning: 'O registro é excluído do banco. Não dá para desfazer.',
+    deleteWarning:
+      'O registro vai para a lixeira, de onde quem lê todos os registros da tabela pode restaurá-lo. Os arquivos e comentários dele são excluídos.',
     delete: 'Excluir',
     yes: 'Sim',
     no: 'Não',
@@ -1036,6 +1040,17 @@ const ptBR: VisualBuilderResource = {
     moveTo: 'Mover o registro {{id}} para',
     moveToPlaceholder: 'Mover para…',
   },
+  trash: {
+    button: 'Lixeira',
+    title: 'Lixeira de {{table}}',
+    description:
+      'Registros excluídos, os mais recentes primeiro. Restaurar traz o registro de volta com os valores que tinha, conferidos com a tabela como ela está agora; arquivos e comentários não voltam.',
+    empty: 'A lixeira está vazia.',
+    deletedBy: 'Excluído por {{who}} · {{when}}',
+    restore: 'Restaurar',
+    newId:
+      'Restaurado como registro {{id}}, porque outro registro já usa o número dele.',
+  },
   history: {
     title: 'Histórico',
     byRule: 'Regra «{{rule}}»',
@@ -1046,6 +1061,7 @@ const ptBR: VisualBuilderResource = {
       created: 'criou o registro',
       updated: 'alterou',
       deleted: 'excluiu o registro',
+      restored: 'restaurou o registro',
     },
     fromTo: '{{from}} → {{to}}',
     more_one: 'Mostrar mais {{count}} alteração',

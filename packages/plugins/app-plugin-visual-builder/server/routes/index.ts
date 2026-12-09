@@ -44,6 +44,8 @@ import {
   MAX_IMPORT_ROWS,
   MAX_LINK_OPTIONS,
   MAX_CHANGES_PAGE_SIZE,
+  MAX_TRASH_ENTRIES,
+  MAX_TRASH_PAGE_SIZE,
   OWN_ACTIONS,
   fieldAccess,
   tableAccess,
@@ -54,6 +56,7 @@ import {
   type RecordCondition,
   type RecordLabels,
   type RecordReach,
+  type TrashEntry,
 } from '../../shared/data.js';
 import type { OpenPageView } from '../../shared/pages.js';
 import { USER_ME } from '../../shared/tables.js';
@@ -92,6 +95,8 @@ import {
   ChangePreviewSchema,
   ChangesMetaSchema,
   ChangesQuery,
+  TrashEntrySchema,
+  TrashQuery,
   DocumentInputSchema,
   DocumentParams,
   DocumentPatchSchema,
@@ -1329,6 +1334,95 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           }),
         );
         return context.json({ data, meta: { ...page, total: result.total } });
+      },
+    );
+
+    /** Refuses a caller who does not read every record of `table`: only they read the history of deleted records. */
+    const requireTrash = async (authz: Authz, table: string): Promise<void> => {
+      if ((await reachOf(authz, table, 'read')) !== 'all')
+        throw new ApiError({
+          status: 'PERMISSION_DENIED',
+          reason: 'TRASH_NOT_ALLOWED',
+          domain: VISUAL_BUILDER_NAMESPACE,
+          message: `Only who reads every record of "${table}" reads its trash.`,
+        });
+    };
+
+    routes.get(
+      '/data/:table/trash',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'List the deleted records of a builder table',
+        operationId: 'visualBuilderListTrash',
+        description: `Lists the table's trash, last deleted first, at most ${MAX_TRASH_PAGE_SIZE} a page: the records deleted and not restored since, among its latest ${MAX_TRASH_ENTRIES} deletions, each with the values it held from its history, without the fields the caller may not read. Only who reads every record of the table reads it (403, \`TRASH_NOT_ALLOWED\`). ${dataNote('read')}`,
+        responses: {
+          200: listResponse(TrashEntrySchema, ChangesMetaSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('query', TrashQuery),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const page = context.req.valid('query');
+        const authz = context.get('authz');
+        await requireTrash(authz, table);
+        const result = await records.trash(
+          table,
+          page,
+          await accessOf(authz, table, 'read'),
+        );
+        const actors = [
+          ...new Set(result.entries.flatMap((entry) => entry.actorId ?? [])),
+        ];
+        const names = new Map(
+          (await directory().users(actors)).flatMap((user) =>
+            typeof user.title === 'string'
+              ? [[user.id, user.title] as const]
+              : [],
+          ),
+        );
+        const data: TrashEntry[] = result.entries.map(
+          ({ actorId, ...entry }) => ({
+            ...entry,
+            ...(actorId === undefined
+              ? {}
+              : {
+                  actor: { id: actorId, name: names.get(actorId) ?? actorId },
+                }),
+          }),
+        );
+        return context.json({ data, meta: { ...page, total: result.total } });
+      },
+    );
+
+    routes.post(
+      '/data/:table/trash/:id/restore',
+      ...data('create'),
+      describeRoute({
+        tags,
+        summary: 'Restore a deleted record of a builder table',
+        operationId: 'visualBuilderRestoreRecord',
+        description: `Brings a record back from the trash with the values it held when it was deleted, under the same id while no record holds it, otherwise under a new one, and keeps \`restored\` in its history. The values are checked against the table as it is now (fields dropped since are left out, calculated fields are worked out again), so a value that no longer fits is refused like any other (400, \`INVALID_INPUT\`). Its creator and creation time come back from its history; its files and comments do not, and no rule runs. Needs \`create\` and reading every record of the table (403, \`TRASH_NOT_ALLOWED\`); 404 \`NOT_IN_TRASH\` when the record is not in the trash. ${dataNote('create')}`,
+        responses: {
+          201: dataResponse(BuilderRecordSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordParams),
+      async (context) => {
+        const { table, id } = context.req.valid('param');
+        const authz = context.get('authz');
+        await requireTrash(authz, table);
+        const user = userOf(authz);
+        const data = await records.restore(table, id, {
+          access: await accessOf(authz, table, 'read'),
+          ...(user === undefined ? {} : { actor: user }),
+        });
+        return context.json({ data }, 201);
       },
     );
 
