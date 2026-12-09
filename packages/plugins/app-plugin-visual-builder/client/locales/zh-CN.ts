@@ -106,6 +106,7 @@ const zhCN: VisualBuilderResource = {
     choicesHint: '每行一个选项。之后可以添加选项，但不能删除。',
   },
   kinds: {
+    user: '用户（负责人）',
     link: '关联数据表',
     text: '短文本',
     longText: '长文本',
@@ -286,6 +287,8 @@ const zhCN: VisualBuilderResource = {
     submitReplace_one: '清空并导入 {{count}} 条记录',
     submitReplace_other: '清空并导入 {{count}} 条记录',
     problems: {
+      userNotFound: '没有用户使用此姓名、用户名或邮箱。',
+      userAmbiguous: '有多个用户使用此姓名；请使用用户名或邮箱。',
       format: '不符合字段的格式。',
       missingColumn: '文件中没有这个必填字段的列。',
       columnNameMismatch:
@@ -300,6 +303,7 @@ const zhCN: VisualBuilderResource = {
       alreadyExists: '已有记录使用此值；此字段唯一。',
     },
     expected: {
+      user: '用户的姓名、用户名或邮箱',
       text: '文本',
       longText: '文本',
       integer: '整数',
@@ -313,6 +317,11 @@ const zhCN: VisualBuilderResource = {
     },
   },
   records: {
+    someone: '某人',
+    personSearch: '为 {{field}} 搜索人员',
+    personSearchPlaceholder: '姓名、用户名或邮箱…',
+    peopleUnavailable: '— 你的角色不能选择人员 —',
+    nobody: '— 无人 —',
     search: '搜索记录',
     searchPlaceholder: '搜索…',
     sortBy: '按{{field}}排序',
@@ -564,6 +573,14 @@ const zhCN: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    assignmentName: '分配给你的记录',
+    assignmentTrigger:
+      '一次修改把某人放进构建器表记录的用户字段，例如工单的负责人。',
+    assignmentRecipients:
+      '字段新指向的人（如果其可以读取该表）；从不包括做出修改的人。',
+    assignmentBusinessRule: '字段每次指向另一个人时发送一次。',
+    assignmentLanguagePolicy:
+      '使用该人的语言（英语或葡萄牙语）；表和字段保持其标题。',
     contributor: '可视化构建器',
     category: '规则',
     name: '规则',
@@ -574,6 +591,10 @@ const zhCN: VisualBuilderResource = {
       '每次修改发送一次。带条件的修改规则在记录变为满足条件时触发。',
     languagePolicy: '由规则创建者撰写，使用其书写的语言。',
     variables: {
+      table: '表',
+      field: '用户字段',
+      record: '记录（编号和名称）',
+      by: '做出修改的人',
       title: '规则标题，含记录的值',
       body: '规则正文，含记录的值',
     },
@@ -740,6 +761,7 @@ const zhCN: VisualBuilderResource = {
     edit: '编辑',
   },
   conditions: {
+    me: '我（当前登录的人）',
     button: '筛选',
     clear: '清除筛选',
     add: '添加条件',
@@ -809,6 +831,8 @@ const zhCN: VisualBuilderResource = {
     table: '数据表',
   },
   export: {
+    usersAsText:
+      '«{{table}}» 的用户字段（{{fields}}）变为保存用户 ID 的文本；生成的代码不校验用户，也不通知用户。',
     documentsLeftOut: '这些表的 {{documents}} 个打印文档不会导出。',
     restrictedLeftOut:
       '“{{table}}”的部分字段（{{fields}}）受限；生成的代码会让所有能读取该表的人看到它们，且不保留历史。',

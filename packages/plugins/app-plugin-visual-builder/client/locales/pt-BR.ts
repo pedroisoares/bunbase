@@ -114,6 +114,7 @@ const ptBR: VisualBuilderResource = {
       'Uma opção por linha. Dá para adicionar opções depois, mas nunca remover.',
   },
   kinds: {
+    user: 'Usuário (responsável)',
     link: 'Ligação com tabela',
     text: 'Texto curto',
     longText: 'Texto longo',
@@ -318,6 +319,9 @@ const ptBR: VisualBuilderResource = {
     submitReplace_other: 'Zerar e importar {{count}} registros',
     submitReplace_many: 'Zerar e importar {{count}} registros',
     problems: {
+      userNotFound: 'Nenhum usuário tem este nome, usuário ou e-mail.',
+      userAmbiguous:
+        'Mais de um usuário tem este nome; use o usuário ou o e-mail.',
       format: 'Não segue o formato do campo.',
       missingColumn: 'O arquivo não tem coluna para este campo obrigatório.',
       columnNameMismatch:
@@ -333,6 +337,7 @@ const ptBR: VisualBuilderResource = {
       alreadyExists: 'Outro registro já tem esse valor; este campo é único.',
     },
     expected: {
+      user: 'o nome, usuário ou e-mail de um usuário',
       text: 'texto',
       longText: 'texto',
       integer: 'um número inteiro',
@@ -346,6 +351,11 @@ const ptBR: VisualBuilderResource = {
     },
   },
   records: {
+    someone: 'Alguém',
+    personSearch: 'Buscar pessoas para {{field}}',
+    personSearchPlaceholder: 'Nome, usuário ou e-mail…',
+    peopleUnavailable: '— Seu perfil não pode escolher pessoas —',
+    nobody: '— Ninguém —',
     search: 'Buscar registros',
     searchPlaceholder: 'Buscar…',
     sortBy: 'Ordenar por {{field}}',
@@ -609,6 +619,15 @@ const ptBR: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    assignmentName: 'Registro atribuído a você',
+    assignmentTrigger:
+      'Uma alteração coloca uma pessoa num campo de usuário de um registro de tabela do construtor, como o responsável por um chamado.',
+    assignmentRecipients:
+      'A pessoa que o campo passa a ter, se ela puder ver a tabela; nunca quem fez a alteração.',
+    assignmentBusinessRule:
+      'Enviado uma vez a cada vez que o campo passa a ter outra pessoa.',
+    assignmentLanguagePolicy:
+      'No idioma da pessoa, inglês ou português; a tabela e o campo mantêm seus títulos.',
     contributor: 'Construtor visual',
     category: 'Regras',
     name: 'Regra',
@@ -621,6 +640,10 @@ const ptBR: VisualBuilderResource = {
     languagePolicy:
       'Escrita por quem criou a regra, no idioma em que foi escrita.',
     variables: {
+      table: 'A tabela',
+      field: 'O campo de usuário',
+      record: 'O registro, por número e nome',
+      by: 'Quem fez a alteração',
       title: 'O título da regra, com os valores do registro',
       body: 'O texto da regra, com os valores do registro',
     },
@@ -792,6 +815,7 @@ const ptBR: VisualBuilderResource = {
     edit: 'Editar',
   },
   conditions: {
+    me: 'Eu (quem estiver conectado)',
     button: 'Filtrar',
     clear: 'Limpar filtros',
     add: 'Adicionar condição',
@@ -861,6 +885,8 @@ const ptBR: VisualBuilderResource = {
     table: 'Tabela',
   },
   export: {
+    usersAsText:
+      'Os campos de usuário de «{{table}}» ({{fields}}) viram texto simples com o id do usuário; o código gerado não confere o usuário nem o avisa.',
     documentsLeftOut:
       '{{documents}} documento(s) para imprimir destas tabelas não são exportados.',
     restrictedLeftOut:

@@ -114,6 +114,7 @@ const frFR: VisualBuilderResource = {
       'Un choix par ligne. Des choix peuvent être ajoutés plus tard, jamais retirés.',
   },
   kinds: {
+    user: 'Utilisateur (responsable)',
     link: 'Lien vers une table',
     text: 'Texte court',
     longText: 'Texte long',
@@ -321,6 +322,10 @@ const frFR: VisualBuilderResource = {
     submitReplace_other: 'Vider et importer {{count}} enregistrements',
     submitReplace_many: 'Vider et importer {{count}} enregistrements',
     problems: {
+      userNotFound:
+        'Aucun utilisateur n’a ce nom, cet identifiant ou cet e-mail.',
+      userAmbiguous:
+        'Plusieurs utilisateurs ont ce nom ; utilisez leur identifiant ou leur e-mail.',
       format: 'Ne suit pas le format du champ.',
       missingColumn: 'Le fichier n’a pas de colonne pour ce champ obligatoire.',
       columnNameMismatch:
@@ -338,6 +343,7 @@ const frFR: VisualBuilderResource = {
         'Un autre enregistrement a déjà cette valeur ; ce champ est unique.',
     },
     expected: {
+      user: 'le nom, l’identifiant ou l’e-mail d’un utilisateur',
       text: 'du texte',
       longText: 'du texte',
       integer: 'un nombre entier',
@@ -351,6 +357,11 @@ const frFR: VisualBuilderResource = {
     },
   },
   records: {
+    someone: 'Quelqu’un',
+    personSearch: 'Chercher des personnes pour {{field}}',
+    personSearchPlaceholder: 'Nom, identifiant ou e-mail…',
+    peopleUnavailable: '— Votre rôle ne peut pas choisir de personnes —',
+    nobody: '— Personne —',
     search: 'Rechercher des enregistrements',
     searchPlaceholder: 'Rechercher…',
     sortBy: 'Trier par {{field}}',
@@ -619,6 +630,15 @@ const frFR: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    assignmentName: 'Enregistrement qui vous est attribué',
+    assignmentTrigger:
+      'Une modification place une personne dans un champ utilisateur d’un enregistrement d’une table du constructeur, comme le responsable d’un ticket.',
+    assignmentRecipients:
+      'La personne que le champ désigne désormais, si elle peut lire la table ; jamais l’auteur de la modification.',
+    assignmentBusinessRule:
+      'Envoyé une fois chaque fois que le champ désigne une autre personne.',
+    assignmentLanguagePolicy:
+      'Dans la langue de la personne, anglais ou portugais ; la table et le champ gardent leurs titres.',
     contributor: 'Constructeur visuel',
     category: 'Règles',
     name: 'Règle',
@@ -631,6 +651,10 @@ const frFR: VisualBuilderResource = {
     languagePolicy:
       "Rédigée par l'auteur de la règle, dans la langue où il l'a écrite.",
     variables: {
+      table: 'La table',
+      field: 'Le champ utilisateur',
+      record: 'L’enregistrement, par numéro et nom',
+      by: 'L’auteur de la modification',
       title: "Le titre de la règle, avec les valeurs de l'enregistrement",
       body: "Le texte de la règle, avec les valeurs de l'enregistrement",
     },
@@ -805,6 +829,7 @@ const frFR: VisualBuilderResource = {
     edit: 'Modifier',
   },
   conditions: {
+    me: 'Moi (la personne connectée)',
     button: 'Filtrer',
     clear: 'Effacer les filtres',
     add: 'Ajouter une condition',
@@ -874,6 +899,8 @@ const frFR: VisualBuilderResource = {
     table: 'Table',
   },
   export: {
+    usersAsText:
+      'Les champs utilisateur de «{{table}}» ({{fields}}) deviennent du texte contenant l’id de l’utilisateur ; le code généré ne vérifie pas l’utilisateur et ne le prévient pas.',
     documentsLeftOut:
       '{{documents}} document(s) imprimable(s) de ces tables ne sont pas exportés.',
     restrictedLeftOut:

@@ -185,6 +185,15 @@ export interface LinkOption {
   readonly label: string;
 }
 
+/** A person a user field may hold, as `GET /api/visualBuilder/data/{table}/people` lists them. */
+export interface PersonOption {
+  readonly id: string;
+  /** The person's name. */
+  readonly label: string;
+  /** Their user name or e-mail, which tells people of the same name apart. */
+  readonly detail?: string;
+}
+
 /** The most records `options` lists. */
 export const MAX_LINK_OPTIONS = 20;
 
@@ -267,6 +276,7 @@ export function operatorsOf(
       return ['eq', 'empty', 'notEmpty'];
     case 'choice':
     case 'link':
+    case 'user':
       return ['eq', 'ne', 'empty', 'notEmpty'];
     case 'attachment':
       return [];
@@ -275,7 +285,11 @@ export function operatorsOf(
 
 /** Whether a list may be ordered by `field`: every field but long text and files. */
 export function isSortable(field: Pick<FieldView, 'kind'>): boolean {
-  return field.kind !== 'longText' && field.kind !== 'attachment';
+  return (
+    field.kind !== 'longText' &&
+    field.kind !== 'attachment' &&
+    field.kind !== 'user'
+  );
 }
 
 /** Whether a record's values hold `field` as something a person types or chooses: every field but files. */
@@ -317,6 +331,8 @@ export const MAX_IMPORT_PROBLEMS = 100;
  * | `format`             | is not written in the text field's format, such as an e-mail address |
  * | `linkNotFound`       | names no record of the linked table, by label or `#id`               |
  * | `linkAmbiguous`      | names more than one record of the linked table                       |
+ * | `userNotFound`       | names no user, by user name (or e-mail) or by name                   |
+ * | `userAmbiguous`      | names more than one user by name; use the user name or e-mail        |
  * | `repeatedInFile`     | repeats the value of another row in a unique field                   |
  * | `alreadyExists`      | holds the value of a record already in the table, in a unique field  |
  */
@@ -330,6 +346,8 @@ export const IMPORT_PROBLEM_CODES = [
   'format',
   'linkNotFound',
   'linkAmbiguous',
+  'userNotFound',
+  'userAmbiguous',
   'repeatedInFile',
   'alreadyExists',
 ] as const;

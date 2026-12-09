@@ -56,6 +56,7 @@ import {
   type TableSummary,
   type TableView,
   type TitlesPatch,
+  USER_COLUMN_LENGTH,
 } from '../../shared/tables.js';
 import type {
   EmptyTablePreview,
@@ -116,6 +117,8 @@ export function definitionOf(
       };
     case 'text':
       return { ...base, type: 'string', length: 255 };
+    case 'user':
+      return { ...base, type: 'string', length: USER_COLUMN_LENGTH };
     case 'longText':
       return { ...base, type: 'text' };
     case 'integer':
@@ -142,7 +145,7 @@ export function definitionOf(
 function kindOf(field: AnyFieldDefinition): FieldKind | undefined {
   switch (field.type) {
     case 'string':
-      return 'text';
+      return field.length === USER_COLUMN_LENGTH ? 'user' : 'text';
     case 'text':
       return 'longText';
     case 'integer':
@@ -1007,6 +1010,7 @@ export class VisualBuilderTables {
         ...(!system && unique.has(field.name) ? { unique: true } : {}),
         ...(!system &&
         kind !== 'link' &&
+        kind !== 'user' &&
         !unique.has(field.name) &&
         indexed.has(field.name)
           ? { indexed: true }
@@ -1048,11 +1052,13 @@ export function indexOf(
   const column =
     field.kind === 'link'
       ? linkColumnOf(field.name)
-      : field.indexed &&
-          INDEX_KINDS.includes(field.kind) &&
-          !(field.unique && UNIQUE_KINDS.includes(field.kind))
+      : field.kind === 'user'
         ? field.name
-        : undefined;
+        : field.indexed &&
+            INDEX_KINDS.includes(field.kind) &&
+            !(field.unique && UNIQUE_KINDS.includes(field.kind))
+          ? field.name
+          : undefined;
   return column === undefined
     ? undefined
     : { name: indexNameOf(table, column), fields: [column] };

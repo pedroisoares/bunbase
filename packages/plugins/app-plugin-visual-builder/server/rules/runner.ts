@@ -16,6 +16,7 @@
  *
  * Firing never fails the change that caused it: the record is already saved, so the routes log what fails here.
  */
+import { notifyAssignments, type AssignmentNotifier } from './assignments.js';
 import type {
   BuilderRecord,
   RecordCondition,
@@ -248,6 +249,9 @@ export class VisualBuilderRuleRunner {
     private readonly now: () => Date = () => new Date(),
     private readonly records?: () => VisualBuilderRecords,
     private readonly mailer: () => RuleMailer | undefined = () => undefined,
+    /** Tells a person a user field came to hold them; absent without the notification plugin. */
+    private readonly assigned: () => AssignmentNotifier | undefined = () =>
+      undefined,
   ) {}
 
   /** The values the `set` actions of the rules `change` fires give the record, before it is saved. */
@@ -294,6 +298,14 @@ export class VisualBuilderRuleRunner {
   ): Promise<string[]> {
     const record = change.after ?? change.before;
     if (!record) return [];
+    const assigned = this.assigned();
+    if (assigned)
+      await notifyAssignments(
+        change,
+        this.directory(),
+        this.pages,
+        assigned,
+      ).catch((error: unknown) => onError('assignment', error));
     const done: string[] = [];
     for (const rule of await this.rules.active(
       change.table.name,
@@ -597,10 +609,35 @@ export class VisualBuilderRuleRunner {
         value: target?.record[path.linked] ?? null,
       };
     };
+    // A user field is written as the person's name.
+    const people = [
+      ...new Set(
+        templatesOf(rule)
+          .flatMap(placeholdersOf)
+          .flatMap((name) => {
+            const { field, value } = find(name);
+            return field?.kind === 'user' && typeof value === 'string' && value
+              ? [value]
+              : [];
+          }),
+      ),
+    ];
+    const names = new Map(
+      people.length
+        ? (await this.directory().users(people)).map(({ id, title }) => [
+            id,
+            typeof title === 'string' ? title : id,
+          ])
+        : [],
+    );
     return {
       text: (name) => {
         const { field, value } = find(name);
-        return written(field, value);
+        return field?.kind === 'user'
+          ? typeof value === 'string'
+            ? (names.get(value) ?? '')
+            : ''
+          : written(field, value);
       },
       raw: (name) => find(name).value,
     };

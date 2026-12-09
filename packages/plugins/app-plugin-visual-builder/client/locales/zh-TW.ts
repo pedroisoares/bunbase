@@ -106,6 +106,7 @@ const zhTW: VisualBuilderResource = {
     choicesHint: '每行一個選項。之後可以新增選項，但不能刪除。',
   },
   kinds: {
+    user: '使用者（負責人）',
     link: '關聯資料表',
     text: '短文字',
     longText: '長文字',
@@ -286,6 +287,8 @@ const zhTW: VisualBuilderResource = {
     submitReplace_one: '清空並匯入 {{count}} 筆記錄',
     submitReplace_other: '清空並匯入 {{count}} 筆記錄',
     problems: {
+      userNotFound: '沒有使用者使用此姓名、使用者名稱或電子郵件。',
+      userAmbiguous: '有多個使用者使用此姓名；請使用使用者名稱或電子郵件。',
       format: '不符合欄位的格式。',
       missingColumn: '檔案中沒有這個必填欄位的欄。',
       columnNameMismatch:
@@ -300,6 +303,7 @@ const zhTW: VisualBuilderResource = {
       alreadyExists: '已有記錄使用此值；此欄位唯一。',
     },
     expected: {
+      user: '使用者的姓名、使用者名稱或電子郵件',
       text: '文字',
       longText: '文字',
       integer: '整數',
@@ -313,6 +317,11 @@ const zhTW: VisualBuilderResource = {
     },
   },
   records: {
+    someone: '某人',
+    personSearch: '為 {{field}} 搜尋人員',
+    personSearchPlaceholder: '姓名、使用者名稱或電子郵件…',
+    peopleUnavailable: '— 你的角色不能選擇人員 —',
+    nobody: '— 無人 —',
     search: '搜尋記錄',
     searchPlaceholder: '搜尋…',
     sortBy: '依{{field}}排序',
@@ -564,6 +573,14 @@ const zhTW: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    assignmentName: '指派給你的記錄',
+    assignmentTrigger:
+      '一次修改把某人放進建構器表格記錄的使用者欄位，例如工單的負責人。',
+    assignmentRecipients:
+      '欄位新指向的人（如果其可以讀取該表格）；從不包括做出修改的人。',
+    assignmentBusinessRule: '欄位每次指向另一個人時傳送一次。',
+    assignmentLanguagePolicy:
+      '使用該人的語言（英語或葡萄牙語）；表格和欄位保持其標題。',
     contributor: '視覺化建構器',
     category: '規則',
     name: '規則',
@@ -574,6 +591,10 @@ const zhTW: VisualBuilderResource = {
       '每次修改傳送一次。帶條件的修改規則在記錄變為符合條件時觸發。',
     languagePolicy: '由規則建立者撰寫，使用其書寫的語言。',
     variables: {
+      table: '表格',
+      field: '使用者欄位',
+      record: '記錄（編號和名稱）',
+      by: '做出修改的人',
       title: '規則標題，含記錄的值',
       body: '規則內文，含記錄的值',
     },
@@ -741,6 +762,7 @@ const zhTW: VisualBuilderResource = {
     edit: '編輯',
   },
   conditions: {
+    me: '我（目前登入的人）',
     button: '篩選',
     clear: '清除篩選',
     add: '新增條件',
@@ -810,6 +832,8 @@ const zhTW: VisualBuilderResource = {
     table: '資料表',
   },
   export: {
+    usersAsText:
+      '«{{table}}» 的使用者欄位（{{fields}}）變為保存使用者 ID 的文字；產生的程式碼不檢查使用者，也不通知使用者。',
     documentsLeftOut: '這些資料表的 {{documents}} 份列印文件不會匯出。',
     restrictedLeftOut:
       '「{{table}}」的部分欄位（{{fields}}）受限；產生的程式碼會讓所有能讀取該資料表的人看到它們，且不保留歷史。',

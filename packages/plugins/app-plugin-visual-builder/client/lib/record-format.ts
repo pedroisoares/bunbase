@@ -13,6 +13,8 @@ export function useRecordFormat(labels: {
   readonly no: string;
   /** How many files an attachment field holds, such as «2 files». */
   readonly files?: (count: number) => string;
+  /** What a user field shows for a person whose name is unknown, such as a user removed since. */
+  readonly someone?: string;
 }): (
   field: FieldView,
   value: RecordValue | undefined,
@@ -42,6 +44,12 @@ export function useRecordFormat(labels: {
       switch (field.kind) {
         case 'link':
           return links?.[field.name]?.[String(value)] ?? `#${String(value)}`;
+        case 'user':
+          return (
+            links?.[field.name]?.[String(value)] ??
+            labels.someone ??
+            String(value)
+          );
         case 'boolean':
           return value === true ? labels.yes : labels.no;
         case 'date': {
@@ -71,7 +79,7 @@ export function useRecordFormat(labels: {
           return String(value);
       }
     };
-  }, [locale, labels.yes, labels.no]);
+  }, [locale, labels.yes, labels.no, labels.someone]);
   const files = labels.files;
   return (field, value, links) =>
     field.kind === 'attachment'

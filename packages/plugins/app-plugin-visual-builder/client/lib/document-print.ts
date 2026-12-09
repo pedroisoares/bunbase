@@ -113,6 +113,7 @@ export function useDocumentFill(
   const { locale } = useLocale();
   const format = useRecordFormat({
     yes: t('records.yes'),
+    someone: t('records.someone'),
     no: t('records.no'),
   });
   const fields = new Map(table.fields.map((field) => [field.name, field]));

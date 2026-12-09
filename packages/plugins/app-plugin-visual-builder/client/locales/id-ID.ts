@@ -113,6 +113,7 @@ const idID: VisualBuilderResource = {
       'Satu pilihan per baris. Pilihan bisa ditambah nanti, tetapi tidak pernah dihapus.',
   },
   kinds: {
+    user: 'Pengguna (penanggung jawab)',
     link: 'Tautan ke tabel',
     text: 'Teks pendek',
     longText: 'Teks panjang',
@@ -313,6 +314,10 @@ const idID: VisualBuilderResource = {
     submitReplace_one: 'Kosongkan dan impor {{count}} catatan',
     submitReplace_other: 'Kosongkan dan impor {{count}} catatan',
     problems: {
+      userNotFound:
+        'Tidak ada pengguna dengan nama, nama pengguna, atau e-mail ini.',
+      userAmbiguous:
+        'Lebih dari satu pengguna memiliki nama ini; gunakan nama pengguna atau e-mail.',
       format: 'Tidak sesuai format bidang.',
       missingColumn: 'Berkas tidak punya kolom untuk bidang wajib ini.',
       columnNameMismatch:
@@ -328,6 +333,7 @@ const idID: VisualBuilderResource = {
       alreadyExists: 'Catatan lain sudah punya nilai ini; bidang ini unik.',
     },
     expected: {
+      user: 'nama, nama pengguna, atau e-mail pengguna',
       text: 'teks',
       longText: 'teks',
       integer: 'bilangan bulat',
@@ -341,6 +347,11 @@ const idID: VisualBuilderResource = {
     },
   },
   records: {
+    someone: 'Seseorang',
+    personSearch: 'Cari orang untuk {{field}}',
+    personSearchPlaceholder: 'Nama, nama pengguna, atau e-mail…',
+    peopleUnavailable: '— Peran Anda tidak dapat memilih orang —',
+    nobody: '— Tidak ada —',
     search: 'Cari catatan',
     searchPlaceholder: 'Cari…',
     sortBy: 'Urutkan menurut {{field}}',
@@ -604,6 +615,15 @@ const idID: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    assignmentName: 'Record yang ditugaskan kepada Anda',
+    assignmentTrigger:
+      'Sebuah perubahan menempatkan seseorang di field pengguna pada record tabel builder, seperti penanggung jawab tiket.',
+    assignmentRecipients:
+      'Orang yang kini ada di field, jika ia boleh membaca tabel; tidak pernah orang yang membuat perubahan.',
+    assignmentBusinessRule:
+      'Dikirim sekali setiap kali field berisi orang lain.',
+    assignmentLanguagePolicy:
+      'Dalam bahasa orang tersebut, Inggris atau Portugis; tabel dan field tetap dengan judulnya.',
     contributor: 'Pembangun visual',
     category: 'Aturan',
     name: 'Aturan',
@@ -616,6 +636,10 @@ const idID: VisualBuilderResource = {
     languagePolicy:
       'Ditulis oleh pembuat aturan, dalam bahasa yang ia gunakan.',
     variables: {
+      table: 'Tabel',
+      field: 'Field pengguna',
+      record: 'Record, menurut nomor dan nama',
+      by: 'Yang membuat perubahan',
       title: 'Judul aturan, dengan nilai catatan',
       body: 'Teks aturan, dengan nilai catatan',
     },
@@ -786,6 +810,7 @@ const idID: VisualBuilderResource = {
     edit: 'Ubah',
   },
   conditions: {
+    me: 'Saya (yang sedang masuk)',
     button: 'Saring',
     clear: 'Hapus saringan',
     add: 'Tambah syarat',
@@ -855,6 +880,8 @@ const idID: VisualBuilderResource = {
     table: 'Tabel',
   },
   export: {
+    usersAsText:
+      'Field pengguna di «{{table}}» ({{fields}}) menjadi teks berisi id pengguna; kode yang dihasilkan tidak memeriksa pengguna dan tidak memberi tahu mereka.',
     documentsLeftOut:
       '{{documents}} dokumen cetak dari tabel ini tidak diekspor.',
     restrictedLeftOut:

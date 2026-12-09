@@ -714,6 +714,8 @@ function describeWarning(warning: ExportWarning): string {
       return `The page "${warning.page}" lists related records in ${warning.blocks} block(s), which are not exported. Add them to the page with the table block and a filter on the link.`;
     case 'attachmentsLeftOut':
       return `The attachment fields of "${warning.table}" (${warning.fields.join(', ')}) are not exported, nor their files: the generated table has no column for them. Add them with the file plugin's repository, as a file collection related to the table.`;
+    case 'usersAsText':
+      return `The user fields of "${warning.table}" (${warning.fields.join(', ')}) are exported as text fields holding the id of the user, without checking that the user exists or showing their name. Show the name through the users plugin's service.`;
     case 'behavioursLeftOut':
       return `The fields of "${warning.table}" (${warning.fields.join(', ')}) allow only some changes between their choices, or are required only under a condition; the generated records API does not check this. Check it in \`records.ts\` before saving.`;
     case 'documentsLeftOut':
@@ -804,11 +806,28 @@ export function generateExport(source: ExportInput): ExportResult {
         .map((field) => `${table.name}.${field.name}`),
     ),
   );
+  // The generated code knows no users: a user field becomes a text field holding the person's id.
+  const people = source.tables.flatMap((table) => {
+    const fields = table.fields.filter((field) => field.kind === 'user');
+    return fields.length
+      ? [
+          {
+            code: 'usersAsText' as const,
+            table: table.title,
+            fields: fields.map((field) => field.title),
+          },
+        ]
+      : [];
+  });
   const input: ExportInput = {
     ...source,
     tables: source.tables.map((table) => ({
       ...table,
-      fields: table.fields.filter(isValueField),
+      fields: table.fields
+        .filter(isValueField)
+        .map((field) =>
+          field.kind === 'user' ? { ...field, kind: 'text' as const } : field,
+        ),
     })),
   };
   const base = kebab(module);
@@ -857,7 +876,7 @@ export function generateExport(source: ExportInput): ExportResult {
         ]
       : [];
   });
-  warnings.push(...attachments, ...behaviours, ...restricted);
+  warnings.push(...attachments, ...behaviours, ...restricted, ...people);
 
   const files: ExportFile[] = [];
   ordered.forEach((table, index) => {

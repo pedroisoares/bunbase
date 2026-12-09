@@ -23,6 +23,9 @@ export { CONDITION_FIELD_KINDS };
 /** The notification kind every rule sends as. */
 export const RULE_KIND = 'visualBuilder.rule';
 
+/** The notification kind that tells a person a user field of a record came to hold them. */
+export const ASSIGNMENT_KIND = 'visualBuilder.assignment';
+
 /** When a rule fires: a record is created, changed or deleted, or at the times its schedule names. */
 export const RULE_EVENTS = [
   'created',

@@ -43,6 +43,7 @@ function HistoryList(props: {
   const changes = useRecordChanges(props.table.name, props.record, size);
   const format = useRecordFormat({
     yes: t('records.yes'),
+    someone: t('records.someone'),
     no: t('records.no'),
   });
   const fields = new Map(

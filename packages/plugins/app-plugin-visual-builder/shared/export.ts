@@ -52,6 +52,12 @@ export type ExportWarning =
       readonly table: string;
       readonly fields: readonly string[];
     }
+  /** The user fields of a table, exported as text fields holding the user's id. */
+  | {
+      readonly code: 'usersAsText';
+      readonly table: string;
+      readonly fields: readonly string[];
+    }
   /** The states and conditional requirements of a table's fields, which the generated records API does not check. */
   | {
       readonly code: 'behavioursLeftOut';
