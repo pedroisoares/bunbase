@@ -14,6 +14,7 @@ import {
   type VisualBuilderMe,
 } from '../shared/access.js';
 import type {
+  BatchUpdateResult,
   BuilderRecord,
   DataTableView,
   EmptyTablePreview,
@@ -644,6 +645,38 @@ export function useRestoreRecord(
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: [...dataKey(table), 'records'],
+      }),
+  });
+}
+
+/** Calls `POST /api/visualBuilder/data/{table}/records/batchUpdate`: gives the records `ids` the same `values`. */
+export function useBatchUpdate(table: string): UseMutationResult<
+  BatchUpdateResult,
+  Error,
+  {
+    readonly ids: readonly number[];
+    readonly values: RecordValues;
+  }
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request) =>
+      (
+        await api.request<{ data: BatchUpdateResult }>({
+          path: `${base}/data/${encodeURIComponent(table)}/records/batchUpdate`,
+          method: 'POST',
+          json: request,
+        })
+      ).data,
+    // A rule may fill in fields or add records to other tables, so every table's records are read again.
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        predicate: ({ queryKey }) =>
+          queryKey[0] === 'visualBuilder' &&
+          queryKey[1] === 'tables' &&
+          queryKey[3] === 'data' &&
+          queryKey[4] === 'records',
       }),
   });
 }

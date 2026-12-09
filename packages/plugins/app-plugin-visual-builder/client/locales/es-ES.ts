@@ -209,6 +209,8 @@ const esES: VisualBuilderResource = {
   errors: {
     TEMPLATE_EXISTS: 'Ya existe una plantilla con este nombre.',
     TEMPLATE_NOT_FOUND: 'La plantilla ya no existe.',
+    BATCH_UNIQUE_FIELD:
+      'Un campo único no puede tomar el mismo valor en varios registros.',
     FIELD_IN_FORMULA:
       'Otros campos calculados leen este campo: cambia primero sus fórmulas.',
     TABLE_RECORDS_LINKED:
@@ -1055,6 +1057,27 @@ const esES: VisualBuilderResource = {
     fill: 'Rellenar «{{field}}»',
     startFrom: 'Empezar desde una plantilla',
     none: 'Sin plantilla',
+  },
+  batch: {
+    select: 'Seleccionar el registro {{id}}',
+    selectPage: 'Seleccionar todos los registros de esta página',
+    selected_one: '{{count}} seleccionado',
+    selected_other: '{{count}} seleccionados',
+    edit: 'Editar seleccionados',
+    clear: 'Borrar selección',
+    title_one: 'Editar {{count}} registro',
+    title_other: 'Editar {{count}} registros',
+    description:
+      'Marca los campos que quieres cambiar y rellénalos; los demás quedan como los tiene cada registro. Cada registro se cambia como si se editara solo, con su historial y sus reglas.',
+    change: 'Cambiar «{{field}}»',
+    chooseField: 'Marca al menos un campo para cambiar.',
+    noFields: 'Ningún campo puede cambiarse en varios registros a la vez.',
+    apply_one: 'Aplicar a {{count}} registro',
+    apply_other: 'Aplicar a {{count}} registros',
+    updated_one: '{{count}} registro cambiado.',
+    updated_other: '{{count}} registros cambiados.',
+    failed_one: '{{count}} registro no se cambió:',
+    failed_other: '{{count}} registros no se cambiaron:',
   },
   trash: {
     button: 'Papelera',

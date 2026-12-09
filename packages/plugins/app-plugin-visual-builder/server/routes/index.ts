@@ -43,12 +43,14 @@ import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_ROWS,
   MAX_LINK_OPTIONS,
+  MAX_BATCH_UPDATE,
   MAX_CHANGES_PAGE_SIZE,
   MAX_TRASH_ENTRIES,
   MAX_TRASH_PAGE_SIZE,
   OWN_ACTIONS,
   fieldAccess,
   tableAccess,
+  type BatchUpdateFailure,
   type BuilderRecord,
   type DataTableView,
   type RecordAction,
@@ -92,6 +94,8 @@ import {
 } from '../tables/rename.js';
 import { visibleTable, type RecordAccess } from '../tables/records.js';
 import {
+  BatchUpdateRequestSchema,
+  BatchUpdateResultSchema,
   BuilderRecordSchema,
   ChangePreviewSchema,
   ChangesMetaSchema,
@@ -1247,6 +1251,79 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         });
         if (data.deleted) await files.removeAll(table);
         return context.json({ data });
+      },
+    );
+
+    routes.post(
+      '/data/:table/records/batchUpdate',
+      ...data('update'),
+      describeRoute({
+        tags,
+        summary: 'Update several records of a builder table at once',
+        operationId: 'visualBuilderBatchUpdateRecords',
+        description: `Gives up to ${MAX_BATCH_UPDATE} records the same values, one record after another, each as \`PATCH /data/{table}/records/{id}\` would: its history is kept and its rules fire. A record that cannot be changed, such as one the caller may not change or whose values no longer fit, is listed in \`failed\` and the others are still changed. A unique field cannot be given to more than one record (400, \`BATCH_UNIQUE_FIELD\`). ${dataNote('update')}`,
+        responses: {
+          200: dataResponse(BatchUpdateResultSchema),
+          ...apiErrorResponses,
+          400: apiErrorResponse(400),
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('json', BatchUpdateRequestSchema),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const { ids, values } = context.req.valid('json');
+        const authz = context.get('authz');
+        const user = userOf(authz);
+        const definition = await tables.get(table);
+        const unique = definition.fields.filter(
+          (field) => field.unique && field.name in values,
+        );
+        // Every record but the first would refuse the value another record already holds.
+        if (ids.length > 1 && unique.length)
+          throw new ApiError({
+            status: 'INVALID_ARGUMENT',
+            reason: 'BATCH_UNIQUE_FIELD',
+            domain: VISUAL_BUILDER_NAMESPACE,
+            message:
+              'A unique field cannot take the same value in several records.',
+            fieldViolations: unique.map((field) => ({
+              field: `values.${field.name}`,
+              description: `"${field.name}" is unique.`,
+            })),
+          });
+        const read = await accessOf(authz, table, 'read');
+        const update = await accessOf(authz, table, 'update');
+        const updated: number[] = [];
+        const failed: BatchUpdateFailure[] = [];
+        for (const id of ids) {
+          try {
+            // A record the caller cannot read is not found, whatever they may change.
+            await records.get(table, id, read);
+            const before = await records.get(table, id);
+            const after = await records.update(table, id, values, {
+              access: update,
+              ...(user === undefined ? {} : { actor: user }),
+            });
+            await fire(authz, { table, event: 'updated', before, after });
+            updated.push(id);
+          } catch (error: unknown) {
+            if (!(error instanceof ApiError)) throw error;
+            const fields = (error.fieldViolations ?? []).flatMap(({ field }) =>
+              field.startsWith('values.')
+                ? [field.slice('values.'.length)]
+                : [],
+            );
+            failed.push({
+              id,
+              reason: error.reason,
+              message: error.message,
+              ...(fields.length ? { fields } : {}),
+            });
+          }
+        }
+        return context.json({ data: { updated, failed } });
       },
     );
 

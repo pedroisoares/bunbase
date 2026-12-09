@@ -204,6 +204,8 @@ const jaJP: VisualBuilderResource = {
   errors: {
     TEMPLATE_EXISTS: 'この名前のテンプレートは既にあります。',
     TEMPLATE_NOT_FOUND: 'テンプレートはもう存在しません。',
+    BATCH_UNIQUE_FIELD:
+      '一意のフィールドは複数のレコードで同じ値にできません。',
     FIELD_IN_FORMULA:
       'ほかの計算項目がこの項目を読んでいます。先にそれらの数式を変更してください。',
     TABLE_RECORDS_LINKED:
@@ -1045,6 +1047,27 @@ const jaJP: VisualBuilderResource = {
     fill: '「{{field}}」を入力',
     startFrom: 'テンプレートから始める',
     none: 'テンプレートなし',
+  },
+  batch: {
+    select: 'レコード {{id}} を選択',
+    selectPage: 'このページのすべてのレコードを選択',
+    selected_one: '{{count}} 件選択中',
+    selected_other: '{{count}} 件選択中',
+    edit: '選択したレコードを編集',
+    clear: '選択を解除',
+    title_one: '{{count}} 件のレコードを編集',
+    title_other: '{{count}} 件のレコードを編集',
+    description:
+      '変更するフィールドにチェックを入れて入力してください。その他のフィールドは各レコードのままです。各レコードは単独で編集したときと同様に、履歴とルールとともに変更されます。',
+    change: '「{{field}}」を変更',
+    chooseField: '変更するフィールドを少なくとも 1 つ選んでください。',
+    noFields: '複数のレコードで同時に変更できるフィールドはありません。',
+    apply_one: '{{count}} 件に適用',
+    apply_other: '{{count}} 件に適用',
+    updated_one: '{{count}} 件のレコードを変更しました。',
+    updated_other: '{{count}} 件のレコードを変更しました。',
+    failed_one: '{{count}} 件のレコードは変更されませんでした:',
+    failed_other: '{{count}} 件のレコードは変更されませんでした:',
   },
   trash: {
     button: 'ごみ箱',

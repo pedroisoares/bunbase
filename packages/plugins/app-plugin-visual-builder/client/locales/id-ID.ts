@@ -206,6 +206,8 @@ const idID: VisualBuilderResource = {
   errors: {
     TEMPLATE_EXISTS: 'Templat dengan nama ini sudah ada.',
     TEMPLATE_NOT_FOUND: 'Templat sudah tidak ada.',
+    BATCH_UNIQUE_FIELD:
+      'Kolom unik tidak dapat memiliki nilai yang sama di beberapa catatan.',
     FIELD_IN_FORMULA:
       'Field terhitung lain membaca field ini: ubah rumusnya terlebih dahulu.',
     TABLE_RECORDS_LINKED:
@@ -1050,6 +1052,28 @@ const idID: VisualBuilderResource = {
     fill: 'Isi «{{field}}»',
     startFrom: 'Mulai dari templat',
     none: 'Tanpa templat',
+  },
+  batch: {
+    select: 'Pilih catatan {{id}}',
+    selectPage: 'Pilih semua catatan di halaman ini',
+    selected_one: '{{count}} dipilih',
+    selected_other: '{{count}} dipilih',
+    edit: 'Edit yang dipilih',
+    clear: 'Hapus pilihan',
+    title_one: 'Edit {{count}} catatan',
+    title_other: 'Edit {{count}} catatan',
+    description:
+      'Centang kolom yang akan diubah lalu isi; kolom lain tetap seperti di tiap catatan. Setiap catatan diubah seolah diedit sendiri, dengan riwayat dan aturannya.',
+    change: 'Ubah «{{field}}»',
+    chooseField: 'Centang setidaknya satu kolom untuk diubah.',
+    noFields:
+      'Tidak ada kolom yang dapat diubah di beberapa catatan sekaligus.',
+    apply_one: 'Terapkan ke {{count}} catatan',
+    apply_other: 'Terapkan ke {{count}} catatan',
+    updated_one: '{{count}} catatan diubah.',
+    updated_other: '{{count}} catatan diubah.',
+    failed_one: '{{count}} catatan tidak diubah:',
+    failed_other: '{{count}} catatan tidak diubah:',
   },
   trash: {
     button: 'Tempat sampah',

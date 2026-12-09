@@ -171,6 +171,24 @@ export interface TrashEntry {
 /** The most deleted records one page of the trash lists. */
 export const MAX_TRASH_PAGE_SIZE = 50;
 
+/** The most records one batch update changes: a page of records. */
+export const MAX_BATCH_UPDATE = 100;
+
+/** A record a batch update did not change, and why: the reason and message its own update would have answered. */
+export interface BatchUpdateFailure {
+  readonly id: number;
+  readonly reason: string;
+  readonly message: string;
+  /** The fields whose values the record refused, when the values did not fit it. */
+  readonly fields?: readonly string[];
+}
+
+/** What a batch update did: the records it changed and those it did not. */
+export interface BatchUpdateResult {
+  readonly updated: readonly number[];
+  readonly failed: readonly BatchUpdateFailure[];
+}
+
 /** How many of a table's latest deletions the trash looks through. */
 export const MAX_TRASH_ENTRIES = 5000;
 

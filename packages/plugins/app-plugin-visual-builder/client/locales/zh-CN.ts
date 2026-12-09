@@ -190,6 +190,7 @@ const zhCN: VisualBuilderResource = {
   errors: {
     TEMPLATE_EXISTS: '已存在同名模板。',
     TEMPLATE_NOT_FOUND: '该模板已不存在。',
+    BATCH_UNIQUE_FIELD: '唯一字段不能在多条记录中取相同的值。',
     FIELD_IN_FORMULA: '其他计算字段读取此字段：请先修改它们的公式。',
     TABLE_RECORDS_LINKED:
       '其他表的记录链接到此表的记录。请先清空这些表，或清除其记录中的这些字段。',
@@ -988,6 +989,27 @@ const zhCN: VisualBuilderResource = {
     fill: '填写“{{field}}”',
     startFrom: '从模板开始',
     none: '不使用模板',
+  },
+  batch: {
+    select: '选择记录 {{id}}',
+    selectPage: '选择本页所有记录',
+    selected_one: '已选择 {{count}} 条',
+    selected_other: '已选择 {{count}} 条',
+    edit: '编辑所选记录',
+    clear: '清除选择',
+    title_one: '编辑 {{count}} 条记录',
+    title_other: '编辑 {{count}} 条记录',
+    description:
+      '勾选要修改的字段并填写；其他字段保持各条记录原有的值。每条记录都像单独编辑一样被修改，并保留其历史、触发其规则。',
+    change: '修改“{{field}}”',
+    chooseField: '请至少勾选一个要修改的字段。',
+    noFields: '没有可以同时在多条记录中修改的字段。',
+    apply_one: '应用到 {{count}} 条记录',
+    apply_other: '应用到 {{count}} 条记录',
+    updated_one: '已修改 {{count}} 条记录。',
+    updated_other: '已修改 {{count}} 条记录。',
+    failed_one: '{{count}} 条记录未修改：',
+    failed_other: '{{count}} 条记录未修改：',
   },
   trash: {
     button: '回收站',

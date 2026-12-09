@@ -208,6 +208,8 @@ const deDE: VisualBuilderResource = {
   errors: {
     TEMPLATE_EXISTS: 'Eine Vorlage mit diesem Namen gibt es bereits.',
     TEMPLATE_NOT_FOUND: 'Die Vorlage gibt es nicht mehr.',
+    BATCH_UNIQUE_FIELD:
+      'Ein eindeutiges Feld kann nicht in mehreren Datensätzen denselben Wert haben.',
     FIELD_IN_FORMULA:
       'Andere berechnete Felder lesen dieses Feld: ändern Sie zuerst deren Formeln.',
     TABLE_RECORDS_LINKED:
@@ -1065,6 +1067,28 @@ const deDE: VisualBuilderResource = {
     fill: '«{{field}}» ausfüllen',
     startFrom: 'Mit einer Vorlage beginnen',
     none: 'Keine Vorlage',
+  },
+  batch: {
+    select: 'Datensatz {{id}} auswählen',
+    selectPage: 'Alle Datensätze dieser Seite auswählen',
+    selected_one: '{{count}} ausgewählt',
+    selected_other: '{{count}} ausgewählt',
+    edit: 'Auswahl bearbeiten',
+    clear: 'Auswahl aufheben',
+    title_one: '{{count}} Datensatz bearbeiten',
+    title_other: '{{count}} Datensätze bearbeiten',
+    description:
+      'Haken Sie die zu ändernden Felder an und füllen Sie sie aus; die übrigen bleiben, wie jeder Datensatz sie hat. Jeder Datensatz wird geändert, als würde er allein bearbeitet, mit seinem Verlauf und seinen Regeln.',
+    change: '«{{field}}» ändern',
+    chooseField: 'Haken Sie mindestens ein Feld an.',
+    noFields:
+      'Keines der Felder kann in mehreren Datensätzen zugleich geändert werden.',
+    apply_one: 'Auf {{count}} Datensatz anwenden',
+    apply_other: 'Auf {{count}} Datensätze anwenden',
+    updated_one: '{{count}} Datensatz geändert.',
+    updated_other: '{{count}} Datensätze geändert.',
+    failed_one: '{{count}} Datensatz wurde nicht geändert:',
+    failed_other: '{{count}} Datensätze wurden nicht geändert:',
   },
   trash: {
     button: 'Papierkorb',

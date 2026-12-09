@@ -211,6 +211,8 @@ const ptBR: VisualBuilderResource = {
   errors: {
     TEMPLATE_EXISTS: 'Já existe um modelo com este nome.',
     TEMPLATE_NOT_FOUND: 'O modelo não existe mais.',
+    BATCH_UNIQUE_FIELD:
+      'Um campo único não pode receber o mesmo valor em vários registros.',
     FIELD_IN_FORMULA:
       'Outros campos calculados leem este campo: altere as fórmulas deles primeiro.',
     TABLE_RECORDS_LINKED:
@@ -1056,6 +1058,27 @@ const ptBR: VisualBuilderResource = {
     fill: 'Preencher «{{field}}»',
     startFrom: 'Começar de um modelo',
     none: 'Nenhum modelo',
+  },
+  batch: {
+    select: 'Selecionar o registro {{id}}',
+    selectPage: 'Selecionar todos os registros desta página',
+    selected_one: '{{count}} selecionado',
+    selected_other: '{{count}} selecionados',
+    edit: 'Editar selecionados',
+    clear: 'Limpar seleção',
+    title_one: 'Editar {{count}} registro',
+    title_other: 'Editar {{count}} registros',
+    description:
+      'Marque os campos a alterar e preencha-os; os demais ficam como cada registro os tem. Cada registro é alterado como se fosse editado sozinho, com seu histórico e suas regras.',
+    change: 'Alterar «{{field}}»',
+    chooseField: 'Marque ao menos um campo para alterar.',
+    noFields: 'Nenhum campo pode ser alterado em vários registros de uma vez.',
+    apply_one: 'Aplicar a {{count}} registro',
+    apply_other: 'Aplicar a {{count}} registros',
+    updated_one: '{{count}} registro alterado.',
+    updated_other: '{{count}} registros alterados.',
+    failed_one: '{{count}} registro não foi alterado:',
+    failed_other: '{{count}} registros não foram alterados:',
   },
   trash: {
     button: 'Lixeira',
