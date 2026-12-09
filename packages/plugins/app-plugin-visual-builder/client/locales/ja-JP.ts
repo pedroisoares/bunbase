@@ -245,6 +245,7 @@ const jaJP: VisualBuilderResource = {
       '管理者にこのコードを伝えてください。サーバーログで原因を特定できます：{{requestId}}。',
     noResponse: 'サーバーが応答しませんでした。接続を確認してください。',
     violations: {
+      format: '形式を設定できるのはテキスト項目だけです。',
       requiredWhen:
         '「別のフィールドに値があるときだけ必須」は、常に必須ではなく値を持つフィールドにのみ設定できます。',
       requiredWhenField:
@@ -306,6 +307,7 @@ const jaJP: VisualBuilderResource = {
     submitReplace_one: '空にして {{count}} 件をインポート',
     submitReplace_other: '空にして {{count}} 件をインポート',
     problems: {
+      format: '項目の形式に合っていません。',
       missingColumn: 'この必須項目の列がファイルにありません。',
       columnNameMismatch:
         'この列は項目名と異なるため無視されます。列名を項目のタイトルに変えるか、列を削除してください。',
@@ -390,6 +392,28 @@ const jaJP: VisualBuilderResource = {
       'このページが表示するテーブルはもうありません。ページを削除するか、テーブルを作り直してください。',
   },
   behaviour: {
+    format: '形式',
+    formatAny: '任意のテキスト',
+    formatHint:
+      '値はこの形式で入力する必要があります。保存済みのレコードは、項目が変更されるまで値を保持します。',
+    formats: {
+      email: 'メールアドレス',
+      phone: '電話番号',
+      url: 'Web アドレス（http または https）',
+      cpf: 'CPF',
+      cnpj: 'CNPJ',
+      cpfCnpj: 'CPF または CNPJ',
+      cep: 'CEP',
+    },
+    formatInvalid: {
+      email: '有効なメールアドレスではありません。',
+      phone: '有効な電話番号ではありません（8〜15 桁）。',
+      url: 'http:// または https:// で始まる Web アドレスではありません。',
+      cpf: '有効な CPF ではありません。',
+      cnpj: '有効な CNPJ ではありません。',
+      cpfCnpj: '有効な CPF または CNPJ ではありません。',
+      cep: '00000-000 形式の CEP ではありません。',
+    },
     states: '状態',
     limitChanges: '選択肢間の変更を制限する',
     statesHint:

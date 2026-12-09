@@ -222,6 +222,7 @@ const zhTW: VisualBuilderResource = {
       '請將此代碼提供給管理員，以便在伺服器日誌中找到原因：{{requestId}}。',
     noResponse: '伺服器沒有回應，請檢查網路連線。',
     violations: {
+      format: '只有文字欄位可以設定格式。',
       requiredWhen:
         '「僅當其他欄位有值時必填」只適用於非一律必填且保存值的欄位。',
       requiredWhenField:
@@ -281,6 +282,7 @@ const zhTW: VisualBuilderResource = {
     submitReplace_one: '清空並匯入 {{count}} 筆記錄',
     submitReplace_other: '清空並匯入 {{count}} 筆記錄',
     problems: {
+      format: '不符合欄位的格式。',
       missingColumn: '檔案中沒有這個必填欄位的欄。',
       columnNameMismatch:
         '此欄的名稱與該欄位不同，將被忽略；請將欄名改為欄位標題，或刪除此欄。',
@@ -360,6 +362,27 @@ const zhTW: VisualBuilderResource = {
     tableMissing: '此頁面呈現的資料表已不存在。請刪除頁面或重新建立資料表。',
   },
   behaviour: {
+    format: '格式',
+    formatAny: '任意文字',
+    formatHint: '值必須符合此格式。已儲存的記錄在欄位被修改前保留原值。',
+    formats: {
+      email: '電子郵件',
+      phone: '電話',
+      url: '網址（http 或 https）',
+      cpf: 'CPF',
+      cnpj: 'CNPJ',
+      cpfCnpj: 'CPF 或 CNPJ',
+      cep: 'CEP',
+    },
+    formatInvalid: {
+      email: '不是有效的電子郵件地址。',
+      phone: '不是有效的電話號碼：8 到 15 位數字。',
+      url: '不是以 http:// 或 https:// 開頭的網址。',
+      cpf: '不是有效的 CPF。',
+      cnpj: '不是有效的 CNPJ。',
+      cpfCnpj: '不是有效的 CPF 或 CNPJ。',
+      cep: '不是 00000-000 格式的 CEP。',
+    },
     states: '狀態',
     limitChanges: '限制選項之間的變更',
     statesHint:

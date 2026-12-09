@@ -33,6 +33,7 @@ import type {
   DocumentView,
 } from '../shared/documents.js';
 import type { ExportRequest, ExportResult } from '../shared/export.js';
+import type { TextFormat } from '../shared/formats.js';
 import type {
   OpenPageView,
   PageInput,
@@ -155,6 +156,7 @@ export type TableAction =
         readonly indexed?: boolean;
         readonly transitions?: FieldTransitions | null;
         readonly requiredWhen?: FieldCondition | null;
+        readonly format?: TextFormat | null;
         readonly restricted?: boolean;
       };
     }

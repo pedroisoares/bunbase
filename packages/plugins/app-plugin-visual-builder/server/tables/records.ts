@@ -14,6 +14,7 @@ import type {
 } from '@nocobase/db';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
+import { formatProblem, meetsFormat } from '../../shared/formats.js';
 import {
   MAX_DECIMAL,
   MAX_LINK_OPTIONS,
@@ -415,6 +416,17 @@ export function behaviourViolations(
           description: `A record cannot change from "${from}" to "${to}".`,
         });
     }
+    if (
+      field.format &&
+      field.name in values &&
+      typeof after[field.name] === 'string' &&
+      after[field.name] !== '' &&
+      !meetsFormat(field.format, after[field.name] as string)
+    )
+      violations.push({
+        field: field.name,
+        description: formatProblem(field.format),
+      });
     if (
       field.requiredWhen &&
       meetsCondition(after, field.requiredWhen) &&

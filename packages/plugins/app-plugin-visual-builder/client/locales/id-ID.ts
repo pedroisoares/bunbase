@@ -248,6 +248,7 @@ const idID: VisualBuilderResource = {
       'Berikan kode ini kepada administrator untuk menemukan penyebabnya di log server: {{requestId}}.',
     noResponse: 'Server tidak menjawab. Periksa koneksi Anda.',
     violations: {
+      format: 'Hanya bidang teks yang dapat memiliki format.',
       requiredWhen:
         '“Wajib hanya jika bidang lain berisi nilai” hanya berlaku untuk bidang yang tidak selalu wajib dan menyimpan nilai.',
       requiredWhenField:
@@ -308,6 +309,7 @@ const idID: VisualBuilderResource = {
     submitReplace_one: 'Kosongkan dan impor {{count}} catatan',
     submitReplace_other: 'Kosongkan dan impor {{count}} catatan',
     problems: {
+      format: 'Tidak sesuai format bidang.',
       missingColumn: 'Berkas tidak punya kolom untuk bidang wajib ini.',
       columnNameMismatch:
         'Nama kolom ini berbeda dari bidang ini dan akan diabaikan; ganti namanya sesuai judul bidang atau hapus kolomnya.',
@@ -391,6 +393,28 @@ const idID: VisualBuilderResource = {
       'Tabel yang ditampilkan halaman ini sudah tidak ada. Hapus halaman atau buat ulang tabelnya.',
   },
   behaviour: {
+    format: 'Format',
+    formatAny: 'Teks apa saja',
+    formatHint:
+      'Nilai harus ditulis dalam format ini. Rekaman yang sudah tersimpan mempertahankan nilainya sampai bidang diubah.',
+    formats: {
+      email: 'Email',
+      phone: 'Telepon',
+      url: 'Alamat web (http atau https)',
+      cpf: 'CPF',
+      cnpj: 'CNPJ',
+      cpfCnpj: 'CPF atau CNPJ',
+      cep: 'CEP',
+    },
+    formatInvalid: {
+      email: 'Alamat email tidak valid.',
+      phone: 'Nomor telepon tidak valid: 8 sampai 15 digit.',
+      url: 'Alamat web tidak valid: awali dengan http:// atau https://.',
+      cpf: 'CPF tidak valid.',
+      cnpj: 'CNPJ tidak valid.',
+      cpfCnpj: 'CPF atau CNPJ tidak valid.',
+      cep: 'CEP tidak valid: 00000-000.',
+    },
     states: 'Status',
     limitChanges: 'Batasi perubahan antarpilihan',
     statesHint:

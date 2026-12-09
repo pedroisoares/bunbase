@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import { TEXT_FORMATS, type TextFormat } from '../../shared/formats.js';
 import {
   INDEX_KINDS,
   isFieldName,
@@ -237,6 +238,9 @@ export function EditDialog(props: {
   );
   const [indexed, setIndexed] = useState(!!props.field?.indexed);
   const [restricted, setRestricted] = useState(!!props.field?.restricted);
+  const [format, setFormat] = useState<TextFormat | ''>(
+    props.field?.format ?? '',
+  );
   const restrictable =
     props.field !== undefined && props.field.kind !== 'system';
   const [transitions, setTransitions] = useState(props.field?.transitions);
@@ -322,6 +326,26 @@ export function EditDialog(props: {
             onChange={setRequiredWhen}
           />
         ) : null}
+        {props.field?.kind === 'text' ? (
+          <label className='grid gap-1 text-sm'>
+            {t('behaviour.format')}
+            <select
+              className='h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+              value={format}
+              onChange={(e) => setFormat(e.target.value as TextFormat | '')}
+            >
+              <option value=''>{t('behaviour.formatAny')}</option>
+              {TEXT_FORMATS.map((item) => (
+                <option key={item} value={item}>
+                  {t(`behaviour.formats.${item}`)}
+                </option>
+              ))}
+            </select>
+            <span className='text-xs text-muted-foreground'>
+              {t('behaviour.formatHint')}
+            </span>
+          </label>
+        ) : null}
         {indexable ? (
           <label className='grid gap-1 text-sm'>
             <span className='flex items-center gap-2'>
@@ -383,6 +407,10 @@ export function EditDialog(props: {
                           : {}),
                         ...(conditional && condition !== undefined
                           ? { requiredWhen: condition }
+                          : {}),
+                        ...(props.field.kind === 'text' &&
+                        format !== (props.field.format ?? '')
+                          ? { format: format || null }
                           : {}),
                         ...(indexable && indexed !== !!props.field.indexed
                           ? { indexed }

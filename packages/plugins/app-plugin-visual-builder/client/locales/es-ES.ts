@@ -249,6 +249,7 @@ const esES: VisualBuilderResource = {
       'Da a un administrador este código, que localiza la causa en el registro del servidor: {{requestId}}.',
     noResponse: 'El servidor no respondió. Comprueba la conexión.',
     violations: {
+      format: 'Solo un campo de texto admite formato.',
       requiredWhen:
         '«Obligatorio solo cuando otro campo tenga un valor» solo sirve para un campo que no es siempre obligatorio y que guarda un valor.',
       requiredWhenField:
@@ -310,6 +311,7 @@ const esES: VisualBuilderResource = {
     submitReplace_other: 'Vaciar e importar {{count}} registros',
     submitReplace_many: 'Vaciar e importar {{count}} registros',
     problems: {
+      format: 'No sigue el formato del campo.',
       missingColumn: 'El archivo no tiene columna para este campo obligatorio.',
       columnNameMismatch:
         'Esta columna tiene un nombre distinto al de este campo y se ignoraría; cámbiele el nombre al del campo o quítela.',
@@ -394,6 +396,28 @@ const esES: VisualBuilderResource = {
       'La tabla que muestra esta página ya no existe. Elimina la página o vuelve a crear la tabla.',
   },
   behaviour: {
+    format: 'Formato',
+    formatAny: 'Cualquier texto',
+    formatHint:
+      'Los valores deben escribirse en este formato. Los registros ya guardados conservan sus valores hasta que se cambie el campo.',
+    formats: {
+      email: 'Correo electrónico',
+      phone: 'Teléfono',
+      url: 'Dirección web (http o https)',
+      cpf: 'CPF',
+      cnpj: 'CNPJ',
+      cpfCnpj: 'CPF o CNPJ',
+      cep: 'CEP',
+    },
+    formatInvalid: {
+      email: 'Correo electrónico no válido.',
+      phone: 'Teléfono no válido: de 8 a 15 dígitos.',
+      url: 'Dirección web no válida: empiece por http:// o https://.',
+      cpf: 'CPF no válido.',
+      cnpj: 'CNPJ no válido.',
+      cpfCnpj: 'CPF o CNPJ no válido.',
+      cep: 'CEP no válido: use 00000-000.',
+    },
     states: 'Estados',
     limitChanges: 'Limitar los cambios entre opciones',
     statesHint:

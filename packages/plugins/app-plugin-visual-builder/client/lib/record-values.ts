@@ -65,6 +65,8 @@ export function valueOf(
       return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
     }
     default:
+      // A value of a format is checked without the spaces around it, which a paste often brings.
+      if (field.format) return text;
       return typeof input === 'string' ? input : undefined;
   }
 }

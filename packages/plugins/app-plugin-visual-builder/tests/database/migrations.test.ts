@@ -203,3 +203,24 @@ describeMigration('202612010090_visual_builder_add_page_width', {
     await expectCollection('visualBuilderPages').not.toHaveField('wide');
   },
 });
+
+describeMigration('202612010100_visual_builder_add_field_formats', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderFieldBehaviours').toHaveField(
+      'format',
+      { type: 'string', nullable: true },
+    );
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderFieldBehaviours').toExist();
+    await expectCollection('visualBuilderFieldBehaviours').not.toHaveField(
+      'format',
+    );
+  },
+});
