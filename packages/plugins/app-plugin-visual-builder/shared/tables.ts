@@ -9,6 +9,12 @@ import type { FieldDefault } from './defaults.js';
 import type { FieldSequence } from './sequences.js';
 import type { TextFormat } from './formats.js';
 
+/** The length of the column of a `user` field, which tells it from a text field. */
+export const USER_COLUMN_LENGTH = 64;
+
+/** The value a condition on a `user` field compares with to mean the person who lists the records. */
+export const USER_ME = '@me';
+
 /** The prefix of every builder table's name in the database. */
 export const BUILDER_TABLE_PREFIX = 'bb_';
 
@@ -51,11 +57,18 @@ export const MAX_CHOICE_LENGTH = 64;
  * | `choice`   | one of a fixed list of choices (`choices`) |
  * | `link`     | a record of another builder table (`target`)  |
  * | `attachment` | files, kept apart from the table (no column) |
+ * | `user`     | a person of the application, such as who a ticket is assigned to |
  *
  * A `link` field holds the id of a record of its target table, in a column named after the field with `Id` (`place`
  * is stored as `place_id`). The database keeps no foreign key: the records API checks that the record exists, and
  * refuses to delete a record that other records link to. A record shows the record it links to by its label, the
  * value of the target table's first short text field (`labelFieldOf`).
+ *
+ * A `user` field holds the id of a user of the application in a text column of 64 characters, always indexed, which
+ * is how the builder tells it from a text field (whose column holds 255). The records API checks that the user exists;
+ * a record shows the person by name. A condition may compare it with `USER_ME`, the person who lists the records, so
+ * that a view shows «assigned to me». When a change gives the field to someone other than the person making it, that
+ * person is notified, if they may read the table.
  *
  * An `attachment` field holds files, stored through the application's file storage in `FILES_COLLECTION`: the table
  * keeps no column for it, only a relation by the record's id that says the field exists. A record answers how many
@@ -73,6 +86,7 @@ export const FIELD_KINDS = [
   'choice',
   'link',
   'attachment',
+  'user',
 ] as const;
 
 export type FieldKind = (typeof FIELD_KINDS)[number];

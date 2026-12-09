@@ -112,6 +112,7 @@ const esES: VisualBuilderResource = {
       'Una opción por línea. Se pueden añadir opciones más tarde, pero nunca quitarlas.',
   },
   kinds: {
+    user: 'Usuario (responsable)',
     link: 'Vínculo con tabla',
     text: 'Texto corto',
     longText: 'Texto largo',
@@ -315,6 +316,9 @@ const esES: VisualBuilderResource = {
     submitReplace_other: 'Vaciar e importar {{count}} registros',
     submitReplace_many: 'Vaciar e importar {{count}} registros',
     problems: {
+      userNotFound: 'Ningún usuario tiene este nombre, usuario o correo.',
+      userAmbiguous:
+        'Más de un usuario tiene este nombre; usa su usuario o correo.',
       format: 'No sigue el formato del campo.',
       missingColumn: 'El archivo no tiene columna para este campo obligatorio.',
       columnNameMismatch:
@@ -330,6 +334,7 @@ const esES: VisualBuilderResource = {
       alreadyExists: 'Otro registro ya tiene este valor; este campo es único.',
     },
     expected: {
+      user: 'el nombre, usuario o correo de un usuario',
       text: 'texto',
       longText: 'texto',
       integer: 'un número entero',
@@ -343,6 +348,11 @@ const esES: VisualBuilderResource = {
     },
   },
   records: {
+    someone: 'Alguien',
+    personSearch: 'Buscar personas para {{field}}',
+    personSearchPlaceholder: 'Nombre, usuario o correo…',
+    peopleUnavailable: '— Tu rol no puede elegir personas —',
+    nobody: '— Nadie —',
     search: 'Buscar registros',
     searchPlaceholder: 'Buscar…',
     sortBy: 'Ordenar por {{field}}',
@@ -607,6 +617,15 @@ const esES: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    assignmentName: 'Registro asignado a ti',
+    assignmentTrigger:
+      'Un cambio pone a una persona en un campo de usuario de un registro de una tabla del constructor, como el responsable de una incidencia.',
+    assignmentRecipients:
+      'La persona que pasa a tener el campo, si puede ver la tabla; nunca quien hizo el cambio.',
+    assignmentBusinessRule:
+      'Se envía una vez cada vez que el campo pasa a tener a otra persona.',
+    assignmentLanguagePolicy:
+      'En el idioma de la persona, inglés o portugués; la tabla y el campo conservan sus títulos.',
     contributor: 'Constructor visual',
     category: 'Reglas',
     name: 'Regla',
@@ -619,6 +638,10 @@ const esES: VisualBuilderResource = {
     languagePolicy:
       'Redactada por quien creó la regla, en el idioma en que la escribió.',
     variables: {
+      table: 'La tabla',
+      field: 'El campo de usuario',
+      record: 'El registro, por número y nombre',
+      by: 'Quién hizo el cambio',
       title: 'El título de la regla, con los valores del registro',
       body: 'El texto de la regla, con los valores del registro',
     },
@@ -792,6 +815,7 @@ const esES: VisualBuilderResource = {
     edit: 'Editar',
   },
   conditions: {
+    me: 'Yo (quien haya iniciado sesión)',
     button: 'Filtrar',
     clear: 'Quitar filtros',
     add: 'Añadir condición',
@@ -861,6 +885,8 @@ const esES: VisualBuilderResource = {
     table: 'Tabla',
   },
   export: {
+    usersAsText:
+      'Los campos de usuario de «{{table}}» ({{fields}}) pasan a ser texto con el id del usuario; el código generado no comprueba al usuario ni le avisa.',
     documentsLeftOut:
       '{{documents}} documento(s) imprimible(s) de estas tablas no se exportan.',
     restrictedLeftOut:

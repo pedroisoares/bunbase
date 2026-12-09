@@ -135,7 +135,8 @@ export function conditionOf(
     field: field.name,
     op: draft.op,
     value,
-    ...(draft.label && compareKind(field) === 'link'
+    ...(draft.label &&
+    (compareKind(field) === 'link' || compareKind(field) === 'user')
       ? { label: draft.label }
       : {}),
   };

@@ -255,6 +255,13 @@ function instantOf(text: string, offset: number): Date | undefined {
   );
 }
 
+/** Finds the people of the application whose name, user name or e-mail contains a text. */
+export interface PeopleSearch {
+  search(
+    text: string,
+  ): Promise<readonly { id: string; title: string; detail?: string }[]>;
+}
+
 type Cell =
   { readonly value: unknown } | { readonly problem: ImportProblemCode };
 
@@ -270,9 +277,16 @@ function cellOf(
   text: string,
   offset: number,
   links: ReadonlyMap<string, LinkTargets>,
+  persons: ReadonlyMap<string, readonly string[]> = new Map(),
 ): Cell {
   const invalid = { problem: 'invalid' } as const;
   switch (field.kind) {
+    case 'user': {
+      const ids = persons.get(normal(text)) ?? [];
+      return ids.length === 1
+        ? { value: ids[0] }
+        : { problem: ids.length ? 'userAmbiguous' : 'userNotFound' };
+    }
     case 'text':
       return text.length <= 255 ? { value: text } : { problem: 'tooLong' };
     case 'longText':
@@ -352,6 +366,8 @@ export class VisualBuilderImport {
   public constructor(
     private readonly tables: VisualBuilderTables,
     private readonly connection: () => DatabaseConnection,
+    /** Finds the people a user column names; without it, a user column cannot be imported. */
+    private readonly people: () => PeopleSearch | undefined = () => undefined,
   ) {}
 
   /**
@@ -462,6 +478,7 @@ export class VisualBuilderImport {
       columns,
       request.replace ? name : undefined,
     );
+    const persons = await this.personTargets(columns, rows);
     const records: Record<string, unknown>[] = [];
     const seen = new Map<string, Map<string, number>>();
     const startedAt = new Date();
@@ -476,7 +493,7 @@ export class VisualBuilderImport {
             problem({ row: line, field: field.name, code: 'required' });
           return;
         }
-        const cell = cellOf(field, text, offset, links);
+        const cell = cellOf(field, text, offset, links, persons);
         if ('problem' in cell) {
           problem({
             row: line,
@@ -614,6 +631,44 @@ export class VisualBuilderImport {
         record[field.name] = values[index];
       });
     }
+  }
+
+  /**
+   * The people the cells of the user columns name, by the normalised text of the cell: those whose user name or e-mail
+   * it is, or else those whose name it is.
+   */
+  private async personTargets(
+    columns: readonly (FieldView | undefined)[],
+    rows: readonly (readonly string[])[],
+  ): Promise<Map<string, string[]>> {
+    const found = new Map<string, string[]>();
+    const people = this.people();
+    if (!people) return found;
+    const texts = new Set<string>();
+    columns.forEach((field, column) => {
+      if (field?.kind !== 'user') return;
+      for (const cells of rows) {
+        const text = (cells[column] ?? '').trim();
+        if (text) texts.add(text);
+      }
+    });
+    for (const text of texts) {
+      const key = normal(text);
+      if (found.has(key)) continue;
+      const matches = await people.search(text);
+      const exact = matches.filter(
+        (person) =>
+          person.detail !== undefined && normal(person.detail) === key,
+      );
+      found.set(
+        key,
+        (exact.length
+          ? exact
+          : matches.filter((person) => normal(person.title) === key)
+        ).map(({ id }) => id),
+      );
+    }
+    return found;
   }
 
   /** The records of each linked table a column names, by normalised label and by id. */

@@ -10,7 +10,7 @@ import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import { ServiceProvider } from '@nocobase/service-provider';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import { registerRuleKind } from '../rules/kind.js';
+import { registerAssignmentKind, registerRuleKind } from '../rules/kind.js';
 import { visualBuilderServices } from '../services.js';
 
 /** The scheduler target and schedule that run the scheduled rules. */
@@ -23,10 +23,15 @@ export class VisualBuilderRulesProvider extends ServiceProvider<AppPluginApplica
 
   public override boot(): Promise<void> {
     const { container } = this.app;
-    if (!this.release && container.has(notificationTemplateRegistryToken))
-      this.release = registerRuleKind(
-        container.resolve(notificationTemplateRegistryToken),
-      );
+    if (!this.release && container.has(notificationTemplateRegistryToken)) {
+      const registry = container.resolve(notificationTemplateRegistryToken);
+      const rules = registerRuleKind(registry);
+      const assignments = registerAssignmentKind(registry);
+      this.release = () => {
+        assignments();
+        rules();
+      };
+    }
     if (!this.scheduled && container.has(schedulerServiceToken)) {
       this.scheduled = true;
       const scheduler = container.resolve(schedulerServiceToken);

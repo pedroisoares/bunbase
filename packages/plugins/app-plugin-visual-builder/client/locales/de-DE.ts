@@ -114,6 +114,7 @@ const deDE: VisualBuilderResource = {
       'Ein Wert pro Zeile. Werte können später hinzugefügt, aber nie entfernt werden.',
   },
   kinds: {
+    user: 'Benutzer (verantwortlich)',
     link: 'Verknüpfung mit Tabelle',
     text: 'Kurzer Text',
     longText: 'Langer Text',
@@ -318,6 +319,10 @@ const deDE: VisualBuilderResource = {
     submitReplace_one: 'Leeren und {{count}} Datensatz importieren',
     submitReplace_other: 'Leeren und {{count}} Datensätze importieren',
     problems: {
+      userNotFound:
+        'Kein Benutzer hat diesen Namen, Benutzernamen oder diese E-Mail.',
+      userAmbiguous:
+        'Mehrere Benutzer haben diesen Namen; verwenden Sie Benutzername oder E-Mail.',
       format: 'Entspricht nicht dem Format des Felds.',
       missingColumn: 'Die Datei hat keine Spalte für dieses Pflichtfeld.',
       columnNameMismatch:
@@ -335,6 +340,7 @@ const deDE: VisualBuilderResource = {
         'Ein anderer Datensatz hat diesen Wert bereits; dieses Feld ist eindeutig.',
     },
     expected: {
+      user: 'der Name, Benutzername oder die E-Mail eines Benutzers',
       text: 'Text',
       longText: 'Text',
       integer: 'eine ganze Zahl',
@@ -348,6 +354,11 @@ const deDE: VisualBuilderResource = {
     },
   },
   records: {
+    someone: 'Jemand',
+    personSearch: 'Personen für {{field}} suchen',
+    personSearchPlaceholder: 'Name, Benutzername oder E-Mail…',
+    peopleUnavailable: '— Ihre Rolle kann keine Personen wählen —',
+    nobody: '— Niemand —',
     search: 'Datensätze suchen',
     searchPlaceholder: 'Suchen…',
     sortBy: 'Nach {{field}} sortieren',
@@ -614,6 +625,15 @@ const deDE: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    assignmentName: 'Ihnen zugewiesener Datensatz',
+    assignmentTrigger:
+      'Eine Änderung setzt eine Person in ein Benutzerfeld eines Datensatzes einer Builder-Tabelle, etwa die Person, der ein Ticket zugewiesen ist.',
+    assignmentRecipients:
+      'Die Person, die das Feld nun enthält, sofern sie die Tabelle lesen darf; nie die Person, die die Änderung vorgenommen hat.',
+    assignmentBusinessRule:
+      'Wird jedes Mal einmal gesendet, wenn das Feld eine andere Person erhält.',
+    assignmentLanguagePolicy:
+      'In der Sprache der Person, Englisch oder Portugiesisch; Tabelle und Feld behalten ihre Titel.',
     contributor: 'Visueller Baukasten',
     category: 'Regeln',
     name: 'Regel',
@@ -626,6 +646,10 @@ const deDE: VisualBuilderResource = {
     languagePolicy:
       'Formuliert von der Person, die die Regel angelegt hat, in der Sprache, in der sie sie geschrieben hat.',
     variables: {
+      table: 'Die Tabelle',
+      field: 'Das Benutzerfeld',
+      record: 'Der Datensatz, nach Nummer und Name',
+      by: 'Wer die Änderung vorgenommen hat',
       title: 'Der Titel der Regel mit den Werten des Datensatzes',
       body: 'Der Text der Regel mit den Werten des Datensatzes',
     },
@@ -800,6 +824,7 @@ const deDE: VisualBuilderResource = {
     edit: 'Bearbeiten',
   },
   conditions: {
+    me: 'Ich (wer angemeldet ist)',
     button: 'Filtern',
     clear: 'Filter entfernen',
     add: 'Bedingung hinzufügen',
@@ -869,6 +894,8 @@ const deDE: VisualBuilderResource = {
     table: 'Tabelle',
   },
   export: {
+    usersAsText:
+      'Die Benutzerfelder von «{{table}}» ({{fields}}) werden zu Text mit der ID des Benutzers; der erzeugte Code prüft den Benutzer nicht und benachrichtigt ihn nicht.',
     documentsLeftOut:
       '{{documents}} druckbare(s) Dokument(e) dieser Tabellen werden nicht exportiert.',
     restrictedLeftOut:

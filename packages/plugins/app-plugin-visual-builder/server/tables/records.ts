@@ -43,6 +43,7 @@ import {
   linkColumnOf,
   type FieldView,
   type TableView,
+  USER_COLUMN_LENGTH,
 } from '../../shared/tables.js';
 import type { VisualBuilderTables } from './service.js';
 
@@ -130,6 +131,12 @@ export function problemOf(
       return Number.isSafeInteger(value) && (value as number) > 0
         ? undefined
         : 'Expected the id of a record.';
+    case 'user':
+      return typeof value === 'string' &&
+        value !== '' &&
+        value.length <= USER_COLUMN_LENGTH
+        ? undefined
+        : 'Expected the id of a user.';
     case 'attachment':
       return 'Files are added and removed through the record’s files.';
     case 'system':
@@ -226,6 +233,7 @@ function nodeOf(
           builder.string(column).eq(''),
         ]);
       case 'choice':
+      case 'user':
         return builder.string(column).empty();
       case 'longText':
         return builder.or([
@@ -244,7 +252,7 @@ function nodeOf(
   if (condition.op === 'empty') return empty();
   if (condition.op === 'notEmpty')
     return builder.and([
-      kind === 'text' || kind === 'choice'
+      kind === 'text' || kind === 'choice' || kind === 'user'
         ? builder.string(column).notEmpty()
         : kind === 'longText'
           ? builder.text(column).notEmpty()
@@ -277,6 +285,7 @@ function nodeOf(
       }
     }
     case 'choice':
+    case 'user':
       return condition.op === 'ne'
         ? orEmpty(builder.string(column).ne(String(value)))
         : builder.string(column).eq(String(value));
@@ -385,6 +394,12 @@ export interface PendingChange {
 
 /** Answers the values automations add to a change before it is saved, which win over the person's. */
 export type RecordAutomation = (change: PendingChange) => Promise<RecordValues>;
+
+/** Finds the users of the application a user field may hold. */
+export interface PeopleLookup {
+  /** The ids of `ids` that name an existing user. */
+  existing(ids: readonly string[]): Promise<ReadonlySet<string>>;
+}
 
 /** A value given for a numbered field, which only the builder writes. */
 export function numberedViolations(
@@ -561,6 +576,8 @@ export class VisualBuilderRecords {
     /** Fills in what the builder's rules set when a record is created or changed. */
     private readonly automation: () => RecordAutomation | undefined = () =>
       undefined,
+    /** Finds the users a user field may hold; without it, any id is taken. */
+    private readonly people: () => PeopleLookup | undefined = () => undefined,
   ) {}
 
   /**
@@ -1024,7 +1041,14 @@ export class VisualBuilderRecords {
     for (const field of table.fields) {
       const value = values[field.name];
       if (value === undefined || value === null) continue;
-      if (field.kind === 'link' && field.target) {
+      if (field.kind === 'user') {
+        const people = this.people();
+        if (people && !(await people.existing([String(value)])).size)
+          violations.push({
+            field: field.name,
+            description: `The application has no user ${String(value)}.`,
+          });
+      } else if (field.kind === 'link' && field.target) {
         const target = await this.tables.get(field.target);
         const found = await this.connection()
           .repository(target.collection)

@@ -112,6 +112,7 @@ const enUS = {
       'One choice per line. Choices can be added later but never removed.',
   },
   kinds: {
+    user: 'User (person responsible)',
     link: 'Link to a table',
     text: 'Short text',
     longText: 'Long text',
@@ -307,6 +308,9 @@ const enUS = {
     submitReplace_one: 'Empty and import {{count}} record',
     submitReplace_other: 'Empty and import {{count}} records',
     problems: {
+      userNotFound: 'No user has this name, user name or e-mail.',
+      userAmbiguous:
+        'More than one user has this name; use their user name or e-mail.',
       format: 'Not written in the field’s format.',
       missingColumn: 'The file has no column for this required field.',
       columnNameMismatch:
@@ -323,6 +327,7 @@ const enUS = {
         'Another record already holds this value; this field is unique.',
     },
     expected: {
+      user: 'the name, user name or e-mail of a user',
       text: 'text',
       longText: 'text',
       integer: 'a whole number',
@@ -336,6 +341,11 @@ const enUS = {
     },
   },
   records: {
+    someone: 'Someone',
+    personSearch: 'Search people for {{field}}',
+    personSearchPlaceholder: 'Name, user name or e-mail…',
+    peopleUnavailable: '— Your role cannot choose people —',
+    nobody: '— Nobody —',
     search: 'Search records',
     searchPlaceholder: 'Search…',
     sortBy: 'Order by {{field}}',
@@ -599,6 +609,15 @@ const enUS = {
     },
   },
   ruleKind: {
+    assignmentName: 'Record assigned to you',
+    assignmentTrigger:
+      'A change puts a person in a user field of a builder table’s record, such as the person a ticket is assigned to.',
+    assignmentRecipients:
+      'The person the field comes to hold, if they may read the table; never the person who made the change.',
+    assignmentBusinessRule:
+      'Sent once each time the field comes to hold someone else.',
+    assignmentLanguagePolicy:
+      'In the person’s language, English or Portuguese; the table and field keep their titles.',
     contributor: 'Visual builder',
     category: 'Rules',
     name: 'Rule',
@@ -611,6 +630,10 @@ const enUS = {
     languagePolicy:
       'Worded by whoever made the rule, in the language they wrote it in.',
     variables: {
+      table: 'The table',
+      field: 'The user field',
+      record: 'The record, by number and name',
+      by: 'Who made the change',
       title: "The rule's title, with the record's values",
       body: "The rule's text, with the record's values",
     },
@@ -780,6 +803,7 @@ const enUS = {
     edit: 'Edit',
   },
   conditions: {
+    me: 'Me (whoever is signed in)',
     button: 'Filter',
     clear: 'Clear filters',
     add: 'Add condition',
@@ -849,6 +873,8 @@ const enUS = {
     table: 'Table',
   },
   export: {
+    usersAsText:
+      'The user fields of «{{table}}» ({{fields}}) become plain text holding the user’s id; the generated code neither checks the user nor notifies them.',
     documentsLeftOut:
       '{{documents}} printable document(s) of these tables are not exported.',
     restrictedLeftOut:

@@ -21,6 +21,7 @@ import type {
   ImportRequest,
   ImportResult,
   LinkOption,
+  PersonOption,
   RecordFile,
   RecordChangeView,
   RecordQuery,
@@ -549,6 +550,28 @@ export function useLinkOptions(
           query: search ? { search } : {},
         })
       ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** Searches the people a user field of `table` may hold; asks nothing without a search. */
+export function usePeopleOptions(
+  table: string,
+  search: string,
+): UseQueryResult<readonly PersonOption[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...dataKey(table), 'people', search],
+    queryFn: async () =>
+      (
+        await api.request<{ data: PersonOption[] }>({
+          path: `${base}/data/${encodeURIComponent(table)}/people`,
+          query: { search },
+        })
+      ).data,
+    enabled: search !== '',
     retry: false,
     refetchOnWindowFocus: false,
     placeholderData: (previous) => previous,

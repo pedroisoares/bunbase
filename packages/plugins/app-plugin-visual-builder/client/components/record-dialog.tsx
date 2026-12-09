@@ -8,9 +8,14 @@ import type {
   DataTableView,
   RecordLabels,
 } from '../../shared/data.js';
-import type { FieldView, TableView } from '../../shared/tables.js';
+import {
+  USER_ME,
+  type FieldView,
+  type TableView,
+} from '../../shared/tables.js';
 import {
   useLinkOptions,
+  usePeopleOptions,
   useRecordAction,
   useRecordFiles,
   useRecordLabels,
@@ -96,7 +101,71 @@ export function LinkControl(props: {
   );
 }
 
-/** The control for one field, by its kind, with its label and description. */
+/**
+ * Chooses the person a user field holds: a search by name, user name or e-mail lists them, and the person already
+ * chosen stays listed, by the name `current` gives them. Only who may create or change the table's records searches.
+ */
+export function UserControl(props: {
+  readonly table: string;
+  readonly field: FieldView;
+  readonly id: string;
+  readonly value: string;
+  readonly current?: string;
+  readonly invalid: boolean;
+  /** When given, the label of a first choice that stands for whoever is signed in, as a filter compares it. */
+  readonly me?: string;
+  readonly onChange: (value: string, label?: string) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const [search, setSearch] = useState('');
+  const options = usePeopleOptions(props.table, search.trim());
+  const listed = options.data ?? [];
+  const chosen =
+    props.value !== '' &&
+    props.value !== USER_ME &&
+    !listed.some((option) => option.id === props.value)
+      ? [{ id: props.value, label: props.current ?? t('records.someone') }]
+      : [];
+  return (
+    <div className='grid gap-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'>
+      <Input
+        type='search'
+        aria-label={t('records.personSearch', { field: props.field.title })}
+        placeholder={t('records.personSearchPlaceholder')}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      <select
+        id={props.id}
+        aria-invalid={props.invalid || undefined}
+        aria-required={props.field.required || undefined}
+        className={`h-8 ${CONTROL_CLASS}`}
+        value={props.value}
+        onChange={(event) =>
+          props.onChange(
+            event.target.value,
+            event.target.selectedOptions[0]?.textContent ?? undefined,
+          )
+        }
+      >
+        <option value=''>
+          {options.isError
+            ? t('records.peopleUnavailable')
+            : t('records.nobody')}
+        </option>
+        {props.me ? <option value={USER_ME}>{props.me}</option> : null}
+        {[...chosen, ...listed].map((option) => (
+          <option key={option.id} value={option.id}>
+            {'detail' in option && option.detail
+              ? `${option.label} (${option.detail})`
+              : option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 /** The input a text field of a format is typed in, so that phones offer the right keyboard. */
 const FORMAT_INPUT_TYPES: Partial<Record<TextFormat, string>> = {
   email: 'email',
@@ -114,6 +183,7 @@ const FORMAT_INPUT_MODES: Partial<
   cep: 'numeric',
 };
 
+/** The control for one field, by its kind, with its label and description. */
 export function FieldControl(props: {
   readonly field: FieldView;
   readonly value: InputValue;
@@ -121,6 +191,8 @@ export function FieldControl(props: {
   readonly onChange: (value: InputValue) => void;
   /** The labels of the records the record's links link to, for a link field's current choice. */
   readonly labels?: RecordLabels;
+  /** The table whose record this is, which a user field searches people for. */
+  readonly table?: string;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const id = useId();
@@ -159,6 +231,21 @@ export function FieldControl(props: {
 
   let control: ReactElement;
   switch (field.kind) {
+    case 'user':
+      control = (
+        <UserControl
+          table={props.table ?? ''}
+          field={field}
+          id={id}
+          value={text}
+          invalid={invalid}
+          onChange={props.onChange}
+          {...(text && props.labels?.[field.name]?.[text]
+            ? { current: props.labels[field.name]?.[text] }
+            : {})}
+        />
+      );
+      break;
     case 'link':
       control = (
         <LinkControl
@@ -293,7 +380,7 @@ export function RecordDialog(props: {
   const links = useRecordLabels(
     props.table.name,
     props.record?.id,
-    allFields.some((field) => field.kind === 'link'),
+    allFields.some((field) => field.kind === 'link' || field.kind === 'user'),
   );
   // A new record whose files could not all be uploaded stays open as saved, so they can be added again.
   const [saved, setSaved] = useState<number>();
@@ -381,6 +468,7 @@ export function RecordDialog(props: {
                 className='contents'
               >
                 <FieldControl
+                  table={props.table.name}
                   field={field}
                   value={inputs[field.name] ?? ''}
                   invalid={shown.has(field.name)}

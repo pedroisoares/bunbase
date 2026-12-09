@@ -112,6 +112,7 @@ const viVN: VisualBuilderResource = {
       'Mỗi dòng một lựa chọn. Có thể thêm lựa chọn sau nhưng không bao giờ xóa được.',
   },
   kinds: {
+    user: 'Người dùng (người phụ trách)',
     link: 'Liên kết đến bảng',
     text: 'Văn bản ngắn',
     longText: 'Văn bản dài',
@@ -310,6 +311,10 @@ const viVN: VisualBuilderResource = {
     submitReplace_one: 'Làm trống và nhập {{count}} bản ghi',
     submitReplace_other: 'Làm trống và nhập {{count}} bản ghi',
     problems: {
+      userNotFound:
+        'Không người dùng nào có tên, tên đăng nhập hoặc e-mail này.',
+      userAmbiguous:
+        'Nhiều người dùng có tên này; hãy dùng tên đăng nhập hoặc e-mail.',
       format: 'Không đúng định dạng của trường.',
       missingColumn: 'Tệp không có cột cho trường bắt buộc này.',
       columnNameMismatch:
@@ -325,6 +330,7 @@ const viVN: VisualBuilderResource = {
       alreadyExists: 'Bản ghi khác đã có giá trị này; trường này là duy nhất.',
     },
     expected: {
+      user: 'tên, tên đăng nhập hoặc e-mail của một người dùng',
       text: 'văn bản',
       longText: 'văn bản',
       integer: 'số nguyên',
@@ -338,6 +344,11 @@ const viVN: VisualBuilderResource = {
     },
   },
   records: {
+    someone: 'Ai đó',
+    personSearch: 'Tìm người cho {{field}}',
+    personSearchPlaceholder: 'Tên, tên đăng nhập hoặc e-mail…',
+    peopleUnavailable: '— Vai trò của bạn không thể chọn người —',
+    nobody: '— Không ai —',
     search: 'Tìm bản ghi',
     searchPlaceholder: 'Tìm…',
     sortBy: 'Sắp xếp theo {{field}}',
@@ -599,6 +610,14 @@ const viVN: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    assignmentName: 'Bản ghi được giao cho bạn',
+    assignmentTrigger:
+      'Một thay đổi đặt một người vào trường người dùng của bản ghi trong bảng của trình dựng, như người phụ trách một yêu cầu.',
+    assignmentRecipients:
+      'Người mà trường trỏ tới, nếu họ được xem bảng; không bao giờ là người đã thay đổi.',
+    assignmentBusinessRule: 'Gửi một lần mỗi khi trường trỏ tới người khác.',
+    assignmentLanguagePolicy:
+      'Bằng ngôn ngữ của người đó, tiếng Anh hoặc tiếng Bồ Đào Nha; bảng và trường giữ tiêu đề.',
     contributor: 'Trình dựng trực quan',
     category: 'Quy tắc',
     name: 'Quy tắc',
@@ -610,6 +629,10 @@ const viVN: VisualBuilderResource = {
       'Gửi một lần cho mỗi thay đổi. Quy tắc thay đổi có điều kiện kích hoạt khi bản ghi bắt đầu thỏa điều kiện.',
     languagePolicy: 'Do người tạo quy tắc viết, bằng ngôn ngữ họ đã dùng.',
     variables: {
+      table: 'Bảng',
+      field: 'Trường người dùng',
+      record: 'Bản ghi, theo số và tên',
+      by: 'Người đã thay đổi',
       title: 'Tiêu đề quy tắc, với các giá trị của bản ghi',
       body: 'Nội dung quy tắc, với các giá trị của bản ghi',
     },
@@ -778,6 +801,7 @@ const viVN: VisualBuilderResource = {
     edit: 'Sửa',
   },
   conditions: {
+    me: 'Tôi (người đang đăng nhập)',
     button: 'Lọc',
     clear: 'Xóa bộ lọc',
     add: 'Thêm điều kiện',
@@ -847,6 +871,8 @@ const viVN: VisualBuilderResource = {
     table: 'Bảng',
   },
   export: {
+    usersAsText:
+      'Các trường người dùng của «{{table}}» ({{fields}}) trở thành văn bản chứa id người dùng; mã được tạo không kiểm tra người dùng và không thông báo cho họ.',
     documentsLeftOut:
       '{{documents}} tài liệu in của các bảng này không được xuất.',
     restrictedLeftOut:

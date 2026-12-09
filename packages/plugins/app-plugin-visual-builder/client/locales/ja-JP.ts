@@ -112,6 +112,7 @@ const jaJP: VisualBuilderResource = {
       '1 行に 1 つずつ。選択肢は後から追加できますが、削除はできません。',
   },
   kinds: {
+    user: 'ユーザー（担当者）',
     link: 'テーブルへのリンク',
     text: '短いテキスト',
     longText: '長いテキスト',
@@ -311,6 +312,9 @@ const jaJP: VisualBuilderResource = {
     submitReplace_one: '空にして {{count}} 件をインポート',
     submitReplace_other: '空にして {{count}} 件をインポート',
     problems: {
+      userNotFound: 'この名前、ユーザー名、メールのユーザーはいません。',
+      userAmbiguous:
+        'この名前のユーザーが複数います。ユーザー名かメールを使ってください。',
       format: '項目の形式に合っていません。',
       missingColumn: 'この必須項目の列がファイルにありません。',
       columnNameMismatch:
@@ -327,6 +331,7 @@ const jaJP: VisualBuilderResource = {
         '既存のレコードがこの値を持っています。この項目は一意です。',
     },
     expected: {
+      user: 'ユーザーの名前、ユーザー名またはメール',
       text: 'テキスト',
       longText: 'テキスト',
       integer: '整数',
@@ -340,6 +345,11 @@ const jaJP: VisualBuilderResource = {
     },
   },
   records: {
+    someone: 'だれか',
+    personSearch: '{{field}} の担当者を検索',
+    personSearchPlaceholder: '名前、ユーザー名、メール…',
+    peopleUnavailable: '— あなたのロールは担当者を選べません —',
+    nobody: '— なし —',
     search: 'レコードを検索',
     searchPlaceholder: '検索…',
     sortBy: '{{field}} で並べ替え',
@@ -601,6 +611,14 @@ const jaJP: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    assignmentName: 'あなたに割り当てられたレコード',
+    assignmentTrigger:
+      '変更によってビルダーテーブルのレコードのユーザーフィールドに人が入ります。例：チケットの担当者。',
+    assignmentRecipients:
+      'フィールドが新たに指す人（テーブルを閲覧できる場合）。変更した本人には送りません。',
+    assignmentBusinessRule: 'フィールドが別の人を指すたびに 1 回送信します。',
+    assignmentLanguagePolicy:
+      'その人の言語（英語またはポルトガル語）。テーブルとフィールドはタイトルのままです。',
     contributor: 'ビジュアルビルダー',
     category: 'ルール',
     name: 'ルール',
@@ -612,6 +630,10 @@ const jaJP: VisualBuilderResource = {
       '変更ごとに1回送信。条件付きの変更ルールは、レコードが条件を満たすようになったときに発動します。',
     languagePolicy: 'ルールの作成者が書いた言語のまま送られます。',
     variables: {
+      table: 'テーブル',
+      field: 'ユーザーフィールド',
+      record: 'レコード（番号と名前）',
+      by: '変更した人',
       title: 'レコードの値を入れたルールのタイトル',
       body: 'レコードの値を入れたルールの本文',
     },
@@ -782,6 +804,7 @@ const jaJP: VisualBuilderResource = {
     edit: '編集',
   },
   conditions: {
+    me: '自分（ログイン中の人）',
     button: '絞り込み',
     clear: '絞り込みを解除',
     add: '条件を追加',
@@ -851,6 +874,8 @@ const jaJP: VisualBuilderResource = {
     table: 'テーブル',
   },
   export: {
+    usersAsText:
+      '«{{table}}» のユーザーフィールド（{{fields}}）はユーザー ID を保持するテキストになります。生成されたコードはユーザーを確認せず、通知もしません。',
     documentsLeftOut:
       'これらのテーブルの印刷用ドキュメント {{documents}} 件はエクスポートされません。',
     restrictedLeftOut:

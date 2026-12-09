@@ -9,7 +9,8 @@ import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/to
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import { databaseManagerToken } from '@nocobase/db';
 
-import { RULE_KIND } from '../shared/rules.js';
+import { ASSIGNMENT_KIND, RULE_KIND } from '../shared/rules.js';
+import type { AssignmentNotifier } from './rules/assignments.js';
 import { VisualBuilderDocuments } from './documents/service.js';
 import { VisualBuilderPages } from './pages/service.js';
 import { createRecipientDirectory } from './rules/directory.js';
@@ -21,6 +22,7 @@ import {
 import { VisualBuilderRules } from './rules/service.js';
 import {
   VisualBuilderRecords,
+  type PeopleLookup,
   type RecordAutomation,
 } from './tables/records.js';
 import { VisualBuilderTables } from './tables/service.js';
@@ -67,6 +69,13 @@ export function visualBuilderServices(
     tables,
     connection,
     (): RecordAutomation => (change) => runner.prepare(change),
+    (): PeopleLookup | undefined =>
+      container.has(userManagementServiceToken)
+        ? {
+            existing: async (ids) =>
+              new Set((await directory().users(ids)).map(({ id }) => id)),
+          }
+        : undefined,
   );
   const pages = new VisualBuilderPages(tables, connection);
   const directory = () =>
@@ -111,6 +120,13 @@ export function visualBuilderServices(
     () => new Date(),
     () => records,
     mailer,
+    (): AssignmentNotifier | undefined => {
+      if (!container.has(notificationServiceToken)) return undefined;
+      const service = container.resolve(notificationServiceToken);
+      return async (notification) => {
+        await service.notify(ASSIGNMENT_KIND, notification);
+      };
+    },
   );
   const documents = new VisualBuilderDocuments(tables, connection);
   const services = { tables, records, pages, rules, runner, documents };

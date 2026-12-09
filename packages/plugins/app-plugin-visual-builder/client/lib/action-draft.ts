@@ -85,7 +85,10 @@ export const EMPTY_VALUE: ValueDraft = {
 /** The fields an action can fill: every field that holds a value. */
 export function settableFields(table: TableView): FieldView[] {
   return table.fields.filter(
-    (field) => field.kind !== 'system' && field.kind !== 'attachment',
+    (field) =>
+      field.kind !== 'system' &&
+      field.kind !== 'attachment' &&
+      field.kind !== 'user',
   );
 }
 

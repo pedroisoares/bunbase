@@ -141,6 +141,7 @@ function RecordsList(props: {
   const records = useRecords(view.name, page, true, state.query);
   const format = useRecordFormat({
     yes: t('records.yes'),
+    someone: t('records.someone'),
     no: t('records.no'),
     files: (count) => t('files.count', { count }),
   });

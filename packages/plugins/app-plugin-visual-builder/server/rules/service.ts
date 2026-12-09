@@ -177,10 +177,12 @@ export async function actionViolations(
   linked: (table: string) => TableView | undefined = () => undefined,
 ): Promise<Violation[]> {
   const violations: Violation[] = [];
+  // A user field is chosen by a person, whom a rule cannot check: rules leave it alone.
   const settable = (field: FieldView | undefined) =>
     field !== undefined &&
     field.kind !== 'system' &&
-    field.kind !== 'attachment';
+    field.kind !== 'attachment' &&
+    field.kind !== 'user';
   for (const [index, action] of actions.entries()) {
     const at = `actions.${index}`;
     if (action.type === 'set') {

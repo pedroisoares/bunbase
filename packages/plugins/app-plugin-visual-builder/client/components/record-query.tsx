@@ -12,7 +12,11 @@ import {
   type RecordSort,
 } from '../../shared/data.js';
 import { MAX_VIEWS, type SavedView } from '../../shared/pages.js';
-import type { FieldView, TableView } from '../../shared/tables.js';
+import {
+  USER_ME,
+  type FieldView,
+  type TableView,
+} from '../../shared/tables.js';
 import {
   compareKind,
   conditionsOf,
@@ -24,7 +28,7 @@ import {
 } from '../lib/conditions.js';
 import { useRecordFormat } from '../lib/record-format.js';
 import type { QueryBarProps } from '../lib/use-record-query.js';
-import { CONTROL_CLASS, LinkControl } from './record-dialog.js';
+import { CONTROL_CLASS, LinkControl, UserControl } from './record-dialog.js';
 import { Button } from './ui/button.js';
 import { Input } from './ui/input.js';
 
@@ -52,6 +56,7 @@ function useConditionText(): (
   const format = useRecordFormat({
     yes: t('records.yes'),
     no: t('records.no'),
+    someone: t('records.someone'),
   });
   const operator = useOperatorLabel();
   return (table, condition) => {
@@ -64,18 +69,23 @@ function useConditionText(): (
     const value =
       kind === 'link'
         ? (condition.label ?? `#${String(condition.value)}`)
-        : kind === 'datetime'
-          ? format(
-              { ...field, kind: 'date' },
-              new Date(String(condition.value)).toLocaleDateString('sv'),
-            )
-          : format({ ...field, kind }, condition.value);
+        : kind === 'user'
+          ? condition.value === USER_ME
+            ? t('conditions.me')
+            : (condition.label ?? t('records.someone'))
+          : kind === 'datetime'
+            ? format(
+                { ...field, kind: 'date' },
+                new Date(String(condition.value)).toLocaleDateString('sv'),
+              )
+            : format({ ...field, kind }, condition.value);
     return `${words} ${value}`;
   };
 }
 
 /** The value control of a condition, by the kind of its field. */
 function ValueControl(props: {
+  readonly table: string;
   readonly field: FieldView;
   readonly draft: ConditionDraft;
   readonly onChange: (draft: ConditionDraft) => void;
@@ -106,6 +116,19 @@ function ValueControl(props: {
       />
     );
   switch (kind) {
+    case 'user':
+      return (
+        <UserControl
+          table={props.table}
+          field={field}
+          id={id}
+          value={draft.input}
+          invalid={false}
+          me={t('conditions.me')}
+          {...(draft.label ? { current: draft.label } : {})}
+          onChange={(value, chosen) => set(value, chosen)}
+        />
+      );
     case 'link':
       return (
         <LinkControl
@@ -231,6 +254,7 @@ export function ConditionsEditor(props: {
             )}
             {field && takesValue(draft.op) ? (
               <ValueControl
+                table={table.name}
                 field={field}
                 draft={draft}
                 onChange={(changed) => replace(index, changed)}

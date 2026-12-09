@@ -39,6 +39,7 @@ import {
   type RecordValues,
   MAX_CHANGES_PAGE_SIZE,
   type RecordChangeView,
+  type PersonOption,
 } from '../../shared/data.js';
 import {
   MAX_DOCUMENT_LENGTH,
@@ -858,6 +859,20 @@ export const LinkOptionSchema: z.ZodType<LinkOption> = z
   })
   .meta({ ref: 'VisualBuilderLinkOption' });
 
+export const PersonOptionSchema: z.ZodType<PersonOption> = z
+  .object({
+    id: z.string(),
+    label: z.string(),
+    detail: z.string().optional(),
+  })
+  .meta({ ref: 'VisualBuilderPersonOption' });
+
+export const PeopleQuery: z.ZodType<{ search: string }> = z.strictObject({
+  search: z.string().trim().min(1).max(100).meta({
+    description: 'Text the person’s name, user name or e-mail contains.',
+  }),
+});
+
 export const OptionsQuery: z.ZodType<{ search?: string }> = z.strictObject({
   search: z.string().trim().max(100).optional().meta({
     description: 'Text the label must contain; without it, the newest records.',
@@ -1470,6 +1485,11 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             fields: z.array(z.string()),
           }),
           z.object({
+            code: z.literal('usersAsText'),
+            table: z.string(),
+            fields: z.array(z.string()),
+          }),
+          z.object({
             code: z.literal('behavioursLeftOut'),
             table: z.string(),
             fields: z.array(z.string()),
@@ -1498,7 +1518,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });

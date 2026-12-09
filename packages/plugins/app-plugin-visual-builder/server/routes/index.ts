@@ -50,16 +50,22 @@ import {
   type DataTableView,
   type RecordAction,
   type RecordChangeView,
+  type RecordCondition,
+  type RecordLabels,
   type RecordReach,
 } from '../../shared/data.js';
 import type { OpenPageView } from '../../shared/pages.js';
+import { USER_ME } from '../../shared/tables.js';
 import {
   MAX_SCHEDULED_RECORDS,
   type RecipientOptions,
 } from '../../shared/rules.js';
 import { generateExport } from '../export/generator.js';
 import { visualBuilderServices } from '../services.js';
-import { createRecipientDirectory } from '../rules/directory.js';
+import {
+  RECIPIENT_SEARCH_LIMIT,
+  createRecipientDirectory,
+} from '../rules/directory.js';
 import type { RecordChange } from '../rules/runner.js';
 import { VisualBuilderFiles, contentHeaders } from '../tables/files.js';
 import { VisualBuilderImport } from '../tables/import.js';
@@ -98,6 +104,8 @@ import {
   RecordLabelsSchema,
   LinkOptionSchema,
   OptionsQuery,
+  PeopleQuery,
+  PersonOptionSchema,
   OptionsMetaSchema,
   RecordsQuery,
   ConfirmQuery,
@@ -185,7 +193,14 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       container.resolve(databaseManagerToken).connection();
     const { tables, records, pages, rules, runner, documents } =
       visualBuilderServices(app);
-    const importer = new VisualBuilderImport(tables, connection);
+    const importer = new VisualBuilderImport(tables, connection, () => ({
+      search: async (text) =>
+        (await directory().searchUsers(text)).map(({ id, title, detail }) => ({
+          id,
+          title: typeof title === 'string' ? title : (detail ?? id),
+          ...(detail ? { detail } : {}),
+        })),
+    }));
     const disk = () =>
       app.config.get<{ readonly default?: string }>('drive')?.default ??
       'local';
@@ -404,17 +419,65 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       };
     };
 
-    /** The labels of the records `list` links to, for the linked tables and records the caller may read. */
+    /**
+     * The labels of the records `list` links to, for the linked tables and records the caller may read, and the names
+     * of the people its user fields hold.
+     */
     const labelsOf = async (
       authz: Authz,
       table: string,
       list: readonly BuilderRecord[],
-    ) =>
-      records.labels(await tables.get(table), list, async (target) =>
-        (await reachOf(authz, target, 'read'))
-          ? accessOf(authz, target, 'read')
-          : undefined,
+    ): Promise<RecordLabels> => {
+      const view = await tables.get(table);
+      const labels: Record<string, Readonly<Record<string, string>>> = {
+        ...(await records.labels(view, list, async (target) =>
+          (await reachOf(authz, target, 'read'))
+            ? accessOf(authz, target, 'read')
+            : undefined,
+        )),
+      };
+      for (const field of view.fields) {
+        if (field.kind !== 'user') continue;
+        const ids = [
+          ...new Set(
+            list.flatMap((record) => {
+              const value = record[field.name];
+              return typeof value === 'string' && value ? [value] : [];
+            }),
+          ),
+        ];
+        if (!ids.length) continue;
+        labels[field.name] = Object.fromEntries(
+          (await directory().users(ids)).map(({ id, title, detail }) => [
+            id,
+            typeof title === 'string' ? title : (detail ?? id),
+          ]),
+        );
+      }
+      return labels;
+    };
+
+    /** `conditions` with each comparison of a user field with `USER_ME` made with the caller, or with nobody. */
+    const withMe = async (
+      authz: Authz,
+      table: string,
+      conditions: readonly RecordCondition[],
+    ): Promise<RecordCondition[]> => {
+      if (!conditions.some(({ value }) => value === USER_ME))
+        return [...conditions];
+      const users = new Set(
+        (await tables.get(table)).fields.flatMap((field) =>
+          field.kind === 'user' ? [field.name] : [],
+        ),
       );
+      // A caller who is not a user is nobody: no record holds that id.
+      const me = userOf(authz) ?? '@nobody';
+      return conditions.map((condition) =>
+        users.has(condition.field) && condition.value === USER_ME
+          ? { ...condition, value: me }
+          : condition,
+      );
+    };
 
     const fileNotFound = (fileId: string) =>
       new ApiError({
@@ -835,11 +898,15 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       async (context) => {
         const { table } = context.req.valid('param');
         const { filter, search, sort, ...page } = context.req.valid('query');
+        const conditions =
+          filter === undefined
+            ? undefined
+            : await withMe(context.get('authz'), table, filter);
         const result = await records.list(
           table,
           {
             ...page,
-            ...(filter === undefined ? {} : { conditions: filter }),
+            ...(conditions === undefined ? {} : { conditions }),
             ...(search === undefined ? {} : { search }),
             ...(sort === undefined ? {} : { sort }),
           },
@@ -852,6 +919,48 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
             total: result.total,
             labels: await labelsOf(context.get('authz'), table, result.records),
           },
+        });
+      },
+    );
+
+    routes.get(
+      '/data/:table/people',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'List the people a user field may hold',
+        operationId: 'visualBuilderListPeople',
+        description: `Lists at most ${RECIPIENT_SEARCH_LIMIT} enabled users whose name, user name or e-mail contains \`search\`, for choosing whom a user field of the table holds, such as who a ticket is assigned to. Answers only a caller who may also create or change the table's records (403 otherwise), so that reading a table does not open the list of users. ${dataNote('read')}`,
+        responses: {
+          200: listResponse(PersonOptionSchema, OptionsMetaSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('query', PeopleQuery),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const { search } = context.req.valid('query');
+        const authz = context.get('authz');
+        if (
+          !(await reachOf(authz, table, 'create')) &&
+          !(await reachOf(authz, table, 'update'))
+        )
+          throw new ApiError({
+            status: 'PERMISSION_DENIED',
+            reason: 'PEOPLE_NOT_ALLOWED',
+            domain: VISUAL_BUILDER_NAMESPACE,
+            message: `Only who may create or change the records of "${table}" chooses people for them.`,
+          });
+        const found = await directory().searchUsers(search);
+        return context.json({
+          data: found.map(({ id, title, detail }) => ({
+            id,
+            label: typeof title === 'string' ? title : (detail ?? id),
+            ...(detail ? { detail } : {}),
+          })),
+          meta: { limit: RECIPIENT_SEARCH_LIMIT },
         });
       },
     );

@@ -60,6 +60,7 @@ function useFormat() {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   return useRecordFormat({
     yes: t('records.yes'),
+    someone: t('records.someone'),
     no: t('records.no'),
     files: (count) => t('files.count', { count }),
   });
@@ -377,6 +378,7 @@ export function FormBlock(props: {
                 />
               ) : (
                 <FieldControl
+                  table={props.table.name}
                   field={field}
                   value={inputs[field.name] ?? ''}
                   invalid={shown.has(field.name)}
@@ -537,6 +539,7 @@ function InPlaceForm(props: {
                 </div>
               ) : control ? (
                 <FieldControl
+                  table={props.table.name}
                   field={control}
                   value={inputs[field.name] ?? ''}
                   invalid={shown.has(field.name)}
