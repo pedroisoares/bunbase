@@ -11,6 +11,7 @@ import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
   BUTTON_FIELD_KINDS,
   COLOR_KINDS,
+  FILTER_KINDS,
   LIST_KINDS,
   COLUMN_KINDS,
   showsSystemField,
@@ -150,11 +151,11 @@ export function blockViolations(
             description: problem,
           });
       }
-    if (block.filter !== undefined && !LIST_KINDS.includes(block.kind))
+    if (block.filter !== undefined && !FILTER_KINDS.includes(block.kind))
       violations.push({
         field: `blocks.${index}.filter`,
         description:
-          'Only a table or kanban block lists its records by conditions.',
+          'Only a table, kanban or chart block narrows its records by conditions.',
       });
     else
       for (const violation of conditionViolations(table, block.filter ?? []))
@@ -212,6 +213,8 @@ export function blockViolations(
           field: `blocks.${index}.groupBy`,
           description: `A kanban block groups its cards by a choice field; the table has no choice field "${block.groupBy ?? ''}".`,
         });
+    } else if (block.kind === 'chart') {
+      violations.push(...chartViolations(table, block, index));
     } else if (block.groupBy !== undefined) {
       const group = table.fields.find((field) => field.name === block.groupBy);
       if (block.kind !== 'table')
@@ -225,6 +228,11 @@ export function blockViolations(
           description: `A table block groups its records by a choice field; the table has no choice field "${block.groupBy}".`,
         });
     }
+    if (block.chart !== undefined && block.kind !== 'chart')
+      violations.push({
+        field: `blocks.${index}.chart`,
+        description: 'Only a chart block shows a chart.',
+      });
     violations.push(...listFormatViolations(table, block, index));
     violations.push(...detailsViolations(table, block, index));
     if (block.columns !== undefined && !COLUMN_KINDS.includes(block.kind))
@@ -247,6 +255,44 @@ export function blockViolations(
             description: `A form must offer the required field "${field.name}".`,
           });
   });
+  return violations;
+}
+
+/** Why the chart of `block`, a chart block at `index`, does not fit `table`. */
+function chartViolations(
+  table: TableView,
+  block: PageBlock,
+  index: number,
+): Violation[] {
+  const violations: Violation[] = [];
+  const at = `blocks.${index}`;
+  if (!block.chart)
+    return [
+      { field: `${at}.chart`, description: 'A chart block needs a chart.' },
+    ];
+  const [name, ...more] = block.fields;
+  const field = table.fields.find((item) => item.name === name);
+  if (more.length)
+    violations.push({
+      field: `${at}.fields`,
+      description: 'A chart block works out the total of one field.',
+    });
+  else if (field && !totalKindsOf(field).includes(block.chart.total))
+    violations.push({
+      field: `${at}.chart.total`,
+      description: `"${field.name}" has no ${block.chart.total} total.`,
+    });
+  const group = table.fields.find((item) => item.name === block.groupBy);
+  if (block.chart.type === 'bars' && group?.kind !== 'choice')
+    violations.push({
+      field: `${at}.groupBy`,
+      description: `A chart of bars has a bar per choice of a choice field; the table has no choice field "${block.groupBy ?? ''}".`,
+    });
+  else if (block.chart.type === 'number' && block.groupBy !== undefined)
+    violations.push({
+      field: `${at}.groupBy`,
+      description: 'A chart of one number has no groups.',
+    });
   return violations;
 }
 

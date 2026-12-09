@@ -754,6 +754,7 @@ const viVN: VisualBuilderResource = {
     },
     counts: 'Hiện số bản ghi của mỗi chế độ xem',
     kinds: {
+      chart: 'Biểu đồ',
       kanban: 'Kanban',
       related: 'Bản ghi liên kết',
       table: 'Bảng',
@@ -761,6 +762,8 @@ const viVN: VisualBuilderResource = {
       details: 'Chi tiết',
     },
     hints: {
+      chart:
+        'Tổng của các bản ghi, dưới dạng một con số hoặc một thanh cho mỗi lựa chọn; các biểu đồ cạnh nhau tạo thành bảng điều khiển',
       kanban: 'Các bản ghi dạng thẻ, mỗi lựa chọn một cột; kéo thẻ để thay đổi',
       related: 'Liệt kê các bản ghi của bảng khác liên kết đến bản ghi đã chọn',
       table: 'Liệt kê bản ghi; có thể chọn một dòng',
@@ -955,6 +958,8 @@ const viVN: VisualBuilderResource = {
       'Trang {{page}} nhóm bản ghi, hiển thị tổng hoặc tô màu hàng trong {{blocks}} khối bảng; các trang được xuất liệt kê bản ghi mà không có những điều đó.',
     formulasLeftOut:
       'Các trường tính toán của «{{table}}» ({{fields}}) được xuất kèm giá trị nhưng mã được tạo không tính chúng.',
+    chartsLeftOut:
+      'Trang {{page}} có {{blocks}} khối biểu đồ, trang xuất ra sẽ bỏ qua.',
     kanbanAsTable:
       'Trang {{page}} có {{blocks}} khối kanban, được xuất thành khối bảng.',
     usersAsText:
@@ -1014,6 +1019,25 @@ const viVN: VisualBuilderResource = {
     mentionChoose: '— Chọn người để nhắc đến —',
     mentionNone: '— Không tìm thấy ai được xem bảng này —',
     mentionUnavailable: '— Không thể liệt kê người —',
+  },
+  charts: {
+    noField:
+      'Biểu đồ này hiển thị một trường bạn không xem được, hoặc không còn tồn tại.',
+    recordCount: 'Số bản ghi',
+    type: 'Hiển thị dạng',
+    measure: 'Tổng',
+    barsBy: 'Một thanh cho mỗi lựa chọn của',
+    types: {
+      number: 'Một con số',
+      bars: 'Thanh',
+    },
+    totals: {
+      sum: 'Tổng {{field}}',
+      avg: 'Trung bình {{field}}',
+      min: '{{field}} thấp nhất',
+      max: '{{field}} cao nhất',
+      count: 'Bản ghi có {{field}}',
+    },
   },
   kanban: {
     noField:

@@ -6,13 +6,16 @@ import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
   BADGE_COLORS,
   BLOCK_WIDTHS,
+  CHART_TYPES,
   COLOR_KINDS,
   COLUMN_KINDS,
+  FILTER_KINDS,
   LIST_KINDS,
   FIELD_COLUMNS,
   MAX_TAB_LENGTH,
   type BadgeColor,
   type BlockWidth,
+  type ChartType,
   type FieldColumns,
   type PageBlock,
 } from '../../shared/pages.js';
@@ -413,7 +416,10 @@ export function BlockSettings(props: {
           </label>
         ) : null}
       </div>
-      <fieldset>
+      {block.kind === 'chart' && table ? (
+        <ChartSettings block={block} table={table} onChange={props.onChange} />
+      ) : null}
+      <fieldset hidden={block.kind === 'chart'}>
         <legend className='text-sm'>{t('blocks.fields')}</legend>
         <p className='text-xs text-muted-foreground'>
           {t('blocks.fieldsHint')}
@@ -588,7 +594,7 @@ export function BlockSettings(props: {
           }}
         />
       ) : null}
-      {LIST_KINDS.includes(block.kind) && table ? (
+      {FILTER_KINDS.includes(block.kind) && table ? (
         <BlockFilterEditor
           table={table}
           filter={block.filter ?? []}
@@ -618,6 +624,107 @@ export function BlockSettings(props: {
                 : 'buttons.untitledProblem',
           )}
         </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * What a chart block shows: one number or a bar per choice, and its total, picked among the totals each field has,
+ * counting the records first.
+ */
+function ChartSettings(props: {
+  readonly block: PageBlock;
+  readonly table: TableView;
+  readonly onChange: (block: PageBlock) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { block, table } = props;
+  const chart = block.chart ?? { type: 'number', total: 'count' };
+  const groups = groupFields(table);
+  const measures = table.fields
+    .filter((field) => field.name === 'id' || field.kind !== 'system')
+    .flatMap((field) => totalKindsOf(field).map((total) => ({ field, total })));
+  const label = (field: FieldView, total: TotalKind) =>
+    field.name === 'id'
+      ? t('charts.recordCount')
+      : t(`charts.totals.${total}`, { field: fieldTitle(field, t) });
+  return (
+    <div className='grid gap-3'>
+      <label className='grid gap-1 text-sm'>
+        {t('charts.type')}
+        <select
+          className={SELECT_CLASS}
+          value={chart.type}
+          onChange={(event) => {
+            const type = event.target.value as ChartType;
+            const { groupBy: _groupBy, ...rest } = block;
+            props.onChange(
+              type === 'bars'
+                ? {
+                    ...rest,
+                    chart: { ...chart, type },
+                    groupBy: block.groupBy ?? groups[0]?.name ?? '',
+                  }
+                : { ...rest, chart: { ...chart, type } },
+            );
+          }}
+        >
+          {CHART_TYPES.map((type) => (
+            <option
+              key={type}
+              value={type}
+              disabled={type === 'bars' && groups.length === 0}
+            >
+              {t(`charts.types.${type}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className='grid gap-1 text-sm'>
+        {t('charts.measure')}
+        <select
+          className={SELECT_CLASS}
+          value={`${chart.total}.${block.fields[0] ?? 'id'}`}
+          onChange={(event) => {
+            const [total, field] = event.target.value.split('.') as [
+              TotalKind,
+              string,
+            ];
+            props.onChange({
+              ...block,
+              fields: [field],
+              chart: { ...chart, total },
+            });
+          }}
+        >
+          {measures.map(({ field, total }) => (
+            <option
+              key={`${total}.${field.name}`}
+              value={`${total}.${field.name}`}
+            >
+              {label(field, total)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {chart.type === 'bars' ? (
+        <label className='grid gap-1 text-sm'>
+          {t('charts.barsBy')}
+          <select
+            className={SELECT_CLASS}
+            value={block.groupBy ?? ''}
+            onChange={(event) =>
+              props.onChange({ ...block, groupBy: event.target.value })
+            }
+          >
+            {groups.map((field) => (
+              <option key={field.name} value={field.name}>
+                {field.title}
+              </option>
+            ))}
+          </select>
+        </label>
       ) : null}
     </div>
   );

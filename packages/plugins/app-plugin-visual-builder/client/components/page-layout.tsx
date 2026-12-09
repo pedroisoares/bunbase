@@ -22,6 +22,7 @@ import {
   RelatedBlock,
   TableBlock,
 } from './page-blocks.js';
+import { ChartBlock } from './chart-block.js';
 import { KanbanBlock } from './kanban-block.js';
 
 interface RelatedProps {
@@ -177,6 +178,8 @@ export function PageBlocks(props: {
               : {})}
           />
         );
+      case 'chart':
+        return <ChartBlock table={table} block={block} />;
       case 'form':
         return (
           <FormBlock

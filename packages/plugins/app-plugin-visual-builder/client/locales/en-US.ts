@@ -755,6 +755,7 @@ const enUS = {
     },
     counts: 'Show how many records each view holds',
     kinds: {
+      chart: 'Chart',
       kanban: 'Kanban',
       related: 'Related records',
       table: 'Table',
@@ -762,6 +763,8 @@ const enUS = {
       details: 'Details',
     },
     hints: {
+      chart:
+        'A total of the records, as one number or a bar per choice; charts side by side make a dashboard',
       kanban:
         'The records as cards in a column per choice; drag a card to change it',
       related:
@@ -958,6 +961,8 @@ const enUS = {
       'The page {{page}} groups its records, shows totals or colours rows in {{blocks}} table block(s); the exported pages list the records without them.',
     formulasLeftOut:
       'The calculated fields of «{{table}}» ({{fields}}) are exported with their values but are not worked out by the generated code.',
+    chartsLeftOut:
+      'The page {{page}} shows {{blocks}} chart block(s), which the exported page leaves out.',
     kanbanAsTable:
       'The page {{page}} shows {{blocks}} kanban block(s), exported as table blocks.',
     usersAsText:
@@ -1017,6 +1022,25 @@ const enUS = {
     mentionChoose: '— Choose whom to mention —',
     mentionNone: '— Nobody found who reads this table —',
     mentionUnavailable: '— People cannot be listed —',
+  },
+  charts: {
+    noField:
+      'This chart shows a field you cannot see, or one that no longer exists.',
+    recordCount: 'Number of records',
+    type: 'Show as',
+    measure: 'Total',
+    barsBy: 'A bar per choice of',
+    types: {
+      number: 'One number',
+      bars: 'Bars',
+    },
+    totals: {
+      sum: 'Sum of {{field}}',
+      avg: 'Average of {{field}}',
+      min: 'Lowest {{field}}',
+      max: 'Highest {{field}}',
+      count: 'Records with {{field}}',
+    },
   },
   kanban: {
     noField:

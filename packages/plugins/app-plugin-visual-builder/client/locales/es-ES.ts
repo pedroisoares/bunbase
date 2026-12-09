@@ -764,6 +764,7 @@ const esES: VisualBuilderResource = {
     },
     counts: 'Mostrar cuántos registros tiene cada vista',
     kinds: {
+      chart: 'Gráfico',
       kanban: 'Kanban',
       related: 'Registros vinculados',
       table: 'Tabla',
@@ -771,6 +772,8 @@ const esES: VisualBuilderResource = {
       details: 'Detalles',
     },
     hints: {
+      chart:
+        'Un total de los registros, como un número o una barra por opción; los gráficos juntos forman un panel',
       kanban:
         'Los registros como tarjetas en una columna por opción; arrastra una tarjeta para cambiarla',
       related:
@@ -970,6 +973,8 @@ const esES: VisualBuilderResource = {
       'La página {{page}} agrupa registros, muestra totales o colorea filas en {{blocks}} bloque(s) de tabla; las páginas exportadas listan los registros sin ello.',
     formulasLeftOut:
       'Los campos calculados de «{{table}}» ({{fields}}) se exportan con sus valores, pero el código generado no los calcula.',
+    chartsLeftOut:
+      'La página {{page}} muestra {{blocks}} bloque(s) de gráfico, que la página exportada deja fuera.',
     kanbanAsTable:
       'La página {{page}} muestra {{blocks}} bloque(s) kanban, exportados como bloques de tabla.',
     usersAsText:
@@ -1029,6 +1034,25 @@ const esES: VisualBuilderResource = {
     mentionChoose: '— Elige a quién mencionar —',
     mentionNone: '— Nadie que vea esta tabla —',
     mentionUnavailable: '— No se pueden listar personas —',
+  },
+  charts: {
+    noField:
+      'Este gráfico muestra un campo que no puedes ver, o que ya no existe.',
+    recordCount: 'Número de registros',
+    type: 'Mostrar como',
+    measure: 'Total',
+    barsBy: 'Una barra por opción de',
+    types: {
+      number: 'Un número',
+      bars: 'Barras',
+    },
+    totals: {
+      sum: 'Suma de {{field}}',
+      avg: 'Media de {{field}}',
+      min: '{{field}} mínimo',
+      max: '{{field}} máximo',
+      count: 'Registros con {{field}}',
+    },
   },
   kanban: {
     noField:

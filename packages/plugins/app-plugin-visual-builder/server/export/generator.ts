@@ -712,6 +712,8 @@ function describeWarning(warning: ExportWarning): string {
       return `The page "${warning.page}" shows fields its table no longer has (${warning.fields.join(', ')}); they are left out.`;
     case 'relatedLeftOut':
       return `The page "${warning.page}" lists related records in ${warning.blocks} block(s), which are not exported. Add them to the page with the table block and a filter on the link.`;
+    case 'chartsLeftOut':
+      return `The page "${warning.page}" shows ${warning.blocks} chart block(s), which the exported page leaves out. Work their totals out in the page component to show them.`;
     case 'kanbanAsTable':
       return `The page "${warning.page}" shows its records as a kanban in ${warning.blocks} block(s), exported as table blocks. Group the records by their choice field in the page component to show them as a kanban.`;
     case 'listFormatLeftOut':
@@ -945,6 +947,13 @@ export function generateExport(source: ExportInput): ExportResult {
         page: page.title,
         blocks: kanbans.length,
       });
+    const charts = page.blocks.filter((block) => block.kind === 'chart');
+    if (charts.length)
+      warnings.push({
+        code: 'chartsLeftOut',
+        page: page.title,
+        blocks: charts.length,
+      });
     const formatted = page.blocks.filter(
       (block) =>
         block.kind === 'table' &&
@@ -974,7 +983,7 @@ export function generateExport(source: ExportInput): ExportResult {
         titles: views.map((view) => view.title),
       });
     const blocks = page.blocks.flatMap((block) => {
-      if (block.kind === 'related') return [];
+      if (block.kind === 'related' || block.kind === 'chart') return [];
       const shown = block.fields.filter(
         (field) => !hidden.has(`${page.table}.${field}`),
       );

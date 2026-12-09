@@ -28,6 +28,16 @@ export function groupFields(table: TableView): FieldView[] {
  * table's first choice field and shows on its cards the first three other fields.
  */
 export function newBlock(kind: BlockKind, table: TableView): PageBlock {
+  // A chart starts by counting the records, in a bar per choice of the first choice field when the table has one.
+  if (kind === 'chart') {
+    const [group] = groupFields(table);
+    return {
+      kind,
+      fields: ['id'],
+      chart: { type: group ? 'bars' : 'number', total: 'count' },
+      ...(group ? { groupBy: group.name } : {}),
+    };
+  }
   if (kind === 'kanban') {
     const [group] = groupFields(table);
     return {

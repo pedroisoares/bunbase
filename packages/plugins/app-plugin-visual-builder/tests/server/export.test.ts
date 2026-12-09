@@ -106,6 +106,37 @@ function exported() {
 }
 
 describe('generateExport', () => {
+  it('leaves the chart blocks of a page out, and says so', () => {
+    const { files, warnings } = generateExport({
+      module: 'loanDesk',
+      title: 'Empréstimos',
+      tables: [loans],
+      pages: [
+        {
+          ...desk,
+          blocks: [
+            { kind: 'table', fields: ['borrower'] },
+            {
+              kind: 'chart',
+              fields: ['id'],
+              chart: { type: 'bars', total: 'count' },
+              groupBy: 'item',
+            },
+          ],
+        },
+      ],
+      rules: 0,
+      now: new Date('2026-11-30T14:05:00Z'),
+    });
+    const page = files.find((file) => file.path.endsWith('/loan-desk.tsx'));
+    expect(page?.content).not.toContain('chart');
+    expect(warnings).toContainEqual({
+      code: 'chartsLeftOut',
+      page: 'Balcão',
+      blocks: 1,
+    });
+  });
+
   it('writes a migration per table, the server and client modules and the instructions', () => {
     const { files } = exported();
     expect(files.map((file) => file.path)).toEqual([

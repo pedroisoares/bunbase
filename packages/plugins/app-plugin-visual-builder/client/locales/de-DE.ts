@@ -772,6 +772,7 @@ const deDE: VisualBuilderResource = {
     },
     counts: 'Anzahl der Datensätze je Ansicht anzeigen',
     kinds: {
+      chart: 'Diagramm',
       kanban: 'Kanban',
       related: 'Verknüpfte Datensätze',
       table: 'Tabelle',
@@ -779,6 +780,8 @@ const deDE: VisualBuilderResource = {
       details: 'Details',
     },
     hints: {
+      chart:
+        'Eine Summe der Datensätze, als eine Zahl oder ein Balken je Auswahl; Diagramme nebeneinander ergeben ein Dashboard',
       kanban:
         'Die Datensätze als Karten in einer Spalte je Auswahl; ziehen Sie eine Karte, um sie zu ändern',
       related:
@@ -979,6 +982,8 @@ const deDE: VisualBuilderResource = {
       'Die Seite {{page}} gruppiert Datensätze, zeigt Summen oder färbt Zeilen in {{blocks}} Tabellenblock/-blöcken; die exportierten Seiten listen die Datensätze ohne diese.',
     formulasLeftOut:
       'Die berechneten Felder von «{{table}}» ({{fields}}) werden mit ihren Werten exportiert, aber vom erzeugten Code nicht berechnet.',
+    chartsLeftOut:
+      'Die Seite {{page}} zeigt {{blocks}} Diagrammblock/-blöcke, die die exportierte Seite auslässt.',
     kanbanAsTable:
       'Die Seite {{page}} zeigt {{blocks}} Kanban-Block/Blöcke, exportiert als Tabellenblöcke.',
     usersAsText:
@@ -1039,6 +1044,25 @@ const deDE: VisualBuilderResource = {
     mentionChoose: '— Wählen, wen Sie erwähnen —',
     mentionNone: '— Niemand gefunden, der diese Tabelle liest —',
     mentionUnavailable: '— Personen können nicht aufgelistet werden —',
+  },
+  charts: {
+    noField:
+      'Dieses Diagramm zeigt ein Feld, das Sie nicht sehen können oder das es nicht mehr gibt.',
+    recordCount: 'Anzahl der Datensätze',
+    type: 'Anzeigen als',
+    measure: 'Kennzahl',
+    barsBy: 'Ein Balken je Auswahl von',
+    types: {
+      number: 'Eine Zahl',
+      bars: 'Balken',
+    },
+    totals: {
+      sum: 'Summe von {{field}}',
+      avg: 'Durchschnitt von {{field}}',
+      min: 'Kleinster Wert von {{field}}',
+      max: 'Größter Wert von {{field}}',
+      count: 'Datensätze mit {{field}}',
+    },
   },
   kanban: {
     noField:

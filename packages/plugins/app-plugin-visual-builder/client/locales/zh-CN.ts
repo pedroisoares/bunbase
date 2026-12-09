@@ -709,6 +709,7 @@ const zhCN: VisualBuilderResource = {
     },
     counts: '显示每个视图的记录数',
     kinds: {
+      chart: '图表',
       kanban: '看板',
       related: '关联记录',
       table: '表格',
@@ -716,6 +717,7 @@ const zhCN: VisualBuilderResource = {
       details: '详情',
     },
     hints: {
+      chart: '记录的汇总，显示为一个数字或每个选项一根柱；并排的图表组成仪表盘',
       kanban: '按选项分列以卡片显示记录；拖动卡片即可更改',
       related: '列出另一张表中关联到所选记录的记录',
       table: '列出记录，可选中一行',
@@ -909,6 +911,8 @@ const zhCN: VisualBuilderResource = {
       '页面 {{page}} 在 {{blocks}} 个表格区块中使用了分组、合计或行颜色；导出的页面列出记录时不包含这些。',
     formulasLeftOut:
       '«{{table}}» 的计算字段（{{fields}}）会连同其值导出，但生成的代码不会计算它们。',
+    chartsLeftOut:
+      '页面 {{page}} 的 {{blocks}} 个图表区块不会出现在导出的页面中。',
     kanbanAsTable: '页面 {{page}} 有 {{blocks}} 个看板块，导出为表格块。',
     usersAsText:
       '«{{table}}» 的用户字段（{{fields}}）变为保存用户 ID 的文本；生成的代码不校验用户，也不通知用户。',
@@ -963,6 +967,24 @@ const zhCN: VisualBuilderResource = {
     mentionChoose: '— 选择要提及的人 —',
     mentionNone: '— 没有找到可以读取此表的人 —',
     mentionUnavailable: '— 无法列出人员 —',
+  },
+  charts: {
+    noField: '此图表显示的字段你看不到，或已不存在。',
+    recordCount: '记录数',
+    type: '显示为',
+    measure: '汇总',
+    barsBy: '按选项分柱',
+    types: {
+      number: '一个数字',
+      bars: '柱状',
+    },
+    totals: {
+      sum: '{{field}} 合计',
+      avg: '{{field}} 平均值',
+      min: '{{field}} 最小值',
+      max: '{{field}} 最大值',
+      count: '有 {{field}} 的记录',
+    },
   },
   kanban: {
     noField: '此看板按一个你看不到或已不存在的字段分组。',
