@@ -52,6 +52,12 @@ export type ExportWarning =
       readonly page: string;
       readonly blocks: number;
     }
+  /** The table blocks of a page with groups, totals or row colours, which the exported pages show as plain lists. */
+  | {
+      readonly code: 'listFormatLeftOut';
+      readonly page: string;
+      readonly blocks: number;
+    }
   /** The attachment fields of a table, whose files stay in the builder's file storage. */
   | {
       readonly code: 'attachmentsLeftOut';

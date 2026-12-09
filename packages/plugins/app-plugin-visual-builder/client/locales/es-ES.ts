@@ -688,6 +688,10 @@ const esES: VisualBuilderResource = {
     },
   },
   blocks: {
+    groupRows: 'Agrupar filas por',
+    groupRowsHint:
+      'Los registros aparecen en un grupo por opción, cada uno con cuántos tiene y sus totales.',
+    noGroups: 'Sin grupos',
     noChoiceField: 'La tabla aún no tiene un campo de opción para agrupar.',
     groupBy: 'Columnas por',
     groupByHint:
@@ -862,7 +866,36 @@ const esES: VisualBuilderResource = {
     selectRecord: 'Selecciona una fila de la tabla para ver sus detalles.',
     edit: 'Editar',
   },
+  totals: {
+    title: 'Totales',
+    hint: 'Se muestran bajo la columna, sobre todos los registros de la lista con su búsqueda y condiciones.',
+    none: 'Sin total',
+    of: 'Total de {{field}}',
+    all: 'Todos los grupos',
+    kinds: {
+      sum: 'Σ',
+      avg: 'Media',
+      min: 'Mín.',
+      max: 'Máx.',
+      count: 'Cant.',
+    },
+    names: {
+      sum: 'Suma',
+      avg: 'Media',
+      min: 'Mínimo',
+      max: 'Máximo',
+      count: 'Cantidad con valor',
+    },
+  },
+  rowColors: {
+    title: 'Colores de fila',
+    hint: 'Colorea las filas cuyo registro cumple todas las condiciones, como rojo mientras el plazo es anterior a hoy. Gana la primera que coincide.',
+    color: 'Color',
+    remove: 'Quitar este color',
+    add: 'Añadir color de fila',
+  },
   conditions: {
+    today: 'hoy',
     me: 'Yo (quien haya iniciado sesión)',
     button: 'Filtrar',
     clear: 'Quitar filtros',
@@ -933,6 +966,8 @@ const esES: VisualBuilderResource = {
     table: 'Tabla',
   },
   export: {
+    listFormatLeftOut:
+      'La página {{page}} agrupa registros, muestra totales o colorea filas en {{blocks}} bloque(s) de tabla; las páginas exportadas listan los registros sin ello.',
     formulasLeftOut:
       'Los campos calculados de «{{table}}» ({{fields}}) se exportan con sus valores, pero el código generado no los calcula.',
     kanbanAsTable:

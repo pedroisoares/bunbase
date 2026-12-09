@@ -10,6 +10,7 @@ import { withFormulas } from '../../shared/formulas.js';
 import { forgetComments } from './comments.js';
 import { ApiError } from '@nocobase/app-server/router';
 import type {
+  AggregateBuilder,
   DatabaseConnection,
   FilterBuilder,
   FilterNode,
@@ -18,6 +19,12 @@ import type {
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import { defaultValueAt } from '../../shared/defaults.js';
 import { formatProblem, meetsFormat } from '../../shared/formats.js';
+import {
+  totalKey,
+  totalKindsOf,
+  type RecordTotals,
+  type TotalKind,
+} from '../../shared/list-format.js';
 import { takeSequenceValues } from './sequences.js';
 import {
   MAX_DECIMAL,
@@ -147,6 +154,38 @@ export function problemOf(
     case 'system':
       return 'This field is filled automatically.';
   }
+}
+
+/**
+ * A total as the list shows it: a number rounded as its field holds numbers (an average to two places), a date as
+ * `YYYY-MM-DD`, an instant in ISO 8601; null when no record holds a value.
+ */
+function totalValue(
+  field: FieldView,
+  kind: TotalKind,
+  value: unknown,
+): number | string | null {
+  if (
+    typeof value !== 'number' &&
+    typeof value !== 'string' &&
+    !(value instanceof Date)
+  )
+    return null;
+  if (kind === 'count') return Number(value);
+  if (kind === 'sum' || kind === 'avg') {
+    const number = Number(value);
+    return Number.isFinite(number)
+      ? Math.round((number + Number.EPSILON) * 100) / 100
+      : null;
+  }
+  if (field.kind === 'integer' || field.kind === 'decimal')
+    return Number(value);
+  if (field.kind === 'date')
+    return value instanceof Date
+      ? value.toISOString().slice(0, 10)
+      : String(value).slice(0, 10);
+  const time = value instanceof Date ? value : new Date(String(value));
+  return Number.isNaN(time.getTime()) ? String(value) : time.toISOString();
 }
 
 /** The attribute a field is stored under: a link's column, or the field itself. */
@@ -698,6 +737,105 @@ export class VisualBuilderRecords {
     return {
       total,
       records: rows.map((row) => this.answer(table, row, counts)),
+    };
+  }
+
+  /**
+   * The totals of the records of `name` that meet `query`, as the list holds them for the caller: how many there are,
+   * and each total of `totals` (`[field, kind]`), worked out by the database; with `groupBy`, a choice field, also for
+   * each of its values. A field the caller may not read, or that has no such total, is refused.
+   */
+  public async totals(
+    name: string,
+    query: RecordQuery,
+    totals: readonly (readonly [string, TotalKind])[],
+    groupBy: string | undefined,
+    access: RecordAccess = {},
+  ): Promise<RecordTotals> {
+    const table = visibleTable(await this.tables.get(name), access);
+    await this.tables.ensureOwnerColumn(name);
+    const fields = new Map(table.fields.map((field) => [field.name, field]));
+    const violations: Violation[] = [];
+    for (const [field, kind] of totals) {
+      const found = fields.get(field);
+      if (!found || !totalKindsOf(found).includes(kind))
+        violations.push({
+          field: 'totals',
+          description: found
+            ? `"${field}" has no ${kind} total.`
+            : `The table has no field "${field}".`,
+        });
+    }
+    const group = groupBy === undefined ? undefined : fields.get(groupBy);
+    if (groupBy !== undefined && group?.kind !== 'choice')
+      violations.push({
+        field: 'groupBy',
+        description: `The table has no choice field "${groupBy}".`,
+      });
+    if (violations.length)
+      throw new ApiError({
+        status: 'INVALID_ARGUMENT',
+        reason: 'INVALID_INPUT',
+        domain,
+        message: 'The totals do not fit the table.',
+        fieldViolations: violations,
+      });
+    const where = this.where(
+      table,
+      query.conditions ?? [],
+      query.search,
+      access.owner,
+    );
+    const filter =
+      where === undefined
+        ? {}
+        : {
+            filter: (builder: FilterBuilder) =>
+              builder.and(where(builder)) as never,
+          };
+    // Each total under a key of letters only, which any database takes as a column alias.
+    const aliases = totals.map((_, index) => `t${String(index)}`);
+    const selection = (
+      aggregate: AggregateBuilder<Record<string, unknown>>,
+    ) => {
+      const selected: Record<string, ReturnType<typeof aggregate.count>> = {
+        records: aggregate.count(),
+      };
+      totals.forEach(([field, kind], index) => {
+        const column = columnOf(fields.get(field)!);
+        selected[aliases[index]] = aggregate[kind](column) as never;
+      });
+      return selected;
+    };
+    const read = (row: Readonly<Record<string, unknown>>) => ({
+      count: Number(row.records ?? 0),
+      totals: Object.fromEntries(
+        totals.map(([field, kind], index) => [
+          totalKey(field, kind),
+          totalValue(fields.get(field)!, kind, row[aliases[index]]),
+        ]),
+      ),
+    });
+    const repository = this.connection().repository(table.collection);
+    const all = await repository.aggregate({
+      ...(filter as object),
+      aggregate: selection,
+    });
+    if (!group) return read(all);
+    const rows = (await repository.groupBy({
+      ...(filter as object),
+      by: [group.name],
+      aggregate: selection as never,
+    } as never)) as readonly Record<string, unknown>[];
+    return {
+      ...read(all),
+      groups: rows.map((row) => {
+        const value = row[group.name];
+        return {
+          value: typeof value === 'string' && value !== '' ? value : null,
+          ...read(row),
+        };
+      }),
     };
   }
 

@@ -679,6 +679,10 @@ const viVN: VisualBuilderResource = {
     },
   },
   blocks: {
+    groupRows: 'Nhóm hàng theo',
+    groupRowsHint:
+      'Các bản ghi được liệt kê theo nhóm cho mỗi lựa chọn, kèm số lượng và tổng.',
+    noGroups: 'Không nhóm',
     noChoiceField: 'Bảng chưa có trường lựa chọn để nhóm.',
     groupBy: 'Cột theo',
     groupByHint:
@@ -847,7 +851,36 @@ const viVN: VisualBuilderResource = {
     selectRecord: 'Chọn một dòng trong bảng để xem chi tiết.',
     edit: 'Sửa',
   },
+  totals: {
+    title: 'Tổng',
+    hint: 'Hiển thị dưới cột, trên mọi bản ghi của danh sách với tìm kiếm và điều kiện của nó.',
+    none: 'Không có tổng',
+    of: 'Tổng của {{field}}',
+    all: 'Tất cả các nhóm',
+    kinds: {
+      sum: 'Σ',
+      avg: 'TB',
+      min: 'Nhỏ nhất',
+      max: 'Lớn nhất',
+      count: 'SL',
+    },
+    names: {
+      sum: 'Tổng',
+      avg: 'Trung bình',
+      min: 'Nhỏ nhất',
+      max: 'Lớn nhất',
+      count: 'Số giá trị',
+    },
+  },
+  rowColors: {
+    title: 'Màu hàng',
+    hint: 'Tô màu các hàng có bản ghi thỏa mọi điều kiện, ví dụ màu đỏ khi hạn chót trước hôm nay. Quy tắc khớp đầu tiên được áp dụng.',
+    color: 'Màu',
+    remove: 'Xóa màu này',
+    add: 'Thêm màu hàng',
+  },
   conditions: {
+    today: 'hôm nay',
     me: 'Tôi (người đang đăng nhập)',
     button: 'Lọc',
     clear: 'Xóa bộ lọc',
@@ -918,6 +951,8 @@ const viVN: VisualBuilderResource = {
     table: 'Bảng',
   },
   export: {
+    listFormatLeftOut:
+      'Trang {{page}} nhóm bản ghi, hiển thị tổng hoặc tô màu hàng trong {{blocks}} khối bảng; các trang được xuất liệt kê bản ghi mà không có những điều đó.',
     formulasLeftOut:
       'Các trường tính toán của «{{table}}» ({{fields}}) được xuất kèm giá trị nhưng mã được tạo không tính chúng.',
     kanbanAsTable:

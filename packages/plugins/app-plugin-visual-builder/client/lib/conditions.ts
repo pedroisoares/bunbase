@@ -7,6 +7,7 @@ import {
   type RecordSort,
   type RecordValue,
 } from '../../shared/data.js';
+import { TODAY } from '../../shared/list-format.js';
 import type { SavedView } from '../../shared/pages.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
 
@@ -72,9 +73,11 @@ export function draftOf(
   const input =
     value === undefined || value === null
       ? ''
-      : field && compareKind(field) === 'datetime'
-        ? dayOf(String(value))
-        : String(value);
+      : value === TODAY
+        ? TODAY
+        : field && compareKind(field) === 'datetime'
+          ? dayOf(String(value))
+          : String(value);
   return {
     key: `condition-${next}`,
     field: condition.field,
@@ -102,6 +105,11 @@ export function withField(
 function valueOf(field: FieldView, input: string): RecordValue | undefined {
   const text = input.trim();
   if (text === '') return undefined;
+  // Today stands for the day the list is looked at, which only a row colour compares with.
+  if (text === TODAY)
+    return compareKind(field) === 'date' || compareKind(field) === 'datetime'
+      ? TODAY
+      : undefined;
   switch (compareKind(field)) {
     case 'integer':
     case 'link': {

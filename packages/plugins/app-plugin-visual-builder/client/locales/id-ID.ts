@@ -686,6 +686,10 @@ const idID: VisualBuilderResource = {
     },
   },
   blocks: {
+    groupRows: 'Kelompokkan baris menurut',
+    groupRowsHint:
+      'Catatan ditampilkan dalam satu kelompok per pilihan, masing-masing dengan jumlah dan totalnya.',
+    noGroups: 'Tanpa kelompok',
     noChoiceField: 'Tabel belum memiliki field pilihan untuk dikelompokkan.',
     groupBy: 'Kolom menurut',
     groupByHint:
@@ -857,7 +861,36 @@ const idID: VisualBuilderResource = {
     selectRecord: 'Pilih baris di tabel untuk melihat detailnya.',
     edit: 'Ubah',
   },
+  totals: {
+    title: 'Total',
+    hint: 'Ditampilkan di bawah kolom, atas semua catatan dalam daftar dengan pencarian dan kondisinya.',
+    none: 'Tanpa total',
+    of: 'Total {{field}}',
+    all: 'Semua kelompok',
+    kinds: {
+      sum: 'Σ',
+      avg: 'Rata-rata',
+      min: 'Min.',
+      max: 'Maks.',
+      count: 'Jml.',
+    },
+    names: {
+      sum: 'Jumlah',
+      avg: 'Rata-rata',
+      min: 'Terendah',
+      max: 'Tertinggi',
+      count: 'Banyaknya nilai',
+    },
+  },
+  rowColors: {
+    title: 'Warna baris',
+    hint: 'Mewarnai baris yang catatannya memenuhi semua kondisi, misalnya merah selama tenggat sebelum hari ini. Yang pertama cocok yang berlaku.',
+    color: 'Warna',
+    remove: 'Hapus warna ini',
+    add: 'Tambah warna baris',
+  },
   conditions: {
+    today: 'hari ini',
     me: 'Saya (yang sedang masuk)',
     button: 'Saring',
     clear: 'Hapus saringan',
@@ -928,6 +961,8 @@ const idID: VisualBuilderResource = {
     table: 'Tabel',
   },
   export: {
+    listFormatLeftOut:
+      'Halaman {{page}} mengelompokkan catatan, menampilkan total, atau mewarnai baris di {{blocks}} blok tabel; halaman yang diekspor menampilkan catatan tanpa itu.',
     formulasLeftOut:
       'Field terhitung di «{{table}}» ({{fields}}) diekspor beserta nilainya, tetapi kode yang dihasilkan tidak menghitungnya.',
     kanbanAsTable:

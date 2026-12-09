@@ -16,6 +16,7 @@ import {
   type FieldColumns,
   type PageBlock,
 } from '../../shared/pages.js';
+import { totalKindsOf, type TotalKind } from '../../shared/list-format.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
 import {
   blockFieldOptions,
@@ -26,6 +27,7 @@ import {
   type IncomingLink,
 } from '../lib/page-draft.js';
 import { ButtonsEditor } from './buttons-editor.js';
+import { RowColorsEditor } from './row-colors-editor.js';
 import { BlockFilterEditor, ViewsEditor } from './record-query.js';
 import { Button } from './ui/button.js';
 import { Input } from './ui/input.js';
@@ -74,12 +76,23 @@ export function BlockSettings(props: {
     const readOnly = (block.readOnly ?? []).filter((name) =>
       fields.includes(name),
     );
-    const { spans: _spans, readOnly: _readOnly, ...rest } = block;
+    const totals = Object.fromEntries(
+      Object.entries(block.totals ?? {}).filter(([name]) =>
+        fields.includes(name),
+      ),
+    );
+    const {
+      spans: _spans,
+      readOnly: _readOnly,
+      totals: _totals,
+      ...rest
+    } = block;
     props.onChange({
       ...rest,
       fields,
       ...(Object.keys(spans).length ? { spans } : {}),
       ...(readOnly.length ? { readOnly } : {}),
+      ...(Object.keys(totals).length ? { totals } : {}),
     });
   };
   const setReadOnly = (name: string, on: boolean) => {
@@ -106,9 +119,15 @@ export function BlockSettings(props: {
     props.onChange(Object.keys(colors).length ? { ...rest, colors } : rest);
   };
   const group =
-    block.kind === 'kanban'
+    block.kind === 'kanban' || block.kind === 'table'
       ? options.find((field) => field.name === block.groupBy)
       : undefined;
+  const setTotal = (name: string, kind: TotalKind | '') => {
+    const { [name]: _old, ...others } = block.totals ?? {};
+    const totals = kind ? { ...others, [name]: kind } : others;
+    const { totals: _totals, ...rest } = block;
+    props.onChange(Object.keys(totals).length ? { ...rest, totals } : rest);
+  };
   const choiceFields = COLOR_KINDS.includes(block.kind)
     ? [
         ...(group && !block.fields.includes(group.name) ? [group] : []),
@@ -284,6 +303,33 @@ export function BlockSettings(props: {
           </select>
           <span className='text-xs text-muted-foreground'>
             {t('blocks.groupByHint')}
+          </span>
+        </label>
+      ) : null}
+      {block.kind === 'table' && table && groupFields(table).length ? (
+        <label className='grid gap-1 text-sm'>
+          {t('blocks.groupRows')}
+          <select
+            className={SELECT_CLASS}
+            value={block.groupBy ?? ''}
+            onChange={(event) => {
+              const { groupBy: _groupBy, ...rest } = block;
+              props.onChange(
+                event.target.value
+                  ? { ...rest, groupBy: event.target.value }
+                  : rest,
+              );
+            }}
+          >
+            <option value=''>{t('blocks.noGroups')}</option>
+            {groupFields(table).map((field) => (
+              <option key={field.name} value={field.name}>
+                {field.title}
+              </option>
+            ))}
+          </select>
+          <span className='text-xs text-muted-foreground'>
+            {t('blocks.groupRowsHint')}
           </span>
         </label>
       ) : null}
@@ -489,6 +535,56 @@ export function BlockSettings(props: {
           onChange={(buttons) => {
             const { buttons: _buttons, ...rest } = block;
             props.onChange(buttons.length ? { ...rest, buttons } : rest);
+          }}
+        />
+      ) : null}
+      {block.kind === 'table' &&
+      shown.some((field) => totalKindsOf(field).length) ? (
+        <details className='rounded-lg border p-2'>
+          <summary className='cursor-pointer text-sm'>
+            {t('totals.title')}
+          </summary>
+          <p className='mt-1 text-xs text-muted-foreground'>
+            {t('totals.hint')}
+          </p>
+          <div className='mt-2 grid gap-1'>
+            {shown
+              .filter((field) => totalKindsOf(field).length)
+              .map((field) => (
+                <label
+                  key={field.name}
+                  className='flex items-center justify-between gap-2 text-sm'
+                >
+                  <span className='truncate'>{fieldTitle(field, t)}</span>
+                  <select
+                    className='h-7 rounded border border-input bg-transparent px-1 text-xs'
+                    aria-label={t('totals.of', {
+                      field: fieldTitle(field, t),
+                    })}
+                    value={block.totals?.[field.name] ?? ''}
+                    onChange={(event) =>
+                      setTotal(field.name, event.target.value as TotalKind | '')
+                    }
+                  >
+                    <option value=''>{t('totals.none')}</option>
+                    {totalKindsOf(field).map((kind) => (
+                      <option key={kind} value={kind}>
+                        {t(`totals.names.${kind}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+          </div>
+        </details>
+      ) : null}
+      {block.kind === 'table' && table ? (
+        <RowColorsEditor
+          table={table}
+          colors={block.rowColors ?? []}
+          onChange={(rowColors) => {
+            const { rowColors: _rowColors, ...rest } = block;
+            props.onChange(rowColors.length ? { ...rest, rowColors } : rest);
           }}
         />
       ) : null}

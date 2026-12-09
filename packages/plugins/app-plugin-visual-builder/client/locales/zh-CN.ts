@@ -636,6 +636,9 @@ const zhCN: VisualBuilderResource = {
     },
   },
   blocks: {
+    groupRows: '行分组依据',
+    groupRowsHint: '按每个选项分组列出记录，每组显示数量和合计。',
+    noGroups: '不分组',
     noChoiceField: '该表还没有可用于分组的选项字段。',
     groupBy: '分列依据',
     groupByHint:
@@ -802,7 +805,36 @@ const zhCN: VisualBuilderResource = {
     selectRecord: '在表格中选择一行以查看详情。',
     edit: '编辑',
   },
+  totals: {
+    title: '合计',
+    hint: '显示在列下方，按列表的搜索和条件统计全部记录。',
+    none: '无合计',
+    of: '{{field}} 的合计',
+    all: '所有分组',
+    kinds: {
+      sum: 'Σ',
+      avg: '平均',
+      min: '最小',
+      max: '最大',
+      count: '计数',
+    },
+    names: {
+      sum: '求和',
+      avg: '平均值',
+      min: '最小值',
+      max: '最大值',
+      count: '有值的数量',
+    },
+  },
+  rowColors: {
+    title: '行颜色',
+    hint: '为满足所有条件的记录所在行着色，例如截止日期早于今天时显示红色。以第一条匹配的规则为准。',
+    color: '颜色',
+    remove: '删除此颜色',
+    add: '添加行颜色',
+  },
   conditions: {
+    today: '今天',
     me: '我（当前登录的人）',
     button: '筛选',
     clear: '清除筛选',
@@ -873,6 +905,8 @@ const zhCN: VisualBuilderResource = {
     table: '数据表',
   },
   export: {
+    listFormatLeftOut:
+      '页面 {{page}} 在 {{blocks}} 个表格区块中使用了分组、合计或行颜色；导出的页面列出记录时不包含这些。',
     formulasLeftOut:
       '«{{table}}» 的计算字段（{{fields}}）会连同其值导出，但生成的代码不会计算它们。',
     kanbanAsTable: '页面 {{page}} 有 {{blocks}} 个看板块，导出为表格块。',

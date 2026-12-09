@@ -714,6 +714,8 @@ function describeWarning(warning: ExportWarning): string {
       return `The page "${warning.page}" lists related records in ${warning.blocks} block(s), which are not exported. Add them to the page with the table block and a filter on the link.`;
     case 'kanbanAsTable':
       return `The page "${warning.page}" shows its records as a kanban in ${warning.blocks} block(s), exported as table blocks. Group the records by their choice field in the page component to show them as a kanban.`;
+    case 'listFormatLeftOut':
+      return `The page "${warning.page}" groups its records, shows totals or colours rows in ${warning.blocks} table block(s); the exported table blocks list the records without them. Add them to the page component.`;
     case 'attachmentsLeftOut':
       return `The attachment fields of "${warning.table}" (${warning.fields.join(', ')}) are not exported, nor their files: the generated table has no column for them. Add them with the file plugin's repository, as a file collection related to the table.`;
     case 'formulasLeftOut':
@@ -942,6 +944,19 @@ export function generateExport(source: ExportInput): ExportResult {
         code: 'kanbanAsTable',
         page: page.title,
         blocks: kanbans.length,
+      });
+    const formatted = page.blocks.filter(
+      (block) =>
+        block.kind === 'table' &&
+        (block.groupBy !== undefined ||
+          block.totals !== undefined ||
+          block.rowColors !== undefined),
+    );
+    if (formatted.length)
+      warnings.push({
+        code: 'listFormatLeftOut',
+        page: page.title,
+        blocks: formatted.length,
       });
     const filtered = page.blocks.filter((block) => block.filter?.length);
     if (filtered.length)

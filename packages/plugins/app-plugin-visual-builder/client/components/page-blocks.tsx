@@ -1,5 +1,5 @@
-import { useTranslation } from '@nocobase/i18n/client';
-import { Ban, Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useLocale, useTranslation } from '@nocobase/i18n/client';
+import { Ban, Check, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState, type ReactElement, type ReactNode } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
@@ -9,7 +9,15 @@ import {
   type DataTableView,
   type RecordCondition,
   type RecordLabels,
+  type RecordQuery,
 } from '../../shared/data.js';
+import {
+  localDay,
+  rowColorOf,
+  totalKey,
+  type RecordTotals,
+  type TotalKind,
+} from '../../shared/list-format.js';
 import type { PageBlock } from '../../shared/pages.js';
 import { writtenByBuilder, type FieldView } from '../../shared/tables.js';
 import {
@@ -20,9 +28,18 @@ import {
   useRecordFiles,
   useRecordLabels,
   useRecords,
+  useRecordTotals,
 } from '../api.js';
 import { errorKey, violatedFields } from '../lib/names.js';
-import { buttonClass, columnsClass, spanClass } from '../lib/page-grid.js';
+import {
+  buttonClass,
+  columnsClass,
+  rowClass,
+  spanClass,
+  valueColor,
+} from '../lib/page-grid.js';
+import { useRecordFormat } from '../lib/record-format.js';
+import { ValueBadge } from './value-badge.js';
 import { effectiveQuery } from '../lib/conditions.js';
 import {
   shownFields,
@@ -73,7 +90,9 @@ export function BlockCard(props: {
 /**
  * The records with the block's fields as columns, a search, the person's own conditions, the block's saved views and
  * an order chosen by clicking a column; a row is selected for a details block. `fixed` conditions always hold, such
- * as the link a related block lists by.
+ * as the link a related block lists by. With `groupBy`, the records are listed in a group per choice, each with how
+ * many it holds; with `totals`, the totals of every record the list holds sit under the columns; with `rowColors`, a
+ * row whose record meets conditions is coloured.
  */
 export function TableBlock(props: {
   readonly table: DataTableView;
@@ -91,51 +110,292 @@ export function TableBlock(props: {
   readonly note?: ReactNode;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
-  const activate =
-    props.onOpen ?? (props.selectable ? props.onSelect : undefined);
   // The block's own conditions always hold, with those of the block's place, such as a related block's link.
   const fixed = [...(props.block.filter ?? []), ...(props.fixed ?? [])];
   const state = useRecordQuery(props.table, props.block.views, fixed);
-  const { page, setPage } = state;
-  const records = useRecords(props.table.name, page, true, state.query);
+  const group = props.table.fields.find(
+    (field) => field.name === props.block.groupBy && field.kind === 'choice',
+  );
+  const totals = Object.fromEntries(
+    Object.entries(props.block.totals ?? {}).filter(([name]) =>
+      props.table.fields.some((field) => field.name === name),
+    ),
+  );
+  const summed = Object.keys(totals).length > 0;
+  const summary = useRecordTotals(
+    props.table.name,
+    state.query,
+    totals,
+    group?.name,
+    (summed || group !== undefined) && !props.preview,
+  );
   const views = props.block.views ?? [];
   const counts = useRecordCounts(
     props.table.name,
     [undefined, ...views].map((view) => effectiveQuery(view, {}, fixed)),
     props.block.counts === true && views.length > 0,
   );
-  const format = useBlockFormat(props.block);
-  const title = useFieldTitle();
   const columns = shownFields(props.table, props.block);
-  const total = records.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / RECORDS_PAGE_SIZE));
+  const list = {
+    table: props.table,
+    block: props.block,
+    columns,
+    selectable: props.selectable,
+    onSelect: props.onSelect,
+    ...(props.selected === undefined ? {} : { selected: props.selected }),
+    ...(props.onOpen ? { onOpen: props.onOpen } : {}),
+    ...(props.preview ? { preview: true } : {}),
+  };
+  // The groups, in the order of the field's choices, records without a choice last; only those that hold records.
+  const groups = group
+    ? [...(group.choices ?? []), null].flatMap((value) => {
+        const found = summary.data?.groups?.find(
+          (item) => item.value === value,
+        );
+        return found && found.count > 0 ? [found] : [];
+      })
+    : [];
+  const total = summary.data?.count;
 
   return (
     <BlockCard
       title={props.block.title}
       action={
-        records.isSuccess || props.action ? (
-          <div className='flex items-center gap-2'>
-            {records.isSuccess ? (
-              <span className='text-sm text-muted-foreground'>
-                {t('records.count', { count: total })}
-              </span>
-            ) : null}
-            {props.action}
-            {props.preview || !records.isSuccess ? null : (
-              <ExportCsvButton
-                table={props.table.name}
-                query={state.query}
-                fields={columns.map((field) => field.name)}
-                disabled={total === 0}
-              />
-            )}
-          </div>
-        ) : undefined
+        <div className='flex items-center gap-2'>
+          {group && total !== undefined ? (
+            <span className='text-sm text-muted-foreground'>
+              {t('records.count', { count: total })}
+            </span>
+          ) : null}
+          {props.preview ? null : (
+            <ExportCsvButton
+              table={props.table.name}
+              query={state.query}
+              fields={columns.map((field) => field.name)}
+            />
+          )}
+          {props.action}
+        </div>
       }
     >
       {props.note}
       <QueryBar {...state.bar} {...(props.block.counts ? { counts } : {})} />
+      {group ? (
+        summary.isError ? (
+          <p role='alert' className='text-sm text-destructive'>
+            {t('records.loadFailed')}
+          </p>
+        ) : !summary.data && !props.preview ? (
+          <p role='status' className='text-sm text-muted-foreground'>
+            {t('page.loading')}
+          </p>
+        ) : groups.length === 0 ? (
+          <RecordsTable {...list} query={state.query} sort={state} />
+        ) : (
+          <div className='grid gap-4'>
+            {groups.map((item) => (
+              <GroupSection
+                key={item.value ?? ''}
+                list={list}
+                group={group}
+                value={item.value}
+                count={item.count}
+                totals={summed ? item.totals : undefined}
+                query={state.query}
+                sort={state}
+              />
+            ))}
+            {summed && summary.data ? (
+              <TotalsLine
+                table={props.table}
+                block={props.block}
+                totals={summary.data.totals}
+                label={t('totals.all')}
+              />
+            ) : null}
+          </div>
+        )
+      ) : (
+        <RecordsTable
+          {...list}
+          query={state.query}
+          sort={state}
+          page={state.page}
+          setPage={state.setPage}
+          {...(summed && summary.data ? { totals: summary.data.totals } : {})}
+          showCount
+        />
+      )}
+    </BlockCard>
+  );
+}
+
+/** What a list of records needs from its block. */
+interface ListProps {
+  readonly table: DataTableView;
+  readonly block: PageBlock;
+  readonly columns: readonly FieldView[];
+  readonly selectable: boolean;
+  readonly selected?: number;
+  readonly onSelect: (id: number) => void;
+  readonly onOpen?: (id: number) => void;
+  readonly preview?: boolean;
+}
+
+/** The order of a list, and how a column header changes it. */
+type SortState = Pick<ReturnType<typeof useRecordQuery>, 'sort' | 'setSort'>;
+
+/** One group of a grouped table block: its choice, how many records it holds, its totals, and its records. */
+function GroupSection(props: {
+  readonly list: ListProps;
+  readonly group: FieldView;
+  readonly value: string | null;
+  readonly count: number;
+  readonly totals: RecordTotals['totals'] | undefined;
+  readonly query: RecordQuery;
+  readonly sort: SortState;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const [open, setOpen] = useState(true);
+  const [page, setPage] = useState(1);
+  const color =
+    props.value === null
+      ? undefined
+      : valueColor(props.list.block, props.group.name, props.value);
+  const name = props.value ?? t('kanban.noValue');
+  const query: RecordQuery = {
+    ...props.query,
+    conditions: [
+      ...(props.query.conditions ?? []),
+      props.value === null
+        ? { field: props.group.name, op: 'empty' }
+        : { field: props.group.name, op: 'eq', value: props.value },
+    ],
+  };
+  return (
+    <section aria-label={name} className='grid gap-2'>
+      <button
+        type='button'
+        aria-expanded={open}
+        className='flex items-center gap-2 text-left text-sm font-medium'
+        onClick={() => setOpen(!open)}
+      >
+        <ChevronRight
+          aria-hidden
+          className={`size-4 transition-transform ${open ? 'rotate-90' : ''}`}
+        />
+        {color ? <ValueBadge color={color}>{name}</ValueBadge> : name}
+        <span className='font-normal text-muted-foreground'>
+          {t('records.count', { count: props.count })}
+        </span>
+      </button>
+      {open ? (
+        <RecordsTable
+          {...props.list}
+          query={query}
+          sort={props.sort}
+          page={page}
+          setPage={setPage}
+          {...(props.totals ? { totals: props.totals } : {})}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+/** The totals of a grouped block over all its groups, under them. */
+function TotalsLine(props: {
+  readonly table: DataTableView;
+  readonly block: PageBlock;
+  readonly totals: RecordTotals['totals'];
+  readonly label: string;
+}): ReactElement {
+  const show = useTotalFormat();
+  const fields = shownFields(props.table, props.block).filter(
+    (field) => props.block.totals?.[field.name],
+  );
+  return (
+    <p className='flex flex-wrap gap-x-4 gap-y-1 border-t pt-2 text-sm'>
+      <span className='font-medium'>{props.label}</span>
+      {fields.map((field) => {
+        const kind = props.block.totals![field.name];
+        return (
+          <span key={field.name}>
+            {field.title}: {show(field, kind, props.totals)}
+          </span>
+        );
+      })}
+    </p>
+  );
+}
+
+/** How a total reads: the kind it is, then its value as the field shows values. */
+function useTotalFormat(): (
+  field: FieldView,
+  kind: TotalKind,
+  totals: RecordTotals['totals'],
+) => string {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { locale } = useLocale();
+  const format = useRecordFormat({
+    yes: t('records.yes'),
+    no: t('records.no'),
+  });
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  return (field, kind, totals) => {
+    const value = totals[totalKey(field.name, kind)];
+    const shown =
+      value === null || value === undefined
+        ? '—'
+        : kind === 'count' || kind === 'sum' || kind === 'avg'
+          ? number.format(Number(value))
+          : format(field, value);
+    return `${t(`totals.kinds.${kind}`)} ${shown}`;
+  };
+}
+
+/** A page of records as a table, with its own paging, the totals under its columns, and its rows coloured. */
+function RecordsTable(
+  props: ListProps & {
+    readonly query: RecordQuery;
+    readonly sort: SortState;
+    readonly page?: number;
+    readonly setPage?: (page: number) => void;
+    readonly totals?: RecordTotals['totals'];
+    /** Whether the list says how many records it holds above it. */
+    readonly showCount?: boolean;
+  },
+): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const [ownPage, setOwnPage] = useState(1);
+  const page = props.page ?? ownPage;
+  const setPage = props.setPage ?? setOwnPage;
+  const records = useRecords(props.table.name, page, true, props.query);
+  const format = useBlockFormat(props.block);
+  const title = useFieldTitle();
+  const showTotal = useTotalFormat();
+  const activate =
+    props.onOpen ?? (props.selectable ? props.onSelect : undefined);
+  const { columns } = props;
+  const total = records.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / RECORDS_PAGE_SIZE));
+  // The day the list is looked at, which row colours compare dates with.
+  const [today] = useState(() => localDay(new Date()));
+  const context = {
+    today,
+    ...(props.table.permissions.user
+      ? { user: props.table.permissions.user }
+      : {}),
+  };
+  const totals = props.totals;
+
+  return (
+    <div className='grid gap-2'>
+      {props.showCount && records.isSuccess ? (
+        <p className='text-sm text-muted-foreground'>
+          {t('records.count', { count: total })}
+        </p>
+      ) : null}
       {records.isError ? (
         <p role='alert' className='text-sm text-destructive'>
           {t('records.loadFailed')}
@@ -161,8 +421,8 @@ export function TableBlock(props: {
                   <th key={field.name} className='py-2 pr-3 font-medium'>
                     <SortHeader
                       field={field}
-                      sort={state.sort}
-                      onSort={state.setSort}
+                      sort={props.sort.sort}
+                      onSort={props.sort.setSort}
                     >
                       {title(field)}
                     </SortHeader>
@@ -174,6 +434,14 @@ export function TableBlock(props: {
               {records.data.records.map((record) => {
                 const selected =
                   props.onOpen === undefined && props.selected === record.id;
+                const tint = rowClass(
+                  rowColorOf(
+                    props.table.fields,
+                    props.block.rowColors,
+                    record,
+                    context,
+                  ),
+                );
                 return (
                   <tr
                     key={record.id}
@@ -181,13 +449,13 @@ export function TableBlock(props: {
                       props.selectable && !props.onOpen ? selected : undefined
                     }
                     tabIndex={activate ? 0 : undefined}
-                    className={
+                    className={`${
                       activate
                         ? selected
                           ? 'cursor-pointer border-b bg-primary/10 last:border-0'
                           : 'cursor-pointer border-b last:border-0 hover:bg-muted/50'
                         : 'border-b last:border-0'
-                    }
+                    } ${selected ? '' : tint}`}
                     onClick={activate ? () => activate(record.id) : undefined}
                     onKeyDown={
                       activate
@@ -209,11 +477,25 @@ export function TableBlock(props: {
                 );
               })}
             </tbody>
+            {totals ? (
+              <tfoot>
+                <tr className='border-t-2 font-medium'>
+                  {columns.map((field) => {
+                    const kind = props.block.totals?.[field.name];
+                    return (
+                      <td key={field.name} className='py-2 pr-3 align-top'>
+                        {kind ? showTotal(field, kind, totals) : null}
+                      </td>
+                    );
+                  })}
+                </tr>
+              </tfoot>
+            ) : null}
           </table>
         </div>
       )}
       {pages > 1 ? (
-        <div className='mt-3 flex items-center justify-end gap-2 text-sm'>
+        <div className='flex items-center justify-end gap-2 text-sm'>
           <Button
             variant='outline'
             size='sm'
@@ -233,7 +515,7 @@ export function TableBlock(props: {
           </Button>
         </div>
       ) : null}
-    </BlockCard>
+    </div>
   );
 }
 

@@ -680,6 +680,10 @@ const enUS = {
     },
   },
   blocks: {
+    groupRows: 'Group rows by',
+    groupRowsHint:
+      'The records are listed in a group per choice, each with how many it holds and its totals.',
+    noGroups: 'No groups',
     noChoiceField: 'The table has no choice field to group by yet.',
     groupBy: 'Columns by',
     groupByHint:
@@ -850,7 +854,36 @@ const enUS = {
     selectRecord: 'Select a row in the table to see its details.',
     edit: 'Edit',
   },
+  totals: {
+    title: 'Totals',
+    hint: 'Shown under the column, over every record the list holds with its search and conditions.',
+    none: 'No total',
+    of: 'Total of {{field}}',
+    all: 'All groups',
+    kinds: {
+      sum: 'Σ',
+      avg: 'Avg.',
+      min: 'Min.',
+      max: 'Max.',
+      count: 'Count',
+    },
+    names: {
+      sum: 'Sum',
+      avg: 'Average',
+      min: 'Lowest',
+      max: 'Highest',
+      count: 'Count of values',
+    },
+  },
+  rowColors: {
+    title: 'Row colours',
+    hint: 'Colours the rows whose record meets every condition, such as red while the deadline is before today. The first that matches wins.',
+    color: 'Colour',
+    remove: 'Remove this colour',
+    add: 'Add a row colour',
+  },
   conditions: {
+    today: 'today',
     me: 'Me (whoever is signed in)',
     button: 'Filter',
     clear: 'Clear filters',
@@ -921,6 +954,8 @@ const enUS = {
     table: 'Table',
   },
   export: {
+    listFormatLeftOut:
+      'The page {{page}} groups its records, shows totals or colours rows in {{blocks}} table block(s); the exported pages list the records without them.',
     formulasLeftOut:
       'The calculated fields of «{{table}}» ({{fields}}) are exported with their values but are not worked out by the generated code.',
     kanbanAsTable:

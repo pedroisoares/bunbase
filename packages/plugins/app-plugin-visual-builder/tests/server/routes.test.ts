@@ -285,6 +285,7 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderGetDataTable',
       'visualBuilderListRecords',
       'visualBuilderCreateRecord',
+      'visualBuilderRecordTotals',
       'visualBuilderExportRecords',
       'visualBuilderListPeople',
       'visualBuilderListLinkOptions',

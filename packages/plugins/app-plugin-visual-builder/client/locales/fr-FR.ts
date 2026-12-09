@@ -701,6 +701,10 @@ const frFR: VisualBuilderResource = {
     },
   },
   blocks: {
+    groupRows: 'Grouper les lignes par',
+    groupRowsHint:
+      'Les enregistrements sont listés dans un groupe par choix, chacun avec son nombre et ses totaux.',
+    noGroups: 'Aucun groupe',
     noChoiceField: 'La table n’a pas encore de champ de choix pour regrouper.',
     groupBy: 'Colonnes par',
     groupByHint:
@@ -876,7 +880,36 @@ const frFR: VisualBuilderResource = {
     selectRecord: 'Sélectionnez une ligne de la table pour voir son détail.',
     edit: 'Modifier',
   },
+  totals: {
+    title: 'Totaux',
+    hint: 'Affichés sous la colonne, sur tous les enregistrements de la liste avec sa recherche et ses conditions.',
+    none: 'Aucun total',
+    of: 'Total de {{field}}',
+    all: 'Tous les groupes',
+    kinds: {
+      sum: 'Σ',
+      avg: 'Moy.',
+      min: 'Min.',
+      max: 'Max.',
+      count: 'Nb',
+    },
+    names: {
+      sum: 'Somme',
+      avg: 'Moyenne',
+      min: 'Minimum',
+      max: 'Maximum',
+      count: 'Nombre de valeurs',
+    },
+  },
+  rowColors: {
+    title: 'Couleurs des lignes',
+    hint: 'Colore les lignes dont l’enregistrement remplit toutes les conditions, par exemple en rouge tant que l’échéance est avant aujourd’hui. La première qui correspond l’emporte.',
+    color: 'Couleur',
+    remove: 'Retirer cette couleur',
+    add: 'Ajouter une couleur de ligne',
+  },
   conditions: {
+    today: 'aujourd’hui',
     me: 'Moi (la personne connectée)',
     button: 'Filtrer',
     clear: 'Effacer les filtres',
@@ -947,6 +980,8 @@ const frFR: VisualBuilderResource = {
     table: 'Table',
   },
   export: {
+    listFormatLeftOut:
+      'La page {{page}} groupe les enregistrements, affiche des totaux ou colore des lignes dans {{blocks}} bloc(s) de tableau ; les pages exportées listent les enregistrements sans cela.',
     formulasLeftOut:
       'Les champs calculés de «{{table}}» ({{fields}}) sont exportés avec leurs valeurs, mais le code généré ne les calcule pas.',
     kanbanAsTable:
