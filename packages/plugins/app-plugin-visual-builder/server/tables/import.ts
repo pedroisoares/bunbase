@@ -15,6 +15,7 @@ import type {
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import { defaultValueAt } from '../../shared/defaults.js';
 import { meetsFormat } from '../../shared/formats.js';
+import { withFormulas } from '../../shared/formulas.js';
 import { takeSequenceValues } from './sequences.js';
 
 import {
@@ -27,6 +28,7 @@ import {
   type ImportProblemCode,
   type ImportRequest,
   type ImportResult,
+  type RecordValue,
 } from '../../shared/data.js';
 import {
   labelFieldOf,
@@ -486,7 +488,8 @@ export class VisualBuilderImport {
       const line = index + 2;
       const record: Record<string, unknown> = {};
       columns.forEach((field, column) => {
-        if (!field) return;
+        // A calculated field's column is read past: the builder works its value out.
+        if (!field || field.formula) return;
         const text = (cells[column] ?? '').trim();
         if (text === '') {
           if (field.required && !field.defaultValue && !field.sequence)
@@ -547,6 +550,16 @@ export class VisualBuilderImport {
           record[field.name] =
             field.kind === 'datetime' ? new Date(value as string) : value;
         }
+      // A calculated field is worked out from the row, whatever the file holds for it.
+      if (table.fields.some((field) => field.formula)) {
+        const view: Record<string, RecordValue> = {};
+        for (const [key, value] of Object.entries(record))
+          view[key] =
+            value instanceof Date
+              ? value.toISOString()
+              : ((value as RecordValue | undefined) ?? null);
+        Object.assign(record, withFormulas(table.fields, view));
+      }
       for (const field of table.fields) {
         const condition = field.requiredWhen;
         const key =

@@ -208,6 +208,8 @@ const frFR: VisualBuilderResource = {
     close: 'Fermer',
   },
   errors: {
+    FIELD_IN_FORMULA:
+      'D’autres champs calculés lisent ce champ : modifiez d’abord leurs formules.',
     TABLE_RECORDS_LINKED:
       'Des enregistrements d’autres tables sont liés à ceux de cette table. Videz d’abord ces tables, ou effacez ces champs dans leurs enregistrements.',
     DOCUMENT_EXISTS: 'Un document porte déjà ce nom.',
@@ -255,6 +257,8 @@ const frFR: VisualBuilderResource = {
       'Donnez à un administrateur ce code, qui retrouve la cause dans le journal du serveur : {{requestId}}.',
     noResponse: 'Le serveur n’a pas répondu. Vérifiez la connexion.',
     violations: {
+      formula:
+        'Une formule doit lire des champs utilisables, appeler des fonctions connues avec les bonnes valeurs et donner ce que le champ contient ; elle ne peut pas se lire elle-même, et des champs calculés ne peuvent pas se lire en boucle. Un champ obligatoire ou unique n’est pas calculé.',
       sequence:
         'La numérotation ne fonctionne que sur un champ texte unique, avec un préfixe d’au plus 20 lettres, chiffres, espaces ou - / . _ # et 1 à 10 chiffres ; elle n’accepte ni format ni valeur par défaut.',
       defaultValue:
@@ -420,6 +424,23 @@ const frFR: VisualBuilderResource = {
       "La table que montre cette page n'existe plus. Supprimez la page ou recréez la table.",
   },
   behaviour: {
+    formula: 'Champ calculé',
+    formulaOn: 'Calculer ce champ avec une formule',
+    formulaExpression: 'Formule',
+    formulaFields: 'Champs que la formule peut lire',
+    formulaInvalid: 'La formule ne peut pas être utilisée :',
+    formulaValid: 'La formule donne un(e) {{type}}.',
+    formulaHelp: 'Ce qu’une formule peut utiliser',
+    formulaSyntax:
+      '{champ} lit un champ ; nombres, "texte", TRUE et FALSE ; + - * /, & joint des textes, = <> < <= > >= comparent ; par exemple IF({urgent}, "Haute", "Normale") ou DAYS({fermeLe}, {ouvertLe}).',
+    formulaHint:
+      'La valeur est calculée à chaque enregistrement, et pour tous les enregistrements dès que la formule est enregistrée ; personne ne la saisit. Il n’y a pas de TODAY() : une valeur stockée deviendrait périmée.',
+    formulaTypes: {
+      number: 'nombre',
+      text: 'texte',
+      boolean: 'oui ou non',
+      date: 'date',
+    },
     sequence: 'Numérotation automatique',
     sequenceOn:
       'Numéroter automatiquement les nouveaux enregistrements (protocole)',
@@ -910,6 +931,8 @@ const frFR: VisualBuilderResource = {
     table: 'Table',
   },
   export: {
+    formulasLeftOut:
+      'Les champs calculés de «{{table}}» ({{fields}}) sont exportés avec leurs valeurs, mais le code généré ne les calcule pas.',
     usersAsText:
       'Les champs utilisateur de «{{table}}» ({{fields}}) deviennent du texte contenant l’id de l’utilisateur ; le code généré ne vérifie pas l’utilisateur et ne le prévient pas.',
     documentsLeftOut:

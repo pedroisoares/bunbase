@@ -202,6 +202,8 @@ const enUS = {
     close: 'Close',
   },
   errors: {
+    FIELD_IN_FORMULA:
+      'Other calculated fields read this field: change their formulas first.',
     TABLE_RECORDS_LINKED:
       'Records of other tables link to the records of this table. Empty those tables first, or clear those fields in their records.',
     DOCUMENT_EXISTS: 'A document with this name already exists.',
@@ -243,6 +245,8 @@ const enUS = {
       'Give an administrator this code, which finds the cause in the server log: {{requestId}}.',
     noResponse: 'The server did not answer. Check your connection.',
     violations: {
+      formula:
+        'A formula must read fields this one can use, call known functions with the right values, and give what the field holds; it cannot read itself, and calculated fields cannot read each other in a circle. A required or unique field is not calculated.',
       sequence:
         'Numbering works only on a unique text field, with a prefix of at most 20 letters, digits, spaces or - / . _ # and 1 to 10 digits; it takes no format or default value.',
       defaultValue:
@@ -402,6 +406,23 @@ const enUS = {
       'The table this page shows no longer exists. Delete the page, or create the table again.',
   },
   behaviour: {
+    formula: 'Calculated field',
+    formulaOn: 'Calculate this field with a formula',
+    formulaExpression: 'Formula',
+    formulaFields: 'Fields the formula can read',
+    formulaInvalid: 'The formula cannot be used:',
+    formulaValid: 'The formula gives a {{type}}.',
+    formulaHelp: 'What a formula can use',
+    formulaSyntax:
+      '{field} reads a field; numbers, "text", TRUE and FALSE; + - * /, & joins texts, = <> < <= > >= compare; for example IF({urgent}, "High", "Normal") or DAYS({closedOn}, {openedOn}).',
+    formulaHint:
+      'The value is worked out whenever a record is saved, and for every record as soon as the formula is saved; nobody types it. There is no TODAY(): a stored value would go stale.',
+    formulaTypes: {
+      number: 'number',
+      text: 'text',
+      boolean: 'yes or no',
+      date: 'date',
+    },
     sequence: 'Automatic numbering',
     sequenceOn: 'Number new records automatically (protocol)',
     sequencePrefix: 'Prefix',
@@ -884,6 +905,8 @@ const enUS = {
     table: 'Table',
   },
   export: {
+    formulasLeftOut:
+      'The calculated fields of «{{table}}» ({{fields}}) are exported with their values but are not worked out by the generated code.',
     usersAsText:
       'The user fields of «{{table}}» ({{fields}}) become plain text holding the user’s id; the generated code neither checks the user nor notifies them.',
     documentsLeftOut:

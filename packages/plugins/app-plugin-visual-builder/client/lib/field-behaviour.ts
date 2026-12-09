@@ -5,6 +5,13 @@ import type {
   TableView,
 } from '../../shared/tables.js';
 import { DEFAULT_KINDS, type FieldDefault } from '../../shared/defaults.js';
+import {
+  FORMULA_KINDS,
+  checkFormula,
+  formulaTypeOf,
+  type FieldFormula,
+  type FormulaCheck,
+} from '../../shared/formulas.js';
 import { meetsFormat } from '../../shared/formats.js';
 import {
   MAX_SEQUENCE_DIGITS,
@@ -217,4 +224,59 @@ export function sameSequence(
     a.yearly === b.yearly &&
     a.timeZone === b.timeZone
   );
+}
+
+/** What the formula editor holds: whether the field is calculated, and the expression as typed. */
+export interface FormulaDraft {
+  readonly on: boolean;
+  readonly expression: string;
+}
+
+/** Whether `field` may be calculated: a text, number, yes or no or date field that is neither required nor unique. */
+export function mayCalculate(field: FieldView): boolean {
+  return (
+    field.kind !== 'system' &&
+    FORMULA_KINDS.includes(field.kind) &&
+    !field.required &&
+    !field.unique
+  );
+}
+
+/** The editor's starting point for `field`'s formula. */
+export function formulaDraftOf(field: FieldView): FormulaDraft {
+  return {
+    on: !!field.formula,
+    expression: field.formula?.expression ?? '',
+  };
+}
+
+/**
+ * The formula `draft` gives `field` of `table`: `null` when it is not calculated, or undefined while the expression
+ * cannot be used, with the reason in `check`.
+ */
+export function formulaOf(
+  table: TableView,
+  field: FieldView,
+  draft: FormulaDraft,
+): {
+  readonly formula: FieldFormula | null | undefined;
+  readonly check?: FormulaCheck;
+} {
+  if (!draft.on) return { formula: null };
+  const expression = draft.expression.trim();
+  if (!expression) return { formula: undefined };
+  const result =
+    field.kind === 'system' ? undefined : formulaTypeOf(field.kind);
+  const check = checkFormula(expression, table.fields, result);
+  if (!check.ok) return { formula: undefined, check };
+  if (check.fields.includes(field.name))
+    return {
+      formula: undefined,
+      check: {
+        ok: false,
+        message: 'A formula cannot read its own field.',
+        at: 0,
+      },
+    };
+  return { formula: { expression }, check };
 }

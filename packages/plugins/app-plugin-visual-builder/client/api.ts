@@ -37,6 +37,7 @@ import type { CommentView } from '../shared/comments.js';
 import type { ExportRequest, ExportResult } from '../shared/export.js';
 import type { FieldDefault } from '../shared/defaults.js';
 import type { TextFormat } from '../shared/formats.js';
+import type { FieldFormula } from '../shared/formulas.js';
 import type { FieldSequence } from '../shared/sequences.js';
 import type {
   OpenPageView,
@@ -163,6 +164,7 @@ export type TableAction =
         readonly format?: TextFormat | null;
         readonly defaultValue?: FieldDefault | null;
         readonly sequence?: FieldSequence | null;
+        readonly formula?: FieldFormula | null;
         readonly restricted?: boolean;
       };
     }

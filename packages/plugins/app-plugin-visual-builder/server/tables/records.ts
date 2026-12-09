@@ -6,6 +6,7 @@
  * records they created, and which restricted fields they may not read or change. Every change a person or a rule makes
  * is kept in the record's history.
  */
+import { withFormulas } from '../../shared/formulas.js';
 import { forgetComments } from './comments.js';
 import { ApiError } from '@nocobase/app-server/router';
 import type {
@@ -45,6 +46,7 @@ import {
   type FieldView,
   type TableView,
   USER_COLUMN_LENGTH,
+  writtenByBuilder,
 } from '../../shared/tables.js';
 import type { VisualBuilderTables } from './service.js';
 
@@ -402,21 +404,45 @@ export interface PeopleLookup {
   existing(ids: readonly string[]): Promise<ReadonlySet<string>>;
 }
 
-/** A value given for a numbered field, which only the builder writes. */
+/** How many records a recalculation reads at a time. */
+const RECALCULATE_BATCH = 500;
+
+/** A value given for a numbered or calculated field, which only the builder writes. */
 export function numberedViolations(
   table: TableView,
   values: RecordValues,
 ): Violation[] {
   return table.fields.flatMap((field) =>
-    field.sequence && values[field.name] !== undefined
+    writtenByBuilder(field) && values[field.name] !== undefined
       ? [
           {
             field: field.name,
-            description: 'This field is numbered automatically.',
+            description: field.sequence
+              ? 'This field is numbered automatically.'
+              : 'This field is calculated automatically.',
           },
         ]
       : [],
   );
+}
+
+/**
+ * The calculated fields of `table` worked out for the record `values` leave, after `before`: on a creation every one,
+ * on a change only those whose value changes.
+ */
+export function calculated(
+  table: TableView,
+  values: RecordValues,
+  before?: BuilderRecord,
+): RecordValues {
+  const computed = withFormulas(table.fields, { ...before, ...values });
+  return before
+    ? Object.fromEntries(
+        Object.entries(computed).filter(
+          ([name, value]) => before[name] !== value,
+        ),
+      )
+    : computed;
 }
 
 /** `values` with the default of each field it does not name, as a record created at `at` starts. */
@@ -718,13 +744,14 @@ export class VisualBuilderRecords {
     if (forbidden.length) throw invalidValues(forbidden);
     await this.tables.ensureOwnerColumn(name);
     const at = new Date();
-    const values = await this.automated(
+    const automated = await this.automated(
       table,
       'created',
       undefined,
       withDefaults(table, input, at),
       options.automate,
     );
+    const values = { ...automated, ...calculated(table, automated) };
     const data = this.checked(table, values, 'create');
     await this.checkReferences(table, values);
     // Numbers are taken once the record is known to be valid, so that a refused record uses none.
@@ -773,13 +800,17 @@ export class VisualBuilderRecords {
     ];
     if (forbidden.length) throw invalidValues(forbidden);
     const before = this.answer(table, row, await this.fileCounts(table, [id]));
-    const values = await this.automated(
+    const automated = await this.automated(
       table,
       'updated',
       before,
       input,
       options.automate,
     );
+    const values = {
+      ...automated,
+      ...calculated(table, automated, before),
+    };
     const data = this.checked(table, values, 'update', before);
     await this.checkReferences(table, values, id);
     const { record } = await this.connection()
@@ -798,6 +829,40 @@ export class VisualBuilderRecords {
       options,
     );
     return this.answer(visibleTable(table, access), record, counts);
+  }
+
+  /**
+   * Works the calculated fields of every record of `name` out again, as after a formula is set or changed, and saves
+   * the values that differ. It is not a person's change, so it keeps no history and leaves `updatedAt` as it was.
+   * Answers how many records changed.
+   */
+  public async recalculate(name: string): Promise<number> {
+    const table = await this.tables.get(name);
+    if (!table.fields.some((field) => field.formula)) return 0;
+    const repository = this.connection().repository(table.collection);
+    let changed = 0;
+    for (let offset = 0; ; offset += RECALCULATE_BATCH) {
+      const rows = await repository.findMany({
+        sort: (builder) => [builder.field('id').asc()],
+        limit: RECALCULATE_BATCH,
+        offset,
+      });
+      for (const row of rows) {
+        const record = this.answer(table, row);
+        const values = calculated(table, {}, record);
+        if (!Object.keys(values).length) continue;
+        const data: Record<string, unknown> = {};
+        for (const field of table.fields)
+          if (field.name in values)
+            data[field.name] = stored(field, values[field.name] ?? null);
+        await repository.updateOne({
+          filter: { id: record.id } as never,
+          values: data as never,
+        });
+        changed += 1;
+      }
+      if (rows.length < RECALCULATE_BATCH) return changed;
+    }
   }
 
   /**

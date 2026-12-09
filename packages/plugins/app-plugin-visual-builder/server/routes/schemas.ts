@@ -18,6 +18,10 @@ import {
   type FieldSequence,
 } from '../../shared/sequences.js';
 import {
+  MAX_FORMULA_LENGTH,
+  type FieldFormula,
+} from '../../shared/formulas.js';
+import {
   MAX_LINK_OPTIONS,
   MAX_RECORDS_PAGE_SIZE,
   type BuilderRecord,
@@ -361,6 +365,16 @@ export const FieldSequenceSchema: z.ZodType<FieldSequence> = z
       'The numbering of a unique text field: each new record gets `prefix`, the year in `timeZone` and a dash when `yearly` (starting again at 1 each year), and the next number with at least `digits` digits, such as `CH-2026-000123`. Numbers records already hold are skipped and numbers are never given twice.',
   });
 
+export const FieldFormulaSchema: z.ZodType<FieldFormula> = z
+  .strictObject({
+    expression: z.string().trim().min(1).max(MAX_FORMULA_LENGTH),
+  })
+  .meta({
+    ref: 'VisualBuilderFieldFormula',
+    description:
+      'The expression a calculated field is worked out with from the fields of its record, such as `{quantity} * {unitPrice}` or `IF({urgent}, "High", "Normal")`: `{field}` reads a field; numbers, `"text"`, `TRUE` and `FALSE`; `+ - * /`, `&` to join texts, `= <> < <= > >=`; and the functions IF, AND, OR, NOT, ROUND, ABS, MIN, MAX, SUM, CONCAT, UPPER, LOWER, TRIM, LEN, DAYS, ADD_DAYS, YEAR, MONTH, DAY, ISBLANK and COALESCE.',
+  });
+
 export const FieldPatchSchema: z.ZodType<
   TitlesPatch & {
     readonly choices?: readonly string[];
@@ -370,6 +384,7 @@ export const FieldPatchSchema: z.ZodType<
     readonly format?: TextFormat | null;
     readonly defaultValue?: FieldDefault | null;
     readonly sequence?: FieldSequence | null;
+    readonly formula?: FieldFormula | null;
     readonly restricted?: boolean;
   }
 > = z
@@ -403,6 +418,10 @@ export const FieldPatchSchema: z.ZodType<
     sequence: FieldSequenceSchema.nullable().optional().meta({
       description:
         'Numbers the records of a unique text field from now on; `null` lets people fill it in again. Values already stored are kept.',
+    }),
+    formula: FieldFormulaSchema.nullable().optional().meta({
+      description:
+        'Calculates a text, number, yes or no or date field that is neither required nor unique from the fields of its record; every record is worked out again at once. `null` lets people fill it in again, keeping the values stored.',
     }),
     restricted: z.boolean().optional().meta({
       description:
@@ -480,6 +499,10 @@ export const FieldViewSchema: z.ZodType<FieldView> = z
     sequence: FieldSequenceSchema.optional().meta({
       description:
         'Present on a unique text field the builder numbers; the records API refuses a value for it.',
+    }),
+    formula: FieldFormulaSchema.optional().meta({
+      description:
+        'Present on a calculated field; the records API refuses a value for it.',
     }),
     restricted: z.literal(true).optional().meta({
       description:
@@ -1491,6 +1514,11 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             fields: z.array(z.string()),
           }),
           z.object({
+            code: z.literal('formulasLeftOut'),
+            table: z.string(),
+            fields: z.array(z.string()),
+          }),
+          z.object({
             code: z.literal('usersAsText'),
             table: z.string(),
             fields: z.array(z.string()),
@@ -1524,7 +1552,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });

@@ -55,6 +55,7 @@ export function errorKey(error: unknown): string {
     case 'IMPORT_TOO_LARGE':
     case 'NOT_RECORD_OWNER':
     case 'FIELD_NOT_CHANGEABLE':
+    case 'FIELD_IN_FORMULA':
       return `errors.${reason}`;
     default:
       return 'errors.unknown';
@@ -78,6 +79,7 @@ const VIOLATION_KEYS: Readonly<Record<string, string>> = {
   format: 'errors.violations.format',
   defaultValue: 'errors.violations.defaultValue',
   sequence: 'errors.violations.sequence',
+  formula: 'errors.violations.formula',
 };
 
 /**

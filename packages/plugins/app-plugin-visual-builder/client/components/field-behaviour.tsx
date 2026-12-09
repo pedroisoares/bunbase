@@ -9,9 +9,16 @@ import type {
 } from '../../shared/tables.js';
 import type {
   DefaultDraft,
+  FormulaDraft,
   RequiredWhenDraft,
   SequenceDraft,
 } from '../lib/field-behaviour.js';
+import {
+  FORMULA_FUNCTIONS,
+  MAX_FORMULA_LENGTH,
+  checkFormula,
+  type FormulaCheck,
+} from '../../shared/formulas.js';
 import {
   MAX_SEQUENCE_DIGITS,
   MAX_SEQUENCE_PREFIX,
@@ -350,6 +357,105 @@ export function SequenceEditor(props: {
           )}
           <p className='text-xs text-muted-foreground'>
             {t('behaviour.sequenceHint')}
+          </p>
+        </>
+      ) : null}
+    </fieldset>
+  );
+}
+
+/**
+ * The formula of a calculated field: the expression, buttons that write in the fields it may read, the functions it may
+ * call, and whether it can be used, with why not.
+ */
+export function FormulaEditor(props: {
+  readonly table: TableView;
+  readonly field: FieldView;
+  readonly value: FormulaDraft;
+  readonly check: FormulaCheck | undefined;
+  readonly onChange: (value: FormulaDraft) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { value, check } = props;
+  const readable = props.table.fields.filter(
+    (field) =>
+      field.name !== props.field.name &&
+      checkFormula(`{${field.name}}`, props.table.fields).ok,
+  );
+  const insert = (text: string) =>
+    props.onChange({
+      ...value,
+      expression: `${value.expression}${value.expression && !/\s$/u.test(value.expression) ? ' ' : ''}${text}`,
+    });
+  const title = (field: FieldView) =>
+    field.kind === 'system'
+      ? t(`table.systemTitles.${field.name}`)
+      : field.title;
+  return (
+    <fieldset className='grid gap-2 rounded-lg border p-3 text-sm'>
+      <legend className='px-1 font-medium'>{t('behaviour.formula')}</legend>
+      <label className='flex items-center gap-2'>
+        <input
+          type='checkbox'
+          checked={value.on}
+          onChange={(event) =>
+            props.onChange({ ...value, on: event.target.checked })
+          }
+        />
+        {t('behaviour.formulaOn')}
+      </label>
+      {value.on ? (
+        <>
+          <textarea
+            rows={3}
+            spellCheck={false}
+            aria-label={t('behaviour.formulaExpression')}
+            aria-invalid={check?.ok === false || undefined}
+            maxLength={MAX_FORMULA_LENGTH}
+            placeholder='{quantity} * {unitPrice}'
+            className={`font-mono ${SELECT_CLASS} h-auto`}
+            value={value.expression}
+            onChange={(event) =>
+              props.onChange({ ...value, expression: event.target.value })
+            }
+          />
+          <div
+            role='group'
+            aria-label={t('behaviour.formulaFields')}
+            className='flex flex-wrap gap-1'
+          >
+            {readable.map((field) => (
+              <button
+                key={field.name}
+                type='button'
+                className='rounded border px-1.5 py-0.5 text-xs hover:bg-muted'
+                title={`{${field.name}}`}
+                onClick={() => insert(`{${field.name}}`)}
+              >
+                {title(field)}
+              </button>
+            ))}
+          </div>
+          {check?.ok === false ? (
+            <p role='alert' className='text-xs text-destructive'>
+              {t('behaviour.formulaInvalid')} <code>{check.message}</code>
+            </p>
+          ) : check?.ok ? (
+            <p role='status' className='text-xs text-muted-foreground'>
+              {t('behaviour.formulaValid', {
+                type: t(`behaviour.formulaTypes.${check.type}`),
+              })}
+            </p>
+          ) : null}
+          <details className='text-xs text-muted-foreground'>
+            <summary className='cursor-pointer'>
+              {t('behaviour.formulaHelp')}
+            </summary>
+            <p className='mt-1'>{t('behaviour.formulaSyntax')}</p>
+            <p className='mt-1 font-mono'>{FORMULA_FUNCTIONS.join(', ')}</p>
+          </details>
+          <p className='text-xs text-muted-foreground'>
+            {t('behaviour.formulaHint')}
           </p>
         </>
       ) : null}

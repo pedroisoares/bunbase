@@ -52,6 +52,12 @@ export type ExportWarning =
       readonly table: string;
       readonly fields: readonly string[];
     }
+  /** The calculated fields of a table, exported as plain fields that the generated code does not work out. */
+  | {
+      readonly code: 'formulasLeftOut';
+      readonly table: string;
+      readonly fields: readonly string[];
+    }
   /** The user fields of a table, exported as text fields holding the user's id. */
   | {
       readonly code: 'usersAsText';

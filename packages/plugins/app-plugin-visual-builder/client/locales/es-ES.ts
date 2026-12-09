@@ -206,6 +206,8 @@ const esES: VisualBuilderResource = {
     close: 'Cerrar',
   },
   errors: {
+    FIELD_IN_FORMULA:
+      'Otros campos calculados leen este campo: cambia primero sus fórmulas.',
     TABLE_RECORDS_LINKED:
       'Registros de otras tablas están vinculados a los de esta. Vacía antes esas tablas, o borra esos campos en sus registros.',
     DOCUMENT_EXISTS: 'Ya existe un documento con este nombre.',
@@ -250,6 +252,8 @@ const esES: VisualBuilderResource = {
       'Da a un administrador este código, que localiza la causa en el registro del servidor: {{requestId}}.',
     noResponse: 'El servidor no respondió. Comprueba la conexión.',
     violations: {
+      formula:
+        'Una fórmula debe leer campos que este puede usar, llamar funciones conocidas con los valores correctos y dar lo que guarda el campo; no puede leerse a sí misma, y los campos calculados no pueden leerse en círculo. Un campo obligatorio o único no se calcula.',
       sequence:
         'La numeración solo funciona en un campo de texto único, con un prefijo de hasta 20 letras, dígitos, espacios o - / . _ # y de 1 a 10 dígitos; no admite formato ni valor predeterminado.',
       defaultValue:
@@ -410,6 +414,23 @@ const esES: VisualBuilderResource = {
       'La tabla que muestra esta página ya no existe. Elimina la página o vuelve a crear la tabla.',
   },
   behaviour: {
+    formula: 'Campo calculado',
+    formulaOn: 'Calcular este campo con una fórmula',
+    formulaExpression: 'Fórmula',
+    formulaFields: 'Campos que la fórmula puede leer',
+    formulaInvalid: 'La fórmula no se puede usar:',
+    formulaValid: 'La fórmula da {{type}}.',
+    formulaHelp: 'Qué puede usar una fórmula',
+    formulaSyntax:
+      '{campo} lee un campo; números, "texto", TRUE y FALSE; + - * /, & une textos, = <> < <= > >= comparan; por ejemplo IF({urgente}, "Alta", "Normal") o DAYS({cerradoEl}, {abiertoEl}).',
+    formulaHint:
+      'El valor se calcula cada vez que se guarda un registro, y para todos los registros en cuanto se guarda la fórmula; nadie lo escribe. No hay TODAY(): un valor guardado quedaría desactualizado.',
+    formulaTypes: {
+      number: 'número',
+      text: 'texto',
+      boolean: 'sí o no',
+      date: 'fecha',
+    },
     sequence: 'Numeración automática',
     sequenceOn: 'Numerar automáticamente los registros nuevos (protocolo)',
     sequencePrefix: 'Prefijo',
@@ -896,6 +917,8 @@ const esES: VisualBuilderResource = {
     table: 'Tabla',
   },
   export: {
+    formulasLeftOut:
+      'Los campos calculados de «{{table}}» ({{fields}}) se exportan con sus valores, pero el código generado no los calcula.',
     usersAsText:
       'Los campos de usuario de «{{table}}» ({{fields}}) pasan a ser texto con el id del usuario; el código generado no comprueba al usuario ni le avisa.',
     documentsLeftOut:

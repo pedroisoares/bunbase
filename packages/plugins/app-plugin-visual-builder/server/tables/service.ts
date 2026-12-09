@@ -11,6 +11,13 @@ import type {
   FieldDefinition,
   RelationFieldDefinition,
 } from '@nocobase/db';
+import {
+  FORMULA_KINDS,
+  checkFormula,
+  formulaOrder,
+  formulaTypeOf,
+  type FieldFormula,
+} from '../../shared/formulas.js';
 import { forgetComments } from './comments.js';
 import { ApiError } from '@nocobase/app-server/router';
 
@@ -509,6 +516,7 @@ export class VisualBuilderTables {
       readonly format?: TextFormat | null;
       readonly defaultValue?: FieldDefault | null;
       readonly sequence?: FieldSequence | null;
+      readonly formula?: FieldFormula | null;
       readonly restricted?: boolean;
     },
   ): Promise<TableView> {
@@ -529,6 +537,7 @@ export class VisualBuilderTables {
             : patch.defaultValue,
         sequence:
           patch.sequence === undefined ? current.sequence : patch.sequence,
+        formula: patch.formula === undefined ? current.formula : patch.formula,
       },
     );
     if (behaviourViolations.length)
@@ -605,6 +614,7 @@ export class VisualBuilderTables {
       patch.format !== undefined ||
       patch.defaultValue !== undefined ||
       patch.sequence !== undefined ||
+      patch.formula !== undefined ||
       patch.restricted !== undefined
     )
       await this.saveBehaviour(name, field, {
@@ -621,6 +631,10 @@ export class VisualBuilderTables {
           patch.sequence === undefined
             ? current.sequence
             : (patch.sequence ?? undefined),
+        formula:
+          patch.formula === undefined
+            ? current.formula
+            : (patch.formula ?? undefined),
         transitions:
           patch.transitions === undefined
             ? current.transitions
@@ -764,6 +778,19 @@ export class VisualBuilderTables {
         const field = table.fields.find((item) => item.name === change.field);
         if (!field || field.kind === 'system')
           throw fieldNotFound(change.table, change.field);
+        const readers = table.fields.filter((item) => {
+          if (!item.formula || item.name === field.name) return false;
+          const check = checkFormula(item.formula.expression, table.fields);
+          return check.ok && check.fields.includes(field.name);
+        });
+        if (readers.length)
+          throw new ApiError({
+            status: 'FAILED_PRECONDITION',
+            reason: 'FIELD_IN_FORMULA',
+            domain,
+            message: `The calculated fields ${readers.map((item) => `"${item.name}"`).join(', ')} read "${field.name}": change their formulas first.`,
+            metadata: { fields: readers.map((item) => item.name).join(', ') },
+          });
         const column =
           field.kind === 'link' ? linkColumnOf(field.name) : field.name;
         const indexes = (
@@ -858,6 +885,7 @@ export class VisualBuilderTables {
       format: behaviour.format ?? null,
       defaultValue: behaviour.defaultValue ?? null,
       sequence: behaviour.sequence ?? null,
+      formula: behaviour.formula ?? null,
       restricted: behaviour.restricted ? true : null,
       updatedAt: new Date(),
     };
@@ -868,6 +896,7 @@ export class VisualBuilderTables {
       !behaviour.format &&
       !behaviour.defaultValue &&
       !behaviour.sequence &&
+      !behaviour.formula &&
       !behaviour.restricted
     ) {
       if (existing) await repository.deleteMany({ filter });
@@ -897,6 +926,7 @@ export class VisualBuilderTables {
           format: isTextFormat(row.format) ? row.format : undefined,
           defaultValue: json<FieldDefault>(row.defaultValue),
           sequence: json<FieldSequence>(row.sequence),
+          formula: json<FieldFormula>(row.formula),
           restricted: !!row.restricted,
         },
       ]),
@@ -936,9 +966,17 @@ export class VisualBuilderTables {
           }).length
             ? behaviour.sequence
             : undefined;
+        const formula =
+          behaviour.formula &&
+          !behaviourProblems(table, field, field.choices ?? [], {
+            formula: behaviour.formula,
+          }).length
+            ? behaviour.formula
+            : undefined;
         return {
           ...field,
           ...(sequence ? { sequence } : {}),
+          ...(formula ? { formula } : {}),
           ...(transitions ? { transitions } : {}),
           ...(requiredWhen ? { requiredWhen } : {}),
           ...(format ? { format } : {}),
@@ -1102,9 +1140,20 @@ export function behaviourProblems(
     readonly format?: TextFormat | null;
     readonly defaultValue?: FieldDefault | null;
     readonly sequence?: FieldSequence | null;
+    readonly formula?: FieldFormula | null;
   },
 ): { field: string; description: string }[] {
   const problems: { field: string; description: string }[] = [];
+  if (patch.formula) {
+    const problem = formulaProblem(table, field, patch.formula);
+    if (problem) problems.push({ field: 'formula', description: problem });
+    else if (patch.format || patch.defaultValue || patch.sequence)
+      problems.push({
+        field: 'formula',
+        description:
+          'A calculated field takes no format, default or numbering: the builder writes its values.',
+      });
+  }
   if (patch.sequence) {
     const problem = sequenceProblem(field, patch.sequence);
     if (problem) problems.push({ field: 'sequence', description: problem });
@@ -1205,6 +1254,30 @@ function defaultProblem(
       return undefined;
     }
   }
+}
+
+/** Why `formula` cannot calculate `field` of `table`, or undefined when it can. */
+function formulaProblem(
+  table: TableView,
+  field: FieldView,
+  formula: FieldFormula,
+): string | undefined {
+  const result =
+    field.kind === 'system' ? undefined : formulaTypeOf(field.kind);
+  if (!result || !FORMULA_KINDS.includes(field.kind as FieldKind))
+    return 'Only a text, number, yes or no or date field is calculated.';
+  if (field.required || field.unique)
+    return 'A calculated field is neither required nor unique: its value follows the record.';
+  const check = checkFormula(formula.expression, table.fields, result);
+  if (!check.ok) return check.message;
+  if (check.fields.includes(field.name))
+    return 'A formula cannot read its own field.';
+  const fields = table.fields.map((item) =>
+    item.name === field.name ? { ...item, formula } : item,
+  );
+  if (!formulaOrder(fields))
+    return 'Calculated fields cannot read each other in a circle.';
+  return undefined;
 }
 
 /** Why `sequence` cannot number `field`, or undefined when it can. */

@@ -205,6 +205,8 @@ const deDE: VisualBuilderResource = {
     close: 'Schließen',
   },
   errors: {
+    FIELD_IN_FORMULA:
+      'Andere berechnete Felder lesen dieses Feld: ändern Sie zuerst deren Formeln.',
     TABLE_RECORDS_LINKED:
       'Datensätze anderer Tabellen verweisen auf die Datensätze dieser Tabelle. Leeren Sie zuerst diese Tabellen oder leeren Sie diese Felder in deren Datensätzen.',
     DOCUMENT_EXISTS: 'Es gibt bereits ein Dokument mit diesem Namen.',
@@ -253,6 +255,8 @@ const deDE: VisualBuilderResource = {
       'Geben Sie einem Administrator diesen Code, mit dem er die Ursache im Serverprotokoll findet: {{requestId}}.',
     noResponse: 'Der Server hat nicht geantwortet. Prüfen Sie die Verbindung.',
     violations: {
+      formula:
+        'Eine Formel muss verwendbare Felder lesen, bekannte Funktionen mit passenden Werten aufrufen und ergeben, was das Feld enthält; sie kann sich nicht selbst lesen, und berechnete Felder können sich nicht im Kreis lesen. Ein Pflicht- oder eindeutiges Feld wird nicht berechnet.',
       sequence:
         'Nummerierung gibt es nur für ein eindeutiges Textfeld, mit einem Präfix aus höchstens 20 Buchstaben, Ziffern, Leerzeichen oder - / . _ # und 1 bis 10 Stellen; sie hat kein Format und keinen Standardwert.',
       defaultValue:
@@ -415,6 +419,23 @@ const deDE: VisualBuilderResource = {
       'Die Tabelle dieser Seite gibt es nicht mehr. Löschen Sie die Seite oder legen Sie die Tabelle neu an.',
   },
   behaviour: {
+    formula: 'Berechnetes Feld',
+    formulaOn: 'Dieses Feld mit einer Formel berechnen',
+    formulaExpression: 'Formel',
+    formulaFields: 'Felder, die die Formel lesen kann',
+    formulaInvalid: 'Die Formel kann nicht verwendet werden:',
+    formulaValid: 'Die Formel ergibt {{type}}.',
+    formulaHelp: 'Was eine Formel verwenden kann',
+    formulaSyntax:
+      '{feld} liest ein Feld; Zahlen, "Text", TRUE und FALSE; + - * /, & verbindet Texte, = <> < <= > >= vergleichen; zum Beispiel IF({dringend}, "Hoch", "Normal") oder DAYS({geschlossenAm}, {geoeffnetAm}).',
+    formulaHint:
+      'Der Wert wird bei jedem Speichern eines Datensatzes berechnet und für alle Datensätze, sobald die Formel gespeichert ist; niemand tippt ihn ein. Es gibt kein TODAY(): ein gespeicherter Wert würde veralten.',
+    formulaTypes: {
+      number: 'Zahl',
+      text: 'Text',
+      boolean: 'Ja oder Nein',
+      date: 'Datum',
+    },
     sequence: 'Automatische Nummerierung',
     sequenceOn: 'Neue Datensätze automatisch nummerieren (Protokoll)',
     sequencePrefix: 'Präfix',
@@ -905,6 +926,8 @@ const deDE: VisualBuilderResource = {
     table: 'Tabelle',
   },
   export: {
+    formulasLeftOut:
+      'Die berechneten Felder von «{{table}}» ({{fields}}) werden mit ihren Werten exportiert, aber vom erzeugten Code nicht berechnet.',
     usersAsText:
       'Die Benutzerfelder von «{{table}}» ({{fields}}) werden zu Text mit der ID des Benutzers; der erzeugte Code prüft den Benutzer nicht und benachrichtigt ihn nicht.',
     documentsLeftOut:

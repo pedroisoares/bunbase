@@ -201,6 +201,8 @@ const jaJP: VisualBuilderResource = {
     close: '閉じる',
   },
   errors: {
+    FIELD_IN_FORMULA:
+      'ほかの計算項目がこの項目を読んでいます。先にそれらの数式を変更してください。',
     TABLE_RECORDS_LINKED:
       '他のテーブルのレコードがこのテーブルのレコードにリンクしています。先にそれらのテーブルを空にするか、それらのフィールドを空にしてください。',
     DOCUMENT_EXISTS: 'この名前のドキュメントは既にあります。',
@@ -246,6 +248,8 @@ const jaJP: VisualBuilderResource = {
       '管理者にこのコードを伝えてください。サーバーログで原因を特定できます：{{requestId}}。',
     noResponse: 'サーバーが応答しませんでした。接続を確認してください。',
     violations: {
+      formula:
+        '数式は使える項目を読み、既知の関数を正しい値で呼び、項目が保持する型を返す必要があります。自分自身は読めず、計算項目同士の循環参照もできません。必須または一意の項目は計算できません。',
       sequence:
         '採番は一意のテキスト項目だけで使え、接頭辞は 20 文字以内の文字・数字・空白・- / . _ #、桁数は 1〜10 です。形式や既定値は設定できません。',
       defaultValue:
@@ -406,6 +410,23 @@ const jaJP: VisualBuilderResource = {
       'このページが表示するテーブルはもうありません。ページを削除するか、テーブルを作り直してください。',
   },
   behaviour: {
+    formula: '計算項目',
+    formulaOn: 'この項目を数式で計算する',
+    formulaExpression: '数式',
+    formulaFields: '数式が読める項目',
+    formulaInvalid: 'この数式は使えません：',
+    formulaValid: '数式の結果は{{type}}です。',
+    formulaHelp: '数式で使えるもの',
+    formulaSyntax:
+      '{項目} は項目を読みます。数値、"テキスト"、TRUE と FALSE、+ - * /、& はテキストの連結、= <> < <= > >= は比較。例：IF({urgent}, "高", "通常")、DAYS({closedOn}, {openedOn})。',
+    formulaHint:
+      '値はレコードを保存するたびに計算され、数式を保存するとすぐに全レコードで計算されます。手入力はしません。TODAY() はありません：保存した値が古くなるためです。',
+    formulaTypes: {
+      number: '数値',
+      text: 'テキスト',
+      boolean: 'はい／いいえ',
+      date: '日付',
+    },
     sequence: '自動採番',
     sequenceOn: '新しいレコードに自動で番号を付ける（受付番号）',
     sequencePrefix: '接頭辞',
@@ -885,6 +906,8 @@ const jaJP: VisualBuilderResource = {
     table: 'テーブル',
   },
   export: {
+    formulasLeftOut:
+      '«{{table}}» の計算項目（{{fields}}）は値とともにエクスポートされますが、生成されたコードは計算しません。',
     usersAsText:
       '«{{table}}» のユーザーフィールド（{{fields}}）はユーザー ID を保持するテキストになります。生成されたコードはユーザーを確認せず、通知もしません。',
     documentsLeftOut:

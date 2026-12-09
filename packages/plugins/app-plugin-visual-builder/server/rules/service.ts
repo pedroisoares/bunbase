@@ -29,7 +29,11 @@ import {
   type RuleView,
 } from '../../shared/rules.js';
 import { isDateField, isTimeOfDay, isTimeZone } from '../../shared/schedule.js';
-import type { FieldView, TableView } from '../../shared/tables.js';
+import {
+  writtenByBuilder,
+  type FieldView,
+  type TableView,
+} from '../../shared/tables.js';
 import type { VisualBuilderPages } from '../pages/service.js';
 import { problemOf } from '../tables/records.js';
 import type { VisualBuilderTables } from '../tables/service.js';
@@ -177,12 +181,14 @@ export async function actionViolations(
   linked: (table: string) => TableView | undefined = () => undefined,
 ): Promise<Violation[]> {
   const violations: Violation[] = [];
-  // A user field is chosen by a person, whom a rule cannot check: rules leave it alone.
+  // A user field is chosen by a person, whom a rule cannot check, and the builder writes numbered and calculated
+  // fields itself: rules leave them alone.
   const settable = (field: FieldView | undefined) =>
     field !== undefined &&
     field.kind !== 'system' &&
     field.kind !== 'attachment' &&
-    field.kind !== 'user';
+    field.kind !== 'user' &&
+    !writtenByBuilder(field);
   for (const [index, action] of actions.entries()) {
     const at = `actions.${index}`;
     if (action.type === 'set') {
