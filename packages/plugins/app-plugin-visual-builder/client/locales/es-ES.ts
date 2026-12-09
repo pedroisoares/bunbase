@@ -692,6 +692,11 @@ const esES: VisualBuilderResource = {
     groupRowsHint:
       'Los registros aparecen en un grupo por opción, cada uno con cuántos tiene y sus totales.',
     noGroups: 'Sin grupos',
+    noDateField:
+      'La tabla aún no tiene un campo de fecha para colocar los registros.',
+    dateField: 'Días por',
+    dateFieldHint:
+      'Un campo de fecha, o fecha y hora: cada registro aparece en su día, y moverlo a otro día lo cambia (fecha y hora conserva la hora).',
     noChoiceField: 'La tabla aún no tiene un campo de opción para agrupar.',
     groupBy: 'Columnas por',
     groupByHint:
@@ -764,6 +769,7 @@ const esES: VisualBuilderResource = {
     },
     counts: 'Mostrar cuántos registros tiene cada vista',
     kinds: {
+      calendar: 'Calendario',
       kanban: 'Kanban',
       related: 'Registros vinculados',
       table: 'Tabla',
@@ -771,6 +777,8 @@ const esES: VisualBuilderResource = {
       details: 'Detalles',
     },
     hints: {
+      calendar:
+        'Los registros en un calendario mensual por una fecha; arrastra un registro a otro día para cambiarlo',
       kanban:
         'Los registros como tarjetas en una columna por opción; arrastra una tarjeta para cambiarla',
       related:
@@ -970,6 +978,8 @@ const esES: VisualBuilderResource = {
       'La página {{page}} agrupa registros, muestra totales o colorea filas en {{blocks}} bloque(s) de tabla; las páginas exportadas listan los registros sin ello.',
     formulasLeftOut:
       'Los campos calculados de «{{table}}» ({{fields}}) se exportan con sus valores, pero el código generado no los calcula.',
+    calendarAsTable:
+      'La página {{page}} muestra {{blocks}} bloque(s) de calendario, exportado(s) como bloques de tabla.',
     kanbanAsTable:
       'La página {{page}} muestra {{blocks}} bloque(s) kanban, exportados como bloques de tabla.',
     usersAsText:
@@ -1029,6 +1039,18 @@ const esES: VisualBuilderResource = {
     mentionChoose: '— Elige a quién mencionar —',
     mentionNone: '— Nadie que vea esta tabla —',
     mentionUnavailable: '— No se pueden listar personas —',
+  },
+  calendar: {
+    noField:
+      'Este calendario coloca sus registros por un campo que no puedes ver, o que ya no existe.',
+    previous: 'Mes anterior',
+    next: 'Mes siguiente',
+    today: 'Hoy',
+    add: 'Añadir un registro el {{day}}',
+    more_one:
+      '{{count}} registro más de este mes no se muestra; acota el bloque con condiciones.',
+    more_other:
+      '{{count}} registros más de este mes no se muestran; acota el bloque con condiciones.',
   },
   kanban: {
     noField:

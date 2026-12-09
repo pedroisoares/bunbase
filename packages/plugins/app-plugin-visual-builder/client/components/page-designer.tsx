@@ -36,6 +36,7 @@ import { movedTo } from '../lib/page-grid.js';
 import {
   blockProblems,
   blockTable,
+  dateFields,
   groupFields,
   incomingLinks,
   moved,
@@ -62,6 +63,8 @@ function InsertPoint(props: {
   readonly links: readonly IncomingLink[];
   /** Whether the table has a choice field a kanban block may group by. */
   readonly groupable: boolean;
+  /** Whether the table has a date field a calendar block may place its records by. */
+  readonly datable: boolean;
   readonly onOpen: (open: boolean) => void;
   readonly onAdd: (kind: BlockKind) => void;
 }): ReactElement {
@@ -95,14 +98,17 @@ function InsertPoint(props: {
           variant='outline'
           disabled={
             (kind === 'related' && props.links.length === 0) ||
-            (kind === 'kanban' && !props.groupable)
+            (kind === 'kanban' && !props.groupable) ||
+            (kind === 'calendar' && !props.datable)
           }
           title={
             kind === 'related' && props.links.length === 0
               ? t('blocks.noLinks')
               : kind === 'kanban' && !props.groupable
                 ? t('blocks.noChoiceField')
-                : t(`blocks.hints.${kind}`)
+                : kind === 'calendar' && !props.datable
+                  ? t('blocks.noDateField')
+                  : t(`blocks.hints.${kind}`)
           }
           onClick={() => props.onAdd(kind)}
         >
@@ -318,6 +324,7 @@ function Designer(props: {
         full={items.length >= MAX_BLOCKS}
         links={links}
         groupable={groupFields(table).length > 0}
+        datable={dateFields(table).length > 0}
         onOpen={(open) => setInsertAt(open ? key : undefined)}
         onAdd={(kind) => add(at, kind, onTab)}
       />

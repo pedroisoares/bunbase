@@ -695,6 +695,11 @@ const ptBR: VisualBuilderResource = {
     groupRowsHint:
       'Os registros aparecem em um grupo por opção, cada um com quantos registros tem e seus totais.',
     noGroups: 'Sem agrupamento',
+    noDateField:
+      'A tabela ainda não tem campo de data para posicionar os registros.',
+    dateField: 'Dias por',
+    dateFieldHint:
+      'Um campo de data, ou data e hora: cada registro aparece no seu dia, e movê-lo para outro dia o altera (data e hora mantém o horário).',
     noChoiceField: 'A tabela ainda não tem campo de escolha para agrupar.',
     groupBy: 'Colunas por',
     groupByHint:
@@ -766,6 +771,7 @@ const ptBR: VisualBuilderResource = {
     },
     counts: 'Mostrar quantos registros cada visão tem',
     kinds: {
+      calendar: 'Calendário',
       kanban: 'Kanban',
       related: 'Registros ligados',
       table: 'Tabela',
@@ -773,6 +779,8 @@ const ptBR: VisualBuilderResource = {
       details: 'Detalhes',
     },
     hints: {
+      calendar:
+        'Os registros num calendário mensal por uma data; arraste um registro para outro dia para alterá-lo',
       kanban:
         'Os registros como cartões numa coluna por opção; arraste um cartão para mudá-lo',
       related:
@@ -971,6 +979,8 @@ const ptBR: VisualBuilderResource = {
       'A página {{page}} agrupa registros, mostra totais ou pinta linhas em {{blocks}} bloco(s) de tabela; as páginas exportadas listam os registros sem isso.',
     formulasLeftOut:
       'Os campos calculados de «{{table}}» ({{fields}}) são exportados com seus valores, mas o código gerado não os calcula.',
+    calendarAsTable:
+      'A página {{page}} mostra {{blocks}} bloco(s) de calendário, exportado(s) como blocos de tabela.',
     kanbanAsTable:
       'A página {{page}} tem {{blocks}} bloco(s) kanban, exportados como blocos de tabela.',
     usersAsText:
@@ -1030,6 +1040,18 @@ const ptBR: VisualBuilderResource = {
     mentionChoose: '— Escolha quem mencionar —',
     mentionNone: '— Ninguém que vê esta tabela foi encontrado —',
     mentionUnavailable: '— Não é possível listar pessoas —',
+  },
+  calendar: {
+    noField:
+      'Este calendário posiciona os registros por um campo que você não pode ver, ou que não existe mais.',
+    previous: 'Mês anterior',
+    next: 'Próximo mês',
+    today: 'Hoje',
+    add: 'Adicionar um registro em {{day}}',
+    more_one:
+      'Mais {{count}} registro deste mês não é mostrado; restrinja o bloco com condições.',
+    more_other:
+      'Mais {{count}} registros deste mês não são mostrados; restrinja o bloco com condições.',
   },
   kanban: {
     noField:

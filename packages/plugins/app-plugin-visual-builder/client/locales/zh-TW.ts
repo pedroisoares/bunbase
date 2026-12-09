@@ -639,6 +639,10 @@ const zhTW: VisualBuilderResource = {
     groupRows: '列分組依據',
     groupRowsHint: '依每個選項分組列出記錄，每組顯示數量與合計。',
     noGroups: '不分組',
+    noDateField: '該表還沒有可用於放置記錄的日期欄位。',
+    dateField: '日期依據',
+    dateFieldHint:
+      '日期或日期時間欄位：每筆記錄顯示在其所在的日期，移到另一天即會更改它（日期時間保留時刻）。',
     noChoiceField: '此表格還沒有可用於分組的選項欄位。',
     groupBy: '分欄依據',
     groupByHint:
@@ -710,6 +714,7 @@ const zhTW: VisualBuilderResource = {
     },
     counts: '顯示每個檢視的記錄數',
     kinds: {
+      calendar: '行事曆',
       kanban: '看板',
       related: '關聯記錄',
       table: '表格',
@@ -717,6 +722,7 @@ const zhTW: VisualBuilderResource = {
       details: '詳情',
     },
     hints: {
+      calendar: '依日期在月曆上顯示記錄；將記錄拖到另一天即可更改',
       kanban: '依選項分欄以卡片顯示記錄；拖曳卡片即可變更',
       related: '列出另一張表中關聯到所選記錄的記錄',
       table: '列出記錄，可選取一列',
@@ -910,6 +916,8 @@ const zhTW: VisualBuilderResource = {
       '頁面 {{page}} 在 {{blocks}} 個表格區塊中使用了分組、合計或列顏色；匯出的頁面列出記錄時不包含這些。',
     formulasLeftOut:
       '«{{table}}» 的計算欄位（{{fields}}）會連同其值匯出，但產生的程式碼不會計算它們。',
+    calendarAsTable:
+      '頁面 {{page}} 的 {{blocks}} 個行事曆區塊將匯出為表格區塊。',
     kanbanAsTable: '頁面 {{page}} 有 {{blocks}} 個看板區塊，匯出為表格區塊。',
     usersAsText:
       '«{{table}}» 的使用者欄位（{{fields}}）變為保存使用者 ID 的文字；產生的程式碼不檢查使用者，也不通知使用者。',
@@ -965,6 +973,15 @@ const zhTW: VisualBuilderResource = {
     mentionChoose: '— 選擇要提及的人 —',
     mentionNone: '— 沒有找到可以讀取此表格的人 —',
     mentionUnavailable: '— 無法列出人員 —',
+  },
+  calendar: {
+    noField: '此行事曆依你看不到或已不存在的欄位放置記錄。',
+    previous: '上個月',
+    next: '下個月',
+    today: '今天',
+    add: '在 {{day}} 新增記錄',
+    more_one: '本月還有 {{count}} 筆記錄未顯示；請用條件縮小區塊範圍。',
+    more_other: '本月還有 {{count}} 筆記錄未顯示；請用條件縮小區塊範圍。',
   },
   kanban: {
     noField: '此看板依一個你看不到或已不存在的欄位分組。',

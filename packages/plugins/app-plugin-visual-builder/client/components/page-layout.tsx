@@ -22,6 +22,7 @@ import {
   RelatedBlock,
   TableBlock,
 } from './page-blocks.js';
+import { CalendarBlock } from './calendar-block.js';
 import { KanbanBlock } from './kanban-block.js';
 
 interface RelatedProps {
@@ -164,6 +165,22 @@ export function PageBlocks(props: {
       case 'kanban':
         return (
           <KanbanBlock
+            table={table}
+            block={block}
+            selectable={selectable}
+            onSelect={setChosen}
+            {...(selected !== undefined ? { selected } : {})}
+            {...(props.preview ? { preview: true } : {})}
+            {...(block.opens !== undefined && props.onOpen
+              ? {
+                  onOpen: (id: number) => props.onOpen?.(block.opens ?? '', id),
+                }
+              : {})}
+          />
+        );
+      case 'calendar':
+        return (
+          <CalendarBlock
             table={table}
             block={block}
             selectable={selectable}

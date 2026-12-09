@@ -685,6 +685,11 @@ const jaJP: VisualBuilderResource = {
     groupRowsHint:
       'レコードを選択肢ごとのグループで表示し、それぞれの件数と合計を示します。',
     noGroups: 'グループなし',
+    noDateField:
+      'このテーブルにはまだレコードを配置できる日付フィールドがありません。',
+    dateField: '日付の基準',
+    dateFieldHint:
+      '日付または日時のフィールドです。各レコードはその日に表示され、別の日に移動すると変更されます（日時は時刻を保ちます）。',
     noChoiceField: 'このテーブルにはまだグループ化できる選択項目がありません。',
     groupBy: '列の基準',
     groupByHint:
@@ -756,6 +761,7 @@ const jaJP: VisualBuilderResource = {
     },
     counts: '各ビューのレコード数を表示',
     kinds: {
+      calendar: 'カレンダー',
       kanban: 'カンバン',
       related: '関連レコード',
       table: 'テーブル',
@@ -763,6 +769,8 @@ const jaJP: VisualBuilderResource = {
       details: '詳細',
     },
     hints: {
+      calendar:
+        '日付でレコードを月間カレンダーに表示します。別の日にドラッグすると変更できます',
       kanban:
         '選択肢ごとの列にレコードをカードで表示。カードをドラッグして変更',
       related:
@@ -960,6 +968,8 @@ const jaJP: VisualBuilderResource = {
       'ページ {{page}} は {{blocks}} 個のテーブルブロックでグループ化、合計、行の色を使っています。書き出したページではそれらなしで一覧表示します。',
     formulasLeftOut:
       '«{{table}}» の計算項目（{{fields}}）は値とともにエクスポートされますが、生成されたコードは計算しません。',
+    calendarAsTable:
+      'ページ {{page}} のカレンダーブロック {{blocks}} 件はテーブルブロックとしてエクスポートされます。',
     kanbanAsTable:
       'ページ {{page}} のカンバンブロック {{blocks}} 個は、テーブルブロックとしてエクスポートされます。',
     usersAsText:
@@ -1019,6 +1029,18 @@ const jaJP: VisualBuilderResource = {
     mentionChoose: '— メンションする人を選択 —',
     mentionNone: '— このテーブルを閲覧できる人が見つかりません —',
     mentionUnavailable: '— 人を一覧表示できません —',
+  },
+  calendar: {
+    noField:
+      'このカレンダーは、表示できないフィールドか、もう存在しないフィールドでレコードを配置しています。',
+    previous: '前の月',
+    next: '次の月',
+    today: '今日',
+    add: '{{day}} にレコードを追加',
+    more_one:
+      '今月のレコードがあと {{count}} 件表示されていません。条件でブロックを絞り込んでください。',
+    more_other:
+      '今月のレコードがあと {{count}} 件表示されていません。条件でブロックを絞り込んでください。',
   },
   kanban: {
     noField:
