@@ -34,6 +34,8 @@ export type ExportWarning =
   | { readonly code: 'rulesLeftOut'; readonly rules: number }
   /** The printable documents of the exported tables, which the generated code does not print. */
   | { readonly code: 'documentsLeftOut'; readonly documents: number }
+  /** The public forms of the exported tables, which the generated code does not serve. */
+  | { readonly code: 'publicFormsLeftOut'; readonly forms: number }
   /** The fields a page's block shows that its table no longer has. */
   | {
       readonly code: 'fieldsLeftOut';

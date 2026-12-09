@@ -311,3 +311,28 @@ describeMigration('202612010140_visual_builder_add_field_formulas', {
     );
   },
 });
+
+describeMigration('202612010160_visual_builder_create_public_forms', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderPublicForms').toExist();
+    await expectCollection('visualBuilderPublicForms').toHaveField('fields', {
+      type: 'json',
+      nullable: false,
+    });
+    await expectCollection('visualBuilderFormSubmissions').toExist();
+    await expectCollection('visualBuilderFormSubmissions').toHaveField(
+      'challenge',
+      { nullable: false },
+    );
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderFormSubmissions').not.toExist();
+    await expectCollection('visualBuilderPublicForms').not.toExist();
+  },
+});

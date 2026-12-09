@@ -64,6 +64,7 @@ const frFR: VisualBuilderResource = {
     linksTo: 'Lié à {{table}}',
     tabs: {
       documents: 'Documents',
+      forms: 'Formulaires publics',
       fields: 'Champs',
       records: 'Enregistrements',
     },
@@ -151,7 +152,7 @@ const frFR: VisualBuilderResource = {
     save: 'Renommer',
     done: 'Le champ s’appelle désormais {{name}}.',
     updated:
-      'Également mis à jour : {{pages}} pages, {{rules}} règles, {{documents}} documents, {{behaviours}} réglages de champ, {{history}} entrées d’historique et {{files}} fichiers.',
+      'Également mis à jour : {{pages}} pages, {{rules}} règles, {{documents}} documents, {{forms}} formulaires publics, {{behaviours}} réglages de champ, {{history}} entrées d’historique et {{files}} fichiers.',
     notUpdated: 'Utilise encore l’ancien nom, à modifier à la main :',
     leftovers: {
       restrictedGrants:
@@ -216,6 +217,13 @@ const frFR: VisualBuilderResource = {
       'Des enregistrements d’autres tables sont liés à ceux de cette table. Videz d’abord ces tables, ou effacez ces champs dans leurs enregistrements.',
     DOCUMENT_EXISTS: 'Un document porte déjà ce nom.',
     DOCUMENT_NOT_FOUND: 'Le document n’existe plus.',
+    FORM_EXISTS: 'Un formulaire public porte déjà ce nom.',
+    FORM_NOT_FOUND: 'Le formulaire n’existe plus ou est fermé.',
+    CHALLENGE_FAILED:
+      'Le formulaire n’a pas pu être vérifié. Envoyez-le à nouveau.',
+    TOO_MANY_SUBMISSIONS:
+      'Ce formulaire a reçu trop d’envois. Réessayez plus tard.',
+    SUBMISSION_TOO_LARGE: 'Le formulaire est trop volumineux pour être envoyé.',
     NOT_RECORD_OWNER:
       'Vous ne pouvez modifier que les enregistrements que vous avez créés.',
     FIELD_NOT_CHANGEABLE: 'Vous ne pouvez pas modifier ce champ.',
@@ -992,6 +1000,8 @@ const frFR: VisualBuilderResource = {
       'Les champs utilisateur de «{{table}}» ({{fields}}) deviennent du texte contenant l’id de l’utilisateur ; le code généré ne vérifie pas l’utilisateur et ne le prévient pas.',
     documentsLeftOut:
       '{{documents}} document(s) imprimable(s) de ces tables ne sont pas exportés.',
+    publicFormsLeftOut:
+      '{{forms}} formulaire(s) public(s) de ces tables ne sont pas exportés.',
     restrictedLeftOut:
       'Certains champs de «{{table}}» ({{fields}}) sont restreints ; le code généré les montre à quiconque lit la table et ne garde pas d’historique.',
     behavioursLeftOut:
@@ -1104,6 +1114,41 @@ const frFR: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Afficher {{count}} modification de plus',
     more_other: 'Afficher {{count}} modifications de plus',
+  },
+  publicForms: {
+    title: 'Formulaires publics',
+    new: 'Nouveau formulaire public',
+    description:
+      'Des formulaires que chacun remplit sans se connecter, comme une demande d’assistance ou une inscription, qui ajoutent chacun un enregistrement à cette table. Partagez l’adresse ; le visiteur ne voit que le formulaire, jamais les enregistrements.',
+    empty: 'Aucun formulaire public pour l’instant.',
+    off: 'Fermé',
+    usage_one:
+      '{{count}} envoi au cours du dernier jour · au plus {{daily}} par jour et {{hourly}} par heure d’un même expéditeur',
+    usage_other:
+      '{{count}} envois au cours du dernier jour · au plus {{daily}} par jour et {{hourly}} par heure d’un même expéditeur',
+    copy: 'Copier l’adresse de « {{title}} »',
+    openForm: 'Ouvrir « {{title}} »',
+    edit: 'Modifier le formulaire public « {{title}} »',
+    delete: 'Supprimer le formulaire public « {{title}} »',
+    guards:
+      'Le navigateur résout un court défi avant l’envoi, à la place d’un captcha, et le formulaire refuse les expéditeurs au-delà de ses limites.',
+    intro: 'Texte au-dessus des champs',
+    fields: 'Champs à remplir',
+    unreachable:
+      'Aucun formulaire public ne peut ajouter d’enregistrement à cette table : elle exige des champs qu’un visiteur ne peut pas remplir ({{fields}}). Donnez-leur une valeur par défaut ou rendez-les facultatifs.',
+    required: 'obligatoire',
+    fieldsHint:
+      'Un visiteur ne remplit que les champs texte, nombre, oui/non, date et choix non restreints. Les champs obligatoires sont toujours inclus.',
+    message: 'Message après l’envoi',
+    thanks: 'Merci ! Nous avons bien reçu votre envoi.',
+    hourly: 'Envois par heure d’un même expéditeur',
+    daily: 'Envois par jour au total',
+    enabled: 'Accepter les envois',
+    closed: 'Ce formulaire n’est pas disponible.',
+    loading: 'Chargement du formulaire…',
+    fillIn: 'Remplissez les champs signalés.',
+    sending: 'Envoi…',
+    send: 'Envoyer',
   },
   documents: {
     title: 'Documents',

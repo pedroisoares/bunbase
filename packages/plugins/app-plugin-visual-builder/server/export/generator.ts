@@ -33,6 +33,8 @@ export interface ExportInput {
   readonly rules?: number;
   /** The number of documents of the exported tables, which are not exported. */
   readonly documents?: number;
+  /** The number of public forms of the exported tables, which are not exported. */
+  readonly publicForms?: number;
   readonly now: Date;
 }
 
@@ -726,6 +728,8 @@ function describeWarning(warning: ExportWarning): string {
       return `The fields of "${warning.table}" (${warning.fields.join(', ')}) allow only some changes between their choices, or are required only under a condition; the generated records API does not check this. Check it in \`records.ts\` before saving.`;
     case 'documentsLeftOut':
       return `${warning.documents} printable document(s) of these tables are not exported. Print them from a page of the application, filling the text with the record's values.`;
+    case 'publicFormsLeftOut':
+      return `${warning.forms} public form(s) of these tables are not exported. The generated application takes no submissions from visitors who are not signed in.`;
     case 'restrictedLeftOut':
       return `The fields of "${warning.table}" (${warning.fields.join(', ')}) are restricted to some roles; the generated records API lets whoever reads the table read and change them, and keeps neither who created each record nor its history. Check the fields in \`records.ts\`.`;
     case 'filterLeftOut':
@@ -882,6 +886,8 @@ export function generateExport(source: ExportInput): ExportResult {
   if (input.rules) warnings.push({ code: 'rulesLeftOut', rules: input.rules });
   if (input.documents)
     warnings.push({ code: 'documentsLeftOut', documents: input.documents });
+  if (input.publicForms)
+    warnings.push({ code: 'publicFormsLeftOut', forms: input.publicForms });
   // Who may read the restricted fields, which the generated API does not know.
   const restricted = source.tables.flatMap((table) => {
     const fields = table.fields.filter((field) => field.restricted);

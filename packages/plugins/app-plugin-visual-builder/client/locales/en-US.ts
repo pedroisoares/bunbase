@@ -63,6 +63,7 @@ const enUS = {
     linksTo: 'Links to {{table}}',
     tabs: {
       documents: 'Documents',
+      forms: 'Public forms',
       fields: 'Fields',
       records: 'Records',
     },
@@ -149,7 +150,7 @@ const enUS = {
     save: 'Rename',
     done: 'The field is now called {{name}}.',
     updated:
-      'Also updated: {{pages}} pages, {{rules}} rules, {{documents}} documents, {{behaviours}} field settings, {{history}} history entries and {{files}} files.',
+      'Also updated: {{pages}} pages, {{rules}} rules, {{documents}} documents, {{forms}} public forms, {{behaviours}} field settings, {{history}} history entries and {{files}} files.',
     notUpdated: 'Still uses the old name, change it by hand:',
     leftovers: {
       restrictedGrants:
@@ -210,6 +211,12 @@ const enUS = {
       'Records of other tables link to the records of this table. Empty those tables first, or clear those fields in their records.',
     DOCUMENT_EXISTS: 'A document with this name already exists.',
     DOCUMENT_NOT_FOUND: 'The document no longer exists.',
+    FORM_EXISTS: 'A public form with this name already exists.',
+    FORM_NOT_FOUND: 'The form no longer exists or is closed.',
+    CHALLENGE_FAILED: 'The form could not be verified. Send it again.',
+    TOO_MANY_SUBMISSIONS:
+      'This form has received too many submissions. Try again later.',
+    SUBMISSION_TOO_LARGE: 'The form is too large to send.',
     NOT_RECORD_OWNER: 'You may change only the records you created.',
     FIELD_NOT_CHANGEABLE: 'You may not change this field.',
     FILE_TOO_LARGE: 'The file is larger than the file storage allows.',
@@ -966,6 +973,8 @@ const enUS = {
       'The user fields of «{{table}}» ({{fields}}) become plain text holding the user’s id; the generated code neither checks the user nor notifies them.',
     documentsLeftOut:
       '{{documents}} printable document(s) of these tables are not exported.',
+    publicFormsLeftOut:
+      '{{forms}} public form(s) of these tables are not exported.',
     restrictedLeftOut:
       'Some fields of «{{table}}» ({{fields}}) are restricted; the generated code lets everyone who reads the table see them, and keeps no history.',
     behavioursLeftOut:
@@ -1075,6 +1084,41 @@ const enUS = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Show {{count}} more change',
     more_other: 'Show {{count}} more changes',
+  },
+  publicForms: {
+    title: 'Public forms',
+    new: 'New public form',
+    description:
+      'Forms anyone may fill in without signing in, such as a support request or a sign-up, each adding a record to this table. Share the address; the visitor sees only the form, never the records.',
+    empty: 'No public forms yet.',
+    off: 'Closed',
+    usage_one:
+      '{{count}} submission in the last day · at most {{daily}} a day and {{hourly}} an hour from one sender',
+    usage_other:
+      '{{count}} submissions in the last day · at most {{daily}} a day and {{hourly}} an hour from one sender',
+    copy: 'Copy the address of «{{title}}»',
+    openForm: 'Open «{{title}}»',
+    edit: 'Edit public form «{{title}}»',
+    delete: 'Delete public form «{{title}}»',
+    guards:
+      'The browser solves a short challenge before sending, instead of a captcha, and the form refuses senders over its limits.',
+    intro: 'Text above the fields',
+    fields: 'Fields to fill in',
+    unreachable:
+      'No public form can add records to this table: it requires fields a visitor cannot fill in ({{fields}}). Give them a default value or make them optional.',
+    required: 'required',
+    fieldsHint:
+      'Only text, number, yes/no, date and choice fields that are not restricted can be filled in by a visitor. Required fields are always included.',
+    message: 'Message after sending',
+    thanks: 'Thank you! We received your submission.',
+    hourly: 'Submissions an hour from one sender',
+    daily: 'Submissions a day in all',
+    enabled: 'Accept submissions',
+    closed: 'This form is not available.',
+    loading: 'Loading the form…',
+    fillIn: 'Fill in the highlighted fields.',
+    sending: 'Sending…',
+    send: 'Send',
   },
   documents: {
     title: 'Documents',

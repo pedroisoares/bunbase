@@ -18,6 +18,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import routes, { apiRoutes } from '../../server/routes/index.js';
 import {
+  solveChallenge,
+  type OpenPublicForm,
+} from '../../shared/public-forms.js';
+import {
   BUILDER_MANAGE,
   BUILDER_USE,
   type StudioAction,
@@ -72,6 +76,7 @@ async function application(
   });
   const container = new ServiceContainer();
   container.singleton(authenticationToken, () => ({
+    clientAddress: () => '203.0.113.7',
     required:
       () =>
       async (
@@ -325,6 +330,13 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderUpdateRule',
       'visualBuilderDeleteRule',
       'visualBuilderRunRule',
+      'visualBuilderListPublicForms',
+      'visualBuilderCreatePublicForm',
+      'visualBuilderGetPublicForm',
+      'visualBuilderUpdatePublicForm',
+      'visualBuilderDeletePublicForm',
+      'visualBuilderOpenPublicForm',
+      'visualBuilderSubmitPublicForm',
       'visualBuilderListRecipients',
       'visualBuilderExportCode',
     ]);
@@ -1940,5 +1952,106 @@ describe('POST /api/visualBuilder/data/{table}/records/batchUpdate', () => {
       user: 'u-ana',
     };
     expect((await batch({ ids: ana, values: { hours: 1 } })).status).toBe(403);
+  });
+});
+
+describe('/api/visualBuilder/publicForms and /api/visualBuilder/forms', () => {
+  test('lets only a holder of «Manage tables» keep public forms, and anyone fill one in', async ({
+    connection,
+  }) => {
+    let identity: Identity = { signedIn: true, holds: ['use', 'manage'] };
+    const { router } = await application(() => identity, connection);
+    await router.request('/visualBuilder/tables', json(loans));
+    const form = {
+      name: 'askLoan',
+      title: 'Pedir empréstimo',
+      table: 'loanRequests',
+      fields: ['borrower'],
+      enabled: true,
+      message: 'Pedido recebido.',
+    };
+    const created = await router.request(
+      '/visualBuilder/publicForms',
+      json(form),
+    );
+    expect(created.status).toBe(201);
+    expect(await created.json()).toMatchObject({ data: form });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/publicForms',
+          json({ ...form, name: 'noFields', fields: [] }),
+        )
+      ).status,
+    ).toBe(400);
+
+    identity = { signedIn: true, holds: ['use'] };
+    expect((await router.request('/visualBuilder/publicForms')).status).toBe(
+      403,
+    );
+
+    identity = { signedIn: false };
+    expect((await router.request('/visualBuilder/publicForms')).status).toBe(
+      401,
+    );
+    const opened = await router.request('/visualBuilder/forms/askLoan');
+    expect(opened.status).toBe(200);
+    expect(opened.headers.get('cache-control')).toBe('no-store');
+    const { data } = (await opened.json()) as { data: OpenPublicForm };
+    expect(data.fields.map((field) => field.name)).toEqual(['borrower']);
+    expect(data).not.toHaveProperty('table');
+    const nonce = (await solveChallenge(data.challenge)) ?? '';
+    const submission = {
+      values: { borrower: 'Ana' },
+      challenge: data.challenge,
+      nonce,
+    };
+    const sent = await router.request(
+      '/visualBuilder/forms/askLoan/submit',
+      json(submission),
+    );
+    expect(sent.status).toBe(201);
+    expect(await sent.json()).toEqual({
+      data: { message: 'Pedido recebido.' },
+    });
+    const replayed = await router.request(
+      '/visualBuilder/forms/askLoan/submit',
+      json(submission),
+    );
+    expect(replayed.status).toBe(400);
+    expect(await replayed.json()).toMatchObject({
+      error: { reason: 'CHALLENGE_FAILED' },
+    });
+    expect(
+      (
+        await router.request('/visualBuilder/forms/askLoan/submit', {
+          ...json(submission),
+          body: JSON.stringify({ ...submission, website: 'x'.repeat(70_000) }),
+        })
+      ).status,
+    ).toBe(413);
+
+    identity = { signedIn: true, holds: ['use', 'manage'] };
+    expect(
+      await (await router.request('/visualBuilder/publicForms/askLoan')).json(),
+    ).toMatchObject({ data: { submissions: 1 } });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/publicForms/askLoan',
+          json({ enabled: false }, 'PATCH'),
+        )
+      ).status,
+    ).toBe(200);
+    expect((await router.request('/visualBuilder/forms/askLoan')).status).toBe(
+      404,
+    );
+    expect(
+      (
+        await router.request('/visualBuilder/publicForms/askLoan', {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
   });
 });
