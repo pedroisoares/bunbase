@@ -859,6 +859,48 @@ export const RecordsQuery: z.ZodType<
   sort: SortSchema.optional(),
 });
 
+export const ExportRecordsQuery: z.ZodType<
+  {
+    filter?: RecordCondition[];
+    search?: string;
+    sort?: RecordSort;
+    fields?: string[];
+    timeZoneOffset: number;
+    language?: string;
+  },
+  unknown
+> = z.strictObject({
+  filter: FilterSchema.optional(),
+  search: z.string().max(MAX_SEARCH_LENGTH).optional().meta({
+    description:
+      'Text the records contain in a text field, or the id of a record.',
+  }),
+  sort: SortSchema.optional(),
+  fields: z
+    .string()
+    .max(4000)
+    .regex(/^[a-z][a-zA-Z0-9]*(,[a-z][a-zA-Z0-9]*)*$/)
+    .transform((text) => text.split(','))
+    .optional()
+    .meta({
+      description:
+        'The fields to write, by name, separated by commas, in the order of the columns. By default `id`, every field of the table and then `createdAt` and `updatedAt`. Attachment fields are left out.',
+    }),
+  timeZoneOffset: z.coerce.number().int().min(-840).max(840).default(0).meta({
+    description:
+      'The reader’s time zone, as minutes behind UTC, in which dates and times are written.',
+  }),
+  language: z
+    .string()
+    .regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/)
+    .max(35)
+    .optional()
+    .meta({
+      description:
+        'The reader’s language, such as `pt-BR`, for the words of yes or no fields (`Sim`/`Não` in Portuguese, `Yes`/`No` otherwise).',
+    }),
+});
+
 export const RecordLabelsSchema: z.ZodType<RecordLabels> = z
   .record(z.string(), z.record(z.string(), z.string()))
   .meta({

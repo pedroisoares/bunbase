@@ -162,6 +162,9 @@ export interface DataTableView extends TableView {
 /** The largest page of records one request lists. */
 export const MAX_RECORDS_PAGE_SIZE = 100;
 
+/** The most records one CSV export writes; a larger export is refused, so a file never leaves records out unseen. */
+export const MAX_EXPORT_ROWS = 50_000;
+
 /**
  * The longest long text a record may hold: as much as MySQL's `MEDIUMTEXT`, so that the long texts of a MySQL database
  * (e-mails kept as HTML, with their styles and pictures) can be imported whole.

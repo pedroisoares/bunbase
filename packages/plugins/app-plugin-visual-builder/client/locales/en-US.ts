@@ -216,6 +216,8 @@ const enUS = {
     TOO_MANY_FILES: 'This field already holds as many files as it can (20).',
     INVALID_FILE: 'The file could not be read. Choose it again.',
     FILE_NOT_FOUND: 'This file no longer exists.',
+    EXPORT_TOO_LARGE:
+      'More than 50,000 records meet the list. Narrow it with a search or a condition before exporting.',
     IMPORT_TOO_LARGE: 'The file is too large to import (at most 20 MB).',
     LINK_TARGET_NOT_EXPORTED: 'Export the tables these fields link to as well.',
     TABLE_LINKED:
@@ -275,6 +277,10 @@ const enUS = {
     afterSave: 'Sent when you save.',
     notAllStored:
       'Record {{id}} was saved, but some files were not. Add them again here.',
+  },
+  exportCsv: {
+    button: 'Export CSV',
+    busy: 'Exporting…',
   },
   import: {
     button: 'Import CSV',

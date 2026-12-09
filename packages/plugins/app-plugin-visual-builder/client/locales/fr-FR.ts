@@ -223,6 +223,8 @@ const frFR: VisualBuilderResource = {
     TOO_MANY_FILES: 'Ce champ contient déjà le maximum de fichiers (20).',
     INVALID_FILE: 'Le fichier n’a pas pu être lu. Choisissez-le de nouveau.',
     FILE_NOT_FOUND: 'Ce fichier n’existe plus.',
+    EXPORT_TOO_LARGE:
+      'Plus de 50 000 enregistrements correspondent à la liste. Affinez-la avec une recherche ou une condition avant d’exporter.',
     IMPORT_TOO_LARGE:
       'Le fichier est trop volumineux pour être importé (20 Mo au plus).',
     LINK_TARGET_NOT_EXPORTED:
@@ -287,6 +289,10 @@ const frFR: VisualBuilderResource = {
     afterSave: 'Envoyés à l’enregistrement.',
     notAllStored:
       'L’enregistrement {{id}} a été créé, mais certains fichiers non. Ajoutez-les de nouveau ici.',
+  },
+  exportCsv: {
+    button: 'Exporter en CSV',
+    busy: 'Exportation…',
   },
   import: {
     button: 'Importer un CSV',

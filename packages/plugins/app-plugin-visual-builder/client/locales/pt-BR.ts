@@ -222,6 +222,8 @@ const ptBR: VisualBuilderResource = {
     TOO_MANY_FILES: 'Este campo já tem o máximo de arquivos (20).',
     INVALID_FILE: 'Não foi possível ler o arquivo. Escolha-o de novo.',
     FILE_NOT_FOUND: 'Este arquivo não existe mais.',
+    EXPORT_TOO_LARGE:
+      'Mais de 50.000 registros atendem à lista. Restrinja com uma busca ou condição antes de exportar.',
     IMPORT_TOO_LARGE:
       'O arquivo é grande demais para importar (no máximo 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
@@ -285,6 +287,10 @@ const ptBR: VisualBuilderResource = {
     afterSave: 'Enviados ao salvar.',
     notAllStored:
       'O registro {{id}} foi salvo, mas alguns arquivos não. Adicione-os de novo aqui.',
+  },
+  exportCsv: {
+    button: 'Exportar CSV',
+    busy: 'Exportando…',
   },
   import: {
     button: 'Importar CSV',
