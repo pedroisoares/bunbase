@@ -30,7 +30,9 @@ import {
   type FieldFormula,
 } from '../../shared/formulas.js';
 import {
+  MAX_BATCH_UPDATE,
   MAX_LINK_OPTIONS,
+  type BatchUpdateResult,
   MAX_RECORDS_PAGE_SIZE,
   type BuilderRecord,
   type DataTableView,
@@ -564,6 +566,52 @@ export const RecordValuesSchema: z.ZodType<{ values: RecordValues }> = z
     }),
   })
   .meta({ ref: 'VisualBuilderRecordValues' });
+
+export const BatchUpdateRequestSchema: z.ZodType<{
+  ids: number[];
+  values: RecordValues;
+}> = z
+  .strictObject({
+    ids: z
+      .array(z.number().int().positive())
+      .min(1)
+      .max(MAX_BATCH_UPDATE)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: 'Each record is named once.',
+      })
+      .meta({ description: 'The ids of the records to change.' }),
+    values: z
+      .record(z.string(), RecordValueSchema)
+      .refine((values) => Object.keys(values).length > 0, {
+        message: 'Name at least one field.',
+      })
+      .meta({
+        description:
+          'The values every record takes, by field name; the other fields stay as they are.',
+      }),
+  })
+  .meta({ ref: 'VisualBuilderBatchUpdateRequest' });
+
+export const BatchUpdateResultSchema: z.ZodType<BatchUpdateResult> = z
+  .object({
+    updated: z
+      .array(z.number().int())
+      .meta({ description: 'The records changed.' }),
+    failed: z
+      .array(
+        z.object({
+          id: z.number().int(),
+          reason: z.string(),
+          message: z.string(),
+          fields: z.array(z.string()).optional(),
+        }),
+      )
+      .meta({
+        description:
+          'The records not changed, with the reason their own update would have answered.',
+      }),
+  })
+  .meta({ ref: 'VisualBuilderBatchUpdateResult' });
 
 export const BuilderRecordSchema: z.ZodType<BuilderRecord> = z
   .object({

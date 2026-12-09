@@ -208,6 +208,8 @@ const frFR: VisualBuilderResource = {
     close: 'Fermer',
   },
   errors: {
+    BATCH_UNIQUE_FIELD:
+      'Un champ unique ne peut pas prendre la même valeur dans plusieurs enregistrements.',
     FIELD_IN_FORMULA:
       'D’autres champs calculés lisent ce champ : modifiez d’abord leurs formules.',
     TABLE_RECORDS_LINKED:
@@ -1053,6 +1055,28 @@ const frFR: VisualBuilderResource = {
     more_other: '{{count}} cartes de plus',
     moveTo: 'Déplacer l’enregistrement {{id}} vers',
     moveToPlaceholder: 'Déplacer vers…',
+  },
+  batch: {
+    select: "Sélectionner l'enregistrement {{id}}",
+    selectPage: 'Sélectionner tous les enregistrements de cette page',
+    selected_one: '{{count}} sélectionné',
+    selected_other: '{{count}} sélectionnés',
+    edit: 'Modifier la sélection',
+    clear: 'Effacer la sélection',
+    title_one: 'Modifier {{count}} enregistrement',
+    title_other: 'Modifier {{count}} enregistrements',
+    description:
+      "Cochez les champs à modifier et remplissez-les ; les autres restent tels que chaque enregistrement les a. Chaque enregistrement est modifié comme s'il l'était seul, avec son historique et ses règles.",
+    change: 'Modifier « {{field}} »',
+    chooseField: 'Cochez au moins un champ à modifier.',
+    noFields:
+      'Aucun champ ne peut être modifié dans plusieurs enregistrements à la fois.',
+    apply_one: 'Appliquer à {{count}} enregistrement',
+    apply_other: 'Appliquer à {{count}} enregistrements',
+    updated_one: '{{count}} enregistrement modifié.',
+    updated_other: '{{count}} enregistrements modifiés.',
+    failed_one: "{{count}} enregistrement n'a pas été modifié :",
+    failed_other: "{{count}} enregistrements n'ont pas été modifiés :",
   },
   trash: {
     button: 'Corbeille',

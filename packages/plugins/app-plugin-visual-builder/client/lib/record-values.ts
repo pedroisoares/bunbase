@@ -3,6 +3,7 @@ import { defaultValueAt } from '../../shared/defaults.js';
 import {
   choicesFrom,
   meetsCondition,
+  writtenByBuilder,
   type FieldView,
   type TableView,
 } from '../../shared/tables.js';
@@ -157,4 +158,21 @@ export function fieldsNow(
       ? { required: true }
       : {}),
   }));
+}
+
+/**
+ * The fields a batch edit may give several records at once: those the person may change, but not the ones the
+ * builder writes (numbered and calculated), files, or, for more than one record, a unique field, which only one record
+ * could hold.
+ */
+export function batchFields(
+  fields: readonly FieldView[],
+  count: number,
+): FieldView[] {
+  return valueFields(fields).filter(
+    (field) =>
+      !field.readOnly &&
+      !writtenByBuilder(field) &&
+      !(count > 1 && field.unique),
+  );
 }
