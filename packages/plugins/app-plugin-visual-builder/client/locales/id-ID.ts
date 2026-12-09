@@ -64,6 +64,7 @@ const idID: VisualBuilderResource = {
     linksTo: 'Tertaut ke {{table}}',
     tabs: {
       documents: 'Dokumen',
+      templates: 'Templat',
       fields: 'Kolom',
       records: 'Catatan',
     },
@@ -150,7 +151,7 @@ const idID: VisualBuilderResource = {
     save: 'Ganti nama',
     done: 'Kolom ini sekarang bernama {{name}}.',
     updated:
-      'Ikut diperbarui: {{pages}} halaman, {{rules}} aturan, {{documents}} dokumen, {{behaviours}} pengaturan kolom, {{history}} entri riwayat, dan {{files}} berkas.',
+      'Ikut diperbarui: {{pages}} halaman, {{rules}} aturan, {{documents}} dokumen, {{templates}} templat, {{behaviours}} pengaturan kolom, {{history}} entri riwayat, dan {{files}} berkas.',
     notUpdated: 'Masih memakai nama lama, ubah secara manual:',
     leftovers: {
       restrictedGrants: 'Izin peran pada kolom terbatas ini: berikan lagi.',
@@ -203,6 +204,8 @@ const idID: VisualBuilderResource = {
     close: 'Tutup',
   },
   errors: {
+    TEMPLATE_EXISTS: 'Templat dengan nama ini sudah ada.',
+    TEMPLATE_NOT_FOUND: 'Templat sudah tidak ada.',
     FIELD_IN_FORMULA:
       'Field terhitung lain membaca field ini: ubah rumusnya terlebih dahulu.',
     TABLE_RECORDS_LINKED:
@@ -1033,6 +1036,20 @@ const idID: VisualBuilderResource = {
     more_other: '{{count}} kartu lagi',
     moveTo: 'Pindahkan record {{id}} ke',
     moveToPlaceholder: 'Pindahkan ke…',
+  },
+  templates: {
+    title: 'Templat catatan',
+    new: 'Templat baru',
+    description:
+      'Nilai awal untuk catatan baru di tabel ini, seperti tiket berulang atau pesanan standar. Siapa pun yang boleh membuat catatan memilihnya di formulir catatan baru; templat hanya mengisi kolom yang boleh diubah orang itu, dan catatan diperiksa seperti biasa saat disimpan.',
+    empty: 'Belum ada templat.',
+    edit: 'Edit templat «{{title}}»',
+    delete: 'Hapus templat «{{title}}»',
+    fieldsHint:
+      'Centang kolom yang diisi templat. Berkas serta kolom bernomor, terhitung, atau unik tidak dapat menjadi bagian templat.',
+    fill: 'Isi «{{field}}»',
+    startFrom: 'Mulai dari templat',
+    none: 'Tanpa templat',
   },
   trash: {
     button: 'Tempat sampah',

@@ -62,6 +62,7 @@ const zhCN: VisualBuilderResource = {
     linksTo: '关联到 {{table}}',
     tabs: {
       documents: '文档',
+      templates: '模板',
       fields: '字段',
       records: '记录',
     },
@@ -140,7 +141,7 @@ const zhCN: VisualBuilderResource = {
     save: '重命名',
     done: '字段现在名为 {{name}}。',
     updated:
-      '同时更新：{{pages}} 个页面、{{rules}} 条规则、{{documents}} 个文档、{{behaviours}} 项字段设置、{{history}} 条历史记录和 {{files}} 个文件。',
+      '同时更新：{{pages}} 个页面、{{rules}} 条规则、{{documents}} 个文档、{{templates}} 个模板、{{behaviours}} 项字段设置、{{history}} 条历史记录和 {{files}} 个文件。',
     notUpdated: '以下仍使用旧名称，请手动修改：',
     leftovers: {
       restrictedGrants: '各角色对此受限字段的权限：请重新授予。',
@@ -187,6 +188,8 @@ const zhCN: VisualBuilderResource = {
     close: '关闭',
   },
   errors: {
+    TEMPLATE_EXISTS: '已存在同名模板。',
+    TEMPLATE_NOT_FOUND: '该模板已不存在。',
     FIELD_IN_FORMULA: '其他计算字段读取此字段：请先修改它们的公式。',
     TABLE_RECORDS_LINKED:
       '其他表的记录链接到此表的记录。请先清空这些表，或清除其记录中的这些字段。',
@@ -971,6 +974,20 @@ const zhCN: VisualBuilderResource = {
     more_other: '还有 {{count}} 张卡片',
     moveTo: '将记录 {{id}} 移到',
     moveToPlaceholder: '移到…',
+  },
+  templates: {
+    title: '记录模板',
+    new: '新建模板',
+    description:
+      '本表新记录可以使用的初始值，例如周期性工单或标准订单。能创建记录的人在新建记录表单中选择模板；模板只填写其可修改的字段，保存时照常校验。',
+    empty: '还没有模板。',
+    edit: '编辑模板“{{title}}”',
+    delete: '删除模板“{{title}}”',
+    fieldsHint:
+      '勾选模板要填写的字段。文件以及编号、计算或唯一字段不能放入模板。',
+    fill: '填写“{{field}}”',
+    startFrom: '从模板开始',
+    none: '不使用模板',
   },
   trash: {
     button: '回收站',

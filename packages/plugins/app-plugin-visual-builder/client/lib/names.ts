@@ -59,6 +59,8 @@ export function errorKey(error: unknown): string {
     case 'NOT_RECORD_OWNER':
     case 'FIELD_NOT_CHANGEABLE':
     case 'FIELD_IN_FORMULA':
+    case 'TEMPLATE_EXISTS':
+    case 'TEMPLATE_NOT_FOUND':
       return `errors.${reason}`;
     default:
       return 'errors.unknown';

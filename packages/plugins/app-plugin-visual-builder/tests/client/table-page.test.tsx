@@ -59,6 +59,7 @@ async function renderTable(manageTables: boolean, renameFields = false) {
                 pages: 2,
                 rules: 1,
                 documents: 0,
+                templates: 0,
                 behaviours: 0,
                 history: 0,
                 files: 0,

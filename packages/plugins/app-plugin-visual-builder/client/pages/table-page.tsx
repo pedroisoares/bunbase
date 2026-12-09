@@ -10,6 +10,7 @@ import { useTable, useTables, useVisualBuilderMe } from '../api.js';
 import { DropDialog } from '../components/drop-dialog.js';
 import { RecordsPanel } from '../components/records-panel.js';
 import { DocumentsPanel } from '../components/documents-panel.js';
+import { TemplatesPanel } from '../components/templates-panel.js';
 import {
   AddFieldDialog,
   EditDialog,
@@ -126,9 +127,9 @@ function TableDetail(props: {
   const tables = useTables();
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open>();
-  const [view, setView] = useState<'fields' | 'records' | 'documents'>(
-    'fields',
-  );
+  const [view, setView] = useState<
+    'fields' | 'records' | 'documents' | 'templates'
+  >('fields');
   const { table, manage } = props;
   const close = () => setOpen(undefined);
 
@@ -173,27 +174,38 @@ function TableDetail(props: {
       </header>
 
       <div role='tablist' className='flex gap-1 border-b'>
-        {(['fields', 'records', 'documents'] as const).map((tab) => (
-          <button
-            key={tab}
-            type='button'
-            role='tab'
-            id={`table-tab-${tab}`}
-            aria-selected={view === tab}
-            aria-controls={`table-panel-${tab}`}
-            className={
-              view === tab
-                ? '-mb-px border-b-2 border-primary px-3 py-2 text-sm font-medium'
-                : '-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground'
-            }
-            onClick={() => setView(tab)}
-          >
-            {t(`table.tabs.${tab}`)}
-          </button>
-        ))}
+        {(['fields', 'records', 'documents', 'templates'] as const).map(
+          (tab) => (
+            <button
+              key={tab}
+              type='button'
+              role='tab'
+              id={`table-tab-${tab}`}
+              aria-selected={view === tab}
+              aria-controls={`table-panel-${tab}`}
+              className={
+                view === tab
+                  ? '-mb-px border-b-2 border-primary px-3 py-2 text-sm font-medium'
+                  : '-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground'
+              }
+              onClick={() => setView(tab)}
+            >
+              {t(`table.tabs.${tab}`)}
+            </button>
+          ),
+        )}
       </div>
 
-      {view === 'documents' ? (
+      {view === 'templates' ? (
+        <section
+          role='tabpanel'
+          id='table-panel-templates'
+          aria-labelledby='table-tab-templates'
+          className='rounded-lg border bg-card p-4 text-card-foreground sm:p-6'
+        >
+          <TemplatesPanel table={table} />
+        </section>
+      ) : view === 'documents' ? (
         <section
           role='tabpanel'
           id='table-panel-documents'

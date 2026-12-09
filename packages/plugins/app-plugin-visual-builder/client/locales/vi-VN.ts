@@ -63,6 +63,7 @@ const viVN: VisualBuilderResource = {
     linksTo: 'Liên kết đến {{table}}',
     tabs: {
       documents: 'Tài liệu',
+      templates: 'Mẫu',
       fields: 'Trường',
       records: 'Bản ghi',
     },
@@ -149,7 +150,7 @@ const viVN: VisualBuilderResource = {
     save: 'Đổi tên',
     done: 'Trường giờ có tên {{name}}.',
     updated:
-      'Cũng đã cập nhật: {{pages}} trang, {{rules}} quy tắc, {{documents}} tài liệu, {{behaviours}} thiết lập trường, {{history}} mục lịch sử và {{files}} tệp.',
+      'Cũng đã cập nhật: {{pages}} trang, {{rules}} quy tắc, {{documents}} tài liệu, {{templates}} mẫu, {{behaviours}} thiết lập trường, {{history}} mục lịch sử và {{files}} tệp.',
     notUpdated: 'Vẫn dùng tên cũ, cần sửa tay:',
     leftovers: {
       restrictedGrants:
@@ -202,6 +203,8 @@ const viVN: VisualBuilderResource = {
     close: 'Đóng',
   },
   errors: {
+    TEMPLATE_EXISTS: 'Đã có mẫu với tên này.',
+    TEMPLATE_NOT_FOUND: 'Mẫu không còn tồn tại.',
     FIELD_IN_FORMULA:
       'Các trường tính toán khác đang đọc trường này: hãy sửa công thức của chúng trước.',
     TABLE_RECORDS_LINKED:
@@ -1023,6 +1026,20 @@ const viVN: VisualBuilderResource = {
     more_other: 'Thêm {{count}} thẻ',
     moveTo: 'Chuyển bản ghi {{id}} sang',
     moveToPlaceholder: 'Chuyển sang…',
+  },
+  templates: {
+    title: 'Mẫu bản ghi',
+    new: 'Mẫu mới',
+    description:
+      'Các giá trị mà một bản ghi mới của bảng này có thể bắt đầu, như phiếu định kỳ hay đơn hàng chuẩn. Ai được tạo bản ghi sẽ chọn mẫu trong biểu mẫu bản ghi mới; mẫu chỉ điền các trường người đó được đổi, và bản ghi được kiểm tra như thường khi lưu.',
+    empty: 'Chưa có mẫu nào.',
+    edit: 'Sửa mẫu «{{title}}»',
+    delete: 'Xóa mẫu «{{title}}»',
+    fieldsHint:
+      'Đánh dấu các trường mà mẫu điền vào. Tệp và các trường đánh số, tính toán hoặc duy nhất không thể nằm trong mẫu.',
+    fill: 'Điền «{{field}}»',
+    startFrom: 'Bắt đầu từ mẫu',
+    none: 'Không dùng mẫu',
   },
   trash: {
     button: 'Thùng rác',

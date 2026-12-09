@@ -63,6 +63,7 @@ const jaJP: VisualBuilderResource = {
     linksTo: '{{table}} へのリンク',
     tabs: {
       documents: 'ドキュメント',
+      templates: 'テンプレート',
       fields: 'フィールド',
       records: 'レコード',
     },
@@ -148,7 +149,7 @@ const jaJP: VisualBuilderResource = {
     save: '名前を変更',
     done: 'フィールド名は {{name}} になりました。',
     updated:
-      '同時に更新: ページ {{pages}} 件、ルール {{rules}} 件、ドキュメント {{documents}} 件、フィールド設定 {{behaviours}} 件、履歴 {{history}} 件、ファイル {{files}} 件。',
+      '同時に更新: ページ {{pages}} 件、ルール {{rules}} 件、ドキュメント {{documents}} 件、テンプレート {{templates}} 件、フィールド設定 {{behaviours}} 件、履歴 {{history}} 件、ファイル {{files}} 件。',
     notUpdated: 'まだ古い名前を使っているため、手動で変更してください:',
     leftovers: {
       restrictedGrants:
@@ -201,6 +202,8 @@ const jaJP: VisualBuilderResource = {
     close: '閉じる',
   },
   errors: {
+    TEMPLATE_EXISTS: 'この名前のテンプレートは既にあります。',
+    TEMPLATE_NOT_FOUND: 'テンプレートはもう存在しません。',
     FIELD_IN_FORMULA:
       'ほかの計算項目がこの項目を読んでいます。先にそれらの数式を変更してください。',
     TABLE_RECORDS_LINKED:
@@ -1028,6 +1031,20 @@ const jaJP: VisualBuilderResource = {
     more_other: 'ほかに {{count}} 枚',
     moveTo: 'レコード {{id}} の移動先',
     moveToPlaceholder: '移動先…',
+  },
+  templates: {
+    title: 'レコードテンプレート',
+    new: '新しいテンプレート',
+    description:
+      'このテーブルの新しいレコードの初期値です（定期的なチケットや標準的な注文など）。レコードを作成できる人が新規レコードのフォームで選びます。その人が変更できるフィールドだけが入力され、保存時には通常どおり検証されます。',
+    empty: 'テンプレートはまだありません。',
+    edit: 'テンプレート「{{title}}」を編集',
+    delete: 'テンプレート「{{title}}」を削除',
+    fieldsHint:
+      'テンプレートが入力するフィールドにチェックを入れてください。ファイル、採番・計算・一意のフィールドはテンプレートに含められません。',
+    fill: '「{{field}}」を入力',
+    startFrom: 'テンプレートから始める',
+    none: 'テンプレートなし',
   },
   trash: {
     button: 'ごみ箱',
