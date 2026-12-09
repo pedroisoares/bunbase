@@ -224,3 +224,24 @@ describeMigration('202612010100_visual_builder_add_field_formats', {
     );
   },
 });
+
+describeMigration('202612010110_visual_builder_add_field_defaults', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderFieldBehaviours').toHaveField(
+      'defaultValue',
+      { type: 'json', nullable: true },
+    );
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderFieldBehaviours').toExist();
+    await expectCollection('visualBuilderFieldBehaviours').not.toHaveField(
+      'defaultValue',
+    );
+  },
+});

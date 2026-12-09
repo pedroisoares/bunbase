@@ -242,6 +242,8 @@ const enUS = {
       'Give an administrator this code, which finds the cause in the server log: {{requestId}}.',
     noResponse: 'The server did not answer. Check your connection.',
     violations: {
+      defaultValue:
+        'The default value does not fit the field: check its kind, format and choices. Unique and link fields take none.',
       format: 'Only a text field takes a format.',
       requiredWhen:
         '“Required only while another field holds a value” works only on a field that is not always required and holds a value.',
@@ -388,6 +390,13 @@ const enUS = {
       'The table this page shows no longer exists. Delete the page, or create the table again.',
   },
   behaviour: {
+    defaultValue: 'Default value',
+    defaultOn: 'Fill new records with a value',
+    default_today: 'The day the record is created',
+    default_now: 'The moment the record is created',
+    defaultFixed: 'A fixed value',
+    defaultHint:
+      'Fills the field of each new record created without it, in forms, the API, CSV import and rules. Saved records keep their values.',
     format: 'Format',
     formatAny: 'Any text',
     formatHint:

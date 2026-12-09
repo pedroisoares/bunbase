@@ -20,12 +20,20 @@ import {
   type FieldDraft,
 } from '../lib/field-draft.js';
 import {
+  defaultDraftOf,
+  defaultOf,
+  mayHaveDefault,
   mayRequireWhen,
+  sameDefault,
   requiredWhenDraftOf,
   requiredWhenOf,
   transitionsOf,
 } from '../lib/field-behaviour.js';
-import { RequiredWhenEditor, TransitionsEditor } from './field-behaviour.js';
+import {
+  DefaultEditor,
+  RequiredWhenEditor,
+  TransitionsEditor,
+} from './field-behaviour.js';
 import { FieldEditor } from './field-editor.js';
 import { Button } from './ui/button.js';
 import {
@@ -249,6 +257,22 @@ export function EditDialog(props: {
       ? requiredWhenDraftOf(props.table, props.field)
       : { on: false, field: '', input: '' },
   );
+  const [defaultDraft, setDefaultDraft] = useState(() =>
+    props.field ? defaultDraftOf(props.field) : undefined,
+  );
+  const defaultable = props.field !== undefined && mayHaveDefault(props.field);
+  // The default is checked against the format chosen in this dialog.
+  const fieldNow =
+    props.field && props.field.kind === 'text'
+      ? (() => {
+          const { format: _, ...rest } = props.field;
+          return format ? { ...rest, format } : rest;
+        })()
+      : props.field;
+  const fieldDefault =
+    defaultable && fieldNow && defaultDraft
+      ? defaultOf(fieldNow, defaultDraft)
+      : null;
   const conditional = props.field !== undefined && mayRequireWhen(props.field);
   const condition = requiredWhenOf(props.table, requiredWhen);
   const indexable =
@@ -266,7 +290,8 @@ export function EditDialog(props: {
   const ready =
     title.trim() !== '' &&
     (props.field?.kind !== 'choice' || kept) &&
-    (!conditional || condition !== undefined);
+    (!conditional || condition !== undefined) &&
+    fieldDefault !== undefined;
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
@@ -346,6 +371,14 @@ export function EditDialog(props: {
             </span>
           </label>
         ) : null}
+        {defaultable && fieldNow && defaultDraft ? (
+          <DefaultEditor
+            field={fieldNow}
+            value={defaultDraft}
+            invalid={fieldDefault === undefined}
+            onChange={setDefaultDraft}
+          />
+        ) : null}
         {indexable ? (
           <label className='grid gap-1 text-sm'>
             <span className='flex items-center gap-2'>
@@ -411,6 +444,11 @@ export function EditDialog(props: {
                         ...(props.field.kind === 'text' &&
                         format !== (props.field.format ?? '')
                           ? { format: format || null }
+                          : {}),
+                        ...(defaultable &&
+                        fieldDefault !== undefined &&
+                        !sameDefault(fieldDefault, props.field.defaultValue)
+                          ? { defaultValue: fieldDefault }
                           : {}),
                         ...(indexable && indexed !== !!props.field.indexed
                           ? { indexed }

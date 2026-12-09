@@ -245,6 +245,8 @@ const jaJP: VisualBuilderResource = {
       '管理者にこのコードを伝えてください。サーバーログで原因を特定できます：{{requestId}}。',
     noResponse: 'サーバーが応答しませんでした。接続を確認してください。',
     violations: {
+      defaultValue:
+        '既定値が項目に合いません。種類・形式・選択肢を確認してください。一意の項目とリンク項目には設定できません。',
       format: '形式を設定できるのはテキスト項目だけです。',
       requiredWhen:
         '「別のフィールドに値があるときだけ必須」は、常に必須ではなく値を持つフィールドにのみ設定できます。',
@@ -392,6 +394,13 @@ const jaJP: VisualBuilderResource = {
       'このページが表示するテーブルはもうありません。ページを削除するか、テーブルを作り直してください。',
   },
   behaviour: {
+    defaultValue: '既定値',
+    defaultOn: '新しいレコードに値を入れる',
+    default_today: 'レコードが作成された日',
+    default_now: 'レコードが作成された時刻',
+    defaultFixed: '固定値',
+    defaultHint:
+      '値なしで作成された新しいレコードの項目を、フォーム・API・CSV インポート・ルールで埋めます。保存済みのレコードは値を保持します。',
     format: '形式',
     formatAny: '任意のテキスト',
     formatHint:

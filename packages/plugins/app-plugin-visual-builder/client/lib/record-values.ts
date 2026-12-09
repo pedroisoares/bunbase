@@ -1,4 +1,5 @@
 import type { BuilderRecord, RecordValue } from '../../shared/data.js';
+import { defaultValueAt } from '../../shared/defaults.js';
 import {
   choicesFrom,
   meetsCondition,
@@ -96,15 +97,24 @@ export function recordValuesOf(
   return { values, invalid };
 }
 
-/** The form's starting values: the record's, or empty ones for a new record. */
+/** The form's starting values: the record's, or each field's default for a new record. */
 export function inputsOf(
   fields: readonly FieldView[],
   record?: BuilderRecord,
 ): Record<string, InputValue> {
+  // A new record starts with each field's default, so the person sees and may change it before saving.
+  const now = new Date();
   return Object.fromEntries(
     valueFields(fields).map((field) => [
       field.name,
-      inputOf(field, record?.[field.name]),
+      inputOf(
+        field,
+        record
+          ? record[field.name]
+          : field.defaultValue
+            ? defaultValueAt(field.defaultValue, now)
+            : undefined,
+      ),
     ]),
   );
 }

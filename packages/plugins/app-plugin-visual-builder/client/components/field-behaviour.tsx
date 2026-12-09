@@ -7,7 +7,10 @@ import type {
   FieldView,
   TableView,
 } from '../../shared/tables.js';
-import type { RequiredWhenDraft } from '../lib/field-behaviour.js';
+import type {
+  DefaultDraft,
+  RequiredWhenDraft,
+} from '../lib/field-behaviour.js';
 import { conditionFields } from '../lib/rule-draft.js';
 import { FieldControl } from './record-dialog.js';
 
@@ -185,6 +188,79 @@ export function RequiredWhenEditor(props: {
             />
           ) : null}
         </div>
+      ) : null}
+    </fieldset>
+  );
+}
+
+/**
+ * The value a new record starts with: a fixed value of the field's kind, or for a date the day the record is created
+ * and for a date and time the instant.
+ */
+export function DefaultEditor(props: {
+  readonly field: FieldView;
+  readonly value: DefaultDraft;
+  readonly invalid: boolean;
+  readonly onChange: (value: DefaultDraft) => void;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { field, value } = props;
+  const moment =
+    field.kind === 'date' ? 'today' : field.kind === 'datetime' ? 'now' : null;
+  return (
+    <fieldset className='grid gap-2 rounded-lg border p-3 text-sm'>
+      <legend className='px-1 font-medium'>
+        {t('behaviour.defaultValue')}
+      </legend>
+      <label className='flex items-center gap-2'>
+        <input
+          type='checkbox'
+          checked={value.on}
+          onChange={(event) =>
+            props.onChange({ ...value, on: event.target.checked })
+          }
+        />
+        {t('behaviour.defaultOn')}
+      </label>
+      {value.on ? (
+        <>
+          {moment ? (
+            <div className='flex flex-wrap gap-4'>
+              <label className='flex items-center gap-2'>
+                <input
+                  type='radio'
+                  checked={value.mode === moment}
+                  onChange={() => props.onChange({ ...value, mode: moment })}
+                />
+                {t(`behaviour.default_${moment}`)}
+              </label>
+              <label className='flex items-center gap-2'>
+                <input
+                  type='radio'
+                  checked={value.mode === 'value'}
+                  onChange={() => props.onChange({ ...value, mode: 'value' })}
+                />
+                {t('behaviour.defaultFixed')}
+              </label>
+            </div>
+          ) : null}
+          {value.mode === 'value' ? (
+            <FieldControl
+              field={{
+                ...field,
+                title: t('behaviour.defaultFixed'),
+                required: false,
+                description: '',
+              }}
+              value={value.input}
+              invalid={props.invalid}
+              onChange={(input) => props.onChange({ ...value, input })}
+            />
+          ) : null}
+          <p className='text-xs text-muted-foreground'>
+            {t('behaviour.defaultHint')}
+          </p>
+        </>
       ) : null}
     </fieldset>
   );

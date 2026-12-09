@@ -552,6 +552,7 @@ async function rewriteReferences(
         ? { ...requiredWhen, field: to }
         : (requiredWhen ?? null),
       format: row.format ?? null,
+      defaultValue: json(row.defaultValue) ?? null,
       restricted: row.restricted ? true : null,
       updatedAt: new Date(),
     };

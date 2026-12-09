@@ -14,7 +14,17 @@ import type {
 import { ApiError } from '@nocobase/app-server/router';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
-import { isTextFormat, type TextFormat } from '../../shared/formats.js';
+import {
+  DEFAULT_KINDS,
+  isTimeZone,
+  type FieldDefault,
+} from '../../shared/defaults.js';
+import {
+  formatProblem,
+  isTextFormat,
+  meetsFormat,
+  type TextFormat,
+} from '../../shared/formats.js';
 import {
   BUILDER_TABLE_PREFIX,
   CONDITION_FIELD_KINDS,
@@ -478,17 +488,26 @@ export class VisualBuilderTables {
       readonly transitions?: FieldTransitions | null;
       readonly requiredWhen?: FieldCondition | null;
       readonly format?: TextFormat | null;
+      readonly defaultValue?: FieldDefault | null;
       readonly restricted?: boolean;
     },
   ): Promise<TableView> {
     const table = await this.get(name);
     const current = table.fields.find((item) => item.name === field);
     if (!current || current.kind === 'system') throw fieldNotFound(name, field);
+    // A default is checked against the field as the change leaves it, so a new format cannot strand an old default.
     const behaviourViolations = behaviourProblems(
       table,
       current,
       patch.choices ?? current.choices ?? [],
-      patch,
+      {
+        ...patch,
+        format: patch.format === undefined ? current.format : patch.format,
+        defaultValue:
+          patch.defaultValue === undefined
+            ? current.defaultValue
+            : patch.defaultValue,
+      },
     );
     if (behaviourViolations.length)
       throw new ApiError({
@@ -562,6 +581,7 @@ export class VisualBuilderTables {
       patch.transitions !== undefined ||
       patch.requiredWhen !== undefined ||
       patch.format !== undefined ||
+      patch.defaultValue !== undefined ||
       patch.restricted !== undefined
     )
       await this.saveBehaviour(name, field, {
@@ -570,6 +590,10 @@ export class VisualBuilderTables {
           patch.format === undefined
             ? current.format
             : (patch.format ?? undefined),
+        defaultValue:
+          patch.defaultValue === undefined
+            ? current.defaultValue
+            : (patch.defaultValue ?? undefined),
         transitions:
           patch.transitions === undefined
             ? current.transitions
@@ -805,6 +829,7 @@ export class VisualBuilderTables {
       transitions: behaviour.transitions ?? null,
       requiredWhen: behaviour.requiredWhen ?? null,
       format: behaviour.format ?? null,
+      defaultValue: behaviour.defaultValue ?? null,
       restricted: behaviour.restricted ? true : null,
       updatedAt: new Date(),
     };
@@ -813,6 +838,7 @@ export class VisualBuilderTables {
       !behaviour.transitions &&
       !behaviour.requiredWhen &&
       !behaviour.format &&
+      !behaviour.defaultValue &&
       !behaviour.restricted
     ) {
       if (existing) await repository.deleteMany({ filter });
@@ -840,6 +866,7 @@ export class VisualBuilderTables {
           transitions: json<FieldTransitions>(row.transitions),
           requiredWhen: json<FieldCondition>(row.requiredWhen),
           format: isTextFormat(row.format) ? row.format : undefined,
+          defaultValue: json<FieldDefault>(row.defaultValue),
           restricted: !!row.restricted,
         },
       ]),
@@ -860,13 +887,24 @@ export class VisualBuilderTables {
           }).length
             ? behaviour.requiredWhen
             : undefined;
+        const format =
+          field.kind === 'text' && behaviour.format
+            ? behaviour.format
+            : undefined;
+        const defaultValue =
+          behaviour.defaultValue &&
+          !behaviourProblems(table, field, field.choices ?? [], {
+            defaultValue: behaviour.defaultValue,
+            format: format ?? null,
+          }).length
+            ? behaviour.defaultValue
+            : undefined;
         return {
           ...field,
           ...(transitions ? { transitions } : {}),
           ...(requiredWhen ? { requiredWhen } : {}),
-          ...(field.kind === 'text' && behaviour.format
-            ? { format: behaviour.format }
-            : {}),
+          ...(format ? { format } : {}),
+          ...(defaultValue ? { defaultValue } : {}),
           ...(behaviour.restricted && field.kind !== 'system'
             ? { restricted: true }
             : {}),
@@ -1021,9 +1059,14 @@ export function behaviourProblems(
     readonly transitions?: FieldTransitions | null;
     readonly requiredWhen?: FieldCondition | null;
     readonly format?: TextFormat | null;
+    readonly defaultValue?: FieldDefault | null;
   },
 ): { field: string; description: string }[] {
   const problems: { field: string; description: string }[] = [];
+  if (patch.defaultValue) {
+    const problem = defaultProblem(field, patch.defaultValue, patch.format);
+    if (problem) problems.push({ field: 'defaultValue', description: problem });
+  }
   if (patch.format && field.kind !== 'text')
     problems.push({
       field: 'format',
@@ -1070,4 +1113,44 @@ export function behaviourProblems(
     }
   }
   return problems;
+}
+
+/** Why `fieldDefault` cannot be the default of `field` written in `format`, or undefined when it can. */
+function defaultProblem(
+  field: FieldView,
+  fieldDefault: FieldDefault,
+  format: TextFormat | null | undefined,
+): string | undefined {
+  if (field.kind === 'system' || !DEFAULT_KINDS.includes(field.kind))
+    return 'Only a text, number, yes or no, date, date and time or choice field takes a default.';
+  if (field.unique)
+    return 'A unique field takes no default: every record would hold the same value.';
+  switch (fieldDefault.kind) {
+    case 'today':
+      return field.kind !== 'date'
+        ? 'Only a date field starts on the day of its record.'
+        : isTimeZone(fieldDefault.timeZone)
+          ? undefined
+          : `"${fieldDefault.timeZone}" is not a time zone.`;
+    case 'now':
+      return field.kind === 'datetime'
+        ? undefined
+        : 'Only a date and time field starts at the instant of its record.';
+    case 'value': {
+      if (
+        typeof fieldDefault.value === 'string' &&
+        fieldDefault.value.trim() === ''
+      )
+        return 'A default value cannot be empty.';
+      const problem = problemOf(field, fieldDefault.value);
+      if (problem) return problem;
+      if (
+        field.kind === 'text' &&
+        format &&
+        !meetsFormat(format, fieldDefault.value as string)
+      )
+        return formatProblem(format);
+      return undefined;
+    }
+  }
 }

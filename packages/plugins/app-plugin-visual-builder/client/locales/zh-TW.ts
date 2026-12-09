@@ -222,6 +222,8 @@ const zhTW: VisualBuilderResource = {
       '請將此代碼提供給管理員，以便在伺服器日誌中找到原因：{{requestId}}。',
     noResponse: '伺服器沒有回應，請檢查網路連線。',
     violations: {
+      defaultValue:
+        '預設值與欄位不符：請檢查類型、格式和選項。唯一欄位和關聯欄位不能設定預設值。',
       format: '只有文字欄位可以設定格式。',
       requiredWhen:
         '「僅當其他欄位有值時必填」只適用於非一律必填且保存值的欄位。',
@@ -362,6 +364,13 @@ const zhTW: VisualBuilderResource = {
     tableMissing: '此頁面呈現的資料表已不存在。請刪除頁面或重新建立資料表。',
   },
   behaviour: {
+    defaultValue: '預設值',
+    defaultOn: '為新記錄填入一個值',
+    default_today: '記錄建立的日期',
+    default_now: '記錄建立的時刻',
+    defaultFixed: '固定值',
+    defaultHint:
+      '在表單、API、CSV 匯入和規則中，為未提供該欄位的新記錄填入此值。已儲存的記錄保留原值。',
     format: '格式',
     formatAny: '任意文字',
     formatHint: '值必須符合此格式。已儲存的記錄在欄位被修改前保留原值。',

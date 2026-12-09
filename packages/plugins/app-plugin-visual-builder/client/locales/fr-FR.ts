@@ -254,6 +254,8 @@ const frFR: VisualBuilderResource = {
       'Donnez à un administrateur ce code, qui retrouve la cause dans le journal du serveur : {{requestId}}.',
     noResponse: 'Le serveur n’a pas répondu. Vérifiez la connexion.',
     violations: {
+      defaultValue:
+        'La valeur par défaut ne convient pas au champ : vérifiez son type, son format et ses choix. Les champs uniques et de liaison n’en acceptent pas.',
       format: 'Seul un champ texte accepte un format.',
       requiredWhen:
         '« Obligatoire seulement quand un autre champ a une valeur » ne vaut que pour un champ qui n’est pas toujours obligatoire et qui contient une valeur.',
@@ -405,6 +407,13 @@ const frFR: VisualBuilderResource = {
       "La table que montre cette page n'existe plus. Supprimez la page ou recréez la table.",
   },
   behaviour: {
+    defaultValue: 'Valeur par défaut',
+    defaultOn: 'Remplir les nouveaux enregistrements avec une valeur',
+    default_today: 'Le jour de création de l’enregistrement',
+    default_now: 'Le moment de création de l’enregistrement',
+    defaultFixed: 'Une valeur fixe',
+    defaultHint:
+      'Remplit le champ de chaque nouvel enregistrement créé sans lui, dans les formulaires, l’API, l’import CSV et les règles. Les enregistrements existants gardent leurs valeurs.',
     format: 'Format',
     formatAny: 'Tout texte',
     formatHint:
