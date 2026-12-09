@@ -611,6 +611,15 @@ const jaJP: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    mentionName: 'コメントでメンションされました',
+    mentionTrigger:
+      'ビルダーテーブルのレコードへのコメントが @ で人をメンションします。',
+    mentionRecipients:
+      'メンションされ、テーブルを閲覧できる人。投稿者本人には送りません。',
+    mentionBusinessRule:
+      'コメントごとに 1 回、先頭 200 文字を引用して送信します。',
+    mentionLanguagePolicy:
+      'その人の言語（英語またはポルトガル語）。コメントは書かれたまま引用します。',
     assignmentName: 'あなたに割り当てられたレコード',
     assignmentTrigger:
       '変更によってビルダーテーブルのレコードのユーザーフィールドに人が入ります。例：チケットの担当者。',
@@ -630,6 +639,8 @@ const jaJP: VisualBuilderResource = {
       '変更ごとに1回送信。条件付きの変更ルールは、レコードが条件を満たすようになったときに発動します。',
     languagePolicy: 'ルールの作成者が書いた言語のまま送られます。',
     variables: {
+      author: 'コメントの投稿者',
+      excerpt: 'コメントのテキスト',
       table: 'テーブル',
       field: 'ユーザーフィールド',
       record: 'レコード（番号と名前）',
@@ -914,6 +925,23 @@ const jaJP: VisualBuilderResource = {
       'ページ {{page}} の保存済みビュー（{{views}}）、検索、列の並べ替えはエクスポートされません。',
     relatedLeftOut:
       'ページ {{page}} の関連レコードのブロック（{{blocks}} 件）はエクスポートされません。',
+  },
+  comments: {
+    title: 'コメント',
+    new: '新しいコメント',
+    placeholder: 'コメントを書く…「メンション」で相手に通知できます。',
+    send: 'コメントする',
+    failed: 'コメントを保存できませんでした。',
+    delete: 'コメントを削除',
+    empty: 'まだコメントはありません。',
+    loadFailed: 'コメントを読み込めませんでした。',
+    earlier_one: '以前のコメントを {{count}} 件表示',
+    earlier_other: '以前のコメントを {{count}} 件表示',
+    mention: 'メンション',
+    mentionSearch: 'メンションする人を検索',
+    mentionChoose: '— メンションする人を選択 —',
+    mentionNone: '— このテーブルを閲覧できる人が見つかりません —',
+    mentionUnavailable: '— 人を一覧表示できません —',
   },
   history: {
     title: '履歴',

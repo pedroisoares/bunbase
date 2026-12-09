@@ -270,3 +270,24 @@ describeMigration('202612010120_visual_builder_add_field_sequences', {
     );
   },
 });
+
+describeMigration('202612010130_visual_builder_create_comments', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderComments').toExist();
+    await expectCollection('visualBuilderComments').toHaveField('body', {
+      nullable: false,
+    });
+    await expectCollection('visualBuilderComments').toHaveField('authorId', {
+      nullable: false,
+    });
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderComments').not.toExist();
+  },
+});

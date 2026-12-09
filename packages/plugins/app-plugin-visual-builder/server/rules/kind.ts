@@ -9,6 +9,7 @@ import type {
 } from '@nocobase/app-plugin-notification/server';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import { MENTION_KIND } from '../../shared/comments.js';
 import { ASSIGNMENT_KIND, RULE_KIND } from '../../shared/rules.js';
 
 /** Administrator-facing text, translated in the browser from this plugin's client locales. */
@@ -159,6 +160,88 @@ export function registerAssignmentKind(
       field: 'Assignee',
       record: '#12 Printer jammed',
       by: 'Ana',
+    },
+  });
+}
+
+interface MentionData {
+  readonly table: string;
+  readonly record: string;
+  readonly by: string;
+  readonly excerpt: string;
+}
+
+/** The wording of a mention, by language; any other language reads English. */
+const MENTION_TEXTS: Readonly<Record<string, (data: MentionData) => string>> = {
+  'en-US': ({ table, record, by }) =>
+    by
+      ? `${by} mentioned you on ${table} ${record}`
+      : `You were mentioned on ${table} ${record}`,
+  'pt-BR': ({ table, record, by }) =>
+    by
+      ? `${by} mencionou você em ${table} ${record}`
+      : `Você foi mencionado em ${table} ${record}`,
+};
+
+/** Registers the kind a mention in a record's comment sends as; returns what removes it. */
+export function registerMentionKind(
+  registry: NotificationTemplateRegistry,
+): () => void {
+  return registry.register({
+    id: MENTION_KIND,
+    contributor: VISUAL_BUILDER_PACKAGE,
+    contributorLabel: text('contributor', 'Visual builder'),
+    category: text('category', 'Rules'),
+    categoryKey: 'visual-builder-rules',
+    name: text('mentionName', 'Mentioned in a comment'),
+    trigger: text(
+      'mentionTrigger',
+      'A comment on a record of a builder table mentions a person with @.',
+    ),
+    recipients: text(
+      'mentionRecipients',
+      'The people the comment mentions who may read the table; never its author.',
+    ),
+    businessRule: text(
+      'mentionBusinessRule',
+      'Sent once per comment, quoting its first 200 characters.',
+    ),
+    locales: ['en-US', 'pt-BR'],
+    languagePolicy: text(
+      'mentionLanguagePolicy',
+      'In the person’s language, English or Portuguese; the comment is quoted as written.',
+    ),
+    variables: [
+      { name: 'table', description: text('variables.table', 'The table') },
+      {
+        name: 'record',
+        description: text('variables.record', 'The record, by number and name'),
+      },
+      {
+        name: 'by',
+        description: text('variables.author', 'The comment’s author'),
+      },
+      {
+        name: 'excerpt',
+        description: text('variables.excerpt', 'The comment, as text'),
+      },
+    ],
+    channels: { 'in-app': 'required', 'web-push': 'on', email: 'off' },
+    content: ({ locale, data }) => {
+      const title = MENTION_TEXTS[locale] ?? MENTION_TEXTS['en-US'];
+      const values: MentionData = {
+        table: typeof data.table === 'string' ? data.table : '',
+        record: typeof data.record === 'string' ? data.record : '',
+        by: typeof data.by === 'string' ? data.by : '',
+        excerpt: typeof data.excerpt === 'string' ? data.excerpt : '',
+      };
+      return { title: title(values), body: values.excerpt };
+    },
+    sample: {
+      table: 'Tickets',
+      record: '#12 Printer jammed',
+      by: 'Ana',
+      excerpt: '@Bruno can you check the toner?',
     },
   });
 }

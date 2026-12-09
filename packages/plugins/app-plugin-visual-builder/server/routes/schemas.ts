@@ -42,6 +42,12 @@ import {
   type PersonOption,
 } from '../../shared/data.js';
 import {
+  MAX_COMMENT_LENGTH,
+  MAX_COMMENTS_PAGE_SIZE,
+  type CommentInput,
+  type CommentView,
+} from '../../shared/comments.js';
+import {
   MAX_DOCUMENT_LENGTH,
   isDocumentName,
   type DocumentInput,
@@ -1559,6 +1565,57 @@ export const ChangesQuery: z.ZodType<{ page: number; pageSize: number }> =
       .int()
       .positive()
       .max(MAX_CHANGES_PAGE_SIZE)
+      .default(20),
+  });
+
+export const CommentParams: z.ZodType<{
+  table: string;
+  id: number;
+  comment: number;
+}> = z.strictObject({
+  table: TableName,
+  id: z.coerce.number().int().positive(),
+  comment: z.coerce.number().int().positive(),
+});
+
+export const CommentSchema: z.ZodType<CommentView> = z
+  .object({
+    id: z.number().int(),
+    author: z
+      .object({ id: z.string(), name: z.string() })
+      .meta({ description: 'Who wrote the comment.' }),
+    body: z.string().meta({
+      description:
+        'The text, a mention of a person written as `@[Name](userId)`.',
+    }),
+    at: z.string(),
+    mine: z
+      .boolean()
+      .meta({ description: 'Whether the caller wrote it, and may delete it.' }),
+  })
+  .meta({ ref: 'VisualBuilderComment' });
+
+export const CommentInputSchema: z.ZodType<CommentInput> = z
+  .strictObject({
+    body: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_COMMENT_LENGTH)
+      .meta({
+        description: `The text, at most ${MAX_COMMENT_LENGTH} characters; \`@[Name](userId)\` mentions a person, who is notified if they may read the table.`,
+      }),
+  })
+  .meta({ ref: 'VisualBuilderCommentInput' });
+
+export const CommentsQuery: z.ZodType<{ page: number; pageSize: number }> =
+  z.strictObject({
+    page: z.coerce.number().int().positive().default(1),
+    pageSize: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(MAX_COMMENTS_PAGE_SIZE)
       .default(20),
   });
 

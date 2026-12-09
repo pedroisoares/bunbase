@@ -630,6 +630,15 @@ const frFR: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    mentionName: 'Mentionné dans un commentaire',
+    mentionTrigger:
+      'Un commentaire sur un enregistrement d’une table du constructeur mentionne une personne avec @.',
+    mentionRecipients:
+      'Les personnes mentionnées qui peuvent lire la table ; jamais son auteur.',
+    mentionBusinessRule:
+      'Envoyé une fois par commentaire, en citant ses 200 premiers caractères.',
+    mentionLanguagePolicy:
+      'Dans la langue de la personne, anglais ou portugais ; le commentaire est cité tel qu’écrit.',
     assignmentName: 'Enregistrement qui vous est attribué',
     assignmentTrigger:
       'Une modification place une personne dans un champ utilisateur d’un enregistrement d’une table du constructeur, comme le responsable d’un ticket.',
@@ -651,6 +660,8 @@ const frFR: VisualBuilderResource = {
     languagePolicy:
       "Rédigée par l'auteur de la règle, dans la langue où il l'a écrite.",
     variables: {
+      author: 'L’auteur du commentaire',
+      excerpt: 'Le commentaire, en texte',
       table: 'La table',
       field: 'Le champ utilisateur',
       record: 'L’enregistrement, par numéro et nom',
@@ -939,6 +950,24 @@ const frFR: VisualBuilderResource = {
       'La page {{page}} a des vues enregistrées ({{views}}), une recherche et un tri par colonne, qui ne sont pas exportés.',
     relatedLeftOut:
       'La page {{page}} contient {{blocks}} bloc(s) d’enregistrements liés, qui ne sont pas exportés.',
+  },
+  comments: {
+    title: 'Commentaires',
+    new: 'Nouveau commentaire',
+    placeholder:
+      'Écrivez un commentaire… Utilisez Mentionner pour prévenir quelqu’un.',
+    send: 'Commenter',
+    failed: 'Le commentaire n’a pas pu être enregistré.',
+    delete: 'Supprimer le commentaire',
+    empty: 'Aucun commentaire pour l’instant.',
+    loadFailed: 'Les commentaires n’ont pas pu être chargés.',
+    earlier_one: 'Afficher {{count}} commentaire précédent',
+    earlier_other: 'Afficher {{count}} commentaires précédents',
+    mention: 'Mentionner',
+    mentionSearch: 'Chercher une personne à mentionner',
+    mentionChoose: '— Choisir qui mentionner —',
+    mentionNone: '— Personne qui lit cette table —',
+    mentionUnavailable: '— Impossible de lister les personnes —',
   },
   history: {
     title: 'Historique',

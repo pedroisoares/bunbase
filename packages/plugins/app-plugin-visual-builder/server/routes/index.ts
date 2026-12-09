@@ -57,6 +57,11 @@ import {
 import type { OpenPageView } from '../../shared/pages.js';
 import { USER_ME } from '../../shared/tables.js';
 import {
+  MAX_COMMENTS_PAGE_SIZE,
+  type CommentView,
+} from '../../shared/comments.js';
+import type { StoredComment } from '../tables/comments.js';
+import {
   MAX_SCHEDULED_RECORDS,
   type RecipientOptions,
 } from '../../shared/rules.js';
@@ -89,6 +94,10 @@ import {
   DataTableSummarySchema,
   DataTableViewSchema,
   RecordParams,
+  CommentParams,
+  CommentSchema,
+  CommentInputSchema,
+  CommentsQuery,
   RecordFieldParams,
   RecordFileParams,
   RecordFileSchema,
@@ -191,7 +200,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     const authorization = container.resolve(authorizationToken);
     const connection = () =>
       container.resolve(databaseManagerToken).connection();
-    const { tables, records, pages, rules, runner, documents } =
+    const { tables, records, pages, rules, runner, documents, comments } =
       visualBuilderServices(app);
     const importer = new VisualBuilderImport(tables, connection, () => ({
       search: async (text) =>
@@ -1186,6 +1195,163 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           }),
         );
         return context.json({ data, meta: { ...page, total: result.total } });
+      },
+    );
+
+    /** Comments as the caller reads them, with their authors' names. */
+    const commentViews = async (
+      authz: Authz,
+      stored: readonly StoredComment[],
+    ): Promise<CommentView[]> => {
+      const authors = [...new Set(stored.map(({ authorId }) => authorId))];
+      const names = new Map(
+        (await directory().users(authors)).map((user) => [
+          user.id,
+          typeof user.title === 'string'
+            ? user.title
+            : (user.detail ?? user.id),
+        ]),
+      );
+      const caller = userOf(authz);
+      return stored.map(({ authorId, ...comment }) => ({
+        ...comment,
+        author: { id: authorId, name: names.get(authorId) ?? authorId },
+        mine: caller !== undefined && authorId === caller,
+      }));
+    };
+
+    routes.get(
+      '/data/:table/records/:id/comments',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'List the comments on a record',
+        operationId: 'visualBuilderListRecordComments',
+        description: `Lists, newest first, the comments on one record, at most ${MAX_COMMENTS_PAGE_SIZE} a page. Whoever reads the record reads its comments. ${dataNote('read')}`,
+        responses: {
+          200: listResponse(CommentSchema, ChangesMetaSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordParams),
+      apiValidator('query', CommentsQuery),
+      async (context) => {
+        const { table, id } = context.req.valid('param');
+        const page = context.req.valid('query');
+        const authz = context.get('authz');
+        await records.get(table, id, await accessOf(authz, table, 'read'));
+        const result = await comments.list(table, id, page);
+        return context.json({
+          data: await commentViews(authz, result.comments),
+          meta: { ...page, total: result.total },
+        });
+      },
+    );
+
+    routes.get(
+      '/data/:table/records/:id/comments/people',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'List the people a comment may mention',
+        operationId: 'visualBuilderListMentionablePeople',
+        description: `Lists at most ${RECIPIENT_SEARCH_LIMIT} enabled users whose name, user name or e-mail contains \`search\` and who may read the table, for mentioning them in a comment on the record. ${dataNote('read')}`,
+        responses: {
+          200: listResponse(PersonOptionSchema, OptionsMetaSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordParams),
+      apiValidator('query', PeopleQuery),
+      async (context) => {
+        const { table, id } = context.req.valid('param');
+        const { search } = context.req.valid('query');
+        const authz = context.get('authz');
+        await records.get(table, id, await accessOf(authz, table, 'read'));
+        const people = directory();
+        const data = [];
+        for (const { id: person, title, detail } of await people.searchUsers(
+          search,
+        )) {
+          if (!(await people.mayRead(person, table))) continue;
+          data.push({
+            id: person,
+            label: typeof title === 'string' ? title : (detail ?? person),
+            ...(detail ? { detail } : {}),
+          });
+        }
+        return context.json({ data, meta: { limit: RECIPIENT_SEARCH_LIMIT } });
+      },
+    );
+
+    routes.post(
+      '/data/:table/records/:id/comments',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'Comment on a record',
+        operationId: 'visualBuilderCreateRecordComment',
+        description: `Adds the caller's comment to one record and notifies the people it mentions who may read the table, but the author. Whoever reads the record comments on it; only a signed-in person may (403 otherwise). ${dataNote('read')}`,
+        responses: {
+          201: dataResponse(CommentSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', RecordParams),
+      apiValidator('json', CommentInputSchema),
+      async (context) => {
+        const { table, id } = context.req.valid('param');
+        const authz = context.get('authz');
+        const user = userOf(authz);
+        if (user === undefined)
+          throw new ApiError({
+            status: 'PERMISSION_DENIED',
+            reason: 'COMMENT_NEEDS_USER',
+            domain: VISUAL_BUILDER_NAMESPACE,
+            message: 'Only a signed-in person comments on a record.',
+          });
+        const record = await records.get(
+          table,
+          id,
+          await accessOf(authz, table, 'read'),
+        );
+        const stored = await comments.add(
+          await tables.get(table),
+          record,
+          user,
+          context.req.valid('json').body,
+          (error: unknown) =>
+            console.error('Visual builder mentions could not notify.', error),
+        );
+        const [data] = await commentViews(authz, [stored]);
+        return context.json({ data }, 201);
+      },
+    );
+
+    routes.delete(
+      '/data/:table/records/:id/comments/:comment',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'Delete a comment on a record',
+        operationId: 'visualBuilderDeleteRecordComment',
+        description: `Deletes one comment; only its author may (403 otherwise). ${dataNote('read')}`,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', CommentParams),
+      async (context) => {
+        const { table, id, comment } = context.req.valid('param');
+        const authz = context.get('authz');
+        await records.get(table, id, await accessOf(authz, table, 'read'));
+        await comments.remove(table, id, comment, userOf(authz));
+        return context.body(null, 204);
       },
     );
 

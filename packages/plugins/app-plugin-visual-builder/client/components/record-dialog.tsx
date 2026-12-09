@@ -29,6 +29,7 @@ import {
   type InputValue,
 } from '../lib/record-values.js';
 import { FileField } from './record-files.js';
+import { RecordComments } from './record-comments.js';
 import { RecordHistory } from './record-history.js';
 import { useUploadQueued, type QueuedFiles } from '../lib/use-upload-queued.js';
 import { Button } from './ui/button.js';
@@ -481,6 +482,9 @@ export function RecordDialog(props: {
             ),
           )}
         </div>
+        {props.record ? (
+          <RecordComments table={props.table} record={props.record.id} />
+        ) : null}
         {props.record ? (
           <RecordHistory table={props.table} record={props.record.id} />
         ) : null}

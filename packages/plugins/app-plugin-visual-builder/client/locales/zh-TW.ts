@@ -573,6 +573,11 @@ const zhTW: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    mentionName: '在留言中被提及',
+    mentionTrigger: '建構器表格記錄上的留言用 @ 提及某人。',
+    mentionRecipients: '被提及且可以讀取該表格的人；從不包括作者。',
+    mentionBusinessRule: '每則留言傳送一次，引用前 200 個字元。',
+    mentionLanguagePolicy: '使用該人的語言（英語或葡萄牙語）；留言按原文引用。',
     assignmentName: '指派給你的記錄',
     assignmentTrigger:
       '一次修改把某人放進建構器表格記錄的使用者欄位，例如工單的負責人。',
@@ -591,6 +596,8 @@ const zhTW: VisualBuilderResource = {
       '每次修改傳送一次。帶條件的修改規則在記錄變為符合條件時觸發。',
     languagePolicy: '由規則建立者撰寫，使用其書寫的語言。',
     variables: {
+      author: '留言作者',
+      excerpt: '留言的文字',
       table: '表格',
       field: '使用者欄位',
       record: '記錄（編號和名稱）',
@@ -869,6 +876,23 @@ const zhTW: VisualBuilderResource = {
     viewsLeftOut:
       '頁面 {{page}} 的已儲存檢視（{{views}}）、搜尋和依欄排序不會匯出。',
     relatedLeftOut: '頁面 {{page}} 有 {{blocks}} 個關聯記錄區塊，不會匯出。',
+  },
+  comments: {
+    title: '留言',
+    new: '新留言',
+    placeholder: '寫留言…… 使用「提及」通知某人。',
+    send: '留言',
+    failed: '留言無法儲存。',
+    delete: '刪除留言',
+    empty: '尚無留言。',
+    loadFailed: '留言無法載入。',
+    earlier_one: '顯示 {{count}} 則較早的留言',
+    earlier_other: '顯示 {{count}} 則較早的留言',
+    mention: '提及',
+    mentionSearch: '搜尋要提及的人',
+    mentionChoose: '— 選擇要提及的人 —',
+    mentionNone: '— 沒有找到可以讀取此表格的人 —',
+    mentionUnavailable: '— 無法列出人員 —',
   },
   history: {
     title: '歷史',

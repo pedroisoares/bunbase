@@ -615,6 +615,15 @@ const idID: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    mentionName: 'Disebut dalam komentar',
+    mentionTrigger:
+      'Komentar pada record tabel builder menyebut seseorang dengan @.',
+    mentionRecipients:
+      'Orang yang disebut dan boleh membaca tabel; tidak pernah penulisnya.',
+    mentionBusinessRule:
+      'Dikirim sekali per komentar, mengutip 200 karakter pertamanya.',
+    mentionLanguagePolicy:
+      'Dalam bahasa orang tersebut, Inggris atau Portugis; komentar dikutip apa adanya.',
     assignmentName: 'Record yang ditugaskan kepada Anda',
     assignmentTrigger:
       'Sebuah perubahan menempatkan seseorang di field pengguna pada record tabel builder, seperti penanggung jawab tiket.',
@@ -636,6 +645,8 @@ const idID: VisualBuilderResource = {
     languagePolicy:
       'Ditulis oleh pembuat aturan, dalam bahasa yang ia gunakan.',
     variables: {
+      author: 'Penulis komentar',
+      excerpt: 'Komentar, sebagai teks',
       table: 'Tabel',
       field: 'Field pengguna',
       record: 'Record, menurut nomor dan nama',
@@ -920,6 +931,23 @@ const idID: VisualBuilderResource = {
       'Halaman {{page}} memiliki tampilan tersimpan ({{views}}), pencarian, dan pengurutan kolom, yang tidak diekspor.',
     relatedLeftOut:
       'Halaman {{page}} memiliki {{blocks}} blok catatan tertaut, yang tidak diekspor.',
+  },
+  comments: {
+    title: 'Komentar',
+    new: 'Komentar baru',
+    placeholder: 'Tulis komentar… Gunakan Sebut untuk memberi tahu seseorang.',
+    send: 'Kirim komentar',
+    failed: 'Komentar tidak dapat disimpan.',
+    delete: 'Hapus komentar',
+    empty: 'Belum ada komentar.',
+    loadFailed: 'Komentar tidak dapat dimuat.',
+    earlier_one: 'Tampilkan {{count}} komentar sebelumnya',
+    earlier_other: 'Tampilkan {{count}} komentar sebelumnya',
+    mention: 'Sebut',
+    mentionSearch: 'Cari orang untuk disebut',
+    mentionChoose: '— Pilih siapa yang disebut —',
+    mentionNone: '— Tidak ada yang dapat membaca tabel ini —',
+    mentionUnavailable: '— Orang tidak dapat ditampilkan —',
   },
   history: {
     title: 'Riwayat',
