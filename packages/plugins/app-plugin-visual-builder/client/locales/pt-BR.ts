@@ -619,6 +619,15 @@ const ptBR: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    mentionName: 'Mencionado em um comentário',
+    mentionTrigger:
+      'Um comentário em um registro de tabela do construtor menciona uma pessoa com @.',
+    mentionRecipients:
+      'As pessoas mencionadas que podem ver a tabela; nunca o autor.',
+    mentionBusinessRule:
+      'Enviado uma vez por comentário, citando os primeiros 200 caracteres.',
+    mentionLanguagePolicy:
+      'No idioma da pessoa, inglês ou português; o comentário é citado como foi escrito.',
     assignmentName: 'Registro atribuído a você',
     assignmentTrigger:
       'Uma alteração coloca uma pessoa num campo de usuário de um registro de tabela do construtor, como o responsável por um chamado.',
@@ -640,6 +649,8 @@ const ptBR: VisualBuilderResource = {
     languagePolicy:
       'Escrita por quem criou a regra, no idioma em que foi escrita.',
     variables: {
+      author: 'O autor do comentário',
+      excerpt: 'O comentário, como texto',
       table: 'A tabela',
       field: 'O campo de usuário',
       record: 'O registro, por número e nome',
@@ -925,6 +936,23 @@ const ptBR: VisualBuilderResource = {
       'A página {{page}} tem visões salvas ({{views}}), busca e ordenação por coluna, que não são exportadas.',
     relatedLeftOut:
       'A página {{page}} tem {{blocks}} bloco(s) de registros ligados, que não são exportados.',
+  },
+  comments: {
+    title: 'Comentários',
+    new: 'Novo comentário',
+    placeholder: 'Escreva um comentário… Use Mencionar para avisar alguém.',
+    send: 'Comentar',
+    failed: 'Não foi possível salvar o comentário.',
+    delete: 'Excluir comentário',
+    empty: 'Nenhum comentário ainda.',
+    loadFailed: 'Não foi possível carregar os comentários.',
+    earlier_one: 'Mostrar {{count}} comentário anterior',
+    earlier_other: 'Mostrar {{count}} comentários anteriores',
+    mention: 'Mencionar',
+    mentionSearch: 'Buscar pessoa para mencionar',
+    mentionChoose: '— Escolha quem mencionar —',
+    mentionNone: '— Ninguém que vê esta tabela foi encontrado —',
+    mentionUnavailable: '— Não é possível listar pessoas —',
   },
   history: {
     title: 'Histórico',

@@ -10,7 +10,11 @@ import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import { ServiceProvider } from '@nocobase/service-provider';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import { registerAssignmentKind, registerRuleKind } from '../rules/kind.js';
+import {
+  registerAssignmentKind,
+  registerMentionKind,
+  registerRuleKind,
+} from '../rules/kind.js';
 import { visualBuilderServices } from '../services.js';
 
 /** The scheduler target and schedule that run the scheduled rules. */
@@ -27,7 +31,9 @@ export class VisualBuilderRulesProvider extends ServiceProvider<AppPluginApplica
       const registry = container.resolve(notificationTemplateRegistryToken);
       const rules = registerRuleKind(registry);
       const assignments = registerAssignmentKind(registry);
+      const mentions = registerMentionKind(registry);
       this.release = () => {
+        mentions();
         assignments();
         rules();
       };

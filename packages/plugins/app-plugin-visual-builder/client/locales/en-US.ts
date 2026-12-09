@@ -609,6 +609,15 @@ const enUS = {
     },
   },
   ruleKind: {
+    mentionName: 'Mentioned in a comment',
+    mentionTrigger:
+      'A comment on a record of a builder table mentions a person with @.',
+    mentionRecipients:
+      'The people the comment mentions who may read the table; never its author.',
+    mentionBusinessRule:
+      'Sent once per comment, quoting its first 200 characters.',
+    mentionLanguagePolicy:
+      'In the person’s language, English or Portuguese; the comment is quoted as written.',
     assignmentName: 'Record assigned to you',
     assignmentTrigger:
       'A change puts a person in a user field of a builder table’s record, such as the person a ticket is assigned to.',
@@ -630,6 +639,8 @@ const enUS = {
     languagePolicy:
       'Worded by whoever made the rule, in the language they wrote it in.',
     variables: {
+      author: 'The comment’s author',
+      excerpt: 'The comment, as text',
       table: 'The table',
       field: 'The user field',
       record: 'The record, by number and name',
@@ -913,6 +924,23 @@ const enUS = {
       'The page {{page}} has saved views ({{views}}), a search and column ordering, which are not exported.',
     relatedLeftOut:
       'The page {{page}} lists related records in {{blocks}} block(s), which are not exported.',
+  },
+  comments: {
+    title: 'Comments',
+    new: 'New comment',
+    placeholder: 'Write a comment… Use Mention to notify someone.',
+    send: 'Comment',
+    failed: 'The comment could not be saved.',
+    delete: 'Delete comment',
+    empty: 'No comments yet.',
+    loadFailed: 'The comments could not be loaded.',
+    earlier_one: 'Show {{count}} earlier comment',
+    earlier_other: 'Show {{count}} earlier comments',
+    mention: 'Mention',
+    mentionSearch: 'Search a person to mention',
+    mentionChoose: '— Choose whom to mention —',
+    mentionNone: '— Nobody found who reads this table —',
+    mentionUnavailable: '— People cannot be listed —',
   },
   history: {
     title: 'History',

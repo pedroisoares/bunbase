@@ -9,6 +9,7 @@ import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/to
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import { databaseManagerToken } from '@nocobase/db';
 
+import { MENTION_KIND } from '../shared/comments.js';
 import { ASSIGNMENT_KIND, RULE_KIND } from '../shared/rules.js';
 import type { AssignmentNotifier } from './rules/assignments.js';
 import { VisualBuilderDocuments } from './documents/service.js';
@@ -26,6 +27,10 @@ import {
   type RecordAutomation,
 } from './tables/records.js';
 import { VisualBuilderTables } from './tables/service.js';
+import {
+  VisualBuilderComments,
+  type MentionNotifier,
+} from './tables/comments.js';
 
 export interface VisualBuilderServices {
   readonly tables: VisualBuilderTables;
@@ -34,6 +39,7 @@ export interface VisualBuilderServices {
   readonly rules: VisualBuilderRules;
   readonly runner: VisualBuilderRuleRunner;
   readonly documents: VisualBuilderDocuments;
+  readonly comments: VisualBuilderComments;
 }
 
 /** The channel types that deliver e-mail. */
@@ -129,7 +135,27 @@ export function visualBuilderServices(
     },
   );
   const documents = new VisualBuilderDocuments(tables, connection);
-  const services = { tables, records, pages, rules, runner, documents };
+  const comments = new VisualBuilderComments(
+    connection,
+    directory,
+    pages,
+    (): MentionNotifier | undefined => {
+      if (!container.has(notificationServiceToken)) return undefined;
+      const service = container.resolve(notificationServiceToken);
+      return async (notification) => {
+        await service.notify(MENTION_KIND, notification);
+      };
+    },
+  );
+  const services = {
+    tables,
+    records,
+    pages,
+    rules,
+    runner,
+    documents,
+    comments,
+  };
   made.set(app, services);
   return services;
 }

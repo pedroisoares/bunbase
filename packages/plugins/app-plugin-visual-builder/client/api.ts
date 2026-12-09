@@ -33,6 +33,7 @@ import type {
   DocumentPatch,
   DocumentView,
 } from '../shared/documents.js';
+import type { CommentView } from '../shared/comments.js';
 import type { ExportRequest, ExportResult } from '../shared/export.js';
 import type { FieldDefault } from '../shared/defaults.js';
 import type { TextFormat } from '../shared/formats.js';
@@ -568,6 +569,88 @@ export function usePeopleOptions(
       (
         await api.request<{ data: PersonOption[] }>({
           path: `${base}/data/${encodeURIComponent(table)}/people`,
+          query: { search },
+        })
+      ).data,
+    enabled: search !== '',
+    retry: false,
+    refetchOnWindowFocus: false,
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/data/{table}/records/{id}/comments`: the newest comments on a record. */
+export function useRecordComments(
+  table: string,
+  id: number,
+  pageSize: number,
+  enabled = true,
+): UseQueryResult<{ comments: CommentView[]; total: number }> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...dataKey(table), 'records', 'comments', id, pageSize],
+    enabled,
+    queryFn: async () => {
+      const answer = await api.request<{
+        data: CommentView[];
+        meta: { total: number };
+      }>({
+        path: `${base}/data/${encodeURIComponent(table)}/records/${String(id)}/comments`,
+        query: { pageSize: String(pageSize) },
+      });
+      return { comments: answer.data, total: answer.meta.total };
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Adds (`body`) or deletes (`remove`) a comment on a record, then reads its comments again. */
+export function useCommentAction(
+  table: string,
+  id: number,
+): UseMutationResult<
+  void,
+  Error,
+  { readonly body: string } | { readonly remove: number }
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  const path = `${base}/data/${encodeURIComponent(table)}/records/${String(id)}/comments`;
+  return useMutation({
+    mutationFn: async (action) => {
+      if ('remove' in action)
+        await api.request({
+          path: `${path}/${String(action.remove)}`,
+          method: 'DELETE',
+        });
+      else
+        await api.request({
+          path,
+          method: 'POST',
+          json: { body: action.body },
+        });
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: [...dataKey(table), 'records', 'comments', id],
+      }),
+  });
+}
+
+/** Reads `GET /api/visualBuilder/data/{table}/records/{id}/comments/people`: whom a comment may mention. */
+export function useMentionOptions(
+  table: string,
+  id: number,
+  search: string,
+): UseQueryResult<readonly PersonOption[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...dataKey(table), 'records', 'mentions', id, search],
+    queryFn: async () =>
+      (
+        await api.request<{ data: PersonOption[] }>({
+          path: `${base}/data/${encodeURIComponent(table)}/records/${String(id)}/comments/people`,
           query: { search },
         })
       ).data,

@@ -610,6 +610,14 @@ const viVN: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    mentionName: 'Được nhắc đến trong bình luận',
+    mentionTrigger:
+      'Một bình luận trên bản ghi của bảng trình dựng nhắc đến một người bằng @.',
+    mentionRecipients:
+      'Những người được nhắc đến và được xem bảng; không bao giờ là tác giả.',
+    mentionBusinessRule: 'Gửi một lần cho mỗi bình luận, trích 200 ký tự đầu.',
+    mentionLanguagePolicy:
+      'Bằng ngôn ngữ của người đó, tiếng Anh hoặc tiếng Bồ Đào Nha; bình luận được trích nguyên văn.',
     assignmentName: 'Bản ghi được giao cho bạn',
     assignmentTrigger:
       'Một thay đổi đặt một người vào trường người dùng của bản ghi trong bảng của trình dựng, như người phụ trách một yêu cầu.',
@@ -629,6 +637,8 @@ const viVN: VisualBuilderResource = {
       'Gửi một lần cho mỗi thay đổi. Quy tắc thay đổi có điều kiện kích hoạt khi bản ghi bắt đầu thỏa điều kiện.',
     languagePolicy: 'Do người tạo quy tắc viết, bằng ngôn ngữ họ đã dùng.',
     variables: {
+      author: 'Tác giả bình luận',
+      excerpt: 'Bình luận, dạng văn bản',
       table: 'Bảng',
       field: 'Trường người dùng',
       record: 'Bản ghi, theo số và tên',
@@ -911,6 +921,23 @@ const viVN: VisualBuilderResource = {
       'Trang {{page}} có chế độ xem đã lưu ({{views}}), tìm kiếm và sắp xếp theo cột, những thứ này không được xuất.',
     relatedLeftOut:
       'Trang {{page}} có {{blocks}} khối bản ghi liên kết, không được xuất.',
+  },
+  comments: {
+    title: 'Bình luận',
+    new: 'Bình luận mới',
+    placeholder: 'Viết bình luận… Dùng Nhắc đến để báo cho ai đó.',
+    send: 'Bình luận',
+    failed: 'Không thể lưu bình luận.',
+    delete: 'Xóa bình luận',
+    empty: 'Chưa có bình luận.',
+    loadFailed: 'Không thể tải bình luận.',
+    earlier_one: 'Hiện {{count}} bình luận trước đó',
+    earlier_other: 'Hiện {{count}} bình luận trước đó',
+    mention: 'Nhắc đến',
+    mentionSearch: 'Tìm người để nhắc đến',
+    mentionChoose: '— Chọn người để nhắc đến —',
+    mentionNone: '— Không tìm thấy ai được xem bảng này —',
+    mentionUnavailable: '— Không thể liệt kê người —',
   },
   history: {
     title: 'Lịch sử',

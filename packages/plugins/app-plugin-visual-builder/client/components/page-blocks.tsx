@@ -39,6 +39,7 @@ import {
 } from '../lib/record-values.js';
 import { FieldControl, RecordDialog } from './record-dialog.js';
 import { PrintButton } from './document-print.js';
+import { RecordComments } from './record-comments.js';
 import { RecordHistory } from './record-history.js';
 import { FileField, FileList } from './record-files.js';
 import { useUploadQueued, type QueuedFiles } from '../lib/use-upload-queued.js';
@@ -801,6 +802,11 @@ export function DetailsBlock(props: {
       {current ? (
         <div className='mt-3'>
           <RecordHistory table={props.table} record={current.id} />
+        </div>
+      ) : null}
+      {current ? (
+        <div className='mt-3'>
+          <RecordComments table={props.table} record={current.id} />
         </div>
       ) : null}
       {open === 'edit' && current && !props.block.editInPlace ? (

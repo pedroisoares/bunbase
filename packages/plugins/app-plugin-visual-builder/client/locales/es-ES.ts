@@ -617,6 +617,15 @@ const esES: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    mentionName: 'Mencionado en un comentario',
+    mentionTrigger:
+      'Un comentario en un registro de una tabla del constructor menciona a una persona con @.',
+    mentionRecipients:
+      'Las personas mencionadas que pueden ver la tabla; nunca su autor.',
+    mentionBusinessRule:
+      'Se envía una vez por comentario, citando sus primeros 200 caracteres.',
+    mentionLanguagePolicy:
+      'En el idioma de la persona, inglés o portugués; el comentario se cita tal como se escribió.',
     assignmentName: 'Registro asignado a ti',
     assignmentTrigger:
       'Un cambio pone a una persona en un campo de usuario de un registro de una tabla del constructor, como el responsable de una incidencia.',
@@ -638,6 +647,8 @@ const esES: VisualBuilderResource = {
     languagePolicy:
       'Redactada por quien creó la regla, en el idioma en que la escribió.',
     variables: {
+      author: 'El autor del comentario',
+      excerpt: 'El comentario, como texto',
       table: 'La tabla',
       field: 'El campo de usuario',
       record: 'El registro, por número y nombre',
@@ -925,6 +936,23 @@ const esES: VisualBuilderResource = {
       'La página {{page}} tiene vistas guardadas ({{views}}), búsqueda y orden por columna, que no se exportan.',
     relatedLeftOut:
       'La página {{page}} tiene {{blocks}} bloque(s) de registros vinculados, que no se exportan.',
+  },
+  comments: {
+    title: 'Comentarios',
+    new: 'Nuevo comentario',
+    placeholder: 'Escribe un comentario… Usa Mencionar para avisar a alguien.',
+    send: 'Comentar',
+    failed: 'No se pudo guardar el comentario.',
+    delete: 'Eliminar comentario',
+    empty: 'Aún no hay comentarios.',
+    loadFailed: 'No se pudieron cargar los comentarios.',
+    earlier_one: 'Mostrar {{count}} comentario anterior',
+    earlier_other: 'Mostrar {{count}} comentarios anteriores',
+    mention: 'Mencionar',
+    mentionSearch: 'Buscar a quién mencionar',
+    mentionChoose: '— Elige a quién mencionar —',
+    mentionNone: '— Nadie que vea esta tabla —',
+    mentionUnavailable: '— No se pueden listar personas —',
   },
   history: {
     title: 'Historial',

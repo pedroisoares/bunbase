@@ -6,6 +6,7 @@
  * records they created, and which restricted fields they may not read or change. Every change a person or a rule makes
  * is kept in the record's history.
  */
+import { forgetComments } from './comments.js';
 import { ApiError } from '@nocobase/app-server/router';
 import type {
   DatabaseConnection,
@@ -839,6 +840,8 @@ export class VisualBuilderRecords {
     await this.connection()
       .repository(table.collection)
       .deleteOne({ filter: { id } as never });
+    // A deleted record's history is kept, but its conversation goes with it.
+    await forgetComments(this.connection(), name, id);
     await this.keep(table, id, 'deleted', before, undefined, options);
   }
 

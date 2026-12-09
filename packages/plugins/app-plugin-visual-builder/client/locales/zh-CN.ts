@@ -573,6 +573,11 @@ const zhCN: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    mentionName: '在评论中被提及',
+    mentionTrigger: '构建器表记录上的评论用 @ 提及某人。',
+    mentionRecipients: '被提及且可以读取该表的人；从不包括作者。',
+    mentionBusinessRule: '每条评论发送一次，引用前 200 个字符。',
+    mentionLanguagePolicy: '使用该人的语言（英语或葡萄牙语）；评论按原文引用。',
     assignmentName: '分配给你的记录',
     assignmentTrigger:
       '一次修改把某人放进构建器表记录的用户字段，例如工单的负责人。',
@@ -591,6 +596,8 @@ const zhCN: VisualBuilderResource = {
       '每次修改发送一次。带条件的修改规则在记录变为满足条件时触发。',
     languagePolicy: '由规则创建者撰写，使用其书写的语言。',
     variables: {
+      author: '评论作者',
+      excerpt: '评论的文本',
       table: '表',
       field: '用户字段',
       record: '记录（编号和名称）',
@@ -867,6 +874,23 @@ const zhCN: VisualBuilderResource = {
     viewsLeftOut:
       '页面 {{page}} 的已保存视图（{{views}}）、搜索和按列排序不会导出。',
     relatedLeftOut: '页面 {{page}} 有 {{blocks}} 个关联记录区块，不会导出。',
+  },
+  comments: {
+    title: '评论',
+    new: '新评论',
+    placeholder: '写评论…… 使用“提及”通知某人。',
+    send: '评论',
+    failed: '评论无法保存。',
+    delete: '删除评论',
+    empty: '暂无评论。',
+    loadFailed: '评论无法加载。',
+    earlier_one: '显示 {{count}} 条更早的评论',
+    earlier_other: '显示 {{count}} 条更早的评论',
+    mention: '提及',
+    mentionSearch: '搜索要提及的人',
+    mentionChoose: '— 选择要提及的人 —',
+    mentionNone: '— 没有找到可以读取此表的人 —',
+    mentionUnavailable: '— 无法列出人员 —',
   },
   history: {
     title: '历史',

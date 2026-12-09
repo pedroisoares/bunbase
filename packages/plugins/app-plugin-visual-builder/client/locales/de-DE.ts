@@ -625,6 +625,15 @@ const deDE: VisualBuilderResource = {
     },
   },
   ruleKind: {
+    mentionName: 'In einem Kommentar erwähnt',
+    mentionTrigger:
+      'Ein Kommentar zu einem Datensatz einer Builder-Tabelle erwähnt eine Person mit @.',
+    mentionRecipients:
+      'Die erwähnten Personen, die die Tabelle lesen dürfen; nie der Autor.',
+    mentionBusinessRule:
+      'Einmal pro Kommentar gesendet, mit seinen ersten 200 Zeichen.',
+    mentionLanguagePolicy:
+      'In der Sprache der Person, Englisch oder Portugiesisch; der Kommentar wird wörtlich zitiert.',
     assignmentName: 'Ihnen zugewiesener Datensatz',
     assignmentTrigger:
       'Eine Änderung setzt eine Person in ein Benutzerfeld eines Datensatzes einer Builder-Tabelle, etwa die Person, der ein Ticket zugewiesen ist.',
@@ -646,6 +655,8 @@ const deDE: VisualBuilderResource = {
     languagePolicy:
       'Formuliert von der Person, die die Regel angelegt hat, in der Sprache, in der sie sie geschrieben hat.',
     variables: {
+      author: 'Der Autor des Kommentars',
+      excerpt: 'Der Kommentar als Text',
       table: 'Die Tabelle',
       field: 'Das Benutzerfeld',
       record: 'Der Datensatz, nach Nummer und Name',
@@ -934,6 +945,24 @@ const deDE: VisualBuilderResource = {
       'Die Seite {{page}} hat gespeicherte Ansichten ({{views}}), eine Suche und Sortierung nach Spalten, die nicht exportiert werden.',
     relatedLeftOut:
       'Die Seite {{page}} hat {{blocks}} Block/Blöcke mit verknüpften Datensätzen, die nicht exportiert werden.',
+  },
+  comments: {
+    title: 'Kommentare',
+    new: 'Neuer Kommentar',
+    placeholder:
+      'Kommentar schreiben… Mit Erwähnen benachrichtigen Sie jemanden.',
+    send: 'Kommentieren',
+    failed: 'Der Kommentar konnte nicht gespeichert werden.',
+    delete: 'Kommentar löschen',
+    empty: 'Noch keine Kommentare.',
+    loadFailed: 'Die Kommentare konnten nicht geladen werden.',
+    earlier_one: '{{count}} früheren Kommentar anzeigen',
+    earlier_other: '{{count}} frühere Kommentare anzeigen',
+    mention: 'Erwähnen',
+    mentionSearch: 'Person zum Erwähnen suchen',
+    mentionChoose: '— Wählen, wen Sie erwähnen —',
+    mentionNone: '— Niemand gefunden, der diese Tabelle liest —',
+    mentionUnavailable: '— Personen können nicht aufgelistet werden —',
   },
   history: {
     title: 'Verlauf',

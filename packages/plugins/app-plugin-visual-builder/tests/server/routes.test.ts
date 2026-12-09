@@ -293,6 +293,10 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderDeleteRecord',
       'visualBuilderGetRecordLabels',
       'visualBuilderListRecordChanges',
+      'visualBuilderListRecordComments',
+      'visualBuilderCreateRecordComment',
+      'visualBuilderListMentionablePeople',
+      'visualBuilderDeleteRecordComment',
       'visualBuilderListRecordFiles',
       'visualBuilderUploadRecordFile',
       'visualBuilderDownloadRecordFile',
@@ -1454,5 +1458,114 @@ describe('POST /api/visualBuilder/tables/:table/fields/:field/rename', () => {
       'borrower',
     );
     expect(body.data.notUpdated.length).toBeGreaterThan(0);
+  });
+});
+
+describe('/api/visualBuilder/data/{table}/records/{id}/comments', () => {
+  test('lets whoever reads a record comment, notifies the people mentioned who read the table, and lets only the author delete', async ({
+    connection,
+  }) => {
+    let identity: Identity = { signedIn: true, holds: ['use', 'manage'] };
+    const { router, notified } = await application(() => identity, connection, {
+      roles: {},
+      people: { 'u-ana': ['loanRequests.read'], 'u-bia': [] },
+    });
+    expect(
+      (await router.request('/visualBuilder/tables', json(loans))).status,
+    ).toBe(201);
+    identity = {
+      signedIn: true,
+      holds: ['loanRequests.create', 'loanRequests.read'],
+    };
+    const record = (
+      (await (
+        await router.request(
+          '/visualBuilder/data/loanRequests/records',
+          json({ values: { borrower: 'Ana' } }),
+        )
+      ).json()) as { data: { id: number } }
+    ).data;
+    const path = `/visualBuilder/data/loanRequests/records/${record.id}/comments`;
+
+    const people = await router.request(`${path}/people?search=u-`);
+    expect(await people.json()).toEqual({
+      data: [{ id: 'u-ana', label: 'ana', detail: 'u-ana@example.com' }],
+      meta: { limit: 20 },
+    });
+
+    const body = 'Olá @[Ana](u-ana), @[Bia](u-bia) e @[Eu](u-me)';
+    const created = await router.request(path, json({ body }));
+    expect(created.status).toBe(201);
+    const comment = (
+      (await created.json()) as { data: { id: number; mine: boolean } }
+    ).data;
+    expect(comment).toMatchObject({
+      body,
+      mine: true,
+      author: { id: ME, name: 'me' },
+    });
+    expect(notified).toHaveBeenCalledTimes(1);
+    expect(notified).toHaveBeenCalledWith(
+      'visualBuilder.mention',
+      expect.objectContaining({
+        to: ['u-ana'],
+        data: {
+          table: loans.title,
+          record: `#${record.id} Ana`,
+          by: 'me',
+          excerpt: 'Olá @Ana, @Bia e @Eu',
+        },
+      }),
+    );
+    expect((await router.request(path, json({ body: '   ' }))).status).toBe(
+      400,
+    );
+
+    // Someone who reads the record comments too, but deletes only their own comments.
+    identity = { signedIn: true, holds: ['loanRequests.read'], user: 'u-ana' };
+    expect(
+      (await router.request(`${path}/${comment.id}`, { method: 'DELETE' }))
+        .status,
+    ).toBe(403);
+    expect((await router.request(path, json({ body: 'Visto.' }))).status).toBe(
+      201,
+    );
+    const listed = (await (await router.request(path)).json()) as {
+      data: { body: string; mine: boolean }[];
+      meta: { total: number };
+    };
+    expect(listed.meta.total).toBe(2);
+    expect(listed.data.map(({ body: text, mine }) => [text, mine])).toEqual([
+      ['Visto.', true],
+      [body, false],
+    ]);
+
+    // Without read access, nothing about the comments is answered.
+    identity = { signedIn: true, holds: [], user: 'u-bia' };
+    expect((await router.request(path)).status).toBe(403);
+    expect((await router.request(path, json({ body: 'Oi' }))).status).toBe(403);
+
+    identity = { signedIn: true, holds: ['loanRequests.read'] };
+    expect(
+      (await router.request(`${path}/${comment.id}`, { method: 'DELETE' }))
+        .status,
+    ).toBe(204);
+    expect(
+      (await router.request(`${path}/${comment.id}`, { method: 'DELETE' }))
+        .status,
+    ).toBe(404);
+
+    identity = { signedIn: true, holds: ['loanRequests.delete'] };
+    expect(
+      (
+        await router.request(
+          `/visualBuilder/data/loanRequests/records/${record.id}`,
+          { method: 'DELETE' },
+        )
+      ).status,
+    ).toBe(204);
+    expect(await connection.repository('visualBuilderComments').count({})).toBe(
+      0,
+    );
   });
 });

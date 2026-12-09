@@ -11,6 +11,7 @@ import type {
   FieldDefinition,
   RelationFieldDefinition,
 } from '@nocobase/db';
+import { forgetComments } from './comments.js';
 import { ApiError } from '@nocobase/app-server/router';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
@@ -375,6 +376,7 @@ export class VisualBuilderTables {
     await connection
       .repository(RECORD_CHANGES_COLLECTION)
       .deleteMany({ filter: { builderTable: name } as never });
+    await forgetComments(connection, name);
     // An emptied table numbers its records from 1 again, as its ids start again.
     await forgetSequences(connection, name);
     return {
@@ -462,6 +464,7 @@ export class VisualBuilderTables {
       await this.connection()
         .repository(RECORD_CHANGES_COLLECTION)
         .deleteMany({ filter: { builderTable: change.table } as never });
+      await forgetComments(this.connection(), change.table);
       return undefined;
     }
     if (change.type === 'dropField') {
