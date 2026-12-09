@@ -10,6 +10,7 @@ import { useTable, useTables, useVisualBuilderMe } from '../api.js';
 import { DropDialog } from '../components/drop-dialog.js';
 import { RecordsPanel } from '../components/records-panel.js';
 import { DocumentsPanel } from '../components/documents-panel.js';
+import { WebhooksPanel } from '../components/webhooks-panel.js';
 import {
   AddFieldDialog,
   EditDialog,
@@ -126,9 +127,9 @@ function TableDetail(props: {
   const tables = useTables();
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open>();
-  const [view, setView] = useState<'fields' | 'records' | 'documents'>(
-    'fields',
-  );
+  const [view, setView] = useState<
+    'fields' | 'records' | 'documents' | 'webhooks'
+  >('fields');
   const { table, manage } = props;
   const close = () => setOpen(undefined);
 
@@ -173,7 +174,14 @@ function TableDetail(props: {
       </header>
 
       <div role='tablist' className='flex gap-1 border-b'>
-        {(['fields', 'records', 'documents'] as const).map((tab) => (
+        {(
+          [
+            'fields',
+            'records',
+            'documents',
+            ...(manage ? (['webhooks'] as const) : []),
+          ] as const
+        ).map((tab) => (
           <button
             key={tab}
             type='button'
@@ -193,7 +201,16 @@ function TableDetail(props: {
         ))}
       </div>
 
-      {view === 'documents' ? (
+      {view === 'webhooks' && manage ? (
+        <section
+          role='tabpanel'
+          id='table-panel-webhooks'
+          aria-labelledby='table-tab-webhooks'
+          className='rounded-lg border bg-card p-4 text-card-foreground sm:p-6'
+        >
+          <WebhooksPanel table={table} />
+        </section>
+      ) : view === 'documents' ? (
         <section
           role='tabpanel'
           id='table-panel-documents'

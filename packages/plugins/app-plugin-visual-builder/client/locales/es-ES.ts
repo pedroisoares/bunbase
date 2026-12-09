@@ -63,6 +63,7 @@ const esES: VisualBuilderResource = {
     linksTo: 'Vincula con {{table}}',
     tabs: {
       documents: 'Documentos',
+      webhooks: 'Webhooks',
       fields: 'Campos',
       records: 'Registros',
     },
@@ -214,6 +215,8 @@ const esES: VisualBuilderResource = {
       'Registros de otras tablas están vinculados a los de esta. Vacía antes esas tablas, o borra esos campos en sus registros.',
     DOCUMENT_EXISTS: 'Ya existe un documento con este nombre.',
     DOCUMENT_NOT_FOUND: 'El documento ya no existe.',
+    WEBHOOK_EXISTS: 'Ya existe un webhook con este nombre.',
+    WEBHOOK_NOT_FOUND: 'El webhook ya no existe.',
     NOT_RECORD_OWNER: 'Solo puedes cambiar los registros que creaste.',
     FIELD_NOT_CHANGEABLE: 'No puedes cambiar este campo.',
     FILE_TOO_LARGE: 'El archivo supera lo que permite el almacenamiento.',
@@ -259,6 +262,7 @@ const esES: VisualBuilderResource = {
       'Da a un administrador este código, que localiza la causa en el registro del servidor: {{requestId}}.',
     noResponse: 'El servidor no respondió. Comprueba la conexión.',
     violations: {
+      url: 'La dirección debe empezar por https:// y llegar a internet pública: una dirección del propio servidor, de metadatos de la nube o de una red privada no recibe webhooks salvo que la aplicación lo permita.',
       formula:
         'Una fórmula debe leer campos que este puede usar, llamar funciones conocidas con los valores correctos y dar lo que guarda el campo; no puede leerse a sí misma, y los campos calculados no pueden leerse en círculo. Un campo obligatorio o único no se calcula.',
       sequence:
@@ -1088,6 +1092,39 @@ const esES: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Mostrar {{count}} cambio más',
     more_other: 'Mostrar {{count}} cambios más',
+  },
+  webhooks: {
+    title: 'Webhooks',
+    new: 'Nuevo webhook',
+    description:
+      'Envía los cambios de los registros de esta tabla a otro sistema en cuanto ocurren, como una herramienta de automatización o un canal de chat. Cada entrega es un POST JSON firmado con el registro completo, campos restringidos incluidos.',
+    empty: 'Aún no hay webhooks.',
+    off: 'Desactivado',
+    ping: 'Enviar una prueba a «{{title}}»',
+    history: 'Últimas entregas de «{{title}}»',
+    edit: 'Editar el webhook «{{title}}»',
+    delete: 'Eliminar el webhook «{{title}}»',
+    delivered: 'Entregado ({{status}})',
+    unreached: 'No alcanzado',
+    refused: 'Rechazado ({{status}})',
+    duration: '{{duration}} ms',
+    noDeliveries: 'Aún no se ha enviado nada.',
+    safety:
+      'Solo se aceptan direcciones https en internet pública, comprobadas de nuevo en cada entrega. Una entrega espera como mucho 10 segundos, no sigue redirecciones y no se reintenta.',
+    url: 'Dirección',
+    sends: 'Enviar cuando',
+    enabled: 'Enviar cambios',
+    secret: 'Clave de firma',
+    copySecret: 'Copiar la clave de firma',
+    rotate: 'Nueva clave',
+    signature:
+      'Cada entrega lleva la cabecera {{header}}: t={segundos},v1={HMAC-SHA256 de «segundos.cuerpo» con esta clave}. Compruébala, y la hora, antes de confiar en una entrega.',
+    events: {
+      created: 'Registro creado',
+      updated: 'Registro cambiado',
+      deleted: 'Registro eliminado',
+      ping: 'Prueba',
+    },
   },
   documents: {
     title: 'Documentos',

@@ -17,6 +17,15 @@ import {
 } from '../../shared/export.js';
 
 import type { VisualBuilderMe } from '../../shared/access.js';
+import {
+  MAX_WEBHOOK_URL_LENGTH,
+  WEBHOOK_EVENTS,
+  isWebhookName,
+  type WebhookDelivery,
+  type WebhookInput,
+  type WebhookPatch,
+  type WebhookView,
+} from '../../shared/webhooks.js';
 import { MAX_DEFAULT_TEXT, type FieldDefault } from '../../shared/defaults.js';
 import { TEXT_FORMATS, type TextFormat } from '../../shared/formats.js';
 import {
@@ -1949,6 +1958,97 @@ export const DocumentParams: z.ZodType<{ document: string }> = z.strictObject({
 export const DocumentsQuery: z.ZodType<{ table?: string }> = z.strictObject({
   table: TableName.optional().meta({
     description: 'Only the documents of this table.',
+  }),
+});
+
+const WebhookName = z
+  .string()
+  .refine(isWebhookName, {
+    message:
+      'A webhook name is camel case: letters and digits, starting with a lower case letter, at most 40 characters.',
+  })
+  .meta({
+    description:
+      'The webhook name, in camel case, such as `toChat`; it does not change.',
+  });
+
+const WebhookEvents = z
+  .array(z.enum(WEBHOOK_EVENTS))
+  .min(1)
+  .max(WEBHOOK_EVENTS.length)
+  .refine((events) => new Set(events).size === events.length, {
+    message: 'Name each event once.',
+  })
+  .meta({
+    description: 'The changes it sends: `created`, `updated` and `deleted`.',
+  });
+
+const WebhookUrl = z.string().trim().min(1).max(MAX_WEBHOOK_URL_LENGTH).meta({
+  description:
+    'Where it sends them: an `https` address (`http` only where the application allows it) whose name resolves to public addresses only, unless the application allows private networks.',
+});
+
+export const WebhookInputSchema: z.ZodType<WebhookInput> = z
+  .strictObject({
+    name: WebhookName,
+    title: Title,
+    table: TableName,
+    events: WebhookEvents,
+    url: WebhookUrl,
+    enabled: z.boolean(),
+  })
+  .meta({ ref: 'VisualBuilderWebhookInput' });
+
+export const WebhookPatchSchema: z.ZodType<WebhookPatch> = z
+  .strictObject({
+    title: Title.optional(),
+    events: WebhookEvents.optional(),
+    url: WebhookUrl.optional(),
+    enabled: z.boolean().optional(),
+  })
+  .meta({ ref: 'VisualBuilderWebhookPatch' });
+
+export const WebhookViewSchema: z.ZodType<WebhookView> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    table: z
+      .string()
+      .meta({ description: 'The builder table whose changes it sends.' }),
+    events: z.array(z.enum(WEBHOOK_EVENTS)),
+    url: z.string(),
+    enabled: z.boolean(),
+    secret: z.string().meta({
+      description:
+        'The key the deliveries are signed with: `x-webhook-signature` is `t={seconds},v1={hex}`, the HMAC-SHA256 of `{seconds}.{body}` with this key.',
+    }),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderWebhook' });
+
+export const WebhookDeliverySchema: z.ZodType<WebhookDelivery> = z
+  .object({
+    id: z.number().int(),
+    event: z.enum([...WEBHOOK_EVENTS, 'ping']),
+    recordId: z.number().int().optional(),
+    status: z.number().int().optional().meta({
+      description:
+        'The HTTP status the other system answered; absent when it was not reached.',
+    }),
+    error: z.string().optional(),
+    duration: z.number().int(),
+    at: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderWebhookDelivery' });
+
+export const WebhookParams: z.ZodType<{ webhook: string }> = z.strictObject({
+  webhook: WebhookName,
+});
+
+export const WebhooksQuery: z.ZodType<{ table?: string }> = z.strictObject({
+  table: TableName.optional().meta({
+    description: 'Only the webhooks of this table.',
   }),
 });
 

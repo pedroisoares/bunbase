@@ -14,6 +14,8 @@ import { ASSIGNMENT_KIND, RULE_KIND } from '../shared/rules.js';
 import type { AssignmentNotifier } from './rules/assignments.js';
 import { VisualBuilderDocuments } from './documents/service.js';
 import { VisualBuilderPages } from './pages/service.js';
+import type { VisualBuilderConfig } from './tables/rename.js';
+import { VisualBuilderWebhooks } from './webhooks/service.js';
 import { createRecipientDirectory } from './rules/directory.js';
 import {
   VisualBuilderRuleRunner,
@@ -40,6 +42,7 @@ export interface VisualBuilderServices {
   readonly runner: VisualBuilderRuleRunner;
   readonly documents: VisualBuilderDocuments;
   readonly comments: VisualBuilderComments;
+  readonly webhooks: VisualBuilderWebhooks;
 }
 
 /** The channel types that deliver e-mail. */
@@ -147,6 +150,11 @@ export function visualBuilderServices(
       };
     },
   );
+  const webhooks = new VisualBuilderWebhooks(
+    tables,
+    connection,
+    () => app.config.get<VisualBuilderConfig>('visualBuilder')?.webhooks ?? {},
+  );
   const services = {
     tables,
     records,
@@ -155,6 +163,7 @@ export function visualBuilderServices(
     runner,
     documents,
     comments,
+    webhooks,
   };
   made.set(app, services);
   return services;

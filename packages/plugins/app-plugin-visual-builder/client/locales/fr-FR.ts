@@ -64,6 +64,7 @@ const frFR: VisualBuilderResource = {
     linksTo: 'Lié à {{table}}',
     tabs: {
       documents: 'Documents',
+      webhooks: 'Webhooks',
       fields: 'Champs',
       records: 'Enregistrements',
     },
@@ -216,6 +217,8 @@ const frFR: VisualBuilderResource = {
       'Des enregistrements d’autres tables sont liés à ceux de cette table. Videz d’abord ces tables, ou effacez ces champs dans leurs enregistrements.',
     DOCUMENT_EXISTS: 'Un document porte déjà ce nom.',
     DOCUMENT_NOT_FOUND: 'Le document n’existe plus.',
+    WEBHOOK_EXISTS: 'Un webhook porte déjà ce nom.',
+    WEBHOOK_NOT_FOUND: 'Le webhook n’existe plus.',
     NOT_RECORD_OWNER:
       'Vous ne pouvez modifier que les enregistrements que vous avez créés.',
     FIELD_NOT_CHANGEABLE: 'Vous ne pouvez pas modifier ce champ.',
@@ -264,6 +267,7 @@ const frFR: VisualBuilderResource = {
       'Donnez à un administrateur ce code, qui retrouve la cause dans le journal du serveur : {{requestId}}.',
     noResponse: 'Le serveur n’a pas répondu. Vérifiez la connexion.',
     violations: {
+      url: 'L’adresse doit commencer par https:// et atteindre l’internet public : une adresse du serveur lui-même, de métadonnées cloud ou d’un réseau privé ne reçoit pas de webhooks, sauf si l’application le permet.',
       formula:
         'Une formule doit lire des champs utilisables, appeler des fonctions connues avec les bonnes valeurs et donner ce que le champ contient ; elle ne peut pas se lire elle-même, et des champs calculés ne peuvent pas se lire en boucle. Un champ obligatoire ou unique n’est pas calculé.',
       sequence:
@@ -1104,6 +1108,39 @@ const frFR: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Afficher {{count}} modification de plus',
     more_other: 'Afficher {{count}} modifications de plus',
+  },
+  webhooks: {
+    title: 'Webhooks',
+    new: 'Nouveau webhook',
+    description:
+      'Envoyez les modifications des enregistrements de cette table à un autre système dès qu’elles ont lieu, comme un outil d’automatisation ou un canal de discussion. Chaque livraison est un POST JSON signé avec l’enregistrement complet, champs restreints compris.',
+    empty: 'Aucun webhook pour l’instant.',
+    off: 'Désactivé',
+    ping: 'Envoyer un test à « {{title}} »',
+    history: 'Dernières livraisons de « {{title}} »',
+    edit: 'Modifier le webhook « {{title}} »',
+    delete: 'Supprimer le webhook « {{title}} »',
+    delivered: 'Livré ({{status}})',
+    unreached: 'Non atteint',
+    refused: 'Refusé ({{status}})',
+    duration: '{{duration}} ms',
+    noDeliveries: 'Rien n’a encore été envoyé.',
+    safety:
+      'Seules les adresses https de l’internet public sont acceptées, vérifiées à nouveau à chaque livraison. Une livraison attend 10 secondes au plus, ne suit aucune redirection et n’est pas réessayée.',
+    url: 'Adresse',
+    sends: 'Envoyer quand',
+    enabled: 'Envoyer les modifications',
+    secret: 'Clé de signature',
+    copySecret: 'Copier la clé de signature',
+    rotate: 'Nouvelle clé',
+    signature:
+      'Chaque livraison porte l’en-tête {{header}} : t={secondes},v1={HMAC-SHA256 de « secondes.corps » avec cette clé}. Vérifiez-le, ainsi que l’heure, avant de faire confiance à une livraison.',
+    events: {
+      created: 'Enregistrement créé',
+      updated: 'Enregistrement modifié',
+      deleted: 'Enregistrement supprimé',
+      ping: 'Test',
+    },
   },
   documents: {
     title: 'Documents',

@@ -311,3 +311,28 @@ describeMigration('202612010140_visual_builder_add_field_formulas', {
     );
   },
 });
+
+describeMigration('202612010170_visual_builder_create_webhooks', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderWebhooks').toExist();
+    await expectCollection('visualBuilderWebhooks').toHaveField('events', {
+      type: 'json',
+      nullable: false,
+    });
+    await expectCollection('visualBuilderWebhookDeliveries').toExist();
+    await expectCollection('visualBuilderWebhookDeliveries').toHaveField(
+      'status',
+      { nullable: true },
+    );
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderWebhookDeliveries').not.toExist();
+    await expectCollection('visualBuilderWebhooks').not.toExist();
+  },
+});

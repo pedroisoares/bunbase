@@ -63,6 +63,7 @@ const viVN: VisualBuilderResource = {
     linksTo: 'Liên kết đến {{table}}',
     tabs: {
       documents: 'Tài liệu',
+      webhooks: 'Webhook',
       fields: 'Trường',
       records: 'Bản ghi',
     },
@@ -210,6 +211,8 @@ const viVN: VisualBuilderResource = {
       'Bản ghi của các bảng khác liên kết tới bản ghi của bảng này. Hãy làm trống các bảng đó trước, hoặc xóa giá trị các trường đó.',
     DOCUMENT_EXISTS: 'Đã có tài liệu với tên này.',
     DOCUMENT_NOT_FOUND: 'Tài liệu không còn tồn tại.',
+    WEBHOOK_EXISTS: 'Đã có webhook với tên này.',
+    WEBHOOK_NOT_FOUND: 'Webhook không còn tồn tại.',
     NOT_RECORD_OWNER: 'Bạn chỉ có thể sửa các bản ghi do bạn tạo.',
     FIELD_NOT_CHANGEABLE: 'Bạn không thể sửa trường này.',
     FILE_TOO_LARGE: 'Tệp lớn hơn mức kho lưu trữ cho phép.',
@@ -255,6 +258,7 @@ const viVN: VisualBuilderResource = {
       'Gửi mã này cho quản trị viên để tìm nguyên nhân trong nhật ký máy chủ: {{requestId}}.',
     noResponse: 'Máy chủ không phản hồi. Hãy kiểm tra kết nối.',
     violations: {
+      url: 'Địa chỉ phải bắt đầu bằng https:// và tới được internet công cộng: địa chỉ của chính máy chủ, địa chỉ siêu dữ liệu đám mây hoặc mạng riêng không nhận được webhook trừ khi ứng dụng cho phép.',
       formula:
         'Công thức phải đọc các trường dùng được, gọi hàm đã biết với giá trị đúng và cho ra kiểu mà trường lưu; không được đọc chính nó, và các trường tính toán không được đọc nhau thành vòng. Trường bắt buộc hoặc duy nhất không được tính.',
       sequence:
@@ -1073,6 +1077,39 @@ const viVN: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Hiện thêm {{count}} thay đổi',
     more_other: 'Hiện thêm {{count}} thay đổi',
+  },
+  webhooks: {
+    title: 'Webhook',
+    new: 'Webhook mới',
+    description:
+      'Gửi các thay đổi bản ghi của bảng này tới hệ thống khác ngay khi chúng xảy ra, như công cụ tự động hóa hoặc kênh trò chuyện. Mỗi lần gửi là một POST JSON có chữ ký chứa toàn bộ bản ghi, kể cả các trường bị hạn chế.',
+    empty: 'Chưa có webhook nào.',
+    off: 'Tắt',
+    ping: 'Gửi thử tới «{{title}}»',
+    history: 'Các lần gửi gần đây của «{{title}}»',
+    edit: 'Sửa webhook «{{title}}»',
+    delete: 'Xóa webhook «{{title}}»',
+    delivered: 'Đã gửi ({{status}})',
+    unreached: 'Không tới được',
+    refused: 'Bị từ chối ({{status}})',
+    duration: '{{duration}} ms',
+    noDeliveries: 'Chưa gửi gì.',
+    safety:
+      'Chỉ nhận địa chỉ https trên internet công cộng, được kiểm tra lại mỗi lần gửi. Mỗi lần gửi chờ tối đa 10 giây, không đi theo chuyển hướng và không gửi lại.',
+    url: 'Địa chỉ',
+    sends: 'Gửi khi',
+    enabled: 'Gửi thay đổi',
+    secret: 'Khóa ký',
+    copySecret: 'Sao chép khóa ký',
+    rotate: 'Khóa mới',
+    signature:
+      'Mỗi lần gửi có header {{header}}: t={giây},v1={HMAC-SHA256 của «giây.nội dung» với khóa này}. Hãy kiểm tra nó, cùng thời gian, trước khi tin một lần gửi.',
+    events: {
+      created: 'Tạo bản ghi',
+      updated: 'Sửa bản ghi',
+      deleted: 'Xóa bản ghi',
+      ping: 'Thử',
+    },
   },
   documents: {
     title: 'Tài liệu',

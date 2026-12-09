@@ -62,6 +62,7 @@ const zhCN: VisualBuilderResource = {
     linksTo: '关联到 {{table}}',
     tabs: {
       documents: '文档',
+      webhooks: 'Webhook',
       fields: '字段',
       records: '记录',
     },
@@ -193,6 +194,8 @@ const zhCN: VisualBuilderResource = {
       '其他表的记录链接到此表的记录。请先清空这些表，或清除其记录中的这些字段。',
     DOCUMENT_EXISTS: '已存在同名文档。',
     DOCUMENT_NOT_FOUND: '文档已不存在。',
+    WEBHOOK_EXISTS: '已存在同名的 Webhook。',
+    WEBHOOK_NOT_FOUND: 'Webhook 已不存在。',
     NOT_RECORD_OWNER: '你只能修改自己创建的记录。',
     FIELD_NOT_CHANGEABLE: '你不能修改此字段。',
     FILE_TOO_LARGE: '文件超出了存储允许的大小。',
@@ -229,6 +232,7 @@ const zhCN: VisualBuilderResource = {
       '请将此代码提供给管理员，以便在服务器日志中找到原因：{{requestId}}。',
     noResponse: '服务器没有响应，请检查网络连接。',
     violations: {
+      url: '地址必须以 https:// 开头并能访问公网：服务器自身、云元数据或私有网络的地址不能接收 Webhook，除非应用允许。',
       formula:
         '公式必须读取可用的字段、以正确的值调用已知函数，并得出字段所存的类型；它不能读取自身，计算字段之间也不能循环读取。必填或唯一字段不能计算。',
       sequence:
@@ -1019,6 +1023,39 @@ const zhCN: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: '再显示 {{count}} 条变更',
     more_other: '再显示 {{count}} 条变更',
+  },
+  webhooks: {
+    title: 'Webhook',
+    new: '新建 Webhook',
+    description:
+      '在此表的记录发生变化时立即发送到另一个系统，例如自动化工具或聊天频道。每次投递都是带签名的 JSON POST，包含完整记录（包括受限字段）。',
+    empty: '还没有 Webhook。',
+    off: '已关闭',
+    ping: '向“{{title}}”发送测试',
+    history: '“{{title}}”的最近投递',
+    edit: '编辑 Webhook“{{title}}”',
+    delete: '删除 Webhook“{{title}}”',
+    delivered: '已投递（{{status}}）',
+    unreached: '无法访问',
+    refused: '被拒绝（{{status}}）',
+    duration: '{{duration}} 毫秒',
+    noDeliveries: '尚未发送任何内容。',
+    safety:
+      '只接受公网上的 https 地址，并在每次投递时重新检查。每次投递最多等待 10 秒，不跟随重定向，也不重试。',
+    url: '地址',
+    sends: '发送时机',
+    enabled: '发送变化',
+    secret: '签名密钥',
+    copySecret: '复制签名密钥',
+    rotate: '新密钥',
+    signature:
+      '每次投递都带有请求头 {{header}}：t={秒},v1={用此密钥对“秒.正文”计算的 HMAC-SHA256}。信任投递前请校验它和时间。',
+    events: {
+      created: '记录创建',
+      updated: '记录修改',
+      deleted: '记录删除',
+      ping: '测试',
+    },
   },
   documents: {
     title: '文档',

@@ -61,6 +61,7 @@ import {
   type TrashEntry,
 } from '../../shared/data.js';
 import type { OpenPageView } from '../../shared/pages.js';
+import { KEPT_DELIVERIES } from '../../shared/webhooks.js';
 import { USER_ME } from '../../shared/tables.js';
 import {
   MAX_COMMENTS_PAGE_SIZE,
@@ -164,6 +165,12 @@ import {
   TableSummarySchema,
   TableViewSchema,
   TablesMetaSchema,
+  WebhookDeliverySchema,
+  WebhookInputSchema,
+  WebhookParams,
+  WebhookPatchSchema,
+  WebhookViewSchema,
+  WebhooksQuery,
 } from './schemas.js';
 
 const tags = ['VisualBuilder'];
@@ -222,8 +229,16 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     const authorization = container.resolve(authorizationToken);
     const connection = () =>
       container.resolve(databaseManagerToken).connection();
-    const { tables, records, pages, rules, runner, documents, comments } =
-      visualBuilderServices(app);
+    const {
+      tables,
+      records,
+      pages,
+      rules,
+      runner,
+      documents,
+      comments,
+      webhooks,
+    } = visualBuilderServices(app);
     const importer = new VisualBuilderImport(tables, connection, () => ({
       search: async (text) =>
         (await directory().searchUsers(text)).map(({ id, title, detail }) => ({
@@ -267,7 +282,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           ? container.resolve(userManagementServiceToken)
           : undefined,
       );
-    /** Fires the table's rules for a change already saved; a failure is logged, never answered. */
+    /** Fires the table's rules and webhooks for a change already saved; a failure is logged, never answered. */
     const fire = async (
       authz: AuthorizationEnv['Variables']['authz'],
       change: Omit<RecordChange, 'table' | 'actor'> & { table: string },
@@ -288,6 +303,18 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         );
       } catch (error: unknown) {
         console.error('Visual builder rules could not notify.', error);
+      }
+      // The webhooks are read now; their deliveries run on, so a slow system never holds up the answer.
+      try {
+        for (const delivery of await webhooks.deliver(change))
+          delivery.catch((error: unknown) =>
+            console.error(
+              'Visual builder could not record a webhook delivery.',
+              error,
+            ),
+          );
+      } catch (error: unknown) {
+        console.error('Visual builder webhooks could not be read.', error);
       }
     };
     const router = new Hono();
@@ -696,6 +723,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         );
         await files.removeAll(table);
         await documents.deleteTable(table);
+        await webhooks.deleteTable(table);
         return context.body(null, 204);
       },
     );
@@ -2336,6 +2364,176 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           ),
         );
         return context.json({ data: { records } });
+      },
+    );
+
+    routes.get(
+      '/webhooks',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'List the builder webhooks',
+        operationId: 'visualBuilderListWebhooks',
+        description: `Lists the webhooks that send record changes to other systems, by title, or those of one table. ${MANAGE_NOTE}`,
+        responses: {
+          200: listResponse(WebhookViewSchema, TablesMetaSchema),
+          ...apiErrorResponses,
+        },
+      }),
+      apiValidator('query', WebhooksQuery),
+      async (context) => {
+        const data = await webhooks.list(context.req.valid('query').table);
+        return context.json({ data, meta: { total: data.length } });
+      },
+    );
+
+    routes.post(
+      '/webhooks',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Create a builder webhook',
+        operationId: 'visualBuilderCreateWebhook',
+        description: `Creates a webhook that sends a table's record changes to an address, as a JSON \`POST\` signed with a key of its own; the whole record is sent, restricted fields included. The address must be \`https\` and its name must resolve to public addresses only (400 on \`url\`), unless the application's \`visualBuilder.webhooks\` allows \`http\` or private networks; the server itself and link-local or metadata addresses are always refused, and the check is made again on every delivery. ${MANAGE_NOTE}`,
+        responses: {
+          201: dataResponse(WebhookViewSchema),
+          ...writeErrors,
+          409: apiErrorResponse(409),
+        },
+      }),
+      apiValidator('json', WebhookInputSchema),
+      async (context) =>
+        context.json(
+          { data: await webhooks.create(context.req.valid('json')) },
+          201,
+        ),
+    );
+
+    routes.get(
+      '/webhooks/:webhook',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Read a builder webhook',
+        operationId: 'visualBuilderGetWebhook',
+        description: `Reads a webhook, with its signing key. ${MANAGE_NOTE}`,
+        responses: {
+          200: dataResponse(WebhookViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', WebhookParams),
+      async (context) =>
+        context.json({
+          data: await webhooks.get(context.req.valid('param').webhook),
+        }),
+    );
+
+    routes.patch(
+      '/webhooks/:webhook',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Update a builder webhook',
+        operationId: 'visualBuilderUpdateWebhook',
+        description: `Changes a webhook's title, events or address, or switches it on or off; a new address is checked as on creation. ${MANAGE_NOTE}`,
+        responses: { 200: dataResponse(WebhookViewSchema), ...writeErrors },
+      }),
+      apiValidator('param', WebhookParams),
+      apiValidator('json', WebhookPatchSchema),
+      async (context) =>
+        context.json({
+          data: await webhooks.update(
+            context.req.valid('param').webhook,
+            context.req.valid('json'),
+          ),
+        }),
+    );
+
+    routes.delete(
+      '/webhooks/:webhook',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Delete a builder webhook',
+        operationId: 'visualBuilderDeleteWebhook',
+        description: `Deletes a webhook and its deliveries. ${MANAGE_NOTE}`,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', WebhookParams),
+      async (context) => {
+        await webhooks.delete(context.req.valid('param').webhook);
+        return context.body(null, 204);
+      },
+    );
+
+    routes.post(
+      '/webhooks/:webhook/ping',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Send a test delivery of a builder webhook',
+        operationId: 'visualBuilderPingWebhook',
+        description: `Sends a \`ping\` event to the webhook's address now, switched on or not, and answers how it went: the status the other system answered, or why it was not reached. ${MANAGE_NOTE}`,
+        responses: {
+          200: dataResponse(WebhookDeliverySchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', WebhookParams),
+      async (context) =>
+        context.json({
+          data: await webhooks.ping(context.req.valid('param').webhook),
+        }),
+    );
+
+    routes.post(
+      '/webhooks/:webhook/rotateSecret',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Give a builder webhook a new signing key',
+        operationId: 'visualBuilderRotateWebhookSecret',
+        description: `Replaces the key a webhook signs its deliveries with; deliveries from then on are signed with the new key. ${MANAGE_NOTE}`,
+        responses: {
+          200: dataResponse(WebhookViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', WebhookParams),
+      async (context) =>
+        context.json({
+          data: await webhooks.rotateSecret(context.req.valid('param').webhook),
+        }),
+    );
+
+    routes.get(
+      '/webhooks/:webhook/deliveries',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'List the last deliveries of a builder webhook',
+        operationId: 'visualBuilderListWebhookDeliveries',
+        description: `Lists the last ${KEPT_DELIVERIES} deliveries of a webhook, the latest first, each with the status the other system answered or why it was not reached. A failed delivery is not sent again. ${MANAGE_NOTE}`,
+        responses: {
+          200: listResponse(WebhookDeliverySchema, TablesMetaSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', WebhookParams),
+      async (context) => {
+        const data = await webhooks.deliveries(
+          context.req.valid('param').webhook,
+        );
+        return context.json({ data, meta: { total: data.length } });
       },
     );
 

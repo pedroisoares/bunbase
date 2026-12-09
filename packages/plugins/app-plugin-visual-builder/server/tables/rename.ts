@@ -13,6 +13,7 @@ import { renameInFormula, type FieldFormula } from '../../shared/formulas.js';
 import { ApiError } from '@nocobase/app-server/router';
 
 import { DOCUMENTS_COLLECTION } from '../../shared/documents.js';
+import type { WebhookPolicy } from '../webhooks/address.js';
 import type { PageBlock, SavedView } from '../../shared/pages.js';
 import type {
   ActionValue,
@@ -51,6 +52,8 @@ export interface FieldRename {
 export interface VisualBuilderConfig {
   /** Lets root rename a field of a builder table; ignored in production. Off by default. */
   readonly allowFieldRename?: boolean;
+  /** What webhooks may reach beyond public `https` addresses. */
+  readonly webhooks?: WebhookPolicy;
 }
 
 /** Whether renaming fields is switched on: by the configuration, and never in production. */

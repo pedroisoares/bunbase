@@ -62,6 +62,7 @@ const zhTW: VisualBuilderResource = {
     linksTo: '關聯到 {{table}}',
     tabs: {
       documents: '文件',
+      webhooks: 'Webhook',
       fields: '欄位',
       records: '記錄',
     },
@@ -193,6 +194,8 @@ const zhTW: VisualBuilderResource = {
       '其他資料表的記錄連結到此資料表的記錄。請先清空這些資料表，或清除其記錄中的這些欄位。',
     DOCUMENT_EXISTS: '已存在同名文件。',
     DOCUMENT_NOT_FOUND: '文件已不存在。',
+    WEBHOOK_EXISTS: '已有同名的 Webhook。',
+    WEBHOOK_NOT_FOUND: 'Webhook 已不存在。',
     NOT_RECORD_OWNER: '你只能修改自己建立的記錄。',
     FIELD_NOT_CHANGEABLE: '你不能修改此欄位。',
     FILE_TOO_LARGE: '檔案超出儲存空間允許的大小。',
@@ -229,6 +232,7 @@ const zhTW: VisualBuilderResource = {
       '請將此代碼提供給管理員，以便在伺服器日誌中找到原因：{{requestId}}。',
     noResponse: '伺服器沒有回應，請檢查網路連線。',
     violations: {
+      url: '網址必須以 https:// 開頭並能連到公開網際網路：伺服器本身、雲端中繼資料或私有網路的位址不能接收 Webhook，除非應用程式允許。',
       formula:
         '公式必須讀取可用的欄位、以正確的值呼叫已知函式，並得出欄位所存的類型；它不能讀取自己，計算欄位之間也不能循環讀取。必填或唯一欄位不能計算。',
       sequence:
@@ -1021,6 +1025,39 @@ const zhTW: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: '再顯示 {{count}} 筆變更',
     more_other: '再顯示 {{count}} 筆變更',
+  },
+  webhooks: {
+    title: 'Webhook',
+    new: '新增 Webhook',
+    description:
+      '在此資料表的記錄變更時立即傳送到另一個系統，例如自動化工具或聊天頻道。每次傳遞都是附簽章的 JSON POST，包含完整記錄（包括受限欄位）。',
+    empty: '尚無 Webhook。',
+    off: '已關閉',
+    ping: '向「{{title}}」傳送測試',
+    history: '「{{title}}」的最近傳遞',
+    edit: '編輯 Webhook「{{title}}」',
+    delete: '刪除 Webhook「{{title}}」',
+    delivered: '已傳遞（{{status}}）',
+    unreached: '無法連線',
+    refused: '被拒絕（{{status}}）',
+    duration: '{{duration}} 毫秒',
+    noDeliveries: '尚未傳送任何內容。',
+    safety:
+      '只接受公開網際網路上的 https 網址，並在每次傳遞時重新檢查。每次傳遞最多等待 10 秒，不跟隨重新導向，也不重試。',
+    url: '網址',
+    sends: '傳送時機',
+    enabled: '傳送變更',
+    secret: '簽章金鑰',
+    copySecret: '複製簽章金鑰',
+    rotate: '新金鑰',
+    signature:
+      '每次傳遞都帶有標頭 {{header}}：t={秒},v1={以此金鑰對「秒.內文」計算的 HMAC-SHA256}。信任傳遞前請檢查它和時間。',
+    events: {
+      created: '記錄建立',
+      updated: '記錄變更',
+      deleted: '記錄刪除',
+      ping: '測試',
+    },
   },
   documents: {
     title: '文件',
