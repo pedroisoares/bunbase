@@ -76,6 +76,7 @@ const VIOLATION_KEYS: Readonly<Record<string, string>> = {
   choices: 'errors.violations.choices',
   indexed: 'errors.violations.indexed',
   format: 'errors.violations.format',
+  defaultValue: 'errors.violations.defaultValue',
 };
 
 /**

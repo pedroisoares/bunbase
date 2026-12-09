@@ -5,6 +5,7 @@
  * and choice lists live in the collection metadata store, beside the table.
  */
 
+import type { FieldDefault } from './defaults.js';
 import type { TextFormat } from './formats.js';
 
 /** The prefix of every builder table's name in the database. */
@@ -199,6 +200,8 @@ export interface FieldView {
   readonly requiredWhen?: FieldCondition;
   /** For a text field, the format its values must be written in (`TEXT_FORMATS`); absent when any text is accepted. */
   readonly format?: TextFormat;
+  /** The value a new record starts with when it is created without one (`FieldDefault`); absent when it starts empty. */
+  readonly defaultValue?: FieldDefault;
   /**
    * Present, and true, when only the roles granted it read the field (`visualBuilder.field` `read` on
    * `{table}.{field}`) and only those granted `update` change it.
@@ -239,6 +242,7 @@ export interface FieldBehaviour {
   readonly transitions?: FieldTransitions;
   readonly requiredWhen?: FieldCondition;
   readonly format?: TextFormat;
+  readonly defaultValue?: FieldDefault;
   readonly restricted?: boolean;
 }
 

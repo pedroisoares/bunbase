@@ -248,6 +248,8 @@ const idID: VisualBuilderResource = {
       'Berikan kode ini kepada administrator untuk menemukan penyebabnya di log server: {{requestId}}.',
     noResponse: 'Server tidak menjawab. Periksa koneksi Anda.',
     violations: {
+      defaultValue:
+        'Nilai bawaan tidak cocok dengan bidang: periksa jenis, format, dan pilihannya. Bidang unik dan tautan tidak memilikinya.',
       format: 'Hanya bidang teks yang dapat memiliki format.',
       requiredWhen:
         '“Wajib hanya jika bidang lain berisi nilai” hanya berlaku untuk bidang yang tidak selalu wajib dan menyimpan nilai.',
@@ -393,6 +395,13 @@ const idID: VisualBuilderResource = {
       'Tabel yang ditampilkan halaman ini sudah tidak ada. Hapus halaman atau buat ulang tabelnya.',
   },
   behaviour: {
+    defaultValue: 'Nilai bawaan',
+    defaultOn: 'Isi rekaman baru dengan sebuah nilai',
+    default_today: 'Hari rekaman dibuat',
+    default_now: 'Saat rekaman dibuat',
+    defaultFixed: 'Nilai tetap',
+    defaultHint:
+      'Mengisi bidang setiap rekaman baru yang dibuat tanpanya, di formulir, API, impor CSV, dan aturan. Rekaman tersimpan mempertahankan nilainya.',
     format: 'Format',
     formatAny: 'Teks apa saja',
     formatHint:

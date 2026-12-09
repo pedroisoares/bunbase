@@ -249,6 +249,8 @@ const esES: VisualBuilderResource = {
       'Da a un administrador este código, que localiza la causa en el registro del servidor: {{requestId}}.',
     noResponse: 'El servidor no respondió. Comprueba la conexión.',
     violations: {
+      defaultValue:
+        'El valor predeterminado no encaja con el campo: revise su tipo, formato y opciones. Los campos únicos y de enlace no lo admiten.',
       format: 'Solo un campo de texto admite formato.',
       requiredWhen:
         '«Obligatorio solo cuando otro campo tenga un valor» solo sirve para un campo que no es siempre obligatorio y que guarda un valor.',
@@ -396,6 +398,13 @@ const esES: VisualBuilderResource = {
       'La tabla que muestra esta página ya no existe. Elimina la página o vuelve a crear la tabla.',
   },
   behaviour: {
+    defaultValue: 'Valor predeterminado',
+    defaultOn: 'Rellenar los registros nuevos con un valor',
+    default_today: 'El día en que se crea el registro',
+    default_now: 'El momento en que se crea el registro',
+    defaultFixed: 'Un valor fijo',
+    defaultHint:
+      'Rellena el campo de cada registro nuevo creado sin él, en formularios, la API, la importación CSV y las reglas. Los registros guardados conservan sus valores.',
     format: 'Formato',
     formatAny: 'Cualquier texto',
     formatHint:

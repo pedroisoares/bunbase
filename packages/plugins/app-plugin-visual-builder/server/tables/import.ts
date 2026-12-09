@@ -13,6 +13,7 @@ import type {
 } from '@nocobase/db';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
+import { defaultValueAt } from '../../shared/defaults.js';
 import { meetsFormat } from '../../shared/formats.js';
 
 import {
@@ -448,6 +449,7 @@ export class VisualBuilderImport {
     for (const field of table.fields)
       if (
         field.required &&
+        !field.defaultValue &&
         !columns.includes(field) &&
         !suggested.has(field.name)
       )
@@ -460,6 +462,7 @@ export class VisualBuilderImport {
     );
     const records: Record<string, unknown>[] = [];
     const seen = new Map<string, Map<string, number>>();
+    const startedAt = new Date();
     rows.forEach((cells, index) => {
       const line = index + 2;
       const record: Record<string, unknown> = {};
@@ -467,7 +470,7 @@ export class VisualBuilderImport {
         if (!field) return;
         const text = (cells[column] ?? '').trim();
         if (text === '') {
-          if (field.required)
+          if (field.required && !field.defaultValue)
             problem({ row: line, field: field.name, code: 'required' });
           return;
         }
@@ -514,6 +517,17 @@ export class VisualBuilderImport {
         record[field.kind === 'link' ? linkColumnOf(field.name) : field.name] =
           cell.value;
       });
+      // A field the row leaves empty, or the file has no column for, takes its default as a record created now.
+      for (const field of table.fields)
+        if (
+          field.defaultValue &&
+          record[field.name] === undefined &&
+          !problemAt(line, field.name)
+        ) {
+          const value = defaultValueAt(field.defaultValue, startedAt);
+          record[field.name] =
+            field.kind === 'datetime' ? new Date(value as string) : value;
+        }
       for (const field of table.fields) {
         const condition = field.requiredWhen;
         const key =

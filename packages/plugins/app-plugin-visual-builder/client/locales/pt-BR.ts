@@ -252,6 +252,8 @@ const ptBR: VisualBuilderResource = {
       'Passe a um administrador este código, que acha a causa no log do servidor: {{requestId}}.',
     noResponse: 'O servidor não respondeu. Verifique a conexão.',
     violations: {
+      defaultValue:
+        'O valor padrão não serve para o campo: confira o tipo, o formato e as escolhas. Campos únicos e de ligação não aceitam valor padrão.',
       format: 'Só um campo de texto aceita formato.',
       requiredWhen:
         '“Obrigatório só quando outro campo tiver um valor” só vale para um campo que não é sempre obrigatório e que guarda um valor.',
@@ -398,6 +400,13 @@ const ptBR: VisualBuilderResource = {
       'A tabela que esta página mostra não existe mais. Exclua a página ou crie a tabela de novo.',
   },
   behaviour: {
+    defaultValue: 'Valor padrão',
+    defaultOn: 'Preencher novos registros com um valor',
+    default_today: 'O dia em que o registro é criado',
+    default_now: 'O momento em que o registro é criado',
+    defaultFixed: 'Um valor fixo',
+    defaultHint:
+      'Preenche o campo de cada novo registro criado sem ele, em formulários, na API, na importação de CSV e nas regras. Registros já salvos mantêm seus valores.',
     format: 'Formato',
     formatAny: 'Qualquer texto',
     formatHint:

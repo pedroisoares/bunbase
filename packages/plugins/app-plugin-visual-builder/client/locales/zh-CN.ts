@@ -222,6 +222,8 @@ const zhCN: VisualBuilderResource = {
       '请将此代码提供给管理员，以便在服务器日志中找到原因：{{requestId}}。',
     noResponse: '服务器没有响应，请检查网络连接。',
     violations: {
+      defaultValue:
+        '默认值与字段不符：请检查类型、格式和选项。唯一字段和关联字段不能设置默认值。',
       format: '只有文本字段可以设置格式。',
       requiredWhen:
         '“仅当其他字段有值时必填”只适用于非始终必填且保存值的字段。',
@@ -362,6 +364,13 @@ const zhCN: VisualBuilderResource = {
     tableMissing: '此页面展示的数据表已不存在。请删除页面或重新创建数据表。',
   },
   behaviour: {
+    defaultValue: '默认值',
+    defaultOn: '为新记录填入一个值',
+    default_today: '记录创建的日期',
+    default_now: '记录创建的时刻',
+    defaultFixed: '固定值',
+    defaultHint:
+      '在表单、API、CSV 导入和规则中，为未提供该字段的新记录填入此值。已保存的记录保留原值。',
     format: '格式',
     formatAny: '任意文本',
     formatHint: '值必须符合此格式。已保存的记录在字段被修改前保留原值。',

@@ -245,6 +245,8 @@ const viVN: VisualBuilderResource = {
       'Gửi mã này cho quản trị viên để tìm nguyên nhân trong nhật ký máy chủ: {{requestId}}.',
     noResponse: 'Máy chủ không phản hồi. Hãy kiểm tra kết nối.',
     violations: {
+      defaultValue:
+        'Giá trị mặc định không phù hợp với trường: kiểm tra kiểu, định dạng và lựa chọn. Trường duy nhất và liên kết không có giá trị mặc định.',
       format: 'Chỉ trường văn bản mới có định dạng.',
       requiredWhen:
         '“Chỉ bắt buộc khi trường khác có giá trị” chỉ áp dụng cho trường không luôn bắt buộc và có chứa giá trị.',
@@ -389,6 +391,13 @@ const viVN: VisualBuilderResource = {
       'Bảng mà trang này hiển thị không còn tồn tại. Hãy xóa trang hoặc tạo lại bảng.',
   },
   behaviour: {
+    defaultValue: 'Giá trị mặc định',
+    defaultOn: 'Điền giá trị cho bản ghi mới',
+    default_today: 'Ngày bản ghi được tạo',
+    default_now: 'Thời điểm bản ghi được tạo',
+    defaultFixed: 'Một giá trị cố định',
+    defaultHint:
+      'Điền trường của mỗi bản ghi mới được tạo mà không có nó, trong biểu mẫu, API, nhập CSV và quy tắc. Bản ghi đã lưu giữ nguyên giá trị.',
     format: 'Định dạng',
     formatAny: 'Văn bản bất kỳ',
     formatHint:

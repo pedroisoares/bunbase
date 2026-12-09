@@ -9,6 +9,7 @@ import {
 } from '../../shared/export.js';
 
 import type { VisualBuilderMe } from '../../shared/access.js';
+import { MAX_DEFAULT_TEXT, type FieldDefault } from '../../shared/defaults.js';
 import { TEXT_FORMATS, type TextFormat } from '../../shared/formats.js';
 import {
   MAX_LINK_OPTIONS,
@@ -312,6 +313,28 @@ export const TextFormatSchema: z.ZodType<TextFormat> = z
       'The format of a text field: `email`, `phone` (8 to 15 digits), `url` (http or https), `cpf`, `cnpj` (numeric or alphanumeric), `cpfCnpj` or `cep`.',
   });
 
+export const FieldDefaultSchema: z.ZodType<FieldDefault> = z
+  .discriminatedUnion('kind', [
+    z.strictObject({
+      kind: z.literal('value'),
+      value: z.union([
+        z.string().max(MAX_DEFAULT_TEXT),
+        z.number(),
+        z.boolean(),
+      ]),
+    }),
+    z.strictObject({
+      kind: z.literal('today'),
+      timeZone: z.string().min(1).max(64),
+    }),
+    z.strictObject({ kind: z.literal('now') }),
+  ])
+  .meta({
+    ref: 'VisualBuilderFieldDefault',
+    description:
+      "The value a new record starts with: a fixed `value` of the field's kind, the day it is created in `timeZone` (`today`, date fields), or the instant it is created (`now`, date and time fields). Link, attachment and unique fields take none.",
+  });
+
 export const FieldPatchSchema: z.ZodType<
   TitlesPatch & {
     readonly choices?: readonly string[];
@@ -319,6 +342,7 @@ export const FieldPatchSchema: z.ZodType<
     readonly transitions?: FieldTransitions | null;
     readonly requiredWhen?: FieldCondition | null;
     readonly format?: TextFormat | null;
+    readonly defaultValue?: FieldDefault | null;
     readonly restricted?: boolean;
   }
 > = z
@@ -344,6 +368,10 @@ export const FieldPatchSchema: z.ZodType<
     format: TextFormatSchema.nullable().optional().meta({
       description:
         'Requires the values a text field is given to be written in a format; `null` accepts any text again. Values already stored are kept.',
+    }),
+    defaultValue: FieldDefaultSchema.nullable().optional().meta({
+      description:
+        'The value a new record starts with when it is created without one; `null` lets it start empty again.',
     }),
     restricted: z.boolean().optional().meta({
       description:
@@ -413,6 +441,10 @@ export const FieldViewSchema: z.ZodType<FieldView> = z
     format: TextFormatSchema.optional().meta({
       description:
         'Present on a text field whose values must be written in this format.',
+    }),
+    defaultValue: FieldDefaultSchema.optional().meta({
+      description:
+        'Present when a new record created without a value for the field starts with this one.',
     }),
     restricted: z.literal(true).optional().meta({
       description:

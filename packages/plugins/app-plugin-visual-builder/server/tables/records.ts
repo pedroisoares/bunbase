@@ -14,6 +14,7 @@ import type {
 } from '@nocobase/db';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
+import { defaultValueAt } from '../../shared/defaults.js';
 import { formatProblem, meetsFormat } from '../../shared/formats.js';
 import {
   MAX_DECIMAL,
@@ -384,6 +385,19 @@ export interface PendingChange {
 /** Answers the values automations add to a change before it is saved, which win over the person's. */
 export type RecordAutomation = (change: PendingChange) => Promise<RecordValues>;
 
+/** `values` with the default of each field it does not name, as a record created at `at` starts. */
+export function withDefaults(
+  table: TableView,
+  values: RecordValues,
+  at: Date,
+): RecordValues {
+  const defaults: Record<string, RecordValue> = {};
+  for (const field of table.fields)
+    if (field.defaultValue && values[field.name] === undefined)
+      defaults[field.name] = defaultValueAt(field.defaultValue, at);
+  return { ...defaults, ...values };
+}
+
 /** Whether a stored value counts as no value: nothing, or empty text. */
 function isEmpty(value: RecordValue | undefined): boolean {
   return value === null || value === undefined || value === '';
@@ -668,7 +682,7 @@ export class VisualBuilderRecords {
       table,
       'created',
       undefined,
-      input,
+      withDefaults(table, input, new Date()),
       options.automate,
     );
     const data = this.checked(table, values, 'create');

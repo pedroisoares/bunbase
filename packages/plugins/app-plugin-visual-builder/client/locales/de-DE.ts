@@ -252,6 +252,8 @@ const deDE: VisualBuilderResource = {
       'Geben Sie einem Administrator diesen Code, mit dem er die Ursache im Serverprotokoll findet: {{requestId}}.',
     noResponse: 'Der Server hat nicht geantwortet. Prüfen Sie die Verbindung.',
     violations: {
+      defaultValue:
+        'Der Standardwert passt nicht zum Feld: Prüfen Sie Typ, Format und Auswahl. Eindeutige Felder und Verknüpfungen haben keinen.',
       format: 'Nur ein Textfeld kann ein Format haben.',
       requiredWhen:
         '„Nur erforderlich, wenn ein anderes Feld einen Wert hat“ gilt nur für ein Feld, das nicht immer erforderlich ist und einen Wert enthält.',
@@ -400,6 +402,13 @@ const deDE: VisualBuilderResource = {
       'Die Tabelle dieser Seite gibt es nicht mehr. Löschen Sie die Seite oder legen Sie die Tabelle neu an.',
   },
   behaviour: {
+    defaultValue: 'Standardwert',
+    defaultOn: 'Neue Datensätze mit einem Wert füllen',
+    default_today: 'Der Tag, an dem der Datensatz angelegt wird',
+    default_now: 'Der Zeitpunkt, zu dem der Datensatz angelegt wird',
+    defaultFixed: 'Ein fester Wert',
+    defaultHint:
+      'Füllt das Feld jedes neuen Datensatzes, der ohne es angelegt wird, in Formularen, der API, dem CSV-Import und Regeln. Gespeicherte Datensätze behalten ihre Werte.',
     format: 'Format',
     formatAny: 'Beliebiger Text',
     formatHint:
