@@ -8,6 +8,7 @@ import {
   BLOCK_WIDTHS,
   COLOR_KINDS,
   COLUMN_KINDS,
+  LIST_KINDS,
   FIELD_COLUMNS,
   MAX_TAB_LENGTH,
   type BadgeColor,
@@ -18,6 +19,7 @@ import {
 import type { FieldView, TableView } from '../../shared/tables.js';
 import {
   blockFieldOptions,
+  groupFields,
   moved,
   relinkedBlock,
   toggledField,
@@ -103,8 +105,15 @@ export function BlockSettings(props: {
     const { colors: _colors, ...rest } = block;
     props.onChange(Object.keys(colors).length ? { ...rest, colors } : rest);
   };
+  const group =
+    block.kind === 'kanban'
+      ? options.find((field) => field.name === block.groupBy)
+      : undefined;
   const choiceFields = COLOR_KINDS.includes(block.kind)
-    ? shown.filter((field) => field.kind === 'choice')
+    ? [
+        ...(group && !block.fields.includes(group.name) ? [group] : []),
+        ...shown.filter((field) => field.kind === 'choice'),
+      ]
     : [];
 
   const fieldRow = (field: FieldView, index?: number) => {
@@ -250,6 +259,32 @@ export function BlockSettings(props: {
               </option>
             ))}
           </select>
+        </label>
+      ) : null}
+      {block.kind === 'kanban' && table ? (
+        <label className='grid gap-1 text-sm'>
+          {t('blocks.groupBy')}
+          <select
+            className={SELECT_CLASS}
+            value={block.groupBy ?? ''}
+            onChange={(event) => {
+              const groupBy = event.target.value;
+              props.onChange({
+                ...block,
+                groupBy,
+                fields: block.fields.filter((name) => name !== groupBy),
+              });
+            }}
+          >
+            {groupFields(table).map((field) => (
+              <option key={field.name} value={field.name}>
+                {field.title}
+              </option>
+            ))}
+          </select>
+          <span className='text-xs text-muted-foreground'>
+            {t('blocks.groupByHint')}
+          </span>
         </label>
       ) : null}
       <label className='grid gap-1 text-sm'>
@@ -404,7 +439,7 @@ export function BlockSettings(props: {
           {t('blocks.counts')}
         </label>
       ) : null}
-      {block.kind === 'table' && props.pages ? (
+      {LIST_KINDS.includes(block.kind) && props.pages ? (
         <label className='grid gap-1 text-sm'>
           {t('blocks.opens')}
           <select
@@ -457,7 +492,7 @@ export function BlockSettings(props: {
           }}
         />
       ) : null}
-      {block.kind === 'table' && table ? (
+      {LIST_KINDS.includes(block.kind) && table ? (
         <BlockFilterEditor
           table={table}
           filter={block.filter ?? []}

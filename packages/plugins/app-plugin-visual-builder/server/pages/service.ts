@@ -11,6 +11,7 @@ import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
   BUTTON_FIELD_KINDS,
   COLOR_KINDS,
+  LIST_KINDS,
   COLUMN_KINDS,
   showsSystemField,
   type PageBlock,
@@ -144,10 +145,11 @@ export function blockViolations(
             description: problem,
           });
       }
-    if (block.filter !== undefined && block.kind !== 'table')
+    if (block.filter !== undefined && !LIST_KINDS.includes(block.kind))
       violations.push({
         field: `blocks.${index}.filter`,
-        description: 'Only a table block lists its records by conditions.',
+        description:
+          'Only a table or kanban block lists its records by conditions.',
       });
     else
       for (const violation of conditionViolations(table, block.filter ?? []))
@@ -193,10 +195,22 @@ export function blockViolations(
         description:
           'Only a table block counts the records of its saved views.',
       });
-    if (block.opens !== undefined && block.kind !== 'table')
+    if (block.opens !== undefined && !LIST_KINDS.includes(block.kind))
       violations.push({
         field: `blocks.${index}.opens`,
-        description: 'Only a table block opens a page on a record.',
+        description: 'Only a table or kanban block opens a page on a record.',
+      });
+    if (block.kind === 'kanban') {
+      const group = table.fields.find((field) => field.name === block.groupBy);
+      if (group?.kind !== 'choice')
+        violations.push({
+          field: `blocks.${index}.groupBy`,
+          description: `A kanban block groups its cards by a choice field; the table has no choice field "${block.groupBy ?? ''}".`,
+        });
+    } else if (block.groupBy !== undefined)
+      violations.push({
+        field: `blocks.${index}.groupBy`,
+        description: 'Only a kanban block groups its records.',
       });
     violations.push(...detailsViolations(table, block, index));
     if (block.columns !== undefined && !COLUMN_KINDS.includes(block.kind))

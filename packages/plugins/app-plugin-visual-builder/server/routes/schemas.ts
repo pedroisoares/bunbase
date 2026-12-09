@@ -974,7 +974,7 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
   .strictObject({
     kind: z.enum(BLOCK_KINDS).meta({
       description:
-        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block, `related` lists the records of `table` whose link field `via` links to that record.',
+        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block, `related` lists the records of `table` whose link field `via` links to that record, `kanban` shows the records as cards in a column per choice of the choice field `groupBy`, and moving a card changes that field.',
     }),
     title: Title.optional(),
     table: TableName.optional().meta({
@@ -983,6 +983,10 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
     via: FieldName.optional().meta({
       description:
         "For a related block, the link field of `table` that links to the page's table.",
+    }),
+    groupBy: FieldName.optional().meta({
+      description:
+        'For a kanban block, the choice field whose choices are its columns; required there.',
     }),
     fields: z
       .array(BlockFieldName)
@@ -1002,7 +1006,7 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
       .optional()
       .meta({
         description:
-          'For a table block, the conditions every record it lists meets, on top of the view, search and conditions the person chooses. A display choice, not a permission.',
+          'For a table or kanban block, the conditions every record it lists meets, on top of the view, search and conditions the person chooses. A display choice, not a permission.',
       }),
     width: z.literal(BLOCK_WIDTHS).optional().meta({
       description:
@@ -1028,7 +1032,7 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
       .optional()
       .meta({
         description:
-          "For a table, details or related block, by choice field and then by choice, the colour of the value's badge.",
+          "For a table, details, related or kanban block, by choice field and then by choice, the colour of the value's badge (for a kanban block's `groupBy`, of its column).",
       }),
     counts: z.boolean().optional().meta({
       description:
@@ -1036,7 +1040,7 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
     }),
     opens: PageName.optional().meta({
       description:
-        'For a table block, the page of the same table that opens on a record when its row is clicked.',
+        'For a table or kanban block, the page of the same table that opens on a record when its row or card is clicked.',
     }),
     editInPlace: z.boolean().optional().meta({
       description:
@@ -1509,6 +1513,11 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             blocks: z.number().int(),
           }),
           z.object({
+            code: z.literal('kanbanAsTable'),
+            page: z.string(),
+            blocks: z.number().int(),
+          }),
+          z.object({
             code: z.literal('attachmentsLeftOut'),
             table: z.string(),
             fields: z.array(z.string()),
@@ -1552,7 +1561,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the kanban blocks it exports as table blocks (`kanbanAsTable`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });

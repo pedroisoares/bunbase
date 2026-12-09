@@ -6,6 +6,7 @@ import type { DatabaseConnection } from '@nocobase/db';
 import { expect } from 'vitest';
 
 import { VisualBuilderPages } from '../../server/pages/service.js';
+import { renamePageBlocks } from '../../server/tables/rename.js';
 import { VisualBuilderTables } from '../../server/tables/service.js';
 
 const test = createDatabaseTest({
@@ -345,7 +346,7 @@ test('keeps record pages, editing in place, read-only fields, buttons and the wi
     ),
   ).toEqual([
     'INVALID_INPUT',
-    'blocks.2.opens: Only a table block opens a page on a record.',
+    'blocks.2.opens: Only a table or kanban block opens a page on a record.',
     'blocks.2.editInPlace: Only a details block changes the record it shows.',
     'blocks.2.buttons: Only a details block changes the record it shows.',
     'blocks.3.readOnly: The block does not show "notes".',
@@ -354,5 +355,64 @@ test('keeps record pages, editing in place, read-only fields, buttons and the wi
     'blocks.3.buttons.0.set.urgent: "urgent" is set to true or false.',
     'blocks.0.opens: The builder has no page "placeDesk" of the table "loanRequests".',
     'blocks.1.opens: The builder has no page "nowhere" of the table "loanRequests".',
+  ]);
+});
+
+test('keeps a kanban block grouped by a choice field, and refuses one grouped by anything else', async ({
+  connection,
+}) => {
+  const { tables, pages } = await setup(connection);
+  await tables.apply({
+    type: 'addField',
+    table: 'loanRequests',
+    field: {
+      name: 'status',
+      kind: 'choice',
+      title: 'Situação',
+      choices: ['Pedido', 'Entregue'],
+    },
+  });
+  const kanban = {
+    kind: 'kanban' as const,
+    groupBy: 'status',
+    fields: ['borrower'],
+    filter: [{ field: 'borrower', op: 'notEmpty' as const }],
+    colors: { status: { Entregue: 'green' as const } },
+  };
+  const created = await pages.create({
+    name: 'board',
+    title: 'Quadro',
+    table: 'loanRequests',
+    blocks: [kanban, { kind: 'details', fields: ['borrower'] }],
+  });
+  expect(created.blocks[0]).toEqual(kanban);
+
+  expect(
+    await refusal(
+      pages.update('board', {
+        blocks: [
+          { kind: 'kanban', fields: ['borrower'] },
+          { kind: 'kanban', groupBy: 'notes', fields: ['borrower'] },
+          { kind: 'table', groupBy: 'status', fields: ['borrower'] },
+        ],
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'blocks.0.groupBy: A kanban block groups its cards by a choice field; the table has no choice field "".',
+    'blocks.1.groupBy: A kanban block groups its cards by a choice field; the table has no choice field "notes".',
+    'blocks.2.groupBy: Only a kanban block groups its records.',
+  ]);
+});
+
+test('a renamed field stays the one a kanban block groups by', () => {
+  expect(
+    renamePageBlocks(
+      'loanRequests',
+      [{ kind: 'kanban', groupBy: 'status', fields: ['borrower', 'status'] }],
+      { table: 'loanRequests', from: 'status', to: 'stage' },
+    ),
+  ).toEqual([
+    { kind: 'kanban', groupBy: 'stage', fields: ['borrower', 'stage'] },
   ]);
 });

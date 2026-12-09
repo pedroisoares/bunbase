@@ -10,7 +10,7 @@ import {
   type RecordCondition,
   type RecordLabels,
 } from '../../shared/data.js';
-import type { BadgeColor, PageBlock } from '../../shared/pages.js';
+import type { PageBlock } from '../../shared/pages.js';
 import { writtenByBuilder, type FieldView } from '../../shared/tables.js';
 import {
   RECORDS_PAGE_SIZE,
@@ -22,15 +22,13 @@ import {
   useRecords,
 } from '../api.js';
 import { errorKey, violatedFields } from '../lib/names.js';
-import {
-  badgeClasses,
-  buttonClass,
-  columnsClass,
-  spanClass,
-  valueColor,
-} from '../lib/page-grid.js';
+import { buttonClass, columnsClass, spanClass } from '../lib/page-grid.js';
 import { effectiveQuery } from '../lib/conditions.js';
-import { useRecordFormat } from '../lib/record-format.js';
+import {
+  shownFields,
+  useBlockFormat,
+  useFieldTitle,
+} from '../lib/block-format.js';
 import {
   chosenFields,
   inputsOf,
@@ -47,63 +45,6 @@ import { useRecordQuery } from '../lib/use-record-query.js';
 import { QueryBar, SortHeader } from './record-query.js';
 import { DeleteRecordDialog } from './records-panel.js';
 import { Button } from './ui/button.js';
-
-/** The fields of `block` the table still has, in the block's order. */
-function shownFields(
-  table: DataTableView,
-  block: PageBlock,
-): readonly FieldView[] {
-  const byName = new Map(table.fields.map((field) => [field.name, field]));
-  return block.fields.flatMap((name) => byName.get(name) ?? []);
-}
-
-function useFormat() {
-  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
-  return useRecordFormat({
-    yes: t('records.yes'),
-    someone: t('records.someone'),
-    no: t('records.no'),
-    files: (count) => t('files.count', { count }),
-  });
-}
-
-function useFieldTitle(): (field: FieldView) => string {
-  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
-  return (field) =>
-    field.kind === 'system'
-      ? t(`table.systemTitles.${field.name}`)
-      : field.title;
-}
-
-/** A value shown as a coloured badge, as a block's `colors` set it. */
-function ValueBadge(props: {
-  readonly color: BadgeColor;
-  readonly children: ReactNode;
-}): ReactElement {
-  const classes = badgeClasses(props.color);
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${classes.badge}`}
-    >
-      <span aria-hidden className={`size-2 rounded-full ${classes.dot}`} />
-      {props.children}
-    </span>
-  );
-}
-
-/** `format` with the values `block` colours shown as badges. */
-function useBlockFormat(block: PageBlock) {
-  const format = useFormat();
-  return (
-    field: FieldView,
-    value: Parameters<typeof format>[1],
-    labels?: Parameters<typeof format>[2],
-  ): ReactNode => {
-    const color = valueColor(block, field.name, value);
-    const shown = format(field, value, labels);
-    return color ? <ValueBadge color={color}>{shown}</ValueBadge> : shown;
-  };
-}
 
 /** A block's card, with its heading when it has a title. */
 export function BlockCard(props: {

@@ -22,6 +22,7 @@ import {
   RelatedBlock,
   TableBlock,
 } from './page-blocks.js';
+import { KanbanBlock } from './kanban-block.js';
 
 interface RelatedProps {
   readonly block: PageBlock;
@@ -152,6 +153,22 @@ export function PageBlocks(props: {
             selectable={selectable}
             selected={selected}
             onSelect={setChosen}
+            {...(props.preview ? { preview: true } : {})}
+            {...(block.opens !== undefined && props.onOpen
+              ? {
+                  onOpen: (id: number) => props.onOpen?.(block.opens ?? '', id),
+                }
+              : {})}
+          />
+        );
+      case 'kanban':
+        return (
+          <KanbanBlock
+            table={table}
+            block={block}
+            selectable={selectable}
+            onSelect={setChosen}
+            {...(selected !== undefined ? { selected } : {})}
             {...(props.preview ? { preview: true } : {})}
             {...(block.opens !== undefined && props.onOpen
               ? {

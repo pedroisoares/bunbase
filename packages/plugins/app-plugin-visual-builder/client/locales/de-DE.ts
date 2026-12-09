@@ -687,6 +687,10 @@ const deDE: VisualBuilderResource = {
     },
   },
   blocks: {
+    noChoiceField: 'Die Tabelle hat noch kein Auswahlfeld zum Gruppieren.',
+    groupBy: 'Spalten nach',
+    groupByHint:
+      'Ein Auswahlfeld: jede Auswahl ist eine Spalte, und das Verschieben einer Karte ändert es, wie seine Zustände es erlauben.',
     filter: 'Nur Datensätze zeigen, die',
     filterHint:
       'Jeder Datensatz, den dieser Block listet, erfüllt diese Bedingungen, welche Ansicht oder Suche auch gewählt ist, etwa nur die offenen Tickets. Das ist keine Berechtigung: Dafür gibt es die Rollen.',
@@ -755,12 +759,15 @@ const deDE: VisualBuilderResource = {
     },
     counts: 'Anzahl der Datensätze je Ansicht anzeigen',
     kinds: {
+      kanban: 'Kanban',
       related: 'Verknüpfte Datensätze',
       table: 'Tabelle',
       form: 'Formular',
       details: 'Details',
     },
     hints: {
+      kanban:
+        'Die Datensätze als Karten in einer Spalte je Auswahl; ziehen Sie eine Karte, um sie zu ändern',
       related:
         'Listet die Datensätze einer anderen Tabelle, die mit dem gewählten Datensatz verknüpft sind',
       table: 'Listet die Datensätze; eine Zeile kann ausgewählt werden',
@@ -928,6 +935,8 @@ const deDE: VisualBuilderResource = {
   export: {
     formulasLeftOut:
       'Die berechneten Felder von «{{table}}» ({{fields}}) werden mit ihren Werten exportiert, aber vom erzeugten Code nicht berechnet.',
+    kanbanAsTable:
+      'Die Seite {{page}} zeigt {{blocks}} Kanban-Block/Blöcke, exportiert als Tabellenblöcke.',
     usersAsText:
       'Die Benutzerfelder von «{{table}}» ({{fields}}) werden zu Text mit der ID des Benutzers; der erzeugte Code prüft den Benutzer nicht und benachrichtigt ihn nicht.',
     documentsLeftOut:
@@ -986,6 +995,15 @@ const deDE: VisualBuilderResource = {
     mentionChoose: '— Wählen, wen Sie erwähnen —',
     mentionNone: '— Niemand gefunden, der diese Tabelle liest —',
     mentionUnavailable: '— Personen können nicht aufgelistet werden —',
+  },
+  kanban: {
+    noField:
+      'Dieses Kanban gruppiert nach einem Feld, das Sie nicht sehen können oder das nicht mehr existiert.',
+    noValue: 'Kein Wert',
+    more_one: '{{count}} weitere Karte',
+    more_other: '{{count}} weitere Karten',
+    moveTo: 'Datensatz {{id}} verschieben nach',
+    moveToPlaceholder: 'Verschieben nach…',
   },
   history: {
     title: 'Verlauf',

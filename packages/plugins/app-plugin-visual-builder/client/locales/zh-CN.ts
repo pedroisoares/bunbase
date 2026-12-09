@@ -627,6 +627,10 @@ const zhCN: VisualBuilderResource = {
     },
   },
   blocks: {
+    noChoiceField: '该表还没有可用于分组的选项字段。',
+    groupBy: '分列依据',
+    groupByHint:
+      '一个选项字段：每个选项是一列，移动卡片会按其状态规则更改该字段。',
     filter: '只显示满足以下条件的记录',
     filterHint:
       '此区块列出的每条记录都满足这些条件，无论选择哪个视图或搜索，例如只显示未关闭的工单。这不是权限：权限请使用角色。',
@@ -693,12 +697,14 @@ const zhCN: VisualBuilderResource = {
     },
     counts: '显示每个视图的记录数',
     kinds: {
+      kanban: '看板',
       related: '关联记录',
       table: '表格',
       form: '表单',
       details: '详情',
     },
     hints: {
+      kanban: '按选项分列以卡片显示记录；拖动卡片即可更改',
       related: '列出另一张表中关联到所选记录的记录',
       table: '列出记录，可选中一行',
       form: '新增一条记录',
@@ -860,6 +866,7 @@ const zhCN: VisualBuilderResource = {
   export: {
     formulasLeftOut:
       '«{{table}}» 的计算字段（{{fields}}）会连同其值导出，但生成的代码不会计算它们。',
+    kanbanAsTable: '页面 {{page}} 有 {{blocks}} 个看板块，导出为表格块。',
     usersAsText:
       '«{{table}}» 的用户字段（{{fields}}）变为保存用户 ID 的文本；生成的代码不校验用户，也不通知用户。',
     documentsLeftOut: '这些表的 {{documents}} 个打印文档不会导出。',
@@ -913,6 +920,14 @@ const zhCN: VisualBuilderResource = {
     mentionChoose: '— 选择要提及的人 —',
     mentionNone: '— 没有找到可以读取此表的人 —',
     mentionUnavailable: '— 无法列出人员 —',
+  },
+  kanban: {
+    noField: '此看板按一个你看不到或已不存在的字段分组。',
+    noValue: '无值',
+    more_one: '还有 {{count}} 张卡片',
+    more_other: '还有 {{count}} 张卡片',
+    moveTo: '将记录 {{id}} 移到',
+    moveToPlaceholder: '移到…',
   },
   history: {
     title: '历史',

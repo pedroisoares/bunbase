@@ -692,6 +692,10 @@ const frFR: VisualBuilderResource = {
     },
   },
   blocks: {
+    noChoiceField: 'La table n’a pas encore de champ de choix pour regrouper.',
+    groupBy: 'Colonnes par',
+    groupByHint:
+      'Un champ de choix : chaque choix est une colonne, et déplacer une carte le change selon ses états.',
     filter: 'Afficher seulement les enregistrements qui',
     filterHint:
       "Chaque enregistrement listé par ce bloc remplit ces conditions, quelle que soit la vue ou la recherche choisie, comme seulement les tickets ouverts. Ce n'est pas une permission : utilisez les rôles pour cela.",
@@ -760,12 +764,15 @@ const frFR: VisualBuilderResource = {
     },
     counts: 'Afficher le nombre d’enregistrements de chaque vue',
     kinds: {
+      kanban: 'Kanban',
       related: 'Enregistrements liés',
       table: 'Table',
       form: 'Formulaire',
       details: 'Détails',
     },
     hints: {
+      kanban:
+        'Les enregistrements en cartes, une colonne par choix ; glissez une carte pour la changer',
       related:
         'Liste les enregistrements d’une autre table liés à l’enregistrement sélectionné',
       table: 'Liste les enregistrements ; une ligne peut être sélectionnée',
@@ -933,6 +940,8 @@ const frFR: VisualBuilderResource = {
   export: {
     formulasLeftOut:
       'Les champs calculés de «{{table}}» ({{fields}}) sont exportés avec leurs valeurs, mais le code généré ne les calcule pas.',
+    kanbanAsTable:
+      'La page {{page}} affiche {{blocks}} bloc(s) kanban, exportés en blocs de table.',
     usersAsText:
       'Les champs utilisateur de «{{table}}» ({{fields}}) deviennent du texte contenant l’id de l’utilisateur ; le code généré ne vérifie pas l’utilisateur et ne le prévient pas.',
     documentsLeftOut:
@@ -991,6 +1000,15 @@ const frFR: VisualBuilderResource = {
     mentionChoose: '— Choisir qui mentionner —',
     mentionNone: '— Personne qui lit cette table —',
     mentionUnavailable: '— Impossible de lister les personnes —',
+  },
+  kanban: {
+    noField:
+      'Ce kanban regroupe par un champ que vous ne pouvez pas voir ou qui n’existe plus.',
+    noValue: 'Sans valeur',
+    more_one: '{{count}} carte de plus',
+    more_other: '{{count}} cartes de plus',
+    moveTo: 'Déplacer l’enregistrement {{id}} vers',
+    moveToPlaceholder: 'Déplacer vers…',
   },
   history: {
     title: 'Historique',

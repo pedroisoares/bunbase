@@ -671,6 +671,10 @@ const enUS = {
     },
   },
   blocks: {
+    noChoiceField: 'The table has no choice field to group by yet.',
+    groupBy: 'Columns by',
+    groupByHint:
+      'A choice field: each choice is a column, and moving a card changes it as its states allow.',
     filter: 'Show only the records that',
     filterHint:
       'Every record this block lists meets these conditions, whatever view or search the person chooses, such as only the open tickets. It is not a permission: use the roles for that.',
@@ -738,12 +742,15 @@ const enUS = {
     },
     counts: 'Show how many records each view holds',
     kinds: {
+      kanban: 'Kanban',
       related: 'Related records',
       table: 'Table',
       form: 'Form',
       details: 'Details',
     },
     hints: {
+      kanban:
+        'The records as cards in a column per choice; drag a card to change it',
       related:
         'Lists the records of another table that link to the selected record',
       table: 'Lists the records; a row can be selected',
@@ -907,6 +914,8 @@ const enUS = {
   export: {
     formulasLeftOut:
       'The calculated fields of «{{table}}» ({{fields}}) are exported with their values but are not worked out by the generated code.',
+    kanbanAsTable:
+      'The page {{page}} shows {{blocks}} kanban block(s), exported as table blocks.',
     usersAsText:
       'The user fields of «{{table}}» ({{fields}}) become plain text holding the user’s id; the generated code neither checks the user nor notifies them.',
     documentsLeftOut:
@@ -964,6 +973,15 @@ const enUS = {
     mentionChoose: '— Choose whom to mention —',
     mentionNone: '— Nobody found who reads this table —',
     mentionUnavailable: '— People cannot be listed —',
+  },
+  kanban: {
+    noField:
+      'This kanban groups by a field you cannot see, or one that no longer exists.',
+    noValue: 'No value',
+    more_one: '{{count}} more card',
+    more_other: '{{count}} more cards',
+    moveTo: 'Move record {{id}} to',
+    moveToPlaceholder: 'Move to…',
   },
   history: {
     title: 'History',

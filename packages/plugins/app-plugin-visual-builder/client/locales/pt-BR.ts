@@ -681,6 +681,10 @@ const ptBR: VisualBuilderResource = {
     },
   },
   blocks: {
+    noChoiceField: 'A tabela ainda não tem campo de escolha para agrupar.',
+    groupBy: 'Colunas por',
+    groupByHint:
+      'Um campo de escolha: cada opção é uma coluna, e mover um cartão muda o campo conforme os estados permitem.',
     filter: 'Mostrar só os registros que',
     filterHint:
       'Todo registro que este bloco lista atende a estas condições, seja qual for a visão ou a busca escolhida, como só os chamados abertos. Não é uma permissão: para isso, use os papéis.',
@@ -748,12 +752,15 @@ const ptBR: VisualBuilderResource = {
     },
     counts: 'Mostrar quantos registros cada visão tem',
     kinds: {
+      kanban: 'Kanban',
       related: 'Registros ligados',
       table: 'Tabela',
       form: 'Formulário',
       details: 'Detalhes',
     },
     hints: {
+      kanban:
+        'Os registros como cartões numa coluna por opção; arraste um cartão para mudá-lo',
       related:
         'Lista os registros de outra tabela ligados ao registro selecionado',
       table: 'Lista os registros; dá para selecionar uma linha',
@@ -919,6 +926,8 @@ const ptBR: VisualBuilderResource = {
   export: {
     formulasLeftOut:
       'Os campos calculados de «{{table}}» ({{fields}}) são exportados com seus valores, mas o código gerado não os calcula.',
+    kanbanAsTable:
+      'A página {{page}} tem {{blocks}} bloco(s) kanban, exportados como blocos de tabela.',
     usersAsText:
       'Os campos de usuário de «{{table}}» ({{fields}}) viram texto simples com o id do usuário; o código gerado não confere o usuário nem o avisa.',
     documentsLeftOut:
@@ -976,6 +985,15 @@ const ptBR: VisualBuilderResource = {
     mentionChoose: '— Escolha quem mencionar —',
     mentionNone: '— Ninguém que vê esta tabela foi encontrado —',
     mentionUnavailable: '— Não é possível listar pessoas —',
+  },
+  kanban: {
+    noField:
+      'Este kanban agrupa por um campo que você não pode ver ou que não existe mais.',
+    noValue: 'Sem valor',
+    more_one: 'Mais {{count}} cartão',
+    more_other: 'Mais {{count}} cartões',
+    moveTo: 'Mover o registro {{id}} para',
+    moveToPlaceholder: 'Mover para…',
   },
   history: {
     title: 'Histórico',
