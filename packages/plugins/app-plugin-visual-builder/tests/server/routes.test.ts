@@ -1644,9 +1644,14 @@ describe('GET /api/visualBuilder/data/{table}/records/export', () => {
     );
 
     // By default every field she may read, with the same search as the list.
-    const searched = await (
-      await router.request(`${path}?search=Grande&timeZoneOffset=180`)
-    ).text();
+    // Read byte for byte: whether `Response#text` keeps the byte order mark differs between runtimes.
+    const searched = new TextDecoder('utf-8', { ignoreBOM: true })
+      .decode(
+        await (
+          await router.request(`${path}?search=Grande&timeZoneOffset=180`)
+        ).arrayBuffer(),
+      )
+      .replace(/^\uFEFF/u, '');
     const [header, line, end] = searched.split('\r\n');
     // `id`, the fields she reads, then when the record was created and changed; never the restricted one.
     expect(header?.split(';')).toHaveLength(7);
