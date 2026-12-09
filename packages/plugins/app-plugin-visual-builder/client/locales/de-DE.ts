@@ -222,6 +222,8 @@ const deDE: VisualBuilderResource = {
     INVALID_FILE:
       'Die Datei konnte nicht gelesen werden. Wählen Sie sie erneut.',
     FILE_NOT_FOUND: 'Diese Datei existiert nicht mehr.',
+    EXPORT_TOO_LARGE:
+      'Mehr als 50.000 Datensätze erfüllen die Liste. Grenzen Sie sie vor dem Export mit einer Suche oder Bedingung ein.',
     IMPORT_TOO_LARGE:
       'Die Datei ist zu groß zum Importieren (höchstens 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
@@ -285,6 +287,10 @@ const deDE: VisualBuilderResource = {
     afterSave: 'Werden beim Speichern gesendet.',
     notAllStored:
       'Datensatz {{id}} wurde gespeichert, einige Dateien aber nicht. Fügen Sie sie hier erneut hinzu.',
+  },
+  exportCsv: {
+    button: 'CSV exportieren',
+    busy: 'Wird exportiert…',
   },
   import: {
     button: 'CSV importieren',

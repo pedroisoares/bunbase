@@ -20,6 +20,7 @@ import { PrintButton } from './document-print.js';
 import { EmptyTableDialog } from './empty-dialog.js';
 import { useRecordFormat } from '../lib/record-format.js';
 import { editableFields } from '../lib/record-values.js';
+import { ExportCsvButton } from './export-csv-button.js';
 import { ImportDialog } from './import-dialog.js';
 import { RecordDialog } from './record-dialog.js';
 import { useRecordQuery } from '../lib/use-record-query.js';
@@ -159,37 +160,40 @@ function RecordsList(props: {
         <p className='text-sm text-muted-foreground'>
           {records.isSuccess ? t('records.count', { count: total }) : ''}
         </p>
-        {permissions.create || props.manage ? (
-          <div className='flex flex-wrap gap-2'>
-            {props.manage ? (
+        <div className='flex flex-wrap gap-2'>
+          <ExportCsvButton
+            table={view.name}
+            query={state.query}
+            disabled={!records.isSuccess || total === 0}
+          />
+          {props.manage ? (
+            <Button
+              size='sm'
+              variant='outline'
+              className='text-destructive'
+              onClick={() => setOpen({ kind: 'empty' })}
+            >
+              <Eraser data-icon='inline-start' />
+              {t('empty.button')}
+            </Button>
+          ) : null}
+          {permissions.create ? (
+            <>
               <Button
                 size='sm'
                 variant='outline'
-                className='text-destructive'
-                onClick={() => setOpen({ kind: 'empty' })}
+                onClick={() => setOpen({ kind: 'import' })}
               >
-                <Eraser data-icon='inline-start' />
-                {t('empty.button')}
+                <FileUp data-icon='inline-start' />
+                {t('import.button')}
               </Button>
-            ) : null}
-            {permissions.create ? (
-              <>
-                <Button
-                  size='sm'
-                  variant='outline'
-                  onClick={() => setOpen({ kind: 'import' })}
-                >
-                  <FileUp data-icon='inline-start' />
-                  {t('import.button')}
-                </Button>
-                <Button size='sm' onClick={() => setOpen({ kind: 'create' })}>
-                  <Plus data-icon='inline-start' />
-                  {t('records.new')}
-                </Button>
-              </>
-            ) : null}
-          </div>
-        ) : null}
+              <Button size='sm' onClick={() => setOpen({ kind: 'create' })}>
+                <Plus data-icon='inline-start' />
+                {t('records.new')}
+              </Button>
+            </>
+          ) : null}
+        </div>
       </div>
       <QueryBar {...state.bar} />
       {records.isError ? (

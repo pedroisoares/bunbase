@@ -217,6 +217,8 @@ const idID: VisualBuilderResource = {
     TOO_MANY_FILES: 'Kolom ini sudah berisi berkas maksimum (20).',
     INVALID_FILE: 'Berkas tidak dapat dibaca. Pilih lagi.',
     FILE_NOT_FOUND: 'Berkas ini sudah tidak ada.',
+    EXPORT_TOO_LARGE:
+      'Lebih dari 50.000 catatan memenuhi daftar. Persempit dengan pencarian atau kondisi sebelum mengekspor.',
     IMPORT_TOO_LARGE:
       'Berkas terlalu besar untuk diimpor (paling banyak 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
@@ -281,6 +283,10 @@ const idID: VisualBuilderResource = {
     afterSave: 'Dikirim saat disimpan.',
     notAllStored:
       'Catatan {{id}} tersimpan, tetapi sebagian berkas tidak. Tambahkan lagi di sini.',
+  },
+  exportCsv: {
+    button: 'Ekspor CSV',
+    busy: 'Mengekspor…',
   },
   import: {
     button: 'Impor CSV',

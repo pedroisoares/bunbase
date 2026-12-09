@@ -39,6 +39,7 @@ import {
   type VisualBuilderMe,
 } from '../../shared/access.js';
 import {
+  MAX_EXPORT_ROWS,
   MAX_IMPORT_BYTES,
   MAX_IMPORT_ROWS,
   MAX_LINK_OPTIONS,
@@ -73,13 +74,19 @@ import {
 } from '../rules/directory.js';
 import type { RecordChange } from '../rules/runner.js';
 import { VisualBuilderFiles, contentHeaders } from '../tables/files.js';
+import {
+  csvColumns,
+  csvFileName,
+  csvHeader,
+  csvLines,
+} from '../tables/csv-export.js';
 import { VisualBuilderImport } from '../tables/import.js';
 import {
   fieldRenameEnabled,
   renameField,
   type VisualBuilderConfig,
 } from '../tables/rename.js';
-import type { RecordAccess } from '../tables/records.js';
+import { visibleTable, type RecordAccess } from '../tables/records.js';
 import {
   BuilderRecordSchema,
   ChangePreviewSchema,
@@ -117,6 +124,7 @@ import {
   PersonOptionSchema,
   OptionsMetaSchema,
   RecordsQuery,
+  ExportRecordsQuery,
   ConfirmQuery,
   CreateTableSchema,
   ExportRequestSchema,
@@ -164,6 +172,9 @@ const READ_PERMISSION_SETS = {
 
 /** Room for the multipart envelope around one file. */
 const ENVELOPE = 64 * 1024;
+
+/** How many records a CSV export reads at a time. */
+const EXPORT_BATCH = 500;
 
 /** The one `file` of a multipart body; 400 `INVALID_FILE` otherwise. */
 async function fileOf(context: Context): Promise<File> {
@@ -925,6 +936,92 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
             ...page,
             total: result.total,
             labels: await labelsOf(context.get('authz'), table, result.records),
+          },
+        });
+      },
+    );
+
+    routes.get(
+      '/data/:table/records/export',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'Export the records of a builder table as CSV',
+        operationId: 'visualBuilderExportRecords',
+        description: `Writes, as a CSV file, the records the list would show the caller with the same \`filter\`, \`search\` and \`sort\`, at most ${MAX_EXPORT_ROWS}: more is refused with \`EXPORT_TOO_LARGE\`, so a file never leaves records out unseen. The columns are the fields the caller may read, titled as the table titles them, separated by \`;\`, with a UTF-8 byte order mark; values are written as the CSV import reads them back (links by their record's name, people by name, dates as \`YYYY-MM-DD\` and times in the reader's time zone), and a text a spreadsheet would take for a formula starts with \`'\`. ${dataNote('read')}`,
+        responses: {
+          200: {
+            description:
+              'The CSV file, with a `Content-Disposition` naming it after the table.',
+            content: {
+              'text/csv': { schema: { type: 'string' } },
+            },
+          },
+          ...apiErrorResponses,
+          400: apiErrorResponse(
+            400,
+            `When more than ${MAX_EXPORT_ROWS} records meet the query (\`EXPORT_TOO_LARGE\`), or \`fields\` names a field the caller cannot read.`,
+          ),
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('query', ExportRecordsQuery),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const { filter, search, sort, fields, timeZoneOffset, language } =
+          context.req.valid('query');
+        const authz = context.get('authz');
+        const access = await accessOf(authz, table, 'read');
+        const columns = csvColumns(
+          visibleTable(await tables.get(table), access),
+          fields,
+        );
+        const conditions =
+          filter === undefined ? undefined : await withMe(authz, table, filter);
+        const query = {
+          ...(conditions === undefined ? {} : { conditions }),
+          ...(search === undefined ? {} : { search }),
+          ...(sort === undefined ? {} : { sort }),
+        };
+        const options = {
+          timeZoneOffset,
+          ...(language === undefined ? {} : { language }),
+        };
+        let text = `\uFEFF${csvHeader(columns)}`;
+        for (let page = 1; ; page += 1) {
+          const result = await records.list(
+            table,
+            { ...query, page, pageSize: EXPORT_BATCH },
+            access,
+          );
+          if (result.total > MAX_EXPORT_ROWS)
+            throw new ApiError({
+              status: 'INVALID_ARGUMENT',
+              reason: 'EXPORT_TOO_LARGE',
+              domain: VISUAL_BUILDER_NAMESPACE,
+              message: `${String(result.total)} records meet the query; an export writes at most ${String(MAX_EXPORT_ROWS)}. Narrow it with a search or a condition.`,
+              metadata: {
+                total: String(result.total),
+                limit: String(MAX_EXPORT_ROWS),
+              },
+            });
+          text += csvLines(
+            columns,
+            result.records,
+            await labelsOf(authz, table, result.records),
+            options,
+          );
+          if (page * EXPORT_BATCH >= result.total || !result.records.length)
+            break;
+        }
+        return new Response(text, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': `attachment; filename="${csvFileName(table)}"`,
+            'Cache-Control': 'private, no-store',
+            'X-Content-Type-Options': 'nosniff',
           },
         });
       },

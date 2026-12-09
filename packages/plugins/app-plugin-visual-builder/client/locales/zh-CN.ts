@@ -199,6 +199,8 @@ const zhCN: VisualBuilderResource = {
     TOO_MANY_FILES: '此字段的文件已达上限（20 个）。',
     INVALID_FILE: '无法读取文件。请重新选择。',
     FILE_NOT_FOUND: '此文件已不存在。',
+    EXPORT_TOO_LARGE:
+      '符合列表的记录超过 50,000 条。请先用搜索或条件缩小范围再导出。',
     IMPORT_TOO_LARGE: '文件太大，无法导入（最多 20 MB）。',
     LINK_TARGET_NOT_EXPORTED: '请同时导出这些字段关联的数据表。',
     TABLE_LINKED: '其他数据表关联到此表。请先删除它们的关联字段。',
@@ -253,6 +255,10 @@ const zhCN: VisualBuilderResource = {
     uploading: '正在上传文件…',
     afterSave: '保存时上传。',
     notAllStored: '记录 {{id}} 已保存，但部分文件没有。请在这里重新添加。',
+  },
+  exportCsv: {
+    button: '导出 CSV',
+    busy: '正在导出…',
   },
   import: {
     button: '导入 CSV',

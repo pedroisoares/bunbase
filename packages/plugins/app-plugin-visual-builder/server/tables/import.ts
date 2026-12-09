@@ -267,6 +267,14 @@ export interface PeopleSearch {
 type Cell =
   { readonly value: unknown } | { readonly problem: ImportProblemCode };
 
+/**
+ * A cell as its writer meant it: the export writes a text that a spreadsheet would take for a formula after a `'`
+ * (`'=SUM(A1)`), as spreadsheets do, and that mark is dropped again.
+ */
+function unescapedCell(text: string): string {
+  return /^'[=+\-@\t\r]/u.test(text) ? text.slice(1) : text;
+}
+
 /** The records a link column may name, by label and by id. */
 interface LinkTargets {
   readonly ids: ReadonlySet<number>;
@@ -399,7 +407,9 @@ export class VisualBuilderImport {
         name,
         request.dryRun ? name : request.confirm,
       );
-    const [header = [], ...rows] = parseCsv(request.csv);
+    const [header = [], ...rows] = parseCsv(request.csv).map((line) =>
+      line.map(unescapedCell),
+    );
     const columns = columnsOf(table, header);
     const offset = request.timeZoneOffset ?? 0;
     const problems: ImportProblem[] = [];

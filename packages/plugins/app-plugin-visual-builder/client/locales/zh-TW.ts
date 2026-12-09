@@ -199,6 +199,8 @@ const zhTW: VisualBuilderResource = {
     TOO_MANY_FILES: '此欄位的檔案已達上限（20 個）。',
     INVALID_FILE: '無法讀取檔案。請重新選擇。',
     FILE_NOT_FOUND: '此檔案已不存在。',
+    EXPORT_TOO_LARGE:
+      '符合清單的記錄超過 50,000 筆。請先用搜尋或條件縮小範圍再匯出。',
     IMPORT_TOO_LARGE: '檔案太大，無法匯入（最多 20 MB）。',
     LINK_TARGET_NOT_EXPORTED: '請同時匯出這些欄位關聯的資料表。',
     TABLE_LINKED: '其他資料表關聯到此表。請先刪除它們的關聯欄位。',
@@ -253,6 +255,10 @@ const zhTW: VisualBuilderResource = {
     uploading: '正在上傳檔案…',
     afterSave: '儲存時上傳。',
     notAllStored: '記錄 {{id}} 已儲存，但部分檔案沒有。請在這裡重新新增。',
+  },
+  exportCsv: {
+    button: '匯出 CSV',
+    busy: '正在匯出…',
   },
   import: {
     button: '匯入 CSV',

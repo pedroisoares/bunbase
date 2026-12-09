@@ -215,6 +215,8 @@ const jaJP: VisualBuilderResource = {
     TOO_MANY_FILES: 'この項目のファイル数は上限（20）に達しています。',
     INVALID_FILE: 'ファイルを読み取れませんでした。もう一度選択してください。',
     FILE_NOT_FOUND: 'このファイルはもう存在しません。',
+    EXPORT_TOO_LARGE:
+      '一覧に該当するレコードが 50,000 件を超えています。検索や条件で絞り込んでからエクスポートしてください。',
     IMPORT_TOO_LARGE:
       'ファイルが大きすぎてインポートできません（最大 20 MB）。',
     LINK_TARGET_NOT_EXPORTED:
@@ -278,6 +280,10 @@ const jaJP: VisualBuilderResource = {
     afterSave: '保存時に送信されます。',
     notAllStored:
       'レコード {{id}} は保存されましたが、一部のファイルは保存されませんでした。ここで追加し直してください。',
+  },
+  exportCsv: {
+    button: 'CSV をエクスポート',
+    busy: 'エクスポート中…',
   },
   import: {
     button: 'CSV をインポート',

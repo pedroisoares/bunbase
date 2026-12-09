@@ -216,6 +216,8 @@ const viVN: VisualBuilderResource = {
     TOO_MANY_FILES: 'Trường này đã có số tệp tối đa (20).',
     INVALID_FILE: 'Không đọc được tệp. Hãy chọn lại.',
     FILE_NOT_FOUND: 'Tệp này không còn tồn tại.',
+    EXPORT_TOO_LARGE:
+      'Có hơn 50.000 bản ghi khớp với danh sách. Hãy thu hẹp bằng tìm kiếm hoặc điều kiện trước khi xuất.',
     IMPORT_TOO_LARGE: 'Tệp quá lớn để nhập (tối đa 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
       'Hãy xuất cả các bảng mà các trường này liên kết đến.',
@@ -278,6 +280,10 @@ const viVN: VisualBuilderResource = {
     afterSave: 'Được gửi khi lưu.',
     notAllStored:
       'Bản ghi {{id}} đã được lưu nhưng một số tệp thì chưa. Hãy thêm lại tại đây.',
+  },
+  exportCsv: {
+    button: 'Xuất CSV',
+    busy: 'Đang xuất…',
   },
   import: {
     button: 'Nhập CSV',

@@ -42,6 +42,7 @@ import { RecordHistory } from './record-history.js';
 import { FileField, FileList } from './record-files.js';
 import { useUploadQueued, type QueuedFiles } from '../lib/use-upload-queued.js';
 import { useRecordQuery } from '../lib/use-record-query.js';
+import { ExportCsvButton } from './export-csv-button.js';
 import { QueryBar, SortHeader } from './record-query.js';
 import { DeleteRecordDialog } from './records-panel.js';
 import { Button } from './ui/button.js';
@@ -121,6 +122,14 @@ export function TableBlock(props: {
               </span>
             ) : null}
             {props.action}
+            {props.preview || !records.isSuccess ? null : (
+              <ExportCsvButton
+                table={props.table.name}
+                query={state.query}
+                fields={columns.map((field) => field.name)}
+                disabled={total === 0}
+              />
+            )}
           </div>
         ) : undefined
       }

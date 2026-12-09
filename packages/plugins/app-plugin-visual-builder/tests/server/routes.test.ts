@@ -285,6 +285,7 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderGetDataTable',
       'visualBuilderListRecords',
       'visualBuilderCreateRecord',
+      'visualBuilderExportRecords',
       'visualBuilderListPeople',
       'visualBuilderListLinkOptions',
       'visualBuilderImportRecords',
@@ -1567,5 +1568,117 @@ describe('/api/visualBuilder/data/{table}/records/{id}/comments', () => {
     expect(await connection.repository('visualBuilderComments').count({})).toBe(
       0,
     );
+  });
+});
+
+describe('GET /api/visualBuilder/data/{table}/records/export', () => {
+  test('writes as CSV the records the caller lists, without the fields they may not read', async ({
+    connection,
+  }) => {
+    let identity: Identity = { signedIn: true, holds: ['use', 'manage'] };
+    const { router } = await application(() => identity, connection, {
+      roles: {},
+      people: { 'u-ana': [], 'u-bia': [] },
+    });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/tables',
+          json({
+            ...loans,
+            fields: [
+              ...loans.fields,
+              { name: 'amount', kind: 'decimal', title: 'Valor' },
+              { name: 'returned', kind: 'boolean', title: 'Devolvido' },
+              { name: 'dueOn', kind: 'date', title: 'Prazo' },
+              { name: 'notes', kind: 'text', title: 'Notas' },
+            ],
+          }),
+        )
+      ).status,
+    ).toBe(201);
+    await router.request(
+      '/visualBuilder/tables/loanRequests/fields/notes',
+      json({ restricted: true }, 'PATCH'),
+    );
+
+    const requester = ['loanRequests.readOwn', 'loanRequests.create'];
+    identity = { signedIn: true, holds: requester, user: 'u-ana' };
+    for (const values of [
+      { borrower: 'Ana; "a Grande"', amount: 12.5, returned: true },
+      { borrower: '=HYPERLINK("http://x.test","ok")', dueOn: '2026-12-31' },
+    ])
+      expect(
+        (
+          await router.request(
+            '/visualBuilder/data/loanRequests/records',
+            json({ values }),
+          )
+        ).status,
+      ).toBe(201);
+    identity = { signedIn: true, holds: requester, user: 'u-bia' };
+    await router.request(
+      '/visualBuilder/data/loanRequests/records',
+      json({ values: { borrower: 'Bia' } }),
+    );
+
+    // Ana reads her own records only, and not the restricted field.
+    identity = { signedIn: true, holds: requester, user: 'u-ana' };
+    const path = '/visualBuilder/data/loanRequests/records/export';
+    const answer = await router.request(
+      `${path}?sort=borrower&language=pt-BR&fields=borrower,amount,returned,dueOn`,
+    );
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get('content-type')).toBe('text/csv; charset=utf-8');
+    expect(answer.headers.get('content-disposition')).toBe(
+      'attachment; filename="loanRequests.csv"',
+    );
+    expect(answer.headers.get('cache-control')).toBe('private, no-store');
+    const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(
+      await answer.arrayBuffer(),
+    );
+    expect(text).toBe(
+      '﻿Quem pegou;Valor;Devolvido;Prazo\r\n' +
+        `"'=HYPERLINK(""http://x.test"",""ok"")";;;2026-12-31\r\n` +
+        '"Ana; ""a Grande""";12,5;Sim;\r\n',
+    );
+
+    // By default every field she may read, with the same search as the list.
+    const searched = await (
+      await router.request(`${path}?search=Grande&timeZoneOffset=180`)
+    ).text();
+    const [header, line, end] = searched.split('\r\n');
+    // `id`, the fields she reads, then when the record was created and changed; never the restricted one.
+    expect(header?.split(';')).toHaveLength(7);
+    expect(header).toMatch(/^ID;Quem pegou;Valor;Devolvido;Prazo;/u);
+    expect(header).not.toContain('Notas');
+    expect(line).toMatch(
+      /^\d+;"Ana; ""a Grande""";12,5;Yes;;\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2};/u,
+    );
+    expect(end).toBe('');
+
+    // Naming a field she may not read is refused like one that does not exist.
+    for (const fields of ['notes', 'missing']) {
+      const refused = await router.request(`${path}?fields=${fields}`);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({
+        error: { reason: 'INVALID_INPUT', domain: 'visualBuilder' },
+      });
+    }
+
+    // Who reads every record and the restricted field gets them all.
+    identity = {
+      signedIn: true,
+      holds: ['loanRequests.read', 'loanRequests.notes.read'],
+    };
+    const all = await (
+      await router.request(`${path}?fields=borrower,notes`)
+    ).text();
+    expect(all.split('\r\n').filter(Boolean)).toHaveLength(4);
+    expect(all).toContain('Quem pegou;Notas');
+
+    // Whoever may not read the table exports nothing.
+    identity = { signedIn: true, holds: [] };
+    expect((await router.request(path)).status).toBe(403);
   });
 });
