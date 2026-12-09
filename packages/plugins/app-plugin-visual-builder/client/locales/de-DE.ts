@@ -224,6 +224,9 @@ const deDE: VisualBuilderResource = {
     FILE_NOT_FOUND: 'Diese Datei existiert nicht mehr.',
     EXPORT_TOO_LARGE:
       'Mehr als 50.000 Datensätze erfüllen die Liste. Grenzen Sie sie vor dem Export mit einer Suche oder Bedingung ein.',
+    NOT_IN_TRASH: 'Dieser Datensatz ist nicht mehr im Papierkorb.',
+    TRASH_NOT_ALLOWED:
+      'Nur wer alle Datensätze dieser Tabelle liest, sieht ihren Papierkorb.',
     IMPORT_TOO_LARGE:
       'Die Datei ist zu groß zum Importieren (höchstens 20 MB).',
     LINK_TARGET_NOT_EXPORTED:
@@ -381,7 +384,7 @@ const deDE: VisualBuilderResource = {
     invalid: 'Prüfen Sie diese Felder: {{fields}}.',
     deleteTitle: 'Datensatz {{id}} löschen',
     deleteWarning:
-      'Der Datensatz wird aus der Datenbank gelöscht. Das lässt sich nicht rückgängig machen.',
+      'Der Datensatz kommt in den Papierkorb, aus dem ihn wiederherstellen kann, wer alle Datensätze der Tabelle liest. Seine Dateien und Kommentare werden gelöscht.',
     delete: 'Löschen',
     yes: 'Ja',
     no: 'Nein',
@@ -1011,6 +1014,17 @@ const deDE: VisualBuilderResource = {
     moveTo: 'Datensatz {{id}} verschieben nach',
     moveToPlaceholder: 'Verschieben nach…',
   },
+  trash: {
+    button: 'Papierkorb',
+    title: 'Papierkorb von {{table}}',
+    description:
+      'Gelöschte Datensätze, zuletzt gelöschte zuerst. Beim Wiederherstellen kommt ein Datensatz mit seinen Werten zurück, geprüft gegen die Tabelle in ihrem jetzigen Zustand; Dateien und Kommentare kommen nicht zurück.',
+    empty: 'Der Papierkorb ist leer.',
+    deletedBy: 'Gelöscht von {{who}} · {{when}}',
+    restore: 'Wiederherstellen',
+    newId:
+      'Als Datensatz {{id}} wiederhergestellt, da ein anderer Datensatz jetzt seine ID hat.',
+  },
   history: {
     title: 'Verlauf',
     byRule: 'Regel «{{rule}}»',
@@ -1021,6 +1035,7 @@ const deDE: VisualBuilderResource = {
       created: 'hat den Datensatz angelegt',
       updated: 'hat geändert',
       deleted: 'hat den Datensatz gelöscht',
+      restored: 'hat den Datensatz wiederhergestellt',
     },
     fromTo: '{{from}} → {{to}}',
     more_one: '{{count}} weitere Änderung anzeigen',
