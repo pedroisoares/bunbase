@@ -218,6 +218,9 @@ const enUS = {
     FILE_NOT_FOUND: 'This file no longer exists.',
     EXPORT_TOO_LARGE:
       'More than 50,000 records meet the list. Narrow it with a search or a condition before exporting.',
+    NOT_IN_TRASH: 'This record is no longer in the trash.',
+    TRASH_NOT_ALLOWED:
+      'Only who reads every record of this table may see its trash.',
     IMPORT_TOO_LARGE: 'The file is too large to import (at most 20 MB).',
     LINK_TARGET_NOT_EXPORTED: 'Export the tables these fields link to as well.',
     TABLE_LINKED:
@@ -368,7 +371,7 @@ const enUS = {
     invalid: 'Check these fields: {{fields}}.',
     deleteTitle: 'Delete record {{id}}',
     deleteWarning:
-      'The record is deleted from the database. This cannot be undone.',
+      'The record goes to the trash, where whoever reads every record of the table can restore it. Its files and comments are deleted.',
     delete: 'Delete',
     yes: 'Yes',
     no: 'No',
@@ -989,6 +992,16 @@ const enUS = {
     moveTo: 'Move record {{id}} to',
     moveToPlaceholder: 'Move to…',
   },
+  trash: {
+    button: 'Trash',
+    title: 'Trash of {{table}}',
+    description:
+      'Deleted records, last deleted first. Restoring one brings it back with the values it had, checked against the table as it is now; its files and comments do not come back.',
+    empty: 'The trash is empty.',
+    deletedBy: 'Deleted by {{who}} · {{when}}',
+    restore: 'Restore',
+    newId: 'Restored as record {{id}}, because another record now has its id.',
+  },
   history: {
     title: 'History',
     byRule: 'Rule «{{rule}}»',
@@ -999,6 +1012,7 @@ const enUS = {
       created: 'created the record',
       updated: 'changed',
       deleted: 'deleted the record',
+      restored: 'restored the record',
     },
     fromTo: '{{from}} → {{to}}',
     more_one: 'Show {{count}} more change',

@@ -138,10 +138,13 @@ export interface FieldChange {
   readonly to?: RecordValue;
 }
 
+/** What a change in a record's history did: `restored` brings a deleted record back from the trash. */
+export type RecordEvent = 'created' | 'updated' | 'deleted' | 'restored';
+
 /** One change in a record's history, as `GET /api/visualBuilder/data/{table}/records/{id}/changes` lists it. */
 export interface RecordChangeView {
   readonly id: number;
-  readonly event: 'created' | 'updated' | 'deleted';
+  readonly event: RecordEvent;
   readonly at: string;
   /** The person who made it, by user id and name; absent when a rule or the system made it. */
   readonly actor?: { readonly id: string; readonly name: string };
@@ -150,6 +153,26 @@ export interface RecordChangeView {
   /** The fields it changed that the caller may read. */
   readonly changes: readonly FieldChange[];
 }
+
+/**
+ * A deleted record in the trash, as `GET /api/visualBuilder/data/{table}/trash` lists it: its values when it was
+ * deleted, from its history, without the fields the caller may not read.
+ */
+export interface TrashEntry {
+  /** The id the record had. */
+  readonly recordId: number;
+  readonly deletedAt: string;
+  /** Who deleted it; absent when a rule or the system did. */
+  readonly actor?: { readonly id: string; readonly name: string };
+  readonly rule?: string;
+  readonly values: Readonly<Record<string, RecordValue>>;
+}
+
+/** The most deleted records one page of the trash lists. */
+export const MAX_TRASH_PAGE_SIZE = 50;
+
+/** How many of a table's latest deletions the trash looks through. */
+export const MAX_TRASH_ENTRIES = 5000;
 
 /** The most changes one page of a record's history lists. */
 export const MAX_CHANGES_PAGE_SIZE = 50;

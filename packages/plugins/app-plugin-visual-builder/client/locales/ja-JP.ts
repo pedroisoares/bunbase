@@ -217,6 +217,9 @@ const jaJP: VisualBuilderResource = {
     FILE_NOT_FOUND: 'このファイルはもう存在しません。',
     EXPORT_TOO_LARGE:
       '一覧に該当するレコードが 50,000 件を超えています。検索や条件で絞り込んでからエクスポートしてください。',
+    NOT_IN_TRASH: 'このレコードはもうごみ箱にありません。',
+    TRASH_NOT_ALLOWED:
+      'このテーブルのすべてのレコードを読める人だけがごみ箱を見られます。',
     IMPORT_TOO_LARGE:
       'ファイルが大きすぎてインポートできません（最大 20 MB）。',
     LINK_TARGET_NOT_EXPORTED:
@@ -371,7 +374,8 @@ const jaJP: VisualBuilderResource = {
     newTitle: '{{table}} に新しいレコード',
     invalid: '次のフィールドを確認してください：{{fields}}。',
     deleteTitle: 'レコード {{id}} を削除',
-    deleteWarning: 'レコードはデータベースから削除されます。元に戻せません。',
+    deleteWarning:
+      'レコードはごみ箱に移り、テーブルのすべてのレコードを読める人が復元できます。ファイルとコメントは削除されます。',
     delete: '削除',
     yes: 'はい',
     no: 'いいえ',
@@ -990,6 +994,17 @@ const jaJP: VisualBuilderResource = {
     moveTo: 'レコード {{id}} の移動先',
     moveToPlaceholder: '移動先…',
   },
+  trash: {
+    button: 'ごみ箱',
+    title: '{{table}} のごみ箱',
+    description:
+      '削除されたレコード（新しい順）。復元すると、レコードは削除時の値で戻り、現在のテーブルに照らして確認されます。ファイルとコメントは戻りません。',
+    empty: 'ごみ箱は空です。',
+    deletedBy: '{{who}} が削除 · {{when}}',
+    restore: '復元',
+    newId:
+      '別のレコードがその ID を使っているため、レコード {{id}} として復元しました。',
+  },
   history: {
     title: '履歴',
     byRule: 'ルール「{{rule}}」',
@@ -1000,6 +1015,7 @@ const jaJP: VisualBuilderResource = {
       created: 'がレコードを作成',
       updated: 'が変更',
       deleted: 'がレコードを削除',
+      restored: 'がレコードを復元',
     },
     fromTo: '{{from}} → {{to}}',
     more_one: 'さらに {{count}} 件の変更を表示',

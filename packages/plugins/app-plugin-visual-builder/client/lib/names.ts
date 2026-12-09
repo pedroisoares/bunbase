@@ -53,6 +53,8 @@ export function errorKey(error: unknown): string {
     case 'INVALID_FILE':
     case 'FILE_NOT_FOUND':
     case 'IMPORT_TOO_LARGE':
+    case 'NOT_IN_TRASH':
+    case 'TRASH_NOT_ALLOWED':
     case 'EXPORT_TOO_LARGE':
     case 'NOT_RECORD_OWNER':
     case 'FIELD_NOT_CHANGEABLE':
