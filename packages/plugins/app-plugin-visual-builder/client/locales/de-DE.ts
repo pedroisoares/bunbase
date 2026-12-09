@@ -693,6 +693,10 @@ const deDE: VisualBuilderResource = {
     },
   },
   blocks: {
+    groupRows: 'Zeilen gruppieren nach',
+    groupRowsHint:
+      'Die Datensätze werden in einer Gruppe je Auswahl aufgeführt, jeweils mit Anzahl und Summen.',
+    noGroups: 'Keine Gruppen',
     noChoiceField: 'Die Tabelle hat noch kein Auswahlfeld zum Gruppieren.',
     groupBy: 'Spalten nach',
     groupByHint:
@@ -868,7 +872,36 @@ const deDE: VisualBuilderResource = {
       'Wählen Sie eine Zeile der Tabelle, um ihre Details zu sehen.',
     edit: 'Bearbeiten',
   },
+  totals: {
+    title: 'Summen',
+    hint: 'Unter der Spalte, über alle Datensätze der Liste mit ihrer Suche und ihren Bedingungen.',
+    none: 'Keine Summe',
+    of: 'Summe von {{field}}',
+    all: 'Alle Gruppen',
+    kinds: {
+      sum: 'Σ',
+      avg: 'Ø',
+      min: 'Min.',
+      max: 'Max.',
+      count: 'Anz.',
+    },
+    names: {
+      sum: 'Summe',
+      avg: 'Durchschnitt',
+      min: 'Kleinster Wert',
+      max: 'Größter Wert',
+      count: 'Anzahl Werte',
+    },
+  },
+  rowColors: {
+    title: 'Zeilenfarben',
+    hint: 'Färbt die Zeilen, deren Datensatz alle Bedingungen erfüllt, etwa rot, solange die Frist vor heute liegt. Die erste passende gilt.',
+    color: 'Farbe',
+    remove: 'Diese Farbe entfernen',
+    add: 'Zeilenfarbe hinzufügen',
+  },
   conditions: {
+    today: 'heute',
     me: 'Ich (wer angemeldet ist)',
     button: 'Filtern',
     clear: 'Filter entfernen',
@@ -939,6 +972,8 @@ const deDE: VisualBuilderResource = {
     table: 'Tabelle',
   },
   export: {
+    listFormatLeftOut:
+      'Die Seite {{page}} gruppiert Datensätze, zeigt Summen oder färbt Zeilen in {{blocks}} Tabellenblock/-blöcken; die exportierten Seiten listen die Datensätze ohne diese.',
     formulasLeftOut:
       'Die berechneten Felder von «{{table}}» ({{fields}}) werden mit ihren Werten exportiert, aber vom erzeugten Code nicht berechnet.',
     kanbanAsTable:

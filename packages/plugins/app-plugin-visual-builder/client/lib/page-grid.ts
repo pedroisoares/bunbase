@@ -113,6 +113,26 @@ export function valueColor(
   return typeof value === 'string' ? block.colors?.[name]?.[value] : undefined;
 }
 
+/** The classes of a row of each colour, written out for Tailwind to find: a tinted background and a bar on its left. */
+const ROW_CLASSES: Readonly<Record<BadgeColor, string>> = {
+  gray: 'bg-muted/60 shadow-[inset_3px_0_0_var(--color-gray-400)]',
+  red: 'bg-red-50 shadow-[inset_3px_0_0_var(--color-red-500)] dark:bg-red-950/40',
+  orange:
+    'bg-orange-50 shadow-[inset_3px_0_0_var(--color-orange-500)] dark:bg-orange-950/40',
+  yellow:
+    'bg-yellow-50 shadow-[inset_3px_0_0_var(--color-yellow-400)] dark:bg-yellow-950/40',
+  green:
+    'bg-green-50 shadow-[inset_3px_0_0_var(--color-green-500)] dark:bg-green-950/40',
+  blue: 'bg-blue-50 shadow-[inset_3px_0_0_var(--color-blue-500)] dark:bg-blue-950/40',
+  purple:
+    'bg-purple-50 shadow-[inset_3px_0_0_var(--color-purple-500)] dark:bg-purple-950/40',
+};
+
+/** The classes of a table row a row colour of `color` marks. */
+export function rowClass(color: BadgeColor | undefined): string {
+  return color ? ROW_CLASSES[color] : '';
+}
+
 /** The classes of a block's button in each colour, written out for Tailwind to find. */
 const BUTTON_CLASSES: Readonly<
   Record<Exclude<ButtonColor, 'default'>, string>

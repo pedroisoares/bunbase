@@ -677,6 +677,10 @@ const jaJP: VisualBuilderResource = {
     },
   },
   blocks: {
+    groupRows: '行のグループ化',
+    groupRowsHint:
+      'レコードを選択肢ごとのグループで表示し、それぞれの件数と合計を示します。',
+    noGroups: 'グループなし',
     noChoiceField: 'このテーブルにはまだグループ化できる選択項目がありません。',
     groupBy: '列の基準',
     groupByHint:
@@ -848,7 +852,36 @@ const jaJP: VisualBuilderResource = {
     selectRecord: 'テーブルの行を選ぶと詳細が表示されます。',
     edit: '編集',
   },
+  totals: {
+    title: '合計',
+    hint: '検索と条件を含む一覧のすべてのレコードについて、列の下に表示します。',
+    none: '合計なし',
+    of: '{{field}} の合計',
+    all: 'すべてのグループ',
+    kinds: {
+      sum: 'Σ',
+      avg: '平均',
+      min: '最小',
+      max: '最大',
+      count: '件数',
+    },
+    names: {
+      sum: '合計',
+      avg: '平均',
+      min: '最小',
+      max: '最大',
+      count: '値のある件数',
+    },
+  },
+  rowColors: {
+    title: '行の色',
+    hint: 'すべての条件を満たすレコードの行に色を付けます。例えば期限が今日より前なら赤。最初に一致したものが使われます。',
+    color: '色',
+    remove: 'この色を削除',
+    add: '行の色を追加',
+  },
   conditions: {
+    today: '今日',
     me: '自分（ログイン中の人）',
     button: '絞り込み',
     clear: '絞り込みを解除',
@@ -919,6 +952,8 @@ const jaJP: VisualBuilderResource = {
     table: 'テーブル',
   },
   export: {
+    listFormatLeftOut:
+      'ページ {{page}} は {{blocks}} 個のテーブルブロックでグループ化、合計、行の色を使っています。書き出したページではそれらなしで一覧表示します。',
     formulasLeftOut:
       '«{{table}}» の計算項目（{{fields}}）は値とともにエクスポートされますが、生成されたコードは計算しません。',
     kanbanAsTable:

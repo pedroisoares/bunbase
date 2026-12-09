@@ -38,6 +38,7 @@ import type { ExportRequest, ExportResult } from '../shared/export.js';
 import type { FieldDefault } from '../shared/defaults.js';
 import type { TextFormat } from '../shared/formats.js';
 import type { FieldFormula } from '../shared/formulas.js';
+import type { BlockTotals, RecordTotals } from '../shared/list-format.js';
 import type { FieldSequence } from '../shared/sequences.js';
 import type {
   OpenPageView,
@@ -407,6 +408,52 @@ export function useRecordCounts(
       };
     }),
   }).map((result) => result.data);
+}
+
+/**
+ * Reads `GET /api/visualBuilder/data/{table}/records/totals`: how many records meet the query, the totals `totals`
+ * asks for over all of them, and with `groupBy` the same for each of its values.
+ */
+export function useRecordTotals(
+  name: string,
+  query: RecordQuery,
+  totals: BlockTotals | undefined,
+  groupBy: string | undefined,
+  enabled = true,
+): UseQueryResult<RecordTotals> {
+  const api = useApiClient();
+  const conditions = query.conditions?.length ? query.conditions : undefined;
+  const search = query.search?.trim() || undefined;
+  const asked = Object.entries(totals ?? {})
+    .map(([field, kind]) => `${kind}.${field}`)
+    .join(',');
+  return useQuery({
+    queryKey: [
+      ...dataKey(name),
+      'records',
+      'totals',
+      conditions ?? null,
+      search ?? null,
+      asked,
+      groupBy ?? null,
+    ],
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: async () =>
+      (
+        await api.request<{ data: RecordTotals }>({
+          path: `${base}/data/${encodeURIComponent(name)}/records/totals`,
+          query: {
+            ...(conditions ? { filter: JSON.stringify(conditions) } : {}),
+            ...(search ? { search } : {}),
+            ...(asked ? { totals: asked } : {}),
+            ...(groupBy ? { groupBy } : {}),
+          },
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 }
 
 /** Reads `GET /api/visualBuilder/data/{table}/records/{id}`. */

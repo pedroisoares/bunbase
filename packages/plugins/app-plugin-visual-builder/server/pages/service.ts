@@ -19,6 +19,11 @@ import {
   type PagePatch,
   type PageView,
 } from '../../shared/pages.js';
+import {
+  TODAY,
+  TODAY_OPERATORS,
+  totalKindsOf,
+} from '../../shared/list-format.js';
 import type { TableView } from '../../shared/tables.js';
 import { conditionViolations, sortProblem } from '../tables/records.js';
 import type { VisualBuilderTables } from '../tables/service.js';
@@ -207,11 +212,20 @@ export function blockViolations(
           field: `blocks.${index}.groupBy`,
           description: `A kanban block groups its cards by a choice field; the table has no choice field "${block.groupBy ?? ''}".`,
         });
-    } else if (block.groupBy !== undefined)
-      violations.push({
-        field: `blocks.${index}.groupBy`,
-        description: 'Only a kanban block groups its records.',
-      });
+    } else if (block.groupBy !== undefined) {
+      const group = table.fields.find((field) => field.name === block.groupBy);
+      if (block.kind !== 'table')
+        violations.push({
+          field: `blocks.${index}.groupBy`,
+          description: 'Only a table or kanban block groups its records.',
+        });
+      else if (group?.kind !== 'choice')
+        violations.push({
+          field: `blocks.${index}.groupBy`,
+          description: `A table block groups its records by a choice field; the table has no choice field "${block.groupBy}".`,
+        });
+    }
+    violations.push(...listFormatViolations(table, block, index));
     violations.push(...detailsViolations(table, block, index));
     if (block.columns !== undefined && !COLUMN_KINDS.includes(block.kind))
       violations.push({
@@ -421,4 +435,61 @@ export class VisualBuilderPages {
       updatedAt: instant(row.updatedAt),
     };
   }
+}
+
+/** Why the totals and row colours of `block` do not fit `table`, if they do not. */
+function listFormatViolations(
+  table: TableView,
+  block: PageBlock,
+  index: number,
+): Violation[] {
+  const violations: Violation[] = [];
+  if (block.totals !== undefined || block.rowColors !== undefined)
+    if (block.kind !== 'table')
+      return [
+        {
+          field: `blocks.${index}.${block.totals !== undefined ? 'totals' : 'rowColors'}`,
+          description: 'Only a table block has totals and row colours.',
+        },
+      ];
+  for (const [name, kind] of Object.entries(block.totals ?? {})) {
+    const field = table.fields.find((item) => item.name === name);
+    if (!block.fields.includes(name))
+      violations.push({
+        field: `blocks.${index}.totals.${name}`,
+        description: `The block does not show "${name}".`,
+      });
+    else if (!field || !totalKindsOf(field).includes(kind))
+      violations.push({
+        field: `blocks.${index}.totals.${name}`,
+        description: `"${name}" has no ${kind} total.`,
+      });
+  }
+  for (const [number, color] of (block.rowColors ?? []).entries()) {
+    const at = `blocks.${index}.rowColors.${number}.when`;
+    // `TODAY` stands for a day, which it is checked as; only a date or a date and time compares with it.
+    const today = new Date().toISOString();
+    const conditions = color.when.map((condition) => {
+      if (condition.value !== TODAY) return condition;
+      const field = table.fields.find((item) => item.name === condition.field);
+      return field?.kind === 'date'
+        ? { ...condition, value: today.slice(0, 10) }
+        : field?.kind === 'datetime' ||
+            (field?.kind === 'system' && field.name !== 'id')
+          ? { ...condition, value: today }
+          : condition;
+    });
+    for (const [position, condition] of color.when.entries())
+      if (condition.value === TODAY && !TODAY_OPERATORS.includes(condition.op))
+        violations.push({
+          field: `${at}.${position}`,
+          description: `"${condition.op}" does not compare with today.`,
+        });
+    for (const violation of conditionViolations(table, conditions))
+      violations.push({
+        field: `${at}.${violation.field}`,
+        description: violation.description,
+      });
+  }
+  return violations;
 }

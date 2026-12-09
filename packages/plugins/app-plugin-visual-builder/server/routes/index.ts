@@ -124,6 +124,8 @@ import {
   PersonOptionSchema,
   OptionsMetaSchema,
   RecordsQuery,
+  RecordTotalsSchema,
+  TotalsQuery,
   ExportRecordsQuery,
   ConfirmQuery,
   CreateTableSchema,
@@ -937,6 +939,43 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
             total: result.total,
             labels: await labelsOf(context.get('authz'), table, result.records),
           },
+        });
+      },
+    );
+
+    routes.get(
+      '/data/:table/records/totals',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'Work out the totals of the records of a builder table',
+        operationId: 'visualBuilderRecordTotals',
+        description: `How many records meet the conditions of \`filter\` and contain \`search\`, as the list holds them for the caller, and the totals \`totals\` asks for over all of them, worked out by the database; with \`groupBy\`, a choice field, also for each of its values. A field the caller may not read is refused like one that does not exist. ${dataNote('read')}`,
+        responses: {
+          200: dataResponse(RecordTotalsSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('query', TotalsQuery),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const { filter, search, totals, groupBy } = context.req.valid('query');
+        const authz = context.get('authz');
+        const conditions =
+          filter === undefined ? undefined : await withMe(authz, table, filter);
+        return context.json({
+          data: await records.totals(
+            table,
+            {
+              ...(conditions === undefined ? {} : { conditions }),
+              ...(search === undefined ? {} : { search }),
+            },
+            totals ?? [],
+            groupBy,
+            await accessOf(authz, table, 'read'),
+          ),
         });
       },
     );

@@ -2,6 +2,14 @@ import type { OpenAPIV3_1 } from '@nocobase/app-server/router';
 import { z } from 'zod';
 
 import {
+  MAX_ROW_COLOR_CONDITIONS,
+  MAX_ROW_COLORS,
+  TODAY,
+  TOTAL_KINDS,
+  type RecordTotals,
+  type TotalKind,
+} from '../../shared/list-format.js';
+import {
   MAX_EXPORT_TABLES,
   MAX_MODULE_NAME_LENGTH,
   type ExportRequest,
@@ -859,6 +867,77 @@ export const RecordsQuery: z.ZodType<
   sort: SortSchema.optional(),
 });
 
+const TotalValueSchema = z.union([z.number(), z.string(), z.null()]);
+
+export const RecordTotalsSchema: z.ZodType<RecordTotals> = z
+  .object({
+    count: z
+      .number()
+      .int()
+      .meta({ description: 'How many records the list holds.' }),
+    totals: z.record(z.string(), TotalValueSchema).meta({
+      description:
+        'By `kind.field` (`sum.amount`), the total; null when no record holds a value. A date is `YYYY-MM-DD`, an instant ISO 8601, a sum or an average rounded to two places.',
+    }),
+    groups: z
+      .array(
+        z.object({
+          value: z.string().nullable(),
+          count: z.number().int(),
+          totals: z.record(z.string(), TotalValueSchema),
+        }),
+      )
+      .optional()
+      .meta({
+        description:
+          'With `groupBy`, the same for each value of the field that a record holds, records without one as `null`.',
+      }),
+  })
+  .meta({ ref: 'VisualBuilderRecordTotals' });
+
+export const TotalsQuery: z.ZodType<
+  {
+    filter?: RecordCondition[];
+    search?: string;
+    totals?: (readonly [string, TotalKind])[];
+    groupBy?: string;
+  },
+  unknown
+> = z.strictObject({
+  filter: FilterSchema.optional(),
+  search: z.string().max(MAX_SEARCH_LENGTH).optional().meta({
+    description:
+      'Text the records contain in a text field, or the id of a record.',
+  }),
+  totals: z
+    .string()
+    .max(2000)
+    .regex(
+      new RegExp(
+        `^(${TOTAL_KINDS.join('|')})\\.[a-z][a-zA-Z0-9]*(,(${TOTAL_KINDS.join('|')})\\.[a-z][a-zA-Z0-9]*)*$`,
+      ),
+    )
+    .transform((text) =>
+      text.split(',').map((item) => {
+        const [kind, field] = item.split('.') as [TotalKind, string];
+        return [field, kind] as const;
+      }),
+    )
+    .optional()
+    .meta({
+      description: `The totals to work out, as \`kind.field\` separated by commas (\`sum.amount,max.dueOn\`), \`kind\` one of ${TOTAL_KINDS.map((kind) => `\`${kind}\``).join(', ')}. Without it, only how many records there are.`,
+    }),
+  groupBy: z
+    .string()
+    .regex(/^[a-z][a-zA-Z0-9]*$/)
+    .max(MAX_FIELD_NAME_LENGTH)
+    .optional()
+    .meta({
+      description:
+        'A choice field to work out the same for each of its values.',
+    }),
+});
+
 export const ExportRecordsQuery: z.ZodType<
   {
     filter?: RecordCondition[];
@@ -1028,8 +1107,28 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
     }),
     groupBy: FieldName.optional().meta({
       description:
-        'For a kanban block, the choice field whose choices are its columns; required there.',
+        'For a kanban block, the choice field whose choices are its columns; required there. For a table block, the choice field its records are grouped by, each group with how many records it holds and its totals.',
     }),
+    totals: z.record(BlockFieldName, z.enum(TOTAL_KINDS)).optional().meta({
+      description:
+        'For a table block, by field, the total under its column over every record the list holds: `sum`, `avg`, `min` or `max` of a number, `min` or `max` of a date, or `count`, how many records hold a value.',
+    }),
+    rowColors: z
+      .array(
+        z.strictObject({
+          when: z
+            .array(RecordConditionSchema)
+            .min(1)
+            .max(MAX_ROW_COLOR_CONDITIONS),
+          color: z.enum(BADGE_COLORS),
+        }),
+      )
+      .min(1)
+      .max(MAX_ROW_COLORS)
+      .optional()
+      .meta({
+        description: `For a table block, the colour of the rows whose record meets every condition of \`when\`, the first that matches winning. A date or a date and time may be compared with \`${TODAY}\`, the day the list is looked at in the viewer's time zone, such as a deadline before today.`,
+      }),
     fields: z
       .array(BlockFieldName)
       .min(1)
@@ -1560,6 +1659,11 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             blocks: z.number().int(),
           }),
           z.object({
+            code: z.literal('listFormatLeftOut'),
+            page: z.string(),
+            blocks: z.number().int(),
+          }),
+          z.object({
             code: z.literal('attachmentsLeftOut'),
             table: z.string(),
             fields: z.array(z.string()),
@@ -1603,7 +1707,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the kanban blocks it exports as table blocks (`kanbanAsTable`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the kanban blocks it exports as table blocks (`kanbanAsTable`), the groups, totals and row colours of its table blocks (`listFormatLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });

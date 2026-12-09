@@ -34,6 +34,7 @@
  * whole width of the screen (`wide`).
  */
 import type { DataTableView, RecordCondition, RecordSort } from './data.js';
+import type { BlockTotals, RowColor } from './list-format.js';
 import { NAME_PATTERN, SYSTEM_FIELDS } from './tables.js';
 
 /** The page grant of «Pages» in the application's menu, listed under Page access in the role editor. */
@@ -140,8 +141,12 @@ export interface PageBlock {
   readonly table?: string;
   /** For a `related` block: the link field of `table` that links to the page's table. */
   readonly via?: string;
-  /** For a `kanban` block: the choice field whose choices are its columns. */
+  /** For a `kanban` block: the choice field whose choices are its columns; for a `table` block, its groups. */
   readonly groupBy?: string;
+  /** For a `table` block: by field, the total shown under its column, over every record the list holds. */
+  readonly totals?: BlockTotals;
+  /** For a `table` block: the colour of the rows whose record meets conditions; the first that matches wins. */
+  readonly rowColors?: readonly RowColor[];
   /** For a `table` block: the saved views offered above it, after «All». */
   readonly views?: readonly SavedView[];
   /**

@@ -687,6 +687,10 @@ const ptBR: VisualBuilderResource = {
     },
   },
   blocks: {
+    groupRows: 'Agrupar linhas por',
+    groupRowsHint:
+      'Os registros aparecem em um grupo por opção, cada um com quantos registros tem e seus totais.',
+    noGroups: 'Sem agrupamento',
     noChoiceField: 'A tabela ainda não tem campo de escolha para agrupar.',
     groupBy: 'Colunas por',
     groupByHint:
@@ -859,7 +863,36 @@ const ptBR: VisualBuilderResource = {
     selectRecord: 'Selecione uma linha da tabela para ver os detalhes.',
     edit: 'Editar',
   },
+  totals: {
+    title: 'Totais',
+    hint: 'Aparecem embaixo da coluna, somando todos os registros da lista com a busca e as condições dela.',
+    none: 'Sem total',
+    of: 'Total de {{field}}',
+    all: 'Todos os grupos',
+    kinds: {
+      sum: 'Σ',
+      avg: 'Média',
+      min: 'Mín.',
+      max: 'Máx.',
+      count: 'Qtd.',
+    },
+    names: {
+      sum: 'Soma',
+      avg: 'Média',
+      min: 'Menor',
+      max: 'Maior',
+      count: 'Quantidade preenchida',
+    },
+  },
+  rowColors: {
+    title: 'Cores das linhas',
+    hint: 'Pinta as linhas cujo registro atende a todas as condições, por exemplo vermelho enquanto o prazo é anterior a hoje. Vale a primeira que combinar.',
+    color: 'Cor',
+    remove: 'Remover esta cor',
+    add: 'Adicionar cor de linha',
+  },
   conditions: {
+    today: 'hoje',
     me: 'Eu (quem estiver conectado)',
     button: 'Filtrar',
     clear: 'Limpar filtros',
@@ -930,6 +963,8 @@ const ptBR: VisualBuilderResource = {
     table: 'Tabela',
   },
   export: {
+    listFormatLeftOut:
+      'A página {{page}} agrupa registros, mostra totais ou pinta linhas em {{blocks}} bloco(s) de tabela; as páginas exportadas listam os registros sem isso.',
     formulasLeftOut:
       'Os campos calculados de «{{table}}» ({{fields}}) são exportados com seus valores, mas o código gerado não os calcula.',
     kanbanAsTable:

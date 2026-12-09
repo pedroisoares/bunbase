@@ -158,6 +158,19 @@ export function renamePageBlocks(
         : {}),
       ...(block.spans ? { spans: renameKeys(block.spans, from, to) } : {}),
       ...(block.colors ? { colors: renameKeys(block.colors, from, to) } : {}),
+      ...(block.totals ? { totals: renameKeys(block.totals, from, to) } : {}),
+      ...(block.rowColors
+        ? {
+            rowColors: block.rowColors.map((color) => ({
+              ...color,
+              when: color.when.map((condition) =>
+                condition.field === from
+                  ? { ...condition, field: to }
+                  : condition,
+              ),
+            })),
+          }
+        : {}),
       ...(block.readOnly
         ? {
             readOnly: block.readOnly.map((name) => (name === from ? to : name)),

@@ -633,6 +633,9 @@ const zhTW: VisualBuilderResource = {
     },
   },
   blocks: {
+    groupRows: '列分組依據',
+    groupRowsHint: '依每個選項分組列出記錄，每組顯示數量與合計。',
+    noGroups: '不分組',
     noChoiceField: '此表格還沒有可用於分組的選項欄位。',
     groupBy: '分欄依據',
     groupByHint:
@@ -800,7 +803,36 @@ const zhTW: VisualBuilderResource = {
     selectRecord: '在表格中選取一列以查看詳情。',
     edit: '編輯',
   },
+  totals: {
+    title: '合計',
+    hint: '顯示在欄位下方，依清單的搜尋與條件統計全部記錄。',
+    none: '無合計',
+    of: '{{field}} 的合計',
+    all: '所有分組',
+    kinds: {
+      sum: 'Σ',
+      avg: '平均',
+      min: '最小',
+      max: '最大',
+      count: '計數',
+    },
+    names: {
+      sum: '加總',
+      avg: '平均值',
+      min: '最小值',
+      max: '最大值',
+      count: '有值的數量',
+    },
+  },
+  rowColors: {
+    title: '列顏色',
+    hint: '為符合所有條件的記錄所在列著色，例如截止日期早於今天時顯示紅色。以第一條符合的規則為準。',
+    color: '顏色',
+    remove: '移除此顏色',
+    add: '新增列顏色',
+  },
   conditions: {
+    today: '今天',
     me: '我（目前登入的人）',
     button: '篩選',
     clear: '清除篩選',
@@ -871,6 +903,8 @@ const zhTW: VisualBuilderResource = {
     table: '資料表',
   },
   export: {
+    listFormatLeftOut:
+      '頁面 {{page}} 在 {{blocks}} 個表格區塊中使用了分組、合計或列顏色；匯出的頁面列出記錄時不包含這些。',
     formulasLeftOut:
       '«{{table}}» 的計算欄位（{{fields}}）會連同其值匯出，但產生的程式碼不會計算它們。',
     kanbanAsTable: '頁面 {{page}} 有 {{blocks}} 個看板區塊，匯出為表格區塊。',

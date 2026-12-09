@@ -11,6 +11,7 @@ import {
   type RecordCondition,
   type RecordSort,
 } from '../../shared/data.js';
+import { TODAY, TODAY_OPERATORS } from '../../shared/list-format.js';
 import { MAX_VIEWS, type SavedView } from '../../shared/pages.js';
 import {
   USER_ME,
@@ -197,6 +198,8 @@ export function ConditionsEditor(props: {
   readonly table: TableView;
   readonly drafts: readonly ConditionDraft[];
   readonly onChange: (drafts: ConditionDraft[]) => void;
+  /** Whether a date may be compared with today, the day the list is looked at, as a row colour may. */
+  readonly today?: boolean;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const operator = useOperatorLabel();
@@ -253,12 +256,42 @@ export function ConditionsEditor(props: {
               <span />
             )}
             {field && takesValue(draft.op) ? (
-              <ValueControl
-                table={table.name}
-                field={field}
-                draft={draft}
-                onChange={(changed) => replace(index, changed)}
-              />
+              props.today &&
+              (compareKind(field) === 'date' ||
+                compareKind(field) === 'datetime') &&
+              TODAY_OPERATORS.includes(draft.op) ? (
+                <div className='flex items-center gap-2'>
+                  {draft.input === TODAY ? null : (
+                    <ValueControl
+                      table={table.name}
+                      field={field}
+                      draft={draft}
+                      onChange={(changed) => replace(index, changed)}
+                    />
+                  )}
+                  <label className='flex shrink-0 items-center gap-1 text-xs'>
+                    <input
+                      type='checkbox'
+                      className='size-4'
+                      checked={draft.input === TODAY}
+                      onChange={(event) =>
+                        replace(index, {
+                          ...draft,
+                          input: event.target.checked ? TODAY : '',
+                        })
+                      }
+                    />
+                    {t('conditions.today')}
+                  </label>
+                </div>
+              ) : (
+                <ValueControl
+                  table={table.name}
+                  field={field}
+                  draft={draft}
+                  onChange={(changed) => replace(index, changed)}
+                />
+              )
             ) : (
               <span />
             )}

@@ -393,7 +393,7 @@ test('keeps a kanban block grouped by a choice field, and refuses one grouped by
         blocks: [
           { kind: 'kanban', fields: ['borrower'] },
           { kind: 'kanban', groupBy: 'notes', fields: ['borrower'] },
-          { kind: 'table', groupBy: 'status', fields: ['borrower'] },
+          { kind: 'details', groupBy: 'status', fields: ['borrower'] },
         ],
       }),
     ),
@@ -401,7 +401,7 @@ test('keeps a kanban block grouped by a choice field, and refuses one grouped by
     'INVALID_INPUT',
     'blocks.0.groupBy: A kanban block groups its cards by a choice field; the table has no choice field "".',
     'blocks.1.groupBy: A kanban block groups its cards by a choice field; the table has no choice field "notes".',
-    'blocks.2.groupBy: Only a kanban block groups its records.',
+    'blocks.2.groupBy: Only a table or kanban block groups its records.',
   ]);
 });
 
