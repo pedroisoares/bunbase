@@ -656,6 +656,10 @@ const idID: VisualBuilderResource = {
     },
   },
   blocks: {
+    noChoiceField: 'Tabel belum memiliki field pilihan untuk dikelompokkan.',
+    groupBy: 'Kolom menurut',
+    groupByHint:
+      'Field pilihan: setiap pilihan menjadi kolom, dan memindahkan kartu mengubahnya sesuai status yang diizinkan.',
     filter: 'Tampilkan hanya data yang',
     filterHint:
       'Setiap data yang dicantumkan blok ini memenuhi kondisi ini, apa pun tampilan atau pencarian yang dipilih, misalnya hanya tiket yang terbuka. Ini bukan izin: gunakan peran untuk itu.',
@@ -723,12 +727,15 @@ const idID: VisualBuilderResource = {
     },
     counts: 'Tampilkan jumlah data tiap tampilan',
     kinds: {
+      kanban: 'Kanban',
       related: 'Catatan tertaut',
       table: 'Tabel',
       form: 'Formulir',
       details: 'Detail',
     },
     hints: {
+      kanban:
+        'Record sebagai kartu, satu kolom per pilihan; seret kartu untuk mengubahnya',
       related:
         'Mencantumkan catatan tabel lain yang tertaut ke catatan yang dipilih',
       table: 'Menampilkan catatan; satu baris dapat dipilih',
@@ -891,6 +898,8 @@ const idID: VisualBuilderResource = {
     table: 'Tabel',
   },
   export: {
+    kanbanAsTable:
+      'Halaman {{page}} menampilkan {{blocks}} blok kanban, diekspor sebagai blok tabel.',
     usersAsText:
       'Field pengguna di «{{table}}» ({{fields}}) menjadi teks berisi id pengguna; kode yang dihasilkan tidak memeriksa pengguna dan tidak memberi tahu mereka.',
     documentsLeftOut:
@@ -948,6 +957,15 @@ const idID: VisualBuilderResource = {
     mentionChoose: '— Pilih siapa yang disebut —',
     mentionNone: '— Tidak ada yang dapat membaca tabel ini —',
     mentionUnavailable: '— Orang tidak dapat ditampilkan —',
+  },
+  kanban: {
+    noField:
+      'Kanban ini mengelompokkan menurut field yang tidak dapat Anda lihat atau sudah tidak ada.',
+    noValue: 'Tanpa nilai',
+    more_one: '{{count}} kartu lagi',
+    more_other: '{{count}} kartu lagi',
+    moveTo: 'Pindahkan record {{id}} ke',
+    moveToPlaceholder: 'Pindahkan ke…',
   },
   history: {
     title: 'Riwayat',

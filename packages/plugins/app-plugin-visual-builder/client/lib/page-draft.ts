@@ -18,8 +18,29 @@ export function blockFieldOptions(
   );
 }
 
-/** A new block of `kind` on `table`: every field it may show but the id and creation time. */
+/** The choice fields of `table` a kanban block may group its cards by. */
+export function groupFields(table: TableView): FieldView[] {
+  return table.fields.filter((field) => field.kind === 'choice');
+}
+
+/**
+ * A new block of `kind` on `table`: every field it may show but the id and creation time. A kanban block groups by the
+ * table's first choice field and shows on its cards the first three other fields.
+ */
 export function newBlock(kind: BlockKind, table: TableView): PageBlock {
+  if (kind === 'kanban') {
+    const [group] = groupFields(table);
+    return {
+      kind,
+      ...(group ? { groupBy: group.name } : {}),
+      fields: blockFieldOptions(kind, table)
+        .filter(
+          (field) => field.kind !== 'system' && field.name !== group?.name,
+        )
+        .slice(0, 3)
+        .map((field) => field.name),
+    };
+  }
   return {
     kind,
     fields: blockFieldOptions(kind, table)

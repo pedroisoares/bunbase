@@ -658,6 +658,10 @@ const esES: VisualBuilderResource = {
     },
   },
   blocks: {
+    noChoiceField: 'La tabla aún no tiene un campo de opción para agrupar.',
+    groupBy: 'Columnas por',
+    groupByHint:
+      'Un campo de opción: cada opción es una columna, y mover una tarjeta lo cambia según permitan sus estados.',
     filter: 'Mostrar solo los registros que',
     filterHint:
       'Todo registro que lista este bloque cumple estas condiciones, sea cual sea la vista o la búsqueda elegida, como solo los tickets abiertos. No es un permiso: para eso, usa los roles.',
@@ -726,12 +730,15 @@ const esES: VisualBuilderResource = {
     },
     counts: 'Mostrar cuántos registros tiene cada vista',
     kinds: {
+      kanban: 'Kanban',
       related: 'Registros vinculados',
       table: 'Tabla',
       form: 'Formulario',
       details: 'Detalles',
     },
     hints: {
+      kanban:
+        'Los registros como tarjetas en una columna por opción; arrastra una tarjeta para cambiarla',
       related:
         'Lista los registros de otra tabla vinculados al registro seleccionado',
       table: 'Lista los registros; se puede seleccionar una fila',
@@ -896,6 +903,8 @@ const esES: VisualBuilderResource = {
     table: 'Tabla',
   },
   export: {
+    kanbanAsTable:
+      'La página {{page}} muestra {{blocks}} bloque(s) kanban, exportados como bloques de tabla.',
     usersAsText:
       'Los campos de usuario de «{{table}}» ({{fields}}) pasan a ser texto con el id del usuario; el código generado no comprueba al usuario ni le avisa.',
     documentsLeftOut:
@@ -953,6 +962,15 @@ const esES: VisualBuilderResource = {
     mentionChoose: '— Elige a quién mencionar —',
     mentionNone: '— Nadie que vea esta tabla —',
     mentionUnavailable: '— No se pueden listar personas —',
+  },
+  kanban: {
+    noField:
+      'Este kanban agrupa por un campo que no puedes ver o que ya no existe.',
+    noValue: 'Sin valor',
+    more_one: '{{count}} tarjeta más',
+    more_other: '{{count}} tarjetas más',
+    moveTo: 'Mover el registro {{id}} a',
+    moveToPlaceholder: 'Mover a…',
   },
   history: {
     title: 'Historial',

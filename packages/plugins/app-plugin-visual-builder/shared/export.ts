@@ -46,6 +46,12 @@ export type ExportWarning =
       readonly page: string;
       readonly blocks: number;
     }
+  /** The kanban blocks of a page, which the exported pages show as table blocks. */
+  | {
+      readonly code: 'kanbanAsTable';
+      readonly page: string;
+      readonly blocks: number;
+    }
   /** The attachment fields of a table, whose files stay in the builder's file storage. */
   | {
       readonly code: 'attachmentsLeftOut';

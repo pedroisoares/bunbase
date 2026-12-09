@@ -13,6 +13,8 @@
  * | `details` | The chosen fields of the row selected in a table block, with edit and delete buttons   |
  * | `related` | The records of another table that link to the selected row (`table`, `via`), and a     |
  * |           | button that adds one already linked                                                     |
+ * | `kanban`  | The records as cards in a column per choice of a choice field (`groupBy`); a card is    |
+ * |           | dragged to another column to change the field, as its states allow                     |
  *
  * The blocks flow through a row of twelve columns: a block takes its `width` of them (all twelve when it names none),
  * so blocks whose widths add up to twelve or less sit side by side, and on a narrow screen every block takes the whole
@@ -47,7 +49,13 @@ export const MAX_PAGE_NAME_LENGTH = 40;
 export const MAX_BLOCKS = 10;
 export const MAX_BLOCK_FIELDS = 100;
 
-export const BLOCK_KINDS = ['table', 'form', 'details', 'related'] as const;
+export const BLOCK_KINDS = [
+  'table',
+  'form',
+  'details',
+  'related',
+  'kanban',
+] as const;
 
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
@@ -69,7 +77,14 @@ export const COLOR_KINDS: readonly BlockKind[] = [
   'table',
   'details',
   'related',
+  'kanban',
 ];
+
+/** The block kinds that list the page table's records: they take a `filter`, and may open a page on a record. */
+export const LIST_KINDS: readonly BlockKind[] = ['table', 'kanban'];
+
+/** The most cards a kanban column shows; the column says how many more it holds. */
+export const KANBAN_COLUMN_SIZE = 20;
 
 /** The colours a badge may take. */
 export const BADGE_COLORS = [
@@ -125,6 +140,8 @@ export interface PageBlock {
   readonly table?: string;
   /** For a `related` block: the link field of `table` that links to the page's table. */
   readonly via?: string;
+  /** For a `kanban` block: the choice field whose choices are its columns. */
+  readonly groupBy?: string;
   /** For a `table` block: the saved views offered above it, after «All». */
   readonly views?: readonly SavedView[];
   /**

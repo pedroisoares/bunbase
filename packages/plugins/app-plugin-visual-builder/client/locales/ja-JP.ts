@@ -650,6 +650,10 @@ const jaJP: VisualBuilderResource = {
     },
   },
   blocks: {
+    noChoiceField: 'このテーブルにはまだグループ化できる選択項目がありません。',
+    groupBy: '列の基準',
+    groupByHint:
+      '選択項目：選択肢ごとに列になり、カードを移動すると状態の許す範囲でその項目が変わります。',
     filter: '次の条件を満たすレコードだけを表示',
     filterHint:
       'このブロックが一覧するレコードは、どのビューや検索を選んでも、これらの条件を満たします（例：未完了のチケットだけ）。権限ではありません。権限にはロールを使ってください。',
@@ -717,12 +721,15 @@ const jaJP: VisualBuilderResource = {
     },
     counts: '各ビューのレコード数を表示',
     kinds: {
+      kanban: 'カンバン',
       related: '関連レコード',
       table: 'テーブル',
       form: 'フォーム',
       details: '詳細',
     },
     hints: {
+      kanban:
+        '選択肢ごとの列にレコードをカードで表示。カードをドラッグして変更',
       related:
         '選択したレコードにリンクしている別テーブルのレコードを一覧表示します',
       table: 'レコードを一覧表示し、行を選択できます',
@@ -885,6 +892,8 @@ const jaJP: VisualBuilderResource = {
     table: 'テーブル',
   },
   export: {
+    kanbanAsTable:
+      'ページ {{page}} のカンバンブロック {{blocks}} 個は、テーブルブロックとしてエクスポートされます。',
     usersAsText:
       '«{{table}}» のユーザーフィールド（{{fields}}）はユーザー ID を保持するテキストになります。生成されたコードはユーザーを確認せず、通知もしません。',
     documentsLeftOut:
@@ -942,6 +951,15 @@ const jaJP: VisualBuilderResource = {
     mentionChoose: '— メンションする人を選択 —',
     mentionNone: '— このテーブルを閲覧できる人が見つかりません —',
     mentionUnavailable: '— 人を一覧表示できません —',
+  },
+  kanban: {
+    noField:
+      'このカンバンは、表示できないか存在しなくなった項目でグループ化しています。',
+    noValue: '値なし',
+    more_one: 'ほかに {{count}} 枚',
+    more_other: 'ほかに {{count}} 枚',
+    moveTo: 'レコード {{id}} の移動先',
+    moveToPlaceholder: '移動先…',
   },
   history: {
     title: '履歴',
