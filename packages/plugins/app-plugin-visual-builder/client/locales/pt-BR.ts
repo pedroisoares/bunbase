@@ -252,6 +252,7 @@ const ptBR: VisualBuilderResource = {
       'Passe a um administrador este código, que acha a causa no log do servidor: {{requestId}}.',
     noResponse: 'O servidor não respondeu. Verifique a conexão.',
     violations: {
+      format: 'Só um campo de texto aceita formato.',
       requiredWhen:
         '“Obrigatório só quando outro campo tiver um valor” só vale para um campo que não é sempre obrigatório e que guarda um valor.',
       requiredWhenField:
@@ -313,6 +314,7 @@ const ptBR: VisualBuilderResource = {
     submitReplace_other: 'Zerar e importar {{count}} registros',
     submitReplace_many: 'Zerar e importar {{count}} registros',
     problems: {
+      format: 'Não segue o formato do campo.',
       missingColumn: 'O arquivo não tem coluna para este campo obrigatório.',
       columnNameMismatch:
         'O título desta coluna é diferente do nome deste campo, e ela seria ignorada; renomeie a coluna com o nome do campo ou remova-a.',
@@ -396,6 +398,28 @@ const ptBR: VisualBuilderResource = {
       'A tabela que esta página mostra não existe mais. Exclua a página ou crie a tabela de novo.',
   },
   behaviour: {
+    format: 'Formato',
+    formatAny: 'Qualquer texto',
+    formatHint:
+      'Os valores precisam seguir este formato. Registros já salvos mantêm seus valores até que o campo seja alterado.',
+    formats: {
+      email: 'E-mail',
+      phone: 'Telefone',
+      url: 'Endereço web (http ou https)',
+      cpf: 'CPF',
+      cnpj: 'CNPJ',
+      cpfCnpj: 'CPF ou CNPJ',
+      cep: 'CEP',
+    },
+    formatInvalid: {
+      email: 'E-mail inválido.',
+      phone: 'Telefone inválido: use de 8 a 15 dígitos.',
+      url: 'Endereço web inválido: comece com http:// ou https://.',
+      cpf: 'CPF inválido.',
+      cnpj: 'CNPJ inválido.',
+      cpfCnpj: 'CPF ou CNPJ inválido.',
+      cep: 'CEP inválido: use 00000-000.',
+    },
     states: 'Situações',
     limitChanges: 'Limitar as mudanças entre as escolhas',
     statesHint:

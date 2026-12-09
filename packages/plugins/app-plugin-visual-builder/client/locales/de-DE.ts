@@ -252,6 +252,7 @@ const deDE: VisualBuilderResource = {
       'Geben Sie einem Administrator diesen Code, mit dem er die Ursache im Serverprotokoll findet: {{requestId}}.',
     noResponse: 'Der Server hat nicht geantwortet. Prüfen Sie die Verbindung.',
     violations: {
+      format: 'Nur ein Textfeld kann ein Format haben.',
       requiredWhen:
         '„Nur erforderlich, wenn ein anderes Feld einen Wert hat“ gilt nur für ein Feld, das nicht immer erforderlich ist und einen Wert enthält.',
       requiredWhenField:
@@ -313,6 +314,7 @@ const deDE: VisualBuilderResource = {
     submitReplace_one: 'Leeren und {{count}} Datensatz importieren',
     submitReplace_other: 'Leeren und {{count}} Datensätze importieren',
     problems: {
+      format: 'Entspricht nicht dem Format des Felds.',
       missingColumn: 'Die Datei hat keine Spalte für dieses Pflichtfeld.',
       columnNameMismatch:
         'Diese Spalte heißt anders als dieses Feld und würde ignoriert; benennen Sie sie wie das Feld um oder entfernen Sie sie.',
@@ -398,6 +400,28 @@ const deDE: VisualBuilderResource = {
       'Die Tabelle dieser Seite gibt es nicht mehr. Löschen Sie die Seite oder legen Sie die Tabelle neu an.',
   },
   behaviour: {
+    format: 'Format',
+    formatAny: 'Beliebiger Text',
+    formatHint:
+      'Werte müssen in diesem Format geschrieben sein. Bereits gespeicherte Datensätze behalten ihre Werte, bis das Feld geändert wird.',
+    formats: {
+      email: 'E-Mail',
+      phone: 'Telefon',
+      url: 'Webadresse (http oder https)',
+      cpf: 'CPF',
+      cnpj: 'CNPJ',
+      cpfCnpj: 'CPF oder CNPJ',
+      cep: 'CEP',
+    },
+    formatInvalid: {
+      email: 'Keine gültige E-Mail-Adresse.',
+      phone: 'Keine gültige Telefonnummer: 8 bis 15 Ziffern.',
+      url: 'Keine Webadresse mit http:// oder https://.',
+      cpf: 'Kein gültiger CPF.',
+      cnpj: 'Kein gültiger CNPJ.',
+      cpfCnpj: 'Kein gültiger CPF oder CNPJ.',
+      cep: 'Kein CEP im Format 00000-000.',
+    },
     states: 'Zustände',
     limitChanges: 'Änderungen zwischen den Auswahlmöglichkeiten begrenzen',
     statesHint:

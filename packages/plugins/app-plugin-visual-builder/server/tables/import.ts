@@ -13,6 +13,7 @@ import type {
 } from '@nocobase/db';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
+import { meetsFormat } from '../../shared/formats.js';
 
 import {
   MAX_DECIMAL,
@@ -476,6 +477,19 @@ export class VisualBuilderImport {
             row: line,
             field: field.name,
             code: cell.problem,
+            value: text.slice(0, 100),
+          });
+          return;
+        }
+        if (
+          field.format &&
+          typeof cell.value === 'string' &&
+          !meetsFormat(field.format, cell.value)
+        ) {
+          problem({
+            row: line,
+            field: field.name,
+            code: 'format',
             value: text.slice(0, 100),
           });
           return;

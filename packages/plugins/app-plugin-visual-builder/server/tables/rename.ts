@@ -551,6 +551,7 @@ async function rewriteReferences(
       requiredWhen: retargets
         ? { ...requiredWhen, field: to }
         : (requiredWhen ?? null),
+      format: row.format ?? null,
       restricted: row.restricted ? true : null,
       updatedAt: new Date(),
     };

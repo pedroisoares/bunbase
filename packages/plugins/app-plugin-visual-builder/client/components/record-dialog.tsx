@@ -2,6 +2,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useId, useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import { meetsFormat, type TextFormat } from '../../shared/formats.js';
 import type {
   BuilderRecord,
   DataTableView,
@@ -96,6 +97,23 @@ export function LinkControl(props: {
 }
 
 /** The control for one field, by its kind, with its label and description. */
+/** The input a text field of a format is typed in, so that phones offer the right keyboard. */
+const FORMAT_INPUT_TYPES: Partial<Record<TextFormat, string>> = {
+  email: 'email',
+  phone: 'tel',
+  url: 'url',
+};
+
+const FORMAT_INPUT_MODES: Partial<
+  Record<TextFormat, 'email' | 'tel' | 'url' | 'numeric'>
+> = {
+  email: 'email',
+  phone: 'tel',
+  url: 'url',
+  cpf: 'numeric',
+  cep: 'numeric',
+};
+
 export function FieldControl(props: {
   readonly field: FieldView;
   readonly value: InputValue;
@@ -106,6 +124,7 @@ export function FieldControl(props: {
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const id = useId();
+  const [left, setLeft] = useState(false);
   const { field, value, invalid } = props;
   const label = (
     <span>
@@ -193,8 +212,14 @@ export function FieldControl(props: {
                 ? 'date'
                 : field.kind === 'datetime'
                   ? 'datetime-local'
-                  : 'text'
+                  : field.format
+                    ? (FORMAT_INPUT_TYPES[field.format] ?? 'text')
+                    : 'text'
           }
+          inputMode={
+            field.format ? FORMAT_INPUT_MODES[field.format] : undefined
+          }
+          onBlur={() => setLeft(true)}
           step={
             field.kind === 'decimal'
               ? '0.01'
@@ -208,10 +233,21 @@ export function FieldControl(props: {
         />
       );
   }
+  const misformatted =
+    left &&
+    field.kind === 'text' &&
+    field.format !== undefined &&
+    text.trim() !== '' &&
+    !meetsFormat(field.format, text.trim());
   return (
     <div className='grid content-start gap-1 text-sm'>
       <label htmlFor={id}>{label}</label>
       {control}
+      {misformatted && field.format ? (
+        <span className='text-xs text-destructive' role='alert'>
+          {t(`behaviour.formatInvalid.${field.format}`)}
+        </span>
+      ) : null}
       {field.description ? (
         <span className='text-xs text-muted-foreground'>
           {field.description}

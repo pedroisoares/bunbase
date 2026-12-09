@@ -306,18 +306,19 @@ export const MAX_IMPORT_PROBLEMS = 100;
 /**
  * Why a cell of an imported file cannot be imported:
  *
- * | Code                 | The cell                                                            |
- * | -------------------- | ------------------------------------------------------------------- |
- * | `missingColumn`      | (row 1) a required field has no column                              |
- * | `columnNameMismatch` | (row 1) a column names no field but is close to one no column fills |
- * | `required`           | is empty and the field is required                                  |
- * | `invalid`            | does not read as the field's kind (a number, a date, yes or no…)    |
- * | `tooLong`            | is longer than the field holds                                      |
- * | `unknownChoice`      | is none of the choice field's choices                               |
- * | `linkNotFound`       | names no record of the linked table, by label or `#id`              |
- * | `linkAmbiguous`      | names more than one record of the linked table                      |
- * | `repeatedInFile`     | repeats the value of another row in a unique field                  |
- * | `alreadyExists`      | holds the value of a record already in the table, in a unique field |
+ * | Code                 | The cell                                                             |
+ * | -------------------- | -------------------------------------------------------------------- |
+ * | `missingColumn`      | (row 1) a required field has no column                               |
+ * | `columnNameMismatch` | (row 1) a column names no field but is close to one no column fills  |
+ * | `required`           | is empty and the field is required                                   |
+ * | `invalid`            | does not read as the field's kind (a number, a date, yes or no…)     |
+ * | `tooLong`            | is longer than the field holds                                       |
+ * | `unknownChoice`      | is none of the choice field's choices                                |
+ * | `format`             | is not written in the text field's format, such as an e-mail address |
+ * | `linkNotFound`       | names no record of the linked table, by label or `#id`               |
+ * | `linkAmbiguous`      | names more than one record of the linked table                       |
+ * | `repeatedInFile`     | repeats the value of another row in a unique field                   |
+ * | `alreadyExists`      | holds the value of a record already in the table, in a unique field  |
  */
 export const IMPORT_PROBLEM_CODES = [
   'missingColumn',
@@ -326,6 +327,7 @@ export const IMPORT_PROBLEM_CODES = [
   'invalid',
   'tooLong',
   'unknownChoice',
+  'format',
   'linkNotFound',
   'linkAmbiguous',
   'repeatedInFile',

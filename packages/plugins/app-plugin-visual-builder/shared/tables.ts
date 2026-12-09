@@ -5,6 +5,8 @@
  * and choice lists live in the collection metadata store, beside the table.
  */
 
+import type { TextFormat } from './formats.js';
+
 /** The prefix of every builder table's name in the database. */
 export const BUILDER_TABLE_PREFIX = 'bb_';
 
@@ -195,6 +197,8 @@ export interface FieldView {
   readonly transitions?: FieldTransitions;
   /** For a field that is not always required, the condition under which a record must have a value. */
   readonly requiredWhen?: FieldCondition;
+  /** For a text field, the format its values must be written in (`TEXT_FORMATS`); absent when any text is accepted. */
+  readonly format?: TextFormat;
   /**
    * Present, and true, when only the roles granted it read the field (`visualBuilder.field` `read` on
    * `{table}.{field}`) and only those granted `update` change it.
@@ -234,6 +238,7 @@ export type FieldTransitions = Readonly<Record<string, readonly string[]>>;
 export interface FieldBehaviour {
   readonly transitions?: FieldTransitions;
   readonly requiredWhen?: FieldCondition;
+  readonly format?: TextFormat;
   readonly restricted?: boolean;
 }
 

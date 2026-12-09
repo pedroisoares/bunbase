@@ -14,6 +14,7 @@ import type {
 import { ApiError } from '@nocobase/app-server/router';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
+import { isTextFormat, type TextFormat } from '../../shared/formats.js';
 import {
   BUILDER_TABLE_PREFIX,
   CONDITION_FIELD_KINDS,
@@ -476,6 +477,7 @@ export class VisualBuilderTables {
       readonly indexed?: boolean;
       readonly transitions?: FieldTransitions | null;
       readonly requiredWhen?: FieldCondition | null;
+      readonly format?: TextFormat | null;
       readonly restricted?: boolean;
     },
   ): Promise<TableView> {
@@ -559,10 +561,15 @@ export class VisualBuilderTables {
     if (
       patch.transitions !== undefined ||
       patch.requiredWhen !== undefined ||
+      patch.format !== undefined ||
       patch.restricted !== undefined
     )
       await this.saveBehaviour(name, field, {
         restricted: patch.restricted ?? !!current.restricted,
+        format:
+          patch.format === undefined
+            ? current.format
+            : (patch.format ?? undefined),
         transitions:
           patch.transitions === undefined
             ? current.transitions
@@ -797,6 +804,7 @@ export class VisualBuilderTables {
     const values = {
       transitions: behaviour.transitions ?? null,
       requiredWhen: behaviour.requiredWhen ?? null,
+      format: behaviour.format ?? null,
       restricted: behaviour.restricted ? true : null,
       updatedAt: new Date(),
     };
@@ -804,6 +812,7 @@ export class VisualBuilderTables {
     if (
       !behaviour.transitions &&
       !behaviour.requiredWhen &&
+      !behaviour.format &&
       !behaviour.restricted
     ) {
       if (existing) await repository.deleteMany({ filter });
@@ -830,6 +839,7 @@ export class VisualBuilderTables {
         {
           transitions: json<FieldTransitions>(row.transitions),
           requiredWhen: json<FieldCondition>(row.requiredWhen),
+          format: isTextFormat(row.format) ? row.format : undefined,
           restricted: !!row.restricted,
         },
       ]),
@@ -854,6 +864,9 @@ export class VisualBuilderTables {
           ...field,
           ...(transitions ? { transitions } : {}),
           ...(requiredWhen ? { requiredWhen } : {}),
+          ...(field.kind === 'text' && behaviour.format
+            ? { format: behaviour.format }
+            : {}),
           ...(behaviour.restricted && field.kind !== 'system'
             ? { restricted: true }
             : {}),
@@ -1007,9 +1020,15 @@ export function behaviourProblems(
   patch: {
     readonly transitions?: FieldTransitions | null;
     readonly requiredWhen?: FieldCondition | null;
+    readonly format?: TextFormat | null;
   },
 ): { field: string; description: string }[] {
   const problems: { field: string; description: string }[] = [];
+  if (patch.format && field.kind !== 'text')
+    problems.push({
+      field: 'format',
+      description: 'Only a text field takes a format.',
+    });
   if (patch.transitions) {
     if (field.kind !== 'choice')
       problems.push({

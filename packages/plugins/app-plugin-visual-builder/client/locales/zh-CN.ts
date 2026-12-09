@@ -222,6 +222,7 @@ const zhCN: VisualBuilderResource = {
       '请将此代码提供给管理员，以便在服务器日志中找到原因：{{requestId}}。',
     noResponse: '服务器没有响应，请检查网络连接。',
     violations: {
+      format: '只有文本字段可以设置格式。',
       requiredWhen:
         '“仅当其他字段有值时必填”只适用于非始终必填且保存值的字段。',
       requiredWhenField:
@@ -281,6 +282,7 @@ const zhCN: VisualBuilderResource = {
     submitReplace_one: '清空并导入 {{count}} 条记录',
     submitReplace_other: '清空并导入 {{count}} 条记录',
     problems: {
+      format: '不符合字段的格式。',
       missingColumn: '文件中没有这个必填字段的列。',
       columnNameMismatch:
         '此列的名称与该字段不同，将被忽略；请将列名改为字段标题，或删除此列。',
@@ -360,6 +362,27 @@ const zhCN: VisualBuilderResource = {
     tableMissing: '此页面展示的数据表已不存在。请删除页面或重新创建数据表。',
   },
   behaviour: {
+    format: '格式',
+    formatAny: '任意文本',
+    formatHint: '值必须符合此格式。已保存的记录在字段被修改前保留原值。',
+    formats: {
+      email: '电子邮件',
+      phone: '电话',
+      url: '网址（http 或 https）',
+      cpf: 'CPF',
+      cnpj: 'CNPJ',
+      cpfCnpj: 'CPF 或 CNPJ',
+      cep: 'CEP',
+    },
+    formatInvalid: {
+      email: '不是有效的电子邮件地址。',
+      phone: '不是有效的电话号码：8 到 15 位数字。',
+      url: '不是以 http:// 或 https:// 开头的网址。',
+      cpf: '不是有效的 CPF。',
+      cnpj: '不是有效的 CNPJ。',
+      cpfCnpj: '不是有效的 CPF 或 CNPJ。',
+      cep: '不是 00000-000 格式的 CEP。',
+    },
     states: '状态',
     limitChanges: '限制选项之间的变更',
     statesHint:

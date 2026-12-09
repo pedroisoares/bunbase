@@ -254,6 +254,7 @@ const frFR: VisualBuilderResource = {
       'Donnez à un administrateur ce code, qui retrouve la cause dans le journal du serveur : {{requestId}}.',
     noResponse: 'Le serveur n’a pas répondu. Vérifiez la connexion.',
     violations: {
+      format: 'Seul un champ texte accepte un format.',
       requiredWhen:
         '« Obligatoire seulement quand un autre champ a une valeur » ne vaut que pour un champ qui n’est pas toujours obligatoire et qui contient une valeur.',
       requiredWhenField:
@@ -316,6 +317,7 @@ const frFR: VisualBuilderResource = {
     submitReplace_other: 'Vider et importer {{count}} enregistrements',
     submitReplace_many: 'Vider et importer {{count}} enregistrements',
     problems: {
+      format: 'Ne suit pas le format du champ.',
       missingColumn: 'Le fichier n’a pas de colonne pour ce champ obligatoire.',
       columnNameMismatch:
         'Cette colonne n’a pas le nom de ce champ et serait ignorée ; renommez-la comme le champ ou supprimez-la.',
@@ -403,6 +405,28 @@ const frFR: VisualBuilderResource = {
       "La table que montre cette page n'existe plus. Supprimez la page ou recréez la table.",
   },
   behaviour: {
+    format: 'Format',
+    formatAny: 'Tout texte',
+    formatHint:
+      'Les valeurs doivent suivre ce format. Les enregistrements déjà saisis gardent leurs valeurs jusqu’à ce que le champ soit modifié.',
+    formats: {
+      email: 'E-mail',
+      phone: 'Téléphone',
+      url: 'Adresse web (http ou https)',
+      cpf: 'CPF',
+      cnpj: 'CNPJ',
+      cpfCnpj: 'CPF ou CNPJ',
+      cep: 'CEP',
+    },
+    formatInvalid: {
+      email: 'Adresse e-mail non valide.',
+      phone: 'Numéro de téléphone non valide : 8 à 15 chiffres.',
+      url: 'Adresse web non valide : commencez par http:// ou https://.',
+      cpf: 'CPF non valide.',
+      cnpj: 'CNPJ non valide.',
+      cpfCnpj: 'CPF ou CNPJ non valide.',
+      cep: 'CEP non valide : 00000-000.',
+    },
     states: 'États',
     limitChanges: 'Limiter les changements entre les choix',
     statesHint:

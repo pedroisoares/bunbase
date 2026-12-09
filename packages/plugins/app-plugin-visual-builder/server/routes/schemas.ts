@@ -9,6 +9,7 @@ import {
 } from '../../shared/export.js';
 
 import type { VisualBuilderMe } from '../../shared/access.js';
+import { TEXT_FORMATS, type TextFormat } from '../../shared/formats.js';
 import {
   MAX_LINK_OPTIONS,
   MAX_RECORDS_PAGE_SIZE,
@@ -303,12 +304,21 @@ export const FieldTransitionsSchema: z.ZodType<FieldTransitions> = z
       'For each choice, the choices a saved record holding it may change to. A choice without an entry, or with an empty one, is final. A new record, or one without a value, may take any choice.',
   });
 
+export const TextFormatSchema: z.ZodType<TextFormat> = z
+  .enum(TEXT_FORMATS)
+  .meta({
+    ref: 'VisualBuilderTextFormat',
+    description:
+      'The format of a text field: `email`, `phone` (8 to 15 digits), `url` (http or https), `cpf`, `cnpj` (numeric or alphanumeric), `cpfCnpj` or `cep`.',
+  });
+
 export const FieldPatchSchema: z.ZodType<
   TitlesPatch & {
     readonly choices?: readonly string[];
     readonly indexed?: boolean;
     readonly transitions?: FieldTransitions | null;
     readonly requiredWhen?: FieldCondition | null;
+    readonly format?: TextFormat | null;
     readonly restricted?: boolean;
   }
 > = z
@@ -330,6 +340,10 @@ export const FieldPatchSchema: z.ZodType<
     requiredWhen: FieldConditionSchema.nullable().optional().meta({
       description:
         'Makes a field that is not always required required while another field of the record holds a value; `null` drops the condition.',
+    }),
+    format: TextFormatSchema.nullable().optional().meta({
+      description:
+        'Requires the values a text field is given to be written in a format; `null` accepts any text again. Values already stored are kept.',
     }),
     restricted: z.boolean().optional().meta({
       description:
@@ -395,6 +409,10 @@ export const FieldViewSchema: z.ZodType<FieldView> = z
     requiredWhen: FieldConditionSchema.optional().meta({
       description:
         'Present when the field is required only while the record meets this condition.',
+    }),
+    format: TextFormatSchema.optional().meta({
+      description:
+        'Present on a text field whose values must be written in this format.',
     }),
     restricted: z.literal(true).optional().meta({
       description:

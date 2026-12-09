@@ -242,6 +242,7 @@ const enUS = {
       'Give an administrator this code, which finds the cause in the server log: {{requestId}}.',
     noResponse: 'The server did not answer. Check your connection.',
     violations: {
+      format: 'Only a text field takes a format.',
       requiredWhen:
         '“Required only while another field holds a value” works only on a field that is not always required and holds a value.',
       requiredWhenField:
@@ -302,6 +303,7 @@ const enUS = {
     submitReplace_one: 'Empty and import {{count}} record',
     submitReplace_other: 'Empty and import {{count}} records',
     problems: {
+      format: 'Not written in the field’s format.',
       missingColumn: 'The file has no column for this required field.',
       columnNameMismatch:
         'This column is named differently from this field and would be ignored; rename it to the field’s title or remove it.',
@@ -386,6 +388,28 @@ const enUS = {
       'The table this page shows no longer exists. Delete the page, or create the table again.',
   },
   behaviour: {
+    format: 'Format',
+    formatAny: 'Any text',
+    formatHint:
+      'Values must be written in this format. Records already saved keep their values until the field is changed.',
+    formats: {
+      email: 'E-mail',
+      phone: 'Telephone',
+      url: 'Web address (http or https)',
+      cpf: 'CPF',
+      cnpj: 'CNPJ',
+      cpfCnpj: 'CPF or CNPJ',
+      cep: 'CEP',
+    },
+    formatInvalid: {
+      email: 'Not a valid e-mail address.',
+      phone: 'Not a valid telephone number: 8 to 15 digits.',
+      url: 'Not a web address starting with http:// or https://.',
+      cpf: 'Not a valid CPF.',
+      cnpj: 'Not a valid CNPJ.',
+      cpfCnpj: 'Not a valid CPF or CNPJ.',
+      cep: 'Not a CEP as 00000-000.',
+    },
     states: 'States',
     limitChanges: 'Limit the changes between choices',
     statesHint:

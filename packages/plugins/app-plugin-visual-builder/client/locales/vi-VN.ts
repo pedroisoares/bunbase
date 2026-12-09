@@ -245,6 +245,7 @@ const viVN: VisualBuilderResource = {
       'Gửi mã này cho quản trị viên để tìm nguyên nhân trong nhật ký máy chủ: {{requestId}}.',
     noResponse: 'Máy chủ không phản hồi. Hãy kiểm tra kết nối.',
     violations: {
+      format: 'Chỉ trường văn bản mới có định dạng.',
       requiredWhen:
         '“Chỉ bắt buộc khi trường khác có giá trị” chỉ áp dụng cho trường không luôn bắt buộc và có chứa giá trị.',
       requiredWhenField:
@@ -305,6 +306,7 @@ const viVN: VisualBuilderResource = {
     submitReplace_one: 'Làm trống và nhập {{count}} bản ghi',
     submitReplace_other: 'Làm trống và nhập {{count}} bản ghi',
     problems: {
+      format: 'Không đúng định dạng của trường.',
       missingColumn: 'Tệp không có cột cho trường bắt buộc này.',
       columnNameMismatch:
         'Cột này có tên khác với trường này nên sẽ bị bỏ qua; hãy đổi tên cột theo tiêu đề trường hoặc xóa cột.',
@@ -387,6 +389,28 @@ const viVN: VisualBuilderResource = {
       'Bảng mà trang này hiển thị không còn tồn tại. Hãy xóa trang hoặc tạo lại bảng.',
   },
   behaviour: {
+    format: 'Định dạng',
+    formatAny: 'Văn bản bất kỳ',
+    formatHint:
+      'Giá trị phải được viết theo định dạng này. Các bản ghi đã lưu giữ nguyên giá trị cho đến khi trường được thay đổi.',
+    formats: {
+      email: 'Email',
+      phone: 'Điện thoại',
+      url: 'Địa chỉ web (http hoặc https)',
+      cpf: 'CPF',
+      cnpj: 'CNPJ',
+      cpfCnpj: 'CPF hoặc CNPJ',
+      cep: 'CEP',
+    },
+    formatInvalid: {
+      email: 'Địa chỉ email không hợp lệ.',
+      phone: 'Số điện thoại không hợp lệ: 8 đến 15 chữ số.',
+      url: 'Địa chỉ web không hợp lệ: bắt đầu bằng http:// hoặc https://.',
+      cpf: 'CPF không hợp lệ.',
+      cnpj: 'CNPJ không hợp lệ.',
+      cpfCnpj: 'CPF hoặc CNPJ không hợp lệ.',
+      cep: 'CEP không hợp lệ: 00000-000.',
+    },
     states: 'Trạng thái',
     limitChanges: 'Giới hạn thay đổi giữa các lựa chọn',
     statesHint:
