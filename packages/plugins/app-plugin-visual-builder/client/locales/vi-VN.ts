@@ -202,6 +202,8 @@ const viVN: VisualBuilderResource = {
     close: 'Đóng',
   },
   errors: {
+    FIELD_IN_FORMULA:
+      'Các trường tính toán khác đang đọc trường này: hãy sửa công thức của chúng trước.',
     TABLE_RECORDS_LINKED:
       'Bản ghi của các bảng khác liên kết tới bản ghi của bảng này. Hãy làm trống các bảng đó trước, hoặc xóa giá trị các trường đó.',
     DOCUMENT_EXISTS: 'Đã có tài liệu với tên này.',
@@ -246,6 +248,8 @@ const viVN: VisualBuilderResource = {
       'Gửi mã này cho quản trị viên để tìm nguyên nhân trong nhật ký máy chủ: {{requestId}}.',
     noResponse: 'Máy chủ không phản hồi. Hãy kiểm tra kết nối.',
     violations: {
+      formula:
+        'Công thức phải đọc các trường dùng được, gọi hàm đã biết với giá trị đúng và cho ra kiểu mà trường lưu; không được đọc chính nó, và các trường tính toán không được đọc nhau thành vòng. Trường bắt buộc hoặc duy nhất không được tính.',
       sequence:
         'Đánh số chỉ dùng cho trường văn bản duy nhất, tiền tố tối đa 20 chữ cái, chữ số, khoảng trắng hoặc - / . _ # và 1 đến 10 chữ số; không có định dạng hay giá trị mặc định.',
       defaultValue:
@@ -404,6 +408,23 @@ const viVN: VisualBuilderResource = {
       'Bảng mà trang này hiển thị không còn tồn tại. Hãy xóa trang hoặc tạo lại bảng.',
   },
   behaviour: {
+    formula: 'Trường tính toán',
+    formulaOn: 'Tính trường này bằng công thức',
+    formulaExpression: 'Công thức',
+    formulaFields: 'Các trường công thức có thể đọc',
+    formulaInvalid: 'Không thể dùng công thức:',
+    formulaValid: 'Công thức cho ra {{type}}.',
+    formulaHelp: 'Công thức có thể dùng gì',
+    formulaSyntax:
+      '{trường} đọc một trường; số, "văn bản", TRUE và FALSE; + - * /, & nối văn bản, = <> < <= > >= so sánh; ví dụ IF({urgent}, "Cao", "Thường") hoặc DAYS({closedOn}, {openedOn}).',
+    formulaHint:
+      'Giá trị được tính mỗi khi lưu bản ghi, và cho mọi bản ghi ngay khi lưu công thức; không ai nhập tay. Không có TODAY(): giá trị đã lưu sẽ bị cũ.',
+    formulaTypes: {
+      number: 'số',
+      text: 'văn bản',
+      boolean: 'có hoặc không',
+      date: 'ngày',
+    },
     sequence: 'Đánh số tự động',
     sequenceOn: 'Tự động đánh số bản ghi mới (mã phiếu)',
     sequencePrefix: 'Tiền tố',
@@ -887,6 +908,8 @@ const viVN: VisualBuilderResource = {
     table: 'Bảng',
   },
   export: {
+    formulasLeftOut:
+      'Các trường tính toán của «{{table}}» ({{fields}}) được xuất kèm giá trị nhưng mã được tạo không tính chúng.',
     kanbanAsTable:
       'Trang {{page}} có {{blocks}} khối kanban, được xuất thành khối bảng.',
     usersAsText:

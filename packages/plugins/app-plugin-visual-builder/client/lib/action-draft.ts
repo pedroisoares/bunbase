@@ -3,7 +3,11 @@ import {
   type ActionValue,
   type RuleAction,
 } from '../../shared/rules.js';
-import type { FieldView, TableView } from '../../shared/tables.js';
+import {
+  writtenByBuilder,
+  type FieldView,
+  type TableView,
+} from '../../shared/tables.js';
 import { inputOf, valueOf, type InputValue } from './record-values.js';
 
 /**
@@ -88,7 +92,8 @@ export function settableFields(table: TableView): FieldView[] {
     (field) =>
       field.kind !== 'system' &&
       field.kind !== 'attachment' &&
-      field.kind !== 'user',
+      field.kind !== 'user' &&
+      !writtenByBuilder(field),
   );
 }
 

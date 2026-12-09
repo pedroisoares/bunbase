@@ -716,6 +716,8 @@ function describeWarning(warning: ExportWarning): string {
       return `The page "${warning.page}" shows its records as a kanban in ${warning.blocks} block(s), exported as table blocks. Group the records by their choice field in the page component to show them as a kanban.`;
     case 'attachmentsLeftOut':
       return `The attachment fields of "${warning.table}" (${warning.fields.join(', ')}) are not exported, nor their files: the generated table has no column for them. Add them with the file plugin's repository, as a file collection related to the table.`;
+    case 'formulasLeftOut':
+      return `The calculated fields of "${warning.table}" (${warning.fields.join(', ')}) are exported as plain fields with the values they hold; the generated records API neither works them out nor refuses a value for them. Work them out in \`records.ts\` before saving.`;
     case 'usersAsText':
       return `The user fields of "${warning.table}" (${warning.fields.join(', ')}) are exported as text fields holding the id of the user, without checking that the user exists or showing their name. Show the name through the users plugin's service.`;
     case 'behavioursLeftOut':
@@ -821,6 +823,19 @@ export function generateExport(source: ExportInput): ExportResult {
         ]
       : [];
   });
+  // The generated code keeps a calculated field's values but does not work them out.
+  const calculatedFields = source.tables.flatMap((table) => {
+    const fields = table.fields.filter((field) => field.formula);
+    return fields.length
+      ? [
+          {
+            code: 'formulasLeftOut' as const,
+            table: table.title,
+            fields: fields.map((field) => field.title),
+          },
+        ]
+      : [];
+  });
   const input: ExportInput = {
     ...source,
     tables: source.tables.map((table) => ({
@@ -878,7 +893,13 @@ export function generateExport(source: ExportInput): ExportResult {
         ]
       : [];
   });
-  warnings.push(...attachments, ...behaviours, ...restricted, ...people);
+  warnings.push(
+    ...attachments,
+    ...behaviours,
+    ...restricted,
+    ...people,
+    ...calculatedFields,
+  );
 
   const files: ExportFile[] = [];
   ordered.forEach((table, index) => {

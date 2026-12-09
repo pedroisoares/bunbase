@@ -6,6 +6,7 @@
  */
 
 import type { FieldDefault } from './defaults.js';
+import type { FieldFormula } from './formulas.js';
 import type { FieldSequence } from './sequences.js';
 import type { TextFormat } from './formats.js';
 
@@ -219,6 +220,8 @@ export interface FieldView {
   readonly defaultValue?: FieldDefault;
   /** For a unique text field, the numbering the builder gives each new record (`FieldSequence`); nobody writes it. */
   readonly sequence?: FieldSequence;
+  /** For a calculated field, the expression the builder works its value out with (`FieldFormula`); nobody writes it. */
+  readonly formula?: FieldFormula;
   /**
    * Present, and true, when only the roles granted it read the field (`visualBuilder.field` `read` on
    * `{table}.{field}`) and only those granted `update` change it.
@@ -261,6 +264,7 @@ export interface FieldBehaviour {
   readonly format?: TextFormat;
   readonly defaultValue?: FieldDefault;
   readonly sequence?: FieldSequence;
+  readonly formula?: FieldFormula;
   readonly restricted?: boolean;
 }
 
@@ -280,6 +284,13 @@ export function meetsCondition(
 ): boolean {
   if (!record || !(condition.field in record)) return false;
   return record[condition.field] === condition.equals;
+}
+
+/** Whether the builder, not a person, writes the field's values: a numbered or a calculated field. */
+export function writtenByBuilder(
+  field: Pick<FieldView, 'sequence' | 'formula'>,
+): boolean {
+  return !!field.sequence || !!field.formula;
 }
 
 /** The choices a record holding `current` may be given: itself and its transitions, or every choice. */

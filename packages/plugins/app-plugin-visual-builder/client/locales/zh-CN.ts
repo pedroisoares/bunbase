@@ -187,6 +187,7 @@ const zhCN: VisualBuilderResource = {
     close: '关闭',
   },
   errors: {
+    FIELD_IN_FORMULA: '其他计算字段读取此字段：请先修改它们的公式。',
     TABLE_RECORDS_LINKED:
       '其他表的记录链接到此表的记录。请先清空这些表，或清除其记录中的这些字段。',
     DOCUMENT_EXISTS: '已存在同名文档。',
@@ -223,6 +224,8 @@ const zhCN: VisualBuilderResource = {
       '请将此代码提供给管理员，以便在服务器日志中找到原因：{{requestId}}。',
     noResponse: '服务器没有响应，请检查网络连接。',
     violations: {
+      formula:
+        '公式必须读取可用的字段、以正确的值调用已知函数，并得出字段所存的类型；它不能读取自身，计算字段之间也不能循环读取。必填或唯一字段不能计算。',
       sequence:
         '自动编号仅适用于唯一的文本字段，前缀最多 20 个字母、数字、空格或 - / . _ #，位数为 1 到 10；不能设置格式或默认值。',
       defaultValue:
@@ -375,6 +378,23 @@ const zhCN: VisualBuilderResource = {
     tableMissing: '此页面展示的数据表已不存在。请删除页面或重新创建数据表。',
   },
   behaviour: {
+    formula: '计算字段',
+    formulaOn: '用公式计算此字段',
+    formulaExpression: '公式',
+    formulaFields: '公式可读取的字段',
+    formulaInvalid: '公式无法使用：',
+    formulaValid: '公式结果为{{type}}。',
+    formulaHelp: '公式可以使用的内容',
+    formulaSyntax:
+      '{字段} 读取字段；数字、"文本"、TRUE 和 FALSE；+ - * /，& 连接文本，= <> < <= > >= 比较；例如 IF({urgent}, "高", "普通") 或 DAYS({closedOn}, {openedOn})。',
+    formulaHint:
+      '每次保存记录时计算该值，保存公式后会立即为所有记录计算；无人手动输入。没有 TODAY()：保存的值会过时。',
+    formulaTypes: {
+      number: '数字',
+      text: '文本',
+      boolean: '是或否',
+      date: '日期',
+    },
     sequence: '自动编号',
     sequenceOn: '自动为新记录编号（受理号）',
     sequencePrefix: '前缀',
@@ -844,6 +864,8 @@ const zhCN: VisualBuilderResource = {
     table: '数据表',
   },
   export: {
+    formulasLeftOut:
+      '«{{table}}» 的计算字段（{{fields}}）会连同其值导出，但生成的代码不会计算它们。',
     kanbanAsTable: '页面 {{page}} 有 {{blocks}} 个看板块，导出为表格块。',
     usersAsText:
       '«{{table}}» 的用户字段（{{fields}}）变为保存用户 ID 的文本；生成的代码不校验用户，也不通知用户。',

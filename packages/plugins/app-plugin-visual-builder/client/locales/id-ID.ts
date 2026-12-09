@@ -203,6 +203,8 @@ const idID: VisualBuilderResource = {
     close: 'Tutup',
   },
   errors: {
+    FIELD_IN_FORMULA:
+      'Field terhitung lain membaca field ini: ubah rumusnya terlebih dahulu.',
     TABLE_RECORDS_LINKED:
       'Catatan dari tabel lain tertaut ke catatan tabel ini. Kosongkan dulu tabel tersebut, atau hapus isi bidang itu di catatannya.',
     DOCUMENT_EXISTS: 'Sudah ada dokumen dengan nama ini.',
@@ -249,6 +251,8 @@ const idID: VisualBuilderResource = {
       'Berikan kode ini kepada administrator untuk menemukan penyebabnya di log server: {{requestId}}.',
     noResponse: 'Server tidak menjawab. Periksa koneksi Anda.',
     violations: {
+      formula:
+        'Rumus harus membaca field yang dapat dipakai, memanggil fungsi yang dikenal dengan nilai yang benar, dan menghasilkan tipe field; rumus tidak dapat membaca dirinya sendiri, dan field terhitung tidak boleh saling membaca melingkar. Field wajib atau unik tidak dihitung.',
       sequence:
         'Penomoran hanya untuk bidang teks unik, dengan awalan paling banyak 20 huruf, angka, spasi atau - / . _ # dan 1 sampai 10 digit; tanpa format atau nilai bawaan.',
       defaultValue:
@@ -408,6 +412,23 @@ const idID: VisualBuilderResource = {
       'Tabel yang ditampilkan halaman ini sudah tidak ada. Hapus halaman atau buat ulang tabelnya.',
   },
   behaviour: {
+    formula: 'Field terhitung',
+    formulaOn: 'Hitung field ini dengan rumus',
+    formulaExpression: 'Rumus',
+    formulaFields: 'Field yang dapat dibaca rumus',
+    formulaInvalid: 'Rumus tidak dapat digunakan:',
+    formulaValid: 'Rumus menghasilkan {{type}}.',
+    formulaHelp: 'Yang dapat dipakai rumus',
+    formulaSyntax:
+      '{field} membaca field; angka, "teks", TRUE dan FALSE; + - * /, & menggabungkan teks, = <> < <= > >= membandingkan; misalnya IF({urgent}, "Tinggi", "Normal") atau DAYS({closedOn}, {openedOn}).',
+    formulaHint:
+      'Nilai dihitung setiap kali record disimpan, dan untuk semua record begitu rumus disimpan; tidak ada yang mengetiknya. Tidak ada TODAY(): nilai tersimpan akan usang.',
+    formulaTypes: {
+      number: 'angka',
+      text: 'teks',
+      boolean: 'ya atau tidak',
+      date: 'tanggal',
+    },
     sequence: 'Penomoran otomatis',
     sequenceOn: 'Beri nomor otomatis pada rekaman baru (protokol)',
     sequencePrefix: 'Awalan',
@@ -898,6 +919,8 @@ const idID: VisualBuilderResource = {
     table: 'Tabel',
   },
   export: {
+    formulasLeftOut:
+      'Field terhitung di «{{table}}» ({{fields}}) diekspor beserta nilainya, tetapi kode yang dihasilkan tidak menghitungnya.',
     kanbanAsTable:
       'Halaman {{page}} menampilkan {{blocks}} blok kanban, diekspor sebagai blok tabel.',
     usersAsText:

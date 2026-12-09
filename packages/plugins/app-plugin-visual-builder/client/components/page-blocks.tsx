@@ -11,7 +11,7 @@ import {
   type RecordLabels,
 } from '../../shared/data.js';
 import type { PageBlock } from '../../shared/pages.js';
-import type { FieldView } from '../../shared/tables.js';
+import { writtenByBuilder, type FieldView } from '../../shared/tables.js';
 import {
   RECORDS_PAGE_SIZE,
   useRecord,
@@ -241,10 +241,10 @@ export function FormBlock(props: {
   const action = useRecordAction(props.table.name);
   const uploadQueued = useUploadQueued(props.table.name);
   // Files are uploaded with `update` on the table.
-  // A numbered field is given when the record is saved.
+  // A numbered or calculated field is given when the record is saved.
   const allFields = chosenFields(props.table, props.block.fields).filter(
     (field) =>
-      !field.sequence &&
+      !writtenByBuilder(field) &&
       (field.kind !== 'attachment' || props.table.permissions.update),
   );
   const [inputs, setInputs] = useState(() => inputsOf(allFields));
@@ -417,7 +417,7 @@ function InPlaceForm(props: {
     (field) =>
       field.kind !== 'attachment' &&
       !field.readOnly &&
-      !field.sequence &&
+      !writtenByBuilder(field) &&
       !kept.has(field.name),
   );
   const [inputs, setInputs] = useState(() =>

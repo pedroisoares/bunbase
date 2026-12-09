@@ -208,6 +208,8 @@ const ptBR: VisualBuilderResource = {
     close: 'Fechar',
   },
   errors: {
+    FIELD_IN_FORMULA:
+      'Outros campos calculados leem este campo: altere as fórmulas deles primeiro.',
     TABLE_RECORDS_LINKED:
       'Registros de outras tabelas estão ligados aos registros desta. Zere antes essas tabelas, ou limpe esses campos nos registros delas.',
     DOCUMENT_EXISTS: 'Já existe um documento com este nome.',
@@ -253,6 +255,8 @@ const ptBR: VisualBuilderResource = {
       'Passe a um administrador este código, que acha a causa no log do servidor: {{requestId}}.',
     noResponse: 'O servidor não respondeu. Verifique a conexão.',
     violations: {
+      formula:
+        'Uma fórmula deve ler campos que este pode usar, chamar funções conhecidas com os valores certos e resultar no que o campo guarda; ela não pode ler o próprio campo, e campos calculados não podem ler uns aos outros em círculo. Um campo obrigatório ou único não é calculado.',
       sequence:
         'A numeração só funciona em campo de texto único, com prefixo de até 20 letras, dígitos, espaços ou - / . _ # e de 1 a 10 dígitos; ela não aceita formato nem valor padrão.',
       defaultValue:
@@ -412,6 +416,23 @@ const ptBR: VisualBuilderResource = {
       'A tabela que esta página mostra não existe mais. Exclua a página ou crie a tabela de novo.',
   },
   behaviour: {
+    formula: 'Campo calculado',
+    formulaOn: 'Calcular este campo com uma fórmula',
+    formulaExpression: 'Fórmula',
+    formulaFields: 'Campos que a fórmula pode ler',
+    formulaInvalid: 'A fórmula não pode ser usada:',
+    formulaValid: 'A fórmula resulta em {{type}}.',
+    formulaHelp: 'O que uma fórmula pode usar',
+    formulaSyntax:
+      '{campo} lê um campo; números, "texto", TRUE e FALSE; + - * /, & junta textos, = <> < <= > >= comparam; por exemplo IF({urgente}, "Alta", "Normal") ou DAYS({fechadoEm}, {abertoEm}).',
+    formulaHint:
+      'O valor é calculado sempre que um registro é salvo, e para todos os registros assim que a fórmula é salva; ninguém o digita. Não existe TODAY(): um valor guardado ficaria desatualizado.',
+    formulaTypes: {
+      number: 'número',
+      text: 'texto',
+      boolean: 'sim ou não',
+      date: 'data',
+    },
     sequence: 'Numeração automática',
     sequenceOn: 'Numerar novos registros automaticamente (protocolo)',
     sequencePrefix: 'Prefixo',
@@ -903,6 +924,8 @@ const ptBR: VisualBuilderResource = {
     table: 'Tabela',
   },
   export: {
+    formulasLeftOut:
+      'Os campos calculados de «{{table}}» ({{fields}}) são exportados com seus valores, mas o código gerado não os calcula.',
     kanbanAsTable:
       'A página {{page}} tem {{blocks}} bloco(s) kanban, exportados como blocos de tabela.',
     usersAsText:

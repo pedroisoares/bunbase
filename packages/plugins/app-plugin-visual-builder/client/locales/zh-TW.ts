@@ -187,6 +187,7 @@ const zhTW: VisualBuilderResource = {
     close: '關閉',
   },
   errors: {
+    FIELD_IN_FORMULA: '其他計算欄位讀取此欄位：請先修改它們的公式。',
     TABLE_RECORDS_LINKED:
       '其他資料表的記錄連結到此資料表的記錄。請先清空這些資料表，或清除其記錄中的這些欄位。',
     DOCUMENT_EXISTS: '已存在同名文件。',
@@ -223,6 +224,8 @@ const zhTW: VisualBuilderResource = {
       '請將此代碼提供給管理員，以便在伺服器日誌中找到原因：{{requestId}}。',
     noResponse: '伺服器沒有回應，請檢查網路連線。',
     violations: {
+      formula:
+        '公式必須讀取可用的欄位、以正確的值呼叫已知函式，並得出欄位所存的類型；它不能讀取自己，計算欄位之間也不能循環讀取。必填或唯一欄位不能計算。',
       sequence:
         '自動編號僅適用於唯一的文字欄位，前綴最多 20 個字母、數字、空格或 - / . _ #，位數為 1 到 10；不能設定格式或預設值。',
       defaultValue:
@@ -375,6 +378,23 @@ const zhTW: VisualBuilderResource = {
     tableMissing: '此頁面呈現的資料表已不存在。請刪除頁面或重新建立資料表。',
   },
   behaviour: {
+    formula: '計算欄位',
+    formulaOn: '用公式計算此欄位',
+    formulaExpression: '公式',
+    formulaFields: '公式可讀取的欄位',
+    formulaInvalid: '公式無法使用：',
+    formulaValid: '公式結果為{{type}}。',
+    formulaHelp: '公式可以使用的內容',
+    formulaSyntax:
+      '{欄位} 讀取欄位；數字、"文字"、TRUE 和 FALSE；+ - * /，& 連接文字，= <> < <= > >= 比較；例如 IF({urgent}, "高", "一般") 或 DAYS({closedOn}, {openedOn})。',
+    formulaHint:
+      '每次儲存記錄時計算該值，儲存公式後會立即為所有記錄計算；無人手動輸入。沒有 TODAY()：儲存的值會過時。',
+    formulaTypes: {
+      number: '數字',
+      text: '文字',
+      boolean: '是或否',
+      date: '日期',
+    },
     sequence: '自動編號',
     sequenceOn: '自動為新記錄編號（受理號）',
     sequencePrefix: '前綴',
@@ -845,6 +865,8 @@ const zhTW: VisualBuilderResource = {
     table: '資料表',
   },
   export: {
+    formulasLeftOut:
+      '«{{table}}» 的計算欄位（{{fields}}）會連同其值匯出，但產生的程式碼不會計算它們。',
     kanbanAsTable: '頁面 {{page}} 有 {{blocks}} 個看板區塊，匯出為表格區塊。',
     usersAsText:
       '«{{table}}» 的使用者欄位（{{fields}}）變為保存使用者 ID 的文字；產生的程式碼不檢查使用者，也不通知使用者。',

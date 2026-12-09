@@ -766,13 +766,11 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('json', FieldPatchSchema),
       async (context) => {
         const { table, field } = context.req.valid('param');
-        return context.json({
-          data: await tables.updateField(
-            table,
-            field,
-            context.req.valid('json'),
-          ),
-        });
+        const patch = context.req.valid('json');
+        const data = await tables.updateField(table, field, patch);
+        // A formula set or changed works every record out again; one taken away leaves the values stored.
+        if (patch.formula) await records.recalculate(table);
+        return context.json({ data });
       },
     );
 

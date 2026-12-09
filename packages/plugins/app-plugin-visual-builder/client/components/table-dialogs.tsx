@@ -23,6 +23,9 @@ import {
   defaultDraftOf,
   defaultOf,
   mayHaveDefault,
+  formulaDraftOf,
+  formulaOf,
+  mayCalculate,
   mayNumber,
   mayRequireWhen,
   sameDefault,
@@ -36,6 +39,7 @@ import {
 import {
   DefaultEditor,
   RequiredWhenEditor,
+  FormulaEditor,
   SequenceEditor,
   TransitionsEditor,
 } from './field-behaviour.js';
@@ -270,8 +274,17 @@ export function EditDialog(props: {
     numberable && props.field && sequenceDraft
       ? sequenceOf(props.field, sequenceDraft)
       : null;
-  // A numbered field's values are the builder's: it takes no format or default.
-  const numbered = sequence !== null;
+  const [formulaDraft, setFormulaDraft] = useState(() =>
+    props.field ? formulaDraftOf(props.field) : undefined,
+  );
+  const calculable =
+    props.field !== undefined && mayCalculate(props.field) && sequence === null;
+  const { formula, check: formulaCheck } =
+    calculable && props.field && formulaDraft
+      ? formulaOf(props.table, props.field, formulaDraft)
+      : { formula: null, check: undefined };
+  // A numbered or calculated field's values are the builder's: it takes no format or default.
+  const numbered = sequence !== null || formula !== null;
   const [defaultDraft, setDefaultDraft] = useState(() =>
     props.field ? defaultDraftOf(props.field) : undefined,
   );
@@ -308,7 +321,8 @@ export function EditDialog(props: {
     (props.field?.kind !== 'choice' || kept) &&
     (!conditional || condition !== undefined) &&
     fieldDefault !== undefined &&
-    sequence !== undefined;
+    sequence !== undefined &&
+    formula !== undefined;
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
@@ -373,6 +387,15 @@ export function EditDialog(props: {
             value={sequenceDraft}
             sequence={sequence}
             onChange={setSequenceDraft}
+          />
+        ) : null}
+        {calculable && props.field && formulaDraft ? (
+          <FormulaEditor
+            table={props.table}
+            field={props.field}
+            value={formulaDraft}
+            check={formulaCheck}
+            onChange={setFormulaDraft}
           />
         ) : null}
         {props.field?.kind === 'text' && !numbered ? (
@@ -469,6 +492,12 @@ export function EditDialog(props: {
                         sequence !== undefined &&
                         !sameSequence(sequence, props.field.sequence)
                           ? { sequence }
+                          : {}),
+                        ...(calculable &&
+                        formula !== undefined &&
+                        (formula?.expression ?? null) !==
+                          (props.field.formula?.expression ?? null)
+                          ? { formula }
                           : {}),
                         ...(numbered && props.field.format
                           ? { format: null }

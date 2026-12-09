@@ -9,6 +9,7 @@
  * (`visualBuilder.allowFieldRename`) outside production, and only to an unrestricted identity (root).
  */
 import type { DatabaseConnection } from '@nocobase/db';
+import { renameInFormula, type FieldFormula } from '../../shared/formulas.js';
 import { ApiError } from '@nocobase/app-server/router';
 
 import { DOCUMENTS_COLLECTION } from '../../shared/documents.js';
@@ -551,9 +552,12 @@ async function rewriteReferences(
     filter: { builderTable: rename.table } as never,
   })) {
     const requiredWhen = json<FieldCondition>(row.requiredWhen);
+    const formula = json<FieldFormula>(row.formula);
+    const expression = formula && renameInFormula(formula.expression, from, to);
     const moves = row.field === from;
     const retargets = requiredWhen?.field === from;
-    if (!moves && !retargets) continue;
+    const rewrites = !!formula && expression !== formula.expression;
+    if (!moves && !retargets && !rewrites) continue;
     const values = {
       transitions: json(row.transitions) ?? null,
       requiredWhen: retargets
@@ -562,6 +566,7 @@ async function rewriteReferences(
       format: row.format ?? null,
       defaultValue: json(row.defaultValue) ?? null,
       sequence: json(row.sequence) ?? null,
+      formula: formula ? { ...formula, expression } : null,
       restricted: row.restricted ? true : null,
       updatedAt: new Date(),
     };

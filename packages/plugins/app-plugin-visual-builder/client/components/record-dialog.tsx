@@ -10,6 +10,7 @@ import type {
 } from '../../shared/data.js';
 import {
   USER_ME,
+  writtenByBuilder,
   type FieldView,
   type TableView,
 } from '../../shared/tables.js';
@@ -366,15 +367,15 @@ export function RecordDialog(props: {
   const mayUpload =
     (props.table as Partial<DataTableView>).permissions?.update ?? true;
   const allFields = chosenFields(props.table, props.fields)
-    // A numbered field is shown on a saved record without being changed, and left out of a new one, which gets it.
+    // A numbered or calculated field is shown on a saved record without being changed, and left out of a new one.
     .map((field) =>
-      props.readOnly?.includes(field.name) || field.sequence
+      props.readOnly?.includes(field.name) || writtenByBuilder(field)
         ? { ...field, readOnly: true }
         : field,
     )
     .filter(
       (field) =>
-        !(field.sequence && !props.record) &&
+        !(writtenByBuilder(field) && !props.record) &&
         !(props.preset && field.name in props.preset) &&
         (field.kind !== 'attachment' || (mayUpload && !field.readOnly)),
     );
