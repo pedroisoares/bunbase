@@ -142,6 +142,7 @@ export function renamePageBlocks(
       ...block,
       fields: block.fields.map((name) => (name === from ? to : name)),
       ...(block.kind === 'related' && block.via === from ? { via: to } : {}),
+      ...(block.groupBy === from ? { groupBy: to } : {}),
       ...(block.views
         ? { views: block.views.map((view) => renameView(view, from, to)) }
         : {}),

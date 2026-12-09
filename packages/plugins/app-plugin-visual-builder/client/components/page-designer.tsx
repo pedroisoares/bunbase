@@ -36,6 +36,7 @@ import { movedTo } from '../lib/page-grid.js';
 import {
   blockProblems,
   blockTable,
+  groupFields,
   incomingLinks,
   moved,
   movedTab,
@@ -59,6 +60,8 @@ function InsertPoint(props: {
   readonly open: boolean;
   readonly full: boolean;
   readonly links: readonly IncomingLink[];
+  /** Whether the table has a choice field a kanban block may group by. */
+  readonly groupable: boolean;
   readonly onOpen: (open: boolean) => void;
   readonly onAdd: (kind: BlockKind) => void;
 }): ReactElement {
@@ -90,11 +93,16 @@ function InsertPoint(props: {
           key={kind}
           size='sm'
           variant='outline'
-          disabled={kind === 'related' && props.links.length === 0}
+          disabled={
+            (kind === 'related' && props.links.length === 0) ||
+            (kind === 'kanban' && !props.groupable)
+          }
           title={
             kind === 'related' && props.links.length === 0
               ? t('blocks.noLinks')
-              : t(`blocks.hints.${kind}`)
+              : kind === 'kanban' && !props.groupable
+                ? t('blocks.noChoiceField')
+                : t(`blocks.hints.${kind}`)
           }
           onClick={() => props.onAdd(kind)}
         >
@@ -309,6 +317,7 @@ function Designer(props: {
         open={insertAt === key}
         full={items.length >= MAX_BLOCKS}
         links={links}
+        groupable={groupFields(table).length > 0}
         onOpen={(open) => setInsertAt(open ? key : undefined)}
         onAdd={(kind) => add(at, kind, onTab)}
       />

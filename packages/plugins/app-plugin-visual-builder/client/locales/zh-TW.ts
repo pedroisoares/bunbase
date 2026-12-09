@@ -607,6 +607,10 @@ const zhTW: VisualBuilderResource = {
     },
   },
   blocks: {
+    noChoiceField: '此表格還沒有可用於分組的選項欄位。',
+    groupBy: '分欄依據',
+    groupByHint:
+      '一個選項欄位：每個選項是一欄，移動卡片會依其狀態規則變更該欄位。',
     filter: '只顯示符合以下條件的記錄',
     filterHint:
       '此區塊列出的每筆記錄都符合這些條件，無論選擇哪個檢視或搜尋，例如只顯示未關閉的工單。這不是權限：權限請使用角色。',
@@ -674,12 +678,14 @@ const zhTW: VisualBuilderResource = {
     },
     counts: '顯示每個檢視的記錄數',
     kinds: {
+      kanban: '看板',
       related: '關聯記錄',
       table: '表格',
       form: '表單',
       details: '詳情',
     },
     hints: {
+      kanban: '依選項分欄以卡片顯示記錄；拖曳卡片即可變更',
       related: '列出另一張表中關聯到所選記錄的記錄',
       table: '列出記錄，可選取一列',
       form: '新增一筆記錄',
@@ -839,6 +845,7 @@ const zhTW: VisualBuilderResource = {
     table: '資料表',
   },
   export: {
+    kanbanAsTable: '頁面 {{page}} 有 {{blocks}} 個看板區塊，匯出為表格區塊。',
     usersAsText:
       '«{{table}}» 的使用者欄位（{{fields}}）變為保存使用者 ID 的文字；產生的程式碼不檢查使用者，也不通知使用者。',
     documentsLeftOut: '這些資料表的 {{documents}} 份列印文件不會匯出。',
@@ -893,6 +900,14 @@ const zhTW: VisualBuilderResource = {
     mentionChoose: '— 選擇要提及的人 —',
     mentionNone: '— 沒有找到可以讀取此表格的人 —',
     mentionUnavailable: '— 無法列出人員 —',
+  },
+  kanban: {
+    noField: '此看板依一個你看不到或已不存在的欄位分組。',
+    noValue: '無值',
+    more_one: '還有 {{count}} 張卡片',
+    more_other: '還有 {{count}} 張卡片',
+    moveTo: '將記錄 {{id}} 移到',
+    moveToPlaceholder: '移到…',
   },
   history: {
     title: '歷史',

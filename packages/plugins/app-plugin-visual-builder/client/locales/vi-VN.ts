@@ -648,6 +648,10 @@ const viVN: VisualBuilderResource = {
     },
   },
   blocks: {
+    noChoiceField: 'Bảng chưa có trường lựa chọn để nhóm.',
+    groupBy: 'Cột theo',
+    groupByHint:
+      'Một trường lựa chọn: mỗi lựa chọn là một cột, và di chuyển thẻ sẽ đổi trường theo các trạng thái cho phép.',
     filter: 'Chỉ hiển thị các bản ghi',
     filterHint:
       'Mọi bản ghi khối này liệt kê đều thỏa các điều kiện này, dù người dùng chọn chế độ xem hay tìm kiếm nào, ví dụ chỉ các phiếu đang mở. Đây không phải là quyền: hãy dùng vai trò cho việc đó.',
@@ -715,12 +719,14 @@ const viVN: VisualBuilderResource = {
     },
     counts: 'Hiện số bản ghi của mỗi chế độ xem',
     kinds: {
+      kanban: 'Kanban',
       related: 'Bản ghi liên kết',
       table: 'Bảng',
       form: 'Biểu mẫu',
       details: 'Chi tiết',
     },
     hints: {
+      kanban: 'Các bản ghi dạng thẻ, mỗi lựa chọn một cột; kéo thẻ để thay đổi',
       related: 'Liệt kê các bản ghi của bảng khác liên kết đến bản ghi đã chọn',
       table: 'Liệt kê bản ghi; có thể chọn một dòng',
       form: 'Thêm một bản ghi',
@@ -881,6 +887,8 @@ const viVN: VisualBuilderResource = {
     table: 'Bảng',
   },
   export: {
+    kanbanAsTable:
+      'Trang {{page}} có {{blocks}} khối kanban, được xuất thành khối bảng.',
     usersAsText:
       'Các trường người dùng của «{{table}}» ({{fields}}) trở thành văn bản chứa id người dùng; mã được tạo không kiểm tra người dùng và không thông báo cho họ.',
     documentsLeftOut:
@@ -938,6 +946,15 @@ const viVN: VisualBuilderResource = {
     mentionChoose: '— Chọn người để nhắc đến —',
     mentionNone: '— Không tìm thấy ai được xem bảng này —',
     mentionUnavailable: '— Không thể liệt kê người —',
+  },
+  kanban: {
+    noField:
+      'Kanban này nhóm theo một trường bạn không xem được hoặc không còn tồn tại.',
+    noValue: 'Không có giá trị',
+    more_one: 'Thêm {{count}} thẻ',
+    more_other: 'Thêm {{count}} thẻ',
+    moveTo: 'Chuyển bản ghi {{id}} sang',
+    moveToPlaceholder: 'Chuyển sang…',
   },
   history: {
     title: 'Lịch sử',

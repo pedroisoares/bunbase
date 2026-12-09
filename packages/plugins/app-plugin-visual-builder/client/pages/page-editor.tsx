@@ -39,6 +39,7 @@ import {
   DESIGN_PARAM,
   blockProblems,
   blockTable,
+  groupFields,
   incomingLinks,
   moved,
   newBlock,
@@ -271,12 +272,15 @@ function Editor(props: {
               size='sm'
               disabled={
                 blocks.length >= MAX_BLOCKS ||
-                (kind === 'related' && links.length === 0)
+                (kind === 'related' && links.length === 0) ||
+                (kind === 'kanban' && groupFields(table).length === 0)
               }
               title={
                 kind === 'related' && links.length === 0
                   ? t('blocks.noLinks')
-                  : undefined
+                  : kind === 'kanban' && groupFields(table).length === 0
+                    ? t('blocks.noChoiceField')
+                    : undefined
               }
               onClick={() => {
                 const [link] = links;
