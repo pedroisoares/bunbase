@@ -25,7 +25,11 @@ export function suggestName(title: string, maxLength = 40): string {
 
 /** The translation key of the message for a failed request, by the reason the server gave. */
 export function errorKey(error: unknown): string {
-  const reason = error instanceof ApiClientError ? error.reason : undefined;
+  return reasonKey(error instanceof ApiClientError ? error.reason : undefined);
+}
+
+/** The translation key of the message for an error's `reason`, or of the generic message for one the page does not know. */
+export function reasonKey(reason: string | undefined): string {
   switch (reason) {
     case 'TABLE_EXISTS':
     case 'FIELD_EXISTS':
@@ -59,6 +63,7 @@ export function errorKey(error: unknown): string {
     case 'NOT_RECORD_OWNER':
     case 'FIELD_NOT_CHANGEABLE':
     case 'FIELD_IN_FORMULA':
+    case 'BATCH_UNIQUE_FIELD':
       return `errors.${reason}`;
     default:
       return 'errors.unknown';

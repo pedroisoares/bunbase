@@ -202,6 +202,8 @@ const viVN: VisualBuilderResource = {
     close: 'Đóng',
   },
   errors: {
+    BATCH_UNIQUE_FIELD:
+      'Trường duy nhất không thể có cùng một giá trị ở nhiều bản ghi.',
     FIELD_IN_FORMULA:
       'Các trường tính toán khác đang đọc trường này: hãy sửa công thức của chúng trước.',
     TABLE_RECORDS_LINKED:
@@ -1023,6 +1025,27 @@ const viVN: VisualBuilderResource = {
     more_other: 'Thêm {{count}} thẻ',
     moveTo: 'Chuyển bản ghi {{id}} sang',
     moveToPlaceholder: 'Chuyển sang…',
+  },
+  batch: {
+    select: 'Chọn bản ghi {{id}}',
+    selectPage: 'Chọn mọi bản ghi trên trang này',
+    selected_one: 'Đã chọn {{count}}',
+    selected_other: 'Đã chọn {{count}}',
+    edit: 'Sửa mục đã chọn',
+    clear: 'Bỏ chọn',
+    title_one: 'Sửa {{count}} bản ghi',
+    title_other: 'Sửa {{count}} bản ghi',
+    description:
+      'Đánh dấu các trường cần đổi và điền vào; các trường khác giữ nguyên như ở mỗi bản ghi. Mỗi bản ghi được đổi như khi sửa riêng, với lịch sử và quy tắc của nó.',
+    change: 'Đổi «{{field}}»',
+    chooseField: 'Đánh dấu ít nhất một trường cần đổi.',
+    noFields: 'Không trường nào có thể đổi cho nhiều bản ghi cùng lúc.',
+    apply_one: 'Áp dụng cho {{count}} bản ghi',
+    apply_other: 'Áp dụng cho {{count}} bản ghi',
+    updated_one: 'Đã đổi {{count}} bản ghi.',
+    updated_other: 'Đã đổi {{count}} bản ghi.',
+    failed_one: '{{count}} bản ghi không được đổi:',
+    failed_other: '{{count}} bản ghi không được đổi:',
   },
   trash: {
     button: 'Thùng rác',

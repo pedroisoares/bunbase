@@ -290,6 +290,7 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderListPeople',
       'visualBuilderListLinkOptions',
       'visualBuilderImportRecords',
+      'visualBuilderBatchUpdateRecords',
       'visualBuilderGetRecord',
       'visualBuilderUpdateRecord',
       'visualBuilderDeleteRecord',
@@ -1811,5 +1812,133 @@ describe('/api/visualBuilder/data/{table}/trash', () => {
         )
       ).json(),
     ).toMatchObject({ data: { notes: 'secret' } });
+  });
+});
+
+describe('POST /api/visualBuilder/data/{table}/records/batchUpdate', () => {
+  test('changes every record the caller may change, lists the others with the reason, and refuses a unique field', async ({
+    connection,
+  }) => {
+    let identity: Identity = { signedIn: true, holds: ['use', 'manage'] };
+    const { router } = await application(() => identity, connection, {
+      roles: {},
+      people: { 'u-ana': [], 'u-bia': [] },
+    });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/tables',
+          json({
+            ...loans,
+            fields: [
+              ...loans.fields,
+              { name: 'code', kind: 'text', title: 'Code', unique: true },
+              {
+                name: 'status',
+                kind: 'choice',
+                title: 'Status',
+                choices: ['open', 'closed'],
+              },
+              { name: 'hours', kind: 'integer', title: 'Hours' },
+            ],
+          }),
+        )
+      ).status,
+    ).toBe(201);
+    const create = async (borrower: string) =>
+      (
+        (await (
+          await router.request(
+            '/visualBuilder/data/loanRequests/records',
+            json({ values: { borrower } }),
+          )
+        ).json()) as { data: { id: number } }
+      ).data.id;
+    identity = {
+      signedIn: true,
+      holds: [
+        'loanRequests.readOwn',
+        'loanRequests.create',
+        'loanRequests.updateOwn',
+      ],
+      user: 'u-ana',
+    };
+    const ana = [await create('Ana'), await create('Ana 2')];
+    identity = { ...identity, user: 'u-bia' };
+    const bia = await create('Bia');
+    identity = { ...identity, user: 'u-ana' };
+    const batch = (body: unknown) =>
+      router.request(
+        '/visualBuilder/data/loanRequests/records/batchUpdate',
+        json(body),
+      );
+
+    // Bia's record is not found for Ana, and a record that does not exist is listed too; Ana's are changed.
+    const answer = await batch({
+      ids: [...ana, bia, 999],
+      values: { status: 'closed', hours: 4 },
+    });
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({
+      data: {
+        updated: ana,
+        failed: [
+          { id: bia, reason: 'RECORD_NOT_FOUND', message: expect.any(String) },
+          { id: 999, reason: 'RECORD_NOT_FOUND', message: expect.any(String) },
+        ],
+      },
+    });
+    const listed = (await (
+      await router.request('/visualBuilder/data/loanRequests/records')
+    ).json()) as { data: { id: number; status: string; hours: number }[] };
+    expect(
+      listed.data.map(({ id, status, hours }) => ({ id, status, hours })),
+    ).toEqual(
+      expect.arrayContaining(
+        ana.map((id) => ({ id, status: 'closed', hours: 4 })),
+      ),
+    );
+    const history = (await (
+      await router.request(
+        `/visualBuilder/data/loanRequests/records/${ana[0]}/changes`,
+      )
+    ).json()) as { data: { event: string }[] };
+    expect(history.data[0]).toMatchObject({ event: 'updated' });
+
+    // Values that do not fit name the field; a unique field is refused for more than one record.
+    expect(
+      await (await batch({ ids: ana, values: { status: 'lost' } })).json(),
+    ).toEqual({
+      data: {
+        updated: [],
+        failed: ana.map((id) => ({
+          id,
+          reason: 'INVALID_INPUT',
+          message: expect.any(String),
+          fields: ['status'],
+        })),
+      },
+    });
+    const unique = await batch({ ids: ana, values: { code: 'X' } });
+    expect(unique.status).toBe(400);
+    expect(await unique.json()).toMatchObject({
+      error: { reason: 'BATCH_UNIQUE_FIELD' },
+    });
+    expect((await batch({ ids: [ana[0]], values: { code: 'X' } })).status).toBe(
+      200,
+    );
+    expect((await batch({ ids: [], values: { hours: 1 } })).status).toBe(400);
+    expect((await batch({ ids: ana, values: {} })).status).toBe(400);
+    expect(
+      (await batch({ ids: [ana[0], ana[0]], values: { hours: 1 } })).status,
+    ).toBe(400);
+
+    // Without «update» on the table, nothing is changed.
+    identity = {
+      signedIn: true,
+      holds: ['loanRequests.read'],
+      user: 'u-ana',
+    };
+    expect((await batch({ ids: ana, values: { hours: 1 } })).status).toBe(403);
   });
 });

@@ -202,6 +202,8 @@ const enUS = {
     close: 'Close',
   },
   errors: {
+    BATCH_UNIQUE_FIELD:
+      'A unique field cannot take the same value in several records.',
     FIELD_IN_FORMULA:
       'Other calculated fields read this field: change their formulas first.',
     TABLE_RECORDS_LINKED:
@@ -1026,6 +1028,27 @@ const enUS = {
     more_other: '{{count}} more cards',
     moveTo: 'Move record {{id}} to',
     moveToPlaceholder: 'Move to…',
+  },
+  batch: {
+    select: 'Select record {{id}}',
+    selectPage: 'Select every record on this page',
+    selected_one: '{{count}} selected',
+    selected_other: '{{count}} selected',
+    edit: 'Edit selected',
+    clear: 'Clear selection',
+    title_one: 'Edit {{count}} record',
+    title_other: 'Edit {{count}} records',
+    description:
+      'Tick the fields to change and fill them in; the other fields stay as each record has them. Each record is changed as if it were edited alone, with its history and rules.',
+    change: 'Change «{{field}}»',
+    chooseField: 'Tick at least one field to change.',
+    noFields: 'None of the fields can be changed in several records at once.',
+    apply_one: 'Apply to {{count}} record',
+    apply_other: 'Apply to {{count}} records',
+    updated_one: '{{count}} record changed.',
+    updated_other: '{{count}} records changed.',
+    failed_one: '{{count}} record was not changed:',
+    failed_other: '{{count}} records were not changed:',
   },
   trash: {
     button: 'Trash',

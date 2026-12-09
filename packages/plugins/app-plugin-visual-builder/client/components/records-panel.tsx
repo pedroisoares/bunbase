@@ -4,6 +4,7 @@ import {
   ArchiveRestore,
   Eraser,
   FileUp,
+  ListChecks,
   Lock,
   Pencil,
   Plus,
@@ -31,6 +32,7 @@ import { editableFields } from '../lib/record-values.js';
 import { ExportCsvButton } from './export-csv-button.js';
 import { ImportDialog } from './import-dialog.js';
 import { TrashDialog } from './trash-dialog.js';
+import { BatchEditDialog } from './batch-edit-dialog.js';
 import { RecordDialog } from './record-dialog.js';
 import { useRecordQuery } from '../lib/use-record-query.js';
 import { QueryBar, SortHeader } from './record-query.js';
@@ -99,6 +101,7 @@ type Open =
   | { readonly kind: 'import' }
   | { readonly kind: 'empty' }
   | { readonly kind: 'trash' }
+  | { readonly kind: 'batch'; readonly ids: readonly number[] }
   | { readonly kind: 'edit'; readonly record: BuilderRecord }
   | { readonly kind: 'delete'; readonly record: BuilderRecord };
 
@@ -163,6 +166,25 @@ function RecordsList(props: {
   const total = records.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / RECORDS_PAGE_SIZE));
   const close = () => setOpen(undefined);
+  const [selected, setSelected] = useState<ReadonlySet<number>>(
+    () => new Set(),
+  );
+  // Only the records shown that the person may change can be chosen, so a selection never outlives its page.
+  const selectable = (records.data?.records ?? []).filter((record) =>
+    mayChange(permissions, 'update', record),
+  );
+  const chosen = selectable
+    .filter((record) => selected.has(record.id))
+    .map((record) => record.id);
+  const select = (ids: readonly number[], on: boolean) => {
+    const next = new Set(selected);
+    for (const id of ids) {
+      if (on) next.add(id);
+      else next.delete(id);
+    }
+    setSelected(next);
+  };
+  const selecting = permissions.update && selectable.length > 0;
 
   return (
     <div className='space-y-3'>
@@ -217,6 +239,27 @@ function RecordsList(props: {
         </div>
       </div>
       <QueryBar {...state.bar} />
+      {chosen.length ? (
+        <div className='flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm'>
+          <span role='status'>
+            {t('batch.selected', { count: chosen.length })}
+          </span>
+          <Button
+            size='sm'
+            onClick={() => setOpen({ kind: 'batch', ids: chosen })}
+          >
+            <ListChecks data-icon='inline-start' />
+            {t('batch.edit')}
+          </Button>
+          <Button
+            size='sm'
+            variant='ghost'
+            onClick={() => setSelected(new Set())}
+          >
+            {t('batch.clear')}
+          </Button>
+        </div>
+      ) : null}
       {records.isError ? (
         <p role='alert' className='text-sm text-destructive'>
           {t('records.loadFailed')}
@@ -234,6 +277,22 @@ function RecordsList(props: {
           <table className='w-full text-sm'>
             <thead>
               <tr className='border-b text-left text-muted-foreground'>
+                {selecting ? (
+                  <th className='w-8 py-2 pr-2'>
+                    <input
+                      type='checkbox'
+                      className='size-4'
+                      aria-label={t('batch.selectPage')}
+                      checked={chosen.length === selectable.length}
+                      onChange={(event) =>
+                        select(
+                          selectable.map((record) => record.id),
+                          event.target.checked,
+                        )
+                      }
+                    />
+                  </th>
+                ) : null}
                 <th className='py-2 pr-3 font-medium'>
                   {id ? (
                     <SortHeader
@@ -279,6 +338,21 @@ function RecordsList(props: {
             <tbody>
               {records.data.records.map((record) => (
                 <tr key={record.id} className='border-b last:border-0'>
+                  {selecting ? (
+                    <td className='py-2 pr-2 align-top'>
+                      {mayChange(permissions, 'update', record) ? (
+                        <input
+                          type='checkbox'
+                          className='size-4'
+                          aria-label={t('batch.select', { id: record.id })}
+                          checked={selected.has(record.id)}
+                          onChange={(event) =>
+                            select([record.id], event.target.checked)
+                          }
+                        />
+                      ) : null}
+                    </td>
+                  ) : null}
                   <td className='py-2 pr-3 align-top text-muted-foreground'>
                     {record.id}
                   </td>
@@ -356,6 +430,14 @@ function RecordsList(props: {
       ) : null}
       {open?.kind === 'import' ? (
         <ImportDialog table={view} replace={props.manage} onClose={close} />
+      ) : null}
+      {open?.kind === 'batch' ? (
+        <BatchEditDialog
+          table={view}
+          ids={open.ids}
+          onClose={close}
+          onUpdated={(ids) => select(ids, false)}
+        />
       ) : null}
       {open?.kind === 'trash' ? (
         <TrashDialog table={view} onClose={close} />

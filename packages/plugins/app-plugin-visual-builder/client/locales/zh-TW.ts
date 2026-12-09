@@ -187,6 +187,7 @@ const zhTW: VisualBuilderResource = {
     close: '關閉',
   },
   errors: {
+    BATCH_UNIQUE_FIELD: '唯一欄位不能在多筆記錄中取相同的值。',
     FIELD_IN_FORMULA: '其他計算欄位讀取此欄位：請先修改它們的公式。',
     TABLE_RECORDS_LINKED:
       '其他資料表的記錄連結到此資料表的記錄。請先清空這些資料表，或清除其記錄中的這些欄位。',
@@ -973,6 +974,27 @@ const zhTW: VisualBuilderResource = {
     more_other: '還有 {{count}} 張卡片',
     moveTo: '將記錄 {{id}} 移到',
     moveToPlaceholder: '移到…',
+  },
+  batch: {
+    select: '選擇記錄 {{id}}',
+    selectPage: '選擇本頁所有記錄',
+    selected_one: '已選擇 {{count}} 筆',
+    selected_other: '已選擇 {{count}} 筆',
+    edit: '編輯所選記錄',
+    clear: '清除選擇',
+    title_one: '編輯 {{count}} 筆記錄',
+    title_other: '編輯 {{count}} 筆記錄',
+    description:
+      '勾選要修改的欄位並填寫；其他欄位保持各筆記錄原有的值。每筆記錄都像單獨編輯一樣被修改，並保留其歷史、觸發其規則。',
+    change: '修改「{{field}}」',
+    chooseField: '請至少勾選一個要修改的欄位。',
+    noFields: '沒有可以同時在多筆記錄中修改的欄位。',
+    apply_one: '套用到 {{count}} 筆記錄',
+    apply_other: '套用到 {{count}} 筆記錄',
+    updated_one: '已修改 {{count}} 筆記錄。',
+    updated_other: '已修改 {{count}} 筆記錄。',
+    failed_one: '{{count}} 筆記錄未修改：',
+    failed_other: '{{count}} 筆記錄未修改：',
   },
   trash: {
     button: '資源回收筒',
