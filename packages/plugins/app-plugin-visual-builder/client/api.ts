@@ -31,6 +31,11 @@ import type {
   TrashEntry,
 } from '../shared/data.js';
 import type {
+  TemplateInput,
+  TemplatePatch,
+  TemplateView,
+} from '../shared/templates.js';
+import type {
   DocumentInput,
   DocumentPatch,
   DocumentView,
@@ -1342,6 +1347,95 @@ export function useDocumentAction(): UseMutationResult<
       }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: documentsKey }),
+  });
+}
+
+const templatesKey = ['visualBuilder', 'templates'];
+
+/** Reads `GET /api/visualBuilder/templates?table=`: the record templates of a table, for the builder. */
+export function useTemplates(
+  table: string,
+): UseQueryResult<readonly TemplateView[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...templatesKey, table],
+    queryFn: async () =>
+      (
+        await api.request<{ data: TemplateView[] }>({
+          path: `${base}/templates`,
+          query: { table },
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/data/{table}/templates`: the templates a new record of the table may start from. */
+export function useTableTemplates(
+  table: string,
+  enabled = true,
+): UseQueryResult<readonly TemplateView[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...templatesKey, 'data', table],
+    enabled,
+    queryFn: async () =>
+      (
+        await api.request<{ data: TemplateView[] }>({
+          path: `${base}/data/${encodeURIComponent(table)}/templates`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type TemplateAction =
+  | { readonly type: 'create'; readonly template: TemplateInput }
+  | {
+      readonly type: 'update';
+      readonly name: string;
+      readonly patch: TemplatePatch;
+    }
+  | { readonly type: 'delete'; readonly name: string };
+
+/** Creates, changes or deletes a record template through `/api/visualBuilder/templates`. */
+export function useTemplateAction(): UseMutationResult<
+  TemplateView | undefined,
+  Error,
+  TemplateAction
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: TemplateAction) => {
+      switch (action.type) {
+        case 'create':
+          return (
+            await api.request<{ data: TemplateView }>({
+              path: `${base}/templates`,
+              method: 'POST',
+              json: action.template,
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: TemplateView }>({
+              path: `${base}/templates/${encodeURIComponent(action.name)}`,
+              method: 'PATCH',
+              json: action.patch,
+            })
+          ).data;
+        case 'delete':
+          await api.request({
+            path: `${base}/templates/${encodeURIComponent(action.name)}`,
+            method: 'DELETE',
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: templatesKey }),
   });
 }
 

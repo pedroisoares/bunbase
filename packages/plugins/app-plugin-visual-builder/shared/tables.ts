@@ -364,6 +364,7 @@ export interface FieldRenameResult {
     readonly pages: number;
     readonly rules: number;
     readonly documents: number;
+    readonly templates: number;
     readonly behaviours: number;
     readonly history: number;
     readonly files: number;
