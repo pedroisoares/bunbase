@@ -366,7 +366,11 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderListExternalDataTables',
       'visualBuilderGetExternalDataTable',
       'visualBuilderListExternalRecords',
+      'visualBuilderCreateExternalRecord',
       'visualBuilderGetExternalRecord',
+      'visualBuilderUpdateExternalRecord',
+      'visualBuilderDeleteExternalRecord',
+      'visualBuilderListExternalChanges',
     ]);
   });
 

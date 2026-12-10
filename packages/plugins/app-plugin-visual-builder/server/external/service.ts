@@ -7,25 +7,36 @@
  * a name from a request: a request names a registered table and its fields, and both are checked against what was
  * registered before anything reaches the database. Values are always bound as parameters. Every read is bounded (a page
  * of at most 100 records, a timeout) and pages by key rather than by offset, so a table of millions of records costs
- * the same on its last page as on its first. Nothing here writes to an external database.
+ * the same on its last page as on its first.
+ *
+ * Writing changes one record at a time, in a transaction that is rolled back unless exactly that record changed, only
+ * on a table a manager made writable, of a connection listed in `visualBuilder.externalWrites`. Every value is checked
+ * against the rules inferred from the schema before the database sees it, and every write is kept in
+ * `visualBuilderExternalChanges` with who made it and the values before and after.
  */
 import { ApiError } from '@nocobase/app-server/router';
 import type {
   ConnectionConfig,
   DatabaseConnection,
+  FilterBuilder,
   PhysicalCollectionSchema,
 } from '@nocobase/db';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
   DEFAULT_EXTERNAL_PAGE_SIZE,
+  EXTERNAL_CHANGES_COLLECTION,
   EXTERNAL_QUERY_TIMEOUT,
   EXTERNAL_TABLES_COLLECTION,
+  MAX_EXTERNAL_CHANGES_PAGE_SIZE,
   MAX_EXTERNAL_PAGE_SIZE,
   MAX_PHYSICAL_TABLES,
+  creatable,
   filterable,
   recordKey,
   sortable,
+  updatable,
+  type ExternalChangeView,
   type ExternalCondition,
   type ExternalConnectionView,
   type ExternalFieldView,
@@ -38,8 +49,10 @@ import {
   type ExternalTablePatch,
   type ExternalTableView,
   type ExternalValue,
+  type ExternalWriteAction,
   type PhysicalTableOption,
 } from '../../shared/external.js';
+import { formatProblem, meetsFormat } from '../../shared/formats.js';
 import {
   applyChoices,
   choiceProblems,
@@ -57,6 +70,8 @@ export interface ExternalTablesConfig {
   readonly connections: Readonly<Record<string, ConnectionConfig>>;
   /** `visualBuilder.externalConnections`: the external connections the builder may read. */
   readonly allowed: readonly string[];
+  /** `visualBuilder.externalWrites`: those of them whose records may also be written. */
+  readonly writable?: readonly string[];
 }
 
 /**
@@ -78,6 +93,15 @@ interface QueryBuilder extends PromiseLike<Record<string, unknown>[]> {
   limit(count: number): QueryBuilder;
   offset(count: number): QueryBuilder;
   timeout(milliseconds: number, options?: { cancel?: boolean }): QueryBuilder;
+  insert(values: Record<string, unknown>): WriteBuilder;
+  update(values: Record<string, unknown>): WriteBuilder;
+  delete(): WriteBuilder;
+}
+
+/** A write: it answers the rows it changed, or the inserted row's key, as each dialect does. */
+interface WriteBuilder extends PromiseLike<unknown> {
+  returning(columns: readonly string[]): WriteBuilder;
+  timeout(milliseconds: number, options?: { cancel?: boolean }): WriteBuilder;
 }
 
 type Client = ((table: string) => QueryBuilder) & {
@@ -100,6 +124,15 @@ function externalTableNotFound(name: string): ApiError {
     reason: 'EXTERNAL_TABLE_NOT_FOUND',
     domain,
     message: `The builder has no external table "${name}".`,
+  });
+}
+
+function recordNotFound(name: string, key: string): ApiError {
+  return new ApiError({
+    status: 'NOT_FOUND',
+    reason: 'RECORD_NOT_FOUND',
+    domain,
+    message: `The external table "${name}" has no record ${key}.`,
   });
 }
 
@@ -259,6 +292,195 @@ function bindValue(field: ExternalFieldView, value: unknown): unknown {
   }
 }
 
+/** A whole number, as a number or as the text of one too large for a number. */
+const INTEGER = /^-?\d+$/;
+const DECIMAL = /^-?\d+(\.\d+)?$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** What is wrong with `value` for `field`, by the rules inferred from its schema; undefined when nothing is. */
+export function valueProblem(
+  field: ExternalFieldView,
+  value: ExternalValue,
+): string | undefined {
+  if (value === null)
+    return field.nullable ? undefined : `"${field.title}" needs a value.`;
+  const { min, max, maxLength } = field.limits ?? {};
+  const range = (number: number): string | undefined =>
+    min !== undefined && number < min
+      ? `"${field.title}" is at least ${String(min)}.`
+      : max !== undefined && number > max
+        ? `"${field.title}" is at most ${String(max)}.`
+        : undefined;
+  switch (field.kind) {
+    case 'integer':
+      if (
+        !(typeof value === 'number' && Number.isSafeInteger(value)) &&
+        !(typeof value === 'string' && INTEGER.test(value))
+      )
+        return `"${field.title}" holds whole numbers.`;
+      return range(Number(value));
+    case 'decimal':
+      if (
+        !(typeof value === 'number' && Number.isFinite(value)) &&
+        !(typeof value === 'string' && DECIMAL.test(value))
+      )
+        return `"${field.title}" holds numbers.`;
+      return range(Number(value));
+    case 'boolean':
+      return typeof value === 'boolean'
+        ? undefined
+        : `"${field.title}" holds yes or no.`;
+    case 'date':
+      return typeof value === 'string' &&
+        DAY.test(value) &&
+        !Number.isNaN(new Date(`${value}T00:00:00Z`).getTime())
+        ? undefined
+        : `"${field.title}" holds dates as YYYY-MM-DD.`;
+    case 'datetime':
+      return typeof value === 'string' &&
+        !Number.isNaN(new Date(value).getTime())
+        ? undefined
+        : `"${field.title}" holds dates and times.`;
+    case 'json':
+      if (typeof value !== 'string') return `"${field.title}" holds JSON.`;
+      try {
+        JSON.parse(value);
+        return undefined;
+      } catch {
+        return `"${field.title}" holds JSON.`;
+      }
+    case 'choice': {
+      if (typeof value !== 'string')
+        return `"${field.title}" holds one of its choices.`;
+      const picked = field.multiple ? value.split(',') : [value];
+      const choices = field.choices ?? [];
+      return choices.length && picked.some((item) => !choices.includes(item))
+        ? `"${field.title}" holds ${field.multiple ? 'some' : 'one'} of: ${choices.join(', ')}.`
+        : undefined;
+    }
+    case 'text':
+    case 'longText': {
+      if (typeof value !== 'string') return `"${field.title}" holds text.`;
+      if (maxLength !== undefined && [...value].length > maxLength)
+        return `"${field.title}" holds at most ${String(maxLength)} characters.`;
+      if (UUID_TYPE.test(field.nativeType) && !UUID.test(value))
+        return `"${field.title}" holds UUIDs such as 123e4567-e89b-12d3-a456-426614174000.`;
+      if (field.format && value !== '' && !meetsFormat(field.format, value))
+        return `"${field.title}": ${formatProblem(field.format)}`;
+      return undefined;
+    }
+    default:
+      return `"${field.title}" cannot be written.`;
+  }
+}
+
+/** A checked value as the database of `dialect` stores it in `field`. */
+function storedValue(
+  field: ExternalFieldView,
+  value: ExternalValue,
+  dialect: string,
+): unknown {
+  if (value === null) return null;
+  switch (field.kind) {
+    case 'boolean':
+      // Only a PostgreSQL boolean takes true and false; a bit or tinyint(1) column, and SQLite, take 1 and 0.
+      return dialect === 'postgres' && /^bool/i.test(field.nativeType)
+        ? value
+        : value
+          ? 1
+          : 0;
+    case 'datetime':
+      // SQLite has no date type: an instant is kept as the text the builder reads back.
+      return dialect === 'sqlite'
+        ? new Date(String(value)).toISOString()
+        : new Date(String(value));
+    default:
+      return value;
+  }
+}
+
+/** How the database refused a write, from the error its driver raised: undefined when it did not refuse it. */
+function refusal(
+  error: unknown,
+): 'duplicate' | 'reference' | 'rule' | undefined {
+  if (!(error instanceof Error)) return undefined;
+  const code: unknown = Reflect.get(error, 'code');
+  const number: unknown = Reflect.get(error, 'number');
+  const text = typeof code === 'string' ? code : '';
+  if (
+    text === '23505' ||
+    text === 'ER_DUP_ENTRY' ||
+    text === 'SQLITE_CONSTRAINT_UNIQUE' ||
+    text === 'SQLITE_CONSTRAINT_PRIMARYKEY' ||
+    number === 2627 ||
+    number === 2601
+  )
+    return 'duplicate';
+  if (
+    text === '23503' ||
+    text.startsWith('ER_NO_REFERENCED_ROW') ||
+    text.startsWith('ER_ROW_IS_REFERENCED') ||
+    text === 'SQLITE_CONSTRAINT_FOREIGNKEY' ||
+    (number === 547 && /FOREIGN KEY|REFERENCE/i.test(error.message))
+  )
+    return 'reference';
+  if (
+    /^2[23]/.test(text) ||
+    text.startsWith('SQLITE_CONSTRAINT') ||
+    /^(ER_BAD_NULL|ER_CHECK_CONSTRAINT|ER_DATA_TOO_LONG|ER_TRUNCATED|WARN_DATA_TRUNCATED|ER_WARN_DATA_OUT_OF_RANGE|ER_NO_DEFAULT_FOR_FIELD|ER_WRONG_VALUE|ER_INVALID_JSON)/.test(
+      text,
+    ) ||
+    (typeof number === 'number' &&
+      [515, 547, 2628, 8152, 245, 8114, 241, 242, 220, 8115].includes(number))
+  )
+    return 'rule';
+  return undefined;
+}
+
+function writeRefused(
+  table: ExternalTableView,
+  kind: 'duplicate' | 'reference' | 'rule',
+  error: Error,
+): ApiError {
+  switch (kind) {
+    case 'duplicate':
+      return new ApiError({
+        status: 'ALREADY_EXISTS',
+        reason: 'EXTERNAL_DUPLICATE',
+        domain,
+        message: `Another record of "${table.title}" already holds one of these values.`,
+      });
+    case 'reference':
+      return new ApiError({
+        status: 'FAILED_PRECONDITION',
+        reason: 'EXTERNAL_REFERENCE',
+        domain,
+        message: `The record of "${table.title}" links to a record that does not exist, or other records link to it.`,
+      });
+    default:
+      return new ApiError({
+        status: 'INVALID_ARGUMENT',
+        reason: 'EXTERNAL_WRITE_REJECTED',
+        domain,
+        message: `The database refused the record of "${table.title}": ${error.message.slice(0, 500)}`,
+      });
+  }
+}
+
+/** The values of a record kept in the history, by field name. */
+type Values = Record<string, ExternalValue>;
+
+interface StoredChange {
+  readonly id: unknown;
+  readonly externalTable: string;
+  readonly action: string;
+  readonly recordKey: string;
+  readonly valuesBefore: unknown;
+  readonly valuesAfter: unknown;
+  readonly actor: string | null;
+  readonly at: unknown;
+}
+
 interface CursorState {
   readonly sort: string;
   readonly direction: 'asc' | 'desc';
@@ -338,7 +560,7 @@ export class VisualBuilderExternalTables {
 
   /** The connections the builder may read: external, and listed in `visualBuilder.externalConnections`. */
   public connections(): ExternalConnectionView[] {
-    const { connections, allowed } = this.config();
+    const { connections, allowed, writable = [] } = this.config();
     return [...new Set(allowed)]
       .filter(
         (name) =>
@@ -358,6 +580,7 @@ export class VisualBuilderExternalTables {
           ...(config.dialect !== 'sqlite' && typeof database === 'string'
             ? { databaseName: database }
             : {}),
+          writable: writable.includes(name),
         };
       });
   }
@@ -561,6 +784,22 @@ export class VisualBuilderExternalTables {
     const table = this.view(row);
     const problems = choiceProblems(table, patch.fields);
     if (problems.length) throw invalid(problems);
+    if (patch.writable === true) {
+      if (table.readOnlyReason)
+        throw new ApiError({
+          status: 'FAILED_PRECONDITION',
+          reason: 'EXTERNAL_TABLE_READ_ONLY',
+          domain,
+          message: `"${table.title}" can only be read: it is ${table.readOnlyReason === 'view' ? 'a view' : 'a table without a primary key'}.`,
+        });
+      if (!this.connectionWritable(table.connection))
+        throw new ApiError({
+          status: 'FAILED_PRECONDITION',
+          reason: 'EXTERNAL_WRITES_DISABLED',
+          domain,
+          message: `The records of "${table.connection}" cannot be written; list it in visualBuilder.externalWrites.`,
+        });
+    }
     const kept = mergeChoices(json<ExternalTablePatch>(row.choices), patch);
     const draft = applyChoices(json<ExternalTableDraft>(row.definition), patch);
     await this.save(name, draft, kept);
@@ -806,37 +1045,18 @@ export class VisualBuilderExternalTables {
     access: ExternalReadAccess,
   ): Promise<ExternalRecord> {
     const table = await this.get(name);
-    const notFound = () =>
-      new ApiError({
-        status: 'NOT_FOUND',
-        reason: 'RECORD_NOT_FOUND',
-        domain,
-        message: `The external table "${name}" has no record ${key}.`,
-      });
-    if (table.primaryKey.length === 0) throw notFound();
-    let parts: unknown;
-    try {
-      parts = JSON.parse(key);
-    } catch {
-      throw notFound();
-    }
-    if (!Array.isArray(parts) || parts.length !== table.primaryKey.length)
-      throw notFound();
+    const parts = this.keyParts(table, key);
+    if (!parts) throw recordNotFound(name, key);
     const fields = this.readable(table, access);
-    const all = new Map(table.fields.map((field) => [field.name, field]));
     const client = await this.client(table.connection);
     const dialect = this.external(table.connection).dialect;
-    let builder = this.from(client, table).select([
-      ...new Set([...fields.map((field) => field.name), ...table.primaryKey]),
-    ]);
-    for (const [index, column] of table.primaryKey.entries()) {
-      const field = all.get(column) as ExternalFieldView;
-      builder = builder.where(
-        column,
-        '=',
-        bindValue(field, (parts as unknown[])[index]),
-      );
-    }
+    let builder = this.whereKey(
+      this.from(client, table).select([
+        ...new Set([...fields.map((field) => field.name), ...table.primaryKey]),
+      ]),
+      table,
+      parts,
+    );
     builder = builder
       .limit(1)
       .timeout(EXTERNAL_QUERY_TIMEOUT, { cancel: CANCELLABLE.has(dialect) });
@@ -847,8 +1067,392 @@ export class VisualBuilderExternalTables {
       throw await this.failure(table, error);
     }
     const row = rows[0];
-    if (!row) throw notFound();
+    if (!row) throw recordNotFound(name, key);
     return this.toRecord(table, fields, row);
+  }
+
+  /** Whether the records of `table` may be written: a manager allowed it, and its connection may be written. */
+  public writable(table: ExternalTableView): boolean {
+    return (
+      table.writable &&
+      !table.readOnlyReason &&
+      this.connectionWritable(table.connection)
+    );
+  }
+
+  /**
+   * Creates one record with `values`, after checking each against the rules inferred from the schema, and answers it
+   * as the database keeps it, with the values it filled. Only fields the writer may read and the database does not
+   * fill may be written.
+   */
+  public async create(
+    name: string,
+    values: Readonly<Record<string, ExternalValue>>,
+    access: ExternalReadAccess,
+    actor?: string,
+  ): Promise<ExternalRecord> {
+    const table = await this.writableTable(name);
+    const fields = this.readable(table, access);
+    const checked = this.checked(table, fields, values, 'create');
+    const dialect = this.external(table.connection).dialect;
+    const stored = this.stored(table, checked, dialect);
+    const generated = table.primaryKey.filter(
+      (column) => !Object.hasOwn(checked, column),
+    );
+    const all = new Map(table.fields.map((field) => [field.name, field]));
+    const key = await this.inTransaction(table, async (client) => {
+      let insert = this.from(client, table).insert(stored);
+      // MySQL answers an inserted row's auto-increment, every other dialect the columns it is asked for.
+      if (generated.length && dialect !== 'mysql')
+        insert = insert.returning(table.primaryKey);
+      const answer = await insert.timeout(EXTERNAL_QUERY_TIMEOUT, {
+        cancel: CANCELLABLE.has(dialect),
+      });
+      const first: unknown = Array.isArray(answer) ? answer[0] : undefined;
+      const parts = table.primaryKey.map((column): ExternalValue => {
+        const field = all.get(column) as ExternalFieldView;
+        if (Object.hasOwn(checked, column)) return checked[column] ?? null;
+        const raw: unknown =
+          first !== null && typeof first === 'object'
+            ? Reflect.get(first, column)
+            : generated.length === 1
+              ? first
+              : undefined;
+        return normalizeValue(field, raw);
+      });
+      return parts.some((part) => part === null) ? undefined : recordKey(parts);
+    });
+    await this.remember(table, 'create', key ?? '', undefined, checked, actor);
+    if (key === undefined) return { key: '', values: checked };
+    try {
+      return await this.record(name, key, access);
+    } catch {
+      return { key, values: checked };
+    }
+  }
+
+  /** Changes the fields `values` names on one record, the primary key excepted, checked as `create` checks them. */
+  public async change(
+    name: string,
+    key: string,
+    values: Readonly<Record<string, ExternalValue>>,
+    access: ExternalReadAccess,
+    actor?: string,
+  ): Promise<ExternalRecord> {
+    const table = await this.writableTable(name);
+    const parts = this.keyParts(table, key);
+    if (!parts) throw recordNotFound(name, key);
+    const fields = this.readable(table, access);
+    const checked = this.checked(table, fields, values, 'update');
+    const dialect = this.external(table.connection).dialect;
+    const stored = this.stored(table, checked, dialect);
+    const written = table.fields.filter((field) =>
+      Object.hasOwn(checked, field.name),
+    );
+    const before = await this.inTransaction(table, async (client) => {
+      const rows = await this.whereKey(
+        this.from(client, table).select(written.map((field) => field.name)),
+        table,
+        parts,
+      )
+        .limit(1)
+        .timeout(EXTERNAL_QUERY_TIMEOUT, { cancel: CANCELLABLE.has(dialect) });
+      const row = rows[0];
+      if (!row) throw recordNotFound(name, key);
+      const changed = await this.whereKey(
+        this.from(client, table),
+        table,
+        parts,
+      )
+        .update(stored)
+        .timeout(EXTERNAL_QUERY_TIMEOUT, { cancel: CANCELLABLE.has(dialect) });
+      this.exactlyOne(table, changed, name, key);
+      return Object.fromEntries(
+        written.map((field) => [
+          field.name,
+          normalizeValue(field, row[field.name]),
+        ]),
+      );
+    });
+    await this.remember(table, 'update', key, before, checked, actor);
+    return this.record(name, key, access);
+  }
+
+  /** Deletes one record. The history keeps the values the writer could read of it. */
+  public async destroy(
+    name: string,
+    key: string,
+    access: ExternalReadAccess,
+    actor?: string,
+  ): Promise<void> {
+    const table = await this.writableTable(name);
+    const parts = this.keyParts(table, key);
+    if (!parts) throw recordNotFound(name, key);
+    const fields = this.readable(table, access);
+    const dialect = this.external(table.connection).dialect;
+    const before = await this.inTransaction(table, async (client) => {
+      const rows = await this.whereKey(
+        this.from(client, table).select(fields.map((field) => field.name)),
+        table,
+        parts,
+      )
+        .limit(1)
+        .timeout(EXTERNAL_QUERY_TIMEOUT, { cancel: CANCELLABLE.has(dialect) });
+      const row = rows[0];
+      if (!row) throw recordNotFound(name, key);
+      const changed = await this.whereKey(
+        this.from(client, table),
+        table,
+        parts,
+      )
+        .delete()
+        .timeout(EXTERNAL_QUERY_TIMEOUT, { cancel: CANCELLABLE.has(dialect) });
+      this.exactlyOne(table, changed, name, key);
+      return Object.fromEntries(
+        fields.map((field) => [
+          field.name,
+          normalizeValue(field, row[field.name]),
+        ]),
+      );
+    });
+    await this.remember(table, 'delete', key, before, undefined, actor);
+  }
+
+  /** The writes to `name`, newest first, a page at a time: the next page starts before the last id listed. */
+  public async changes(
+    name: string,
+    query: { readonly pageSize?: number; readonly before?: number } = {},
+  ): Promise<{
+    readonly changes: ExternalChangeView[];
+    readonly next?: number;
+  }> {
+    if (!(await this.row(name))) throw externalTableNotFound(name);
+    const pageSize = Math.min(
+      Math.max(query.pageSize ?? DEFAULT_EXTERNAL_PAGE_SIZE, 1),
+      MAX_EXTERNAL_CHANGES_PAGE_SIZE,
+    );
+    const before = query.before;
+    const rows = (await this.changeRows().findMany({
+      filter: (builder: FilterBuilder) =>
+        before === undefined
+          ? builder.string('externalTable').eq(name)
+          : builder.and([
+              builder.string('externalTable').eq(name),
+              builder.number('id').lt(before),
+            ]),
+      sort: (builder) => [builder.field('id').desc()],
+      limit: pageSize + 1,
+    })) as unknown as StoredChange[];
+    const changes = rows.slice(0, pageSize).map((row): ExternalChangeView => {
+      const before = json<Values | null>(row.valuesBefore);
+      const after = json<Values | null>(row.valuesAfter);
+      return {
+        id: Number(row.id),
+        table: row.externalTable,
+        action: row.action as ExternalWriteAction,
+        key: row.recordKey,
+        ...(before ? { before } : {}),
+        ...(after ? { after } : {}),
+        ...(row.actor ? { actor: row.actor } : {}),
+        at: instant(row.at),
+      };
+    });
+    const last = changes.at(-1);
+    return {
+      changes,
+      ...(rows.length > pageSize && last ? { next: last.id } : {}),
+    };
+  }
+
+  /** The table `name`, when its records may be written. */
+  private async writableTable(name: string): Promise<ExternalTableView> {
+    const table = await this.get(name);
+    if (!this.writable(table))
+      throw new ApiError({
+        status: 'FAILED_PRECONDITION',
+        reason: 'EXTERNAL_WRITES_DISABLED',
+        domain,
+        message: `The records of the external table "${name}" cannot be written.`,
+      });
+    return table;
+  }
+
+  private connectionWritable(connection: string): boolean {
+    return this.connections().some(
+      (candidate) => candidate.name === connection && candidate.writable,
+    );
+  }
+
+  /**
+   * The values of a write, each checked against its field's rules. A field the writer may not read is answered as
+   * one the table does not have, so a write tells nothing of what it hides.
+   */
+  private checked(
+    table: ExternalTableView,
+    fields: readonly ExternalFieldView[],
+    values: Readonly<Record<string, ExternalValue>>,
+    mode: 'create' | 'update',
+  ): Values {
+    const byName = new Map(fields.map((field) => [field.name, field]));
+    const problems: ChoiceProblem[] = [];
+    const checked: Values = {};
+    for (const [name, value] of Object.entries(values)) {
+      const field = byName.get(name);
+      const path = `values.${name}`;
+      if (!field) {
+        problems.push({
+          field: path,
+          description: `"${table.title}" has no field "${name}".`,
+        });
+        continue;
+      }
+      if (!creatable(field)) {
+        problems.push({
+          field: path,
+          description: `"${field.title}" is filled by the database.`,
+        });
+        continue;
+      }
+      if (mode === 'update' && !updatable(field)) {
+        problems.push({
+          field: path,
+          description: `"${field.title}" identifies the record and cannot change.`,
+        });
+        continue;
+      }
+      const problem = valueProblem(field, value);
+      if (problem) problems.push({ field: path, description: problem });
+      else checked[name] = value;
+    }
+    if (mode === 'create')
+      for (const field of fields)
+        if (
+          field.required &&
+          creatable(field) &&
+          !Object.hasOwn(values, field.name)
+        )
+          problems.push({
+            field: `values.${field.name}`,
+            description: `"${field.title}" needs a value.`,
+          });
+    if (!problems.length && !Object.keys(checked).length && mode === 'update')
+      problems.push({ field: 'values', description: 'Nothing to change.' });
+    if (problems.length) throw invalid(problems);
+    return checked;
+  }
+
+  private stored(
+    table: ExternalTableView,
+    values: Values,
+    dialect: string,
+  ): Record<string, unknown> {
+    const all = new Map(table.fields.map((field) => [field.name, field]));
+    return Object.fromEntries(
+      Object.entries(values).map(([name, value]) => [
+        name,
+        storedValue(all.get(name) as ExternalFieldView, value, dialect),
+      ]),
+    );
+  }
+
+  /** Runs one write in a transaction of the table's connection, explaining how the database refused it. */
+  private async inTransaction<T>(
+    table: ExternalTableView,
+    write: (client: Client) => Promise<T>,
+  ): Promise<T> {
+    const source = this.source(table.connection);
+    try {
+      return await source.transaction(async (transaction) =>
+        write(await transaction.client<Client>()),
+      );
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      const kind = refusal(error);
+      if (kind && error instanceof Error)
+        throw writeRefused(table, kind, error);
+      throw await this.failure(table, error);
+    }
+  }
+
+  /** Refuses, rolling the write back, unless it changed exactly the one record. */
+  private exactlyOne(
+    table: ExternalTableView,
+    changed: unknown,
+    name: string,
+    key: string,
+  ): void {
+    const count = Array.isArray(changed) ? changed.length : Number(changed);
+    if (count === 0) throw recordNotFound(name, key);
+    if (count !== 1)
+      throw new ApiError({
+        status: 'ABORTED',
+        reason: 'EXTERNAL_WRITE_ABORTED',
+        domain,
+        message: `The write would have changed ${String(count)} records of "${table.title}"; nothing was changed.`,
+      });
+  }
+
+  /** Keeps a write in the history. It is already made: a failure here is logged, never answered. */
+  private async remember(
+    table: ExternalTableView,
+    action: ExternalWriteAction,
+    key: string,
+    before: Values | undefined,
+    after: Values | undefined,
+    actor: string | undefined,
+  ): Promise<void> {
+    try {
+      await this.changeRows().createOne({
+        values: {
+          externalTable: table.name,
+          action,
+          recordKey: key,
+          valuesBefore: before ?? null,
+          valuesAfter: after ?? null,
+          actor: actor ?? null,
+          at: this.now(),
+        } as never,
+      });
+    } catch (error) {
+      console.error(
+        `The write to the external table "${table.name}" could not be kept in its history.`,
+        error,
+      );
+    }
+  }
+
+  /** The primary key values `key` names, bound as the database compares them; undefined when it names no record. */
+  private keyParts(
+    table: ExternalTableView,
+    key: string,
+  ): unknown[] | undefined {
+    if (table.primaryKey.length === 0) return undefined;
+    let parts: unknown;
+    try {
+      parts = JSON.parse(key);
+    } catch {
+      return undefined;
+    }
+    if (!Array.isArray(parts) || parts.length !== table.primaryKey.length)
+      return undefined;
+    const all = new Map(table.fields.map((field) => [field.name, field]));
+    return table.primaryKey.map((column, index) =>
+      bindValue(
+        all.get(column) as ExternalFieldView,
+        (parts as unknown[])[index],
+      ),
+    );
+  }
+
+  private whereKey(
+    builder: QueryBuilder,
+    table: ExternalTableView,
+    parts: readonly unknown[],
+  ): QueryBuilder {
+    let next = builder;
+    for (const [index, column] of table.primaryKey.entries())
+      next = next.where(column, '=', parts[index]);
+    return next;
   }
 
   /**
@@ -1157,9 +1761,11 @@ export class VisualBuilderExternalTables {
 
   private view(row: StoredRow): ExternalTableView {
     const draft = json<ExternalTableDraft>(row.definition);
+    const choices = json<ExternalTablePatch | null>(row.choices);
     return {
       ...draft,
       name: row.name,
+      writable: choices?.writable === true && !draft.readOnlyReason,
       createdAt: instant(row.createdAt),
       updatedAt: instant(row.updatedAt),
     };
@@ -1173,5 +1779,9 @@ export class VisualBuilderExternalTables {
 
   private rows() {
     return this.main().repository(EXTERNAL_TABLES_COLLECTION);
+  }
+
+  private changeRows() {
+    return this.main().repository(EXTERNAL_CHANGES_COLLECTION);
   }
 }

@@ -61,6 +61,11 @@ export interface VisualBuilderConfig {
    * `schemaManagement: external`. None by default.
    */
   readonly externalConnections?: readonly string[];
+  /**
+   * Those of the external connections whose records the builder may also write, once a manager makes a table writable
+   * and a role is granted the action. None by default.
+   */
+  readonly externalWrites?: readonly string[];
 }
 
 /** Whether renaming fields is switched on: by the configuration, and never in production. */

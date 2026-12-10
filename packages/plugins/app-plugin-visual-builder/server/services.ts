@@ -183,6 +183,9 @@ export function visualBuilderServices(
       allowed:
         app.config.get<VisualBuilderConfig>('visualBuilder')
           ?.externalConnections ?? [],
+      writable:
+        app.config.get<VisualBuilderConfig>('visualBuilder')?.externalWrites ??
+        [],
     }),
   );
   const services = {

@@ -1,11 +1,13 @@
 /**
  * External tables: tables of a database another system owns, which the visual builder reads through a connection the
  * application's operator declared. The builder infers each table's fields and rules from its physical schema, keeps
- * the result beside its own tables, and shows the records read only. It never changes the external database's
- * structure, and in this version never writes its records either.
+ * the result beside its own tables, and shows its records. It never changes the external database's structure.
  *
  * A connection is offered only when it is configured with `schemaManagement: external` and is listed in
  * `visualBuilder.externalConnections`, so an external database another plugin reads is never exposed by accident.
+ * Writing records is opt-in three times over: the connection is also listed in `visualBuilder.externalWrites`, a
+ * manager allows writing on the table, and a role is granted `create`, `update` or `delete` on it. Every write is
+ * confirmed by the person making it, changes one record, and is kept in the table's history.
  */
 import type { TextFormat } from './formats.js';
 
@@ -15,10 +17,23 @@ export const EXTERNAL_TABLES_COLLECTION = 'visualBuilderExternalTables';
 /** The authorization resource type of the external tables' records: a grant names one table, or `*` for all. */
 export const EXTERNAL_TABLE_RESOURCE_TYPE = 'visualBuilder.externalTable';
 
-/** What a role may do with an external table's records. Reading only, until writing is built. */
-export const EXTERNAL_TABLE_ACTIONS = ['read'] as const;
+/** The collection that keeps the history of the writes to external tables, on the application's default connection. */
+export const EXTERNAL_CHANGES_COLLECTION = 'visualBuilderExternalChanges';
+
+/** What a role may do with an external table's records. */
+export const EXTERNAL_TABLE_ACTIONS = [
+  'read',
+  'create',
+  'update',
+  'delete',
+] as const;
 
 export type ExternalTableAction = (typeof EXTERNAL_TABLE_ACTIONS)[number];
+
+/** The actions that write to the external database. */
+export const EXTERNAL_WRITE_ACTIONS = ['create', 'update', 'delete'] as const;
+
+export type ExternalWriteAction = (typeof EXTERNAL_WRITE_ACTIONS)[number];
 
 /** The authorization resource type of the restricted columns of the external tables, `{table}.{field}`. */
 export const EXTERNAL_FIELD_RESOURCE_TYPE = 'visualBuilder.externalField';
@@ -27,8 +42,11 @@ export const EXTERNAL_FIELD_ACTIONS = ['read'] as const;
 
 export type ExternalFieldAction = (typeof EXTERNAL_FIELD_ACTIONS)[number];
 
-/** The check for reading one external table's records. */
-export function externalTableAccess(table: string): {
+/** The check for reading, or writing with `action`, one external table's records. */
+export function externalTableAccess(
+  table: string,
+  action: ExternalTableAction = 'read',
+): {
   readonly resource: {
     readonly type: typeof EXTERNAL_TABLE_RESOURCE_TYPE;
     readonly id: string;
@@ -37,7 +55,7 @@ export function externalTableAccess(table: string): {
 } {
   return {
     resource: { type: EXTERNAL_TABLE_RESOURCE_TYPE, id: table },
-    action: 'read',
+    action,
   };
 }
 
@@ -72,7 +90,10 @@ export const MAX_EXTERNAL_CONDITIONS = 10;
 /** The most physical tables a connection lists for choosing; a larger database answers `truncated`. */
 export const MAX_PHYSICAL_TABLES = 5000;
 
-/** How long one read of an external database may take before it is cancelled, in milliseconds. */
+/** The most history entries one page lists. */
+export const MAX_EXTERNAL_CHANGES_PAGE_SIZE = 100;
+
+/** How long one read or write of an external database may take before it is cancelled, in milliseconds. */
 export const EXTERNAL_QUERY_TIMEOUT = 15_000;
 
 /**
@@ -169,7 +190,7 @@ export type ExternalInspectionGap =
   | 'checkConstraints'
   | 'comments';
 
-/** Why a table can only be read, even once writing is built. */
+/** Why a table can only ever be read: a view, or a table whose records cannot be told apart. */
 export type ExternalReadOnlyReason = 'view' | 'noPrimaryKey';
 
 /** A table as the inspection describes it, before or after it is registered. */
@@ -192,6 +213,11 @@ export interface ExternalTableDraft {
 export interface ExternalTableView extends ExternalTableDraft {
   /** Its name in the builder, which permissions and addresses use. */
   readonly name: string;
+  /**
+   * A manager allowed writing its records. Writing also needs its connection listed in `visualBuilder.externalWrites`
+   * and a role granted the action; a table with a `readOnlyReason` is never writable.
+   */
+  readonly writable: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -202,17 +228,22 @@ export interface ExternalTableCheck extends ExternalTableView {
   readonly schemaState: 'current' | 'changed' | 'missing' | 'unreachable';
 }
 
-/** What a reader sees of an external table: its fields, those they may not see left out. */
-export type ExternalDataTableView = Pick<
+/** What a reader sees of an external table: its fields, those they may not see left out, and what they may write. */
+export interface ExternalDataTableView extends Pick<
   ExternalTableView,
   'name' | 'title' | 'description' | 'primaryKey' | 'readOnlyReason' | 'fields'
->;
+> {
+  /** The writes the reader may make now: the table and its connection allow writing, and their role grants these. */
+  readonly actions: readonly ExternalWriteAction[];
+}
 
 /** A connection the builder may read. Only what helps choosing it: never its host, account or password. */
 export interface ExternalConnectionView {
   readonly name: string;
   readonly dialect: string;
   readonly databaseName?: string;
+  /** Listed in `visualBuilder.externalWrites`, so its tables' records may be written once a manager allows it. */
+  readonly writable: boolean;
 }
 
 /** A table or view of an external connection, offered for registering. */
@@ -248,10 +279,12 @@ export interface RegisterExternalTables {
   readonly tables: readonly ExternalTableChoice[];
 }
 
-/** A change to a registered table: its title, description and its columns' titles and visibility. */
+/** A change to a registered table: its title, description, whether it is writable, and its columns' titles and visibility. */
 export interface ExternalTablePatch {
   readonly title?: string;
   readonly description?: string;
+  /** Allows writing its records; refused for a view, a table without a primary key, or a connection not writable. */
+  readonly writable?: boolean;
   readonly fields?: Readonly<Record<string, ExternalFieldChoice>>;
 }
 
@@ -323,4 +356,42 @@ export function sortable(field: ExternalFieldView): boolean {
 /** The key of a record: its primary key values, in order, as JSON. */
 export function recordKey(values: readonly ExternalValue[]): string {
   return JSON.stringify(values);
+}
+
+/**
+ * Whether a field takes a value when a record is created: it is shown, it is a value the builder knows, and the
+ * database does not fill it itself.
+ */
+export function creatable(field: ExternalFieldView): boolean {
+  return !field.hidden && field.kind !== 'other' && !field.generated;
+}
+
+/** Whether a field may change on a record that exists: never its primary key, which is how the record is found. */
+export function updatable(field: ExternalFieldView): boolean {
+  return creatable(field) && !field.primaryKey;
+}
+
+/**
+ * A write to an external table's record. `confirmed` says the person making it acknowledged that it changes another
+ * system's database directly; without it the write is refused.
+ */
+export interface ExternalRecordWrite {
+  readonly values: Readonly<Record<string, ExternalValue>>;
+  readonly confirmed?: boolean;
+}
+
+/** One write to an external table, as its history keeps it. */
+export interface ExternalChangeView {
+  readonly id: number;
+  readonly table: string;
+  readonly action: ExternalWriteAction;
+  /** The record's key, its primary key values as JSON. */
+  readonly key: string;
+  /** The values before the write, of the fields written or of the whole record deleted. */
+  readonly before?: Readonly<Record<string, ExternalValue>>;
+  /** The values written. */
+  readonly after?: Readonly<Record<string, ExternalValue>>;
+  /** The user who wrote it. */
+  readonly actor?: string;
+  readonly at: string;
 }

@@ -24,6 +24,9 @@ const enUS = {
     },
     externalTableActions: {
       read: 'View',
+      create: 'Create',
+      update: 'Edit',
+      delete: 'Delete',
     },
     externalFieldActions: {
       read: 'View',

@@ -9,6 +9,7 @@ export const externalEnUS = {
     'Read tables of other databases, as the application configuration declares them, without copying their records.',
   openTitle: 'External tables',
   readOnlyBadge: 'Read-only',
+  writableBadge: 'Writable',
   source: '{{table}} in {{connection}}',
   refresh: 'Read the schema again',
   refreshed:
@@ -139,6 +140,70 @@ export const externalEnUS = {
       'The builder stops showing it and the roles lose their grants on it. The table and its records stay in the external database.',
     confirm: 'Remove',
   },
+  writing: {
+    title: 'Writing records',
+    on: 'Roles granted create, edit or delete change the records of this table in its database. Every write asks for confirmation and is kept in the history.',
+    off: 'The records can only be read.',
+    connectionBlocked:
+      'The database {{connection}} is not listed in visualBuilder.externalWrites, so its records can only be read.',
+    enable: 'Allow writing',
+    disable: 'Stop writing',
+    confirmTitle: 'Allow writing to {{title}}?',
+    confirmDescription:
+      'Roles granted create, edit or delete on this table will change its records directly in the database of the system that owns it.',
+  },
+  write: {
+    new: 'New record',
+    edit: 'Edit',
+    delete: 'Delete',
+    review: 'Review and save',
+    cancel: 'Cancel',
+    empty: '(empty)',
+    createTitle: 'New record in {{table}}',
+    editTitle: 'Edit {{record}}',
+    noChanges: 'Nothing was changed.',
+    created: 'The record was created in the external database.',
+    updated: 'The record was changed in the external database.',
+    deleted: 'The record was deleted from the external database.',
+    problems: {
+      required: 'Required.',
+      integer: 'Enter a whole number.',
+      decimal: 'Enter a number.',
+      min: 'At least {{value}}.',
+      max: 'At most {{value}}.',
+      maxLength_one: 'At most {{count}} character.',
+      maxLength_other: 'At most {{count}} characters.',
+      json: 'Enter valid JSON.',
+    },
+    critical: {
+      title: 'Critical action: confirm before writing',
+      warning:
+        'This changes the database of another system directly. It cannot be undone from here, and the system that owns this table may stop working as expected or rely on records it no longer finds.',
+      create: 'A record will be created in {{table}} with these values:',
+      update: 'The record {{record}} of {{table}} will change:',
+      delete:
+        'The record {{record}} of {{table}} will be deleted, with every value below:',
+      field: 'Field',
+      before: 'Before',
+      after: 'After',
+      acknowledge: 'I understand the risks and want to make this change.',
+      confirm: {
+        create: 'Create the record',
+        update: 'Save the changes',
+        delete: 'Delete the record',
+      },
+    },
+  },
+  history: {
+    tab: 'History',
+    empty: 'No record was written through the builder yet.',
+    by: 'by {{actor}}',
+    actions: {
+      create: 'Created {{key}}',
+      update: 'Changed {{key}}',
+      delete: 'Deleted {{key}}',
+    },
+  },
   exportLeftOut:
     'The page {{page}} shows external tables in {{blocks}} block(s), which are not exported.',
   block: {
@@ -157,7 +222,7 @@ export const externalEnUS = {
   roleTab: {
     title: 'External tables',
     description:
-      'Which external tables the role may read. Nothing is ever written to an external database.',
+      'Which external tables the role may read, and which it may write. Writing takes effect only on a table a manager made writable, and always asks for confirmation.',
     every: 'Every external table',
     everyHint: 'Including the tables added later.',
     fieldsDescription:
@@ -175,6 +240,16 @@ export const externalEnUS = {
       'The external database took too long to answer. Filter by an indexed field and try again.',
     EXTERNAL_SCHEMA_CHANGED:
       'The table changed in its database. Ask whoever manages the builder to read its schema again.',
+    EXTERNAL_WRITES_DISABLED: 'The records of this table cannot be written.',
+    EXTERNAL_TABLE_READ_ONLY:
+      'A view or a table without a primary key can only be read.',
+    EXTERNAL_DUPLICATE:
+      'Another record already holds one of these unique values.',
+    EXTERNAL_REFERENCE:
+      'The record links to a record that does not exist, or other records link to it.',
+    EXTERNAL_WRITE_REJECTED: 'The external database refused the values.',
+    EXTERNAL_WRITE_ABORTED:
+      'The write would have changed more than one record, so nothing was changed.',
     INVALID_CURSOR: 'The list changed. Start again from the first page.',
   },
 };
@@ -191,6 +266,7 @@ export const externalPtBR: ExternalLocale = {
     'Leia tabelas de outros bancos de dados, como a configuração da aplicação os declara, sem copiar os registros.',
   openTitle: 'Tabelas externas',
   readOnlyBadge: 'Somente leitura',
+  writableBadge: 'Gravável',
   source: '{{table}} em {{connection}}',
   refresh: 'Ler o esquema de novo',
   refreshed:
@@ -327,6 +403,71 @@ export const externalPtBR: ExternalLocale = {
       'O construtor deixa de mostrá-la e os papéis perdem as permissões sobre ela. A tabela e os registros continuam no banco externo.',
     confirm: 'Remover',
   },
+  writing: {
+    title: 'Gravação de registros',
+    on: 'Papéis com permissão de criar, editar ou excluir alteram os registros desta tabela no banco de dados dela. Toda gravação pede confirmação e fica no histórico.',
+    off: 'Os registros só podem ser lidos.',
+    connectionBlocked:
+      'O banco {{connection}} não está em visualBuilder.externalWrites, então seus registros só podem ser lidos.',
+    enable: 'Permitir gravação',
+    disable: 'Parar gravação',
+    confirmTitle: 'Permitir gravação em {{title}}?',
+    confirmDescription:
+      'Papéis com permissão de criar, editar ou excluir nesta tabela vão alterar os registros diretamente no banco de dados do sistema dono dela.',
+  },
+  write: {
+    new: 'Novo registro',
+    edit: 'Editar',
+    delete: 'Excluir',
+    review: 'Revisar e salvar',
+    cancel: 'Cancelar',
+    empty: '(vazio)',
+    createTitle: 'Novo registro em {{table}}',
+    editTitle: 'Editar {{record}}',
+    noChanges: 'Nada foi alterado.',
+    created: 'O registro foi criado no banco externo.',
+    updated: 'O registro foi alterado no banco externo.',
+    deleted: 'O registro foi excluído do banco externo.',
+    problems: {
+      required: 'Obrigatório.',
+      integer: 'Informe um número inteiro.',
+      decimal: 'Informe um número.',
+      min: 'No mínimo {{value}}.',
+      max: 'No máximo {{value}}.',
+      maxLength_one: 'No máximo {{count}} caractere.',
+      maxLength_many: 'No máximo {{count}} caracteres.',
+      maxLength_other: 'No máximo {{count}} caracteres.',
+      json: 'Informe um JSON válido.',
+    },
+    critical: {
+      title: 'Ação crítica: confirme antes de gravar',
+      warning:
+        'Esta ação altera diretamente o banco de dados de outro sistema. Ela não pode ser desfeita por aqui, e o sistema dono desta tabela pode deixar de funcionar como esperado ou depender de registros que não vai mais encontrar.',
+      create: 'Um registro será criado em {{table}} com estes valores:',
+      update: 'O registro {{record}} de {{table}} vai mudar:',
+      delete:
+        'O registro {{record}} de {{table}} será excluído, com todos os valores abaixo:',
+      field: 'Campo',
+      before: 'Antes',
+      after: 'Depois',
+      acknowledge: 'Entendo os riscos e quero fazer esta alteração.',
+      confirm: {
+        create: 'Criar o registro',
+        update: 'Salvar as alterações',
+        delete: 'Excluir o registro',
+      },
+    },
+  },
+  history: {
+    tab: 'Histórico',
+    empty: 'Nenhum registro foi gravado pelo construtor ainda.',
+    by: 'por {{actor}}',
+    actions: {
+      create: 'Criou {{key}}',
+      update: 'Alterou {{key}}',
+      delete: 'Excluiu {{key}}',
+    },
+  },
   exportLeftOut:
     'A página {{page}} mostra tabelas externas em {{blocks}} bloco(s), que não são exportados.',
   block: {
@@ -345,7 +486,7 @@ export const externalPtBR: ExternalLocale = {
   roleTab: {
     title: 'Tabelas externas',
     description:
-      'Quais tabelas externas o papel pode ler. Nada é gravado em um banco externo.',
+      'Quais tabelas externas o papel pode ler e quais pode gravar. A gravação só vale numa tabela que um gestor tornou gravável, e sempre pede confirmação.',
     every: 'Todas as tabelas externas',
     everyHint: 'Inclusive as adicionadas depois.',
     fieldsDescription:
@@ -363,6 +504,16 @@ export const externalPtBR: ExternalLocale = {
       'O banco externo demorou demais para responder. Filtre por um campo indexado e tente de novo.',
     EXTERNAL_SCHEMA_CHANGED:
       'A tabela mudou no banco. Peça a quem gerencia o construtor para ler o esquema de novo.',
+    EXTERNAL_WRITES_DISABLED:
+      'Os registros desta tabela não podem ser gravados.',
+    EXTERNAL_TABLE_READ_ONLY:
+      'Uma visão ou uma tabela sem chave primária só pode ser lida.',
+    EXTERNAL_DUPLICATE: 'Outro registro já tem um destes valores únicos.',
+    EXTERNAL_REFERENCE:
+      'O registro aponta para um registro que não existe, ou outros registros apontam para ele.',
+    EXTERNAL_WRITE_REJECTED: 'O banco externo recusou os valores.',
+    EXTERNAL_WRITE_ABORTED:
+      'A gravação alteraria mais de um registro, então nada foi alterado.',
     INVALID_CURSOR: 'A lista mudou. Comece de novo pela primeira página.',
   },
 };
@@ -374,6 +525,7 @@ export const externalEsES: ExternalLocale = {
     'Lea tablas de otras bases de datos, tal como las declara la configuración de la aplicación, sin copiar sus registros.',
   openTitle: 'Tablas externas',
   readOnlyBadge: 'Solo lectura',
+  writableBadge: 'Editable',
   source: '{{table}} en {{connection}}',
   refresh: 'Volver a leer el esquema',
   refreshed:
@@ -510,6 +662,71 @@ export const externalEsES: ExternalLocale = {
       'El constructor deja de mostrarla y los roles pierden sus permisos sobre ella. La tabla y sus registros siguen en la base de datos externa.',
     confirm: 'Quitar',
   },
+  writing: {
+    title: 'Escritura de registros',
+    on: 'Los roles con permiso para crear, editar o eliminar cambian los registros de esta tabla en su base de datos. Cada escritura pide confirmación y queda en el historial.',
+    off: 'Los registros solo se pueden leer.',
+    connectionBlocked:
+      'La base {{connection}} no está en visualBuilder.externalWrites, así que sus registros solo se pueden leer.',
+    enable: 'Permitir escritura',
+    disable: 'Detener escritura',
+    confirmTitle: '¿Permitir escritura en {{title}}?',
+    confirmDescription:
+      'Los roles con permiso para crear, editar o eliminar en esta tabla cambiarán sus registros directamente en la base de datos del sistema al que pertenece.',
+  },
+  write: {
+    new: 'Nuevo registro',
+    edit: 'Editar',
+    delete: 'Eliminar',
+    review: 'Revisar y guardar',
+    cancel: 'Cancelar',
+    empty: '(vacío)',
+    createTitle: 'Nuevo registro en {{table}}',
+    editTitle: 'Editar {{record}}',
+    noChanges: 'No se cambió nada.',
+    created: 'El registro se creó en la base externa.',
+    updated: 'El registro se cambió en la base externa.',
+    deleted: 'El registro se eliminó de la base externa.',
+    problems: {
+      required: 'Obligatorio.',
+      integer: 'Introduce un número entero.',
+      decimal: 'Introduce un número.',
+      min: 'Como mínimo {{value}}.',
+      max: 'Como máximo {{value}}.',
+      maxLength_one: 'Como máximo {{count}} carácter.',
+      maxLength_many: 'Como máximo {{count}} caracteres.',
+      maxLength_other: 'Como máximo {{count}} caracteres.',
+      json: 'Introduce un JSON válido.',
+    },
+    critical: {
+      title: 'Acción crítica: confirma antes de escribir',
+      warning:
+        'Esto cambia directamente la base de datos de otro sistema. No se puede deshacer desde aquí, y el sistema dueño de esta tabla puede dejar de funcionar como se espera o depender de registros que ya no encuentre.',
+      create: 'Se creará un registro en {{table}} con estos valores:',
+      update: 'El registro {{record}} de {{table}} cambiará:',
+      delete:
+        'El registro {{record}} de {{table}} se eliminará, con todos los valores de abajo:',
+      field: 'Campo',
+      before: 'Antes',
+      after: 'Después',
+      acknowledge: 'Entiendo los riesgos y quiero hacer este cambio.',
+      confirm: {
+        create: 'Crear el registro',
+        update: 'Guardar los cambios',
+        delete: 'Eliminar el registro',
+      },
+    },
+  },
+  history: {
+    tab: 'Historial',
+    empty: 'Todavía no se escribió ningún registro desde el constructor.',
+    by: 'por {{actor}}',
+    actions: {
+      create: 'Creó {{key}}',
+      update: 'Cambió {{key}}',
+      delete: 'Eliminó {{key}}',
+    },
+  },
   exportLeftOut:
     'La página {{page}} muestra tablas externas en {{blocks}} bloque(s), que no se exportan.',
   block: {
@@ -528,7 +745,7 @@ export const externalEsES: ExternalLocale = {
   roleTab: {
     title: 'Tablas externas',
     description:
-      'Qué tablas externas puede leer el rol. Nunca se escribe nada en una base de datos externa.',
+      'Qué tablas externas puede leer el rol y cuáles puede escribir. La escritura solo tiene efecto en una tabla que un gestor hizo editable, y siempre pide confirmación.',
     every: 'Todas las tablas externas',
     everyHint: 'Incluidas las que se añadan después.',
     fieldsDescription:
@@ -546,6 +763,16 @@ export const externalEsES: ExternalLocale = {
       'La base de datos externa tardó demasiado en responder. Filtre por un campo indexado e inténtelo de nuevo.',
     EXTERNAL_SCHEMA_CHANGED:
       'La tabla cambió en su base de datos. Pida a quien gestiona el constructor que vuelva a leer su esquema.',
+    EXTERNAL_WRITES_DISABLED:
+      'Los registros de esta tabla no se pueden escribir.',
+    EXTERNAL_TABLE_READ_ONLY:
+      'Una vista o una tabla sin clave primaria solo se puede leer.',
+    EXTERNAL_DUPLICATE: 'Otro registro ya tiene uno de estos valores únicos.',
+    EXTERNAL_REFERENCE:
+      'El registro apunta a un registro que no existe, u otros registros apuntan a él.',
+    EXTERNAL_WRITE_REJECTED: 'La base externa rechazó los valores.',
+    EXTERNAL_WRITE_ABORTED:
+      'La escritura habría cambiado más de un registro, así que no se cambió nada.',
     INVALID_CURSOR: 'La lista cambió. Empiece de nuevo por la primera página.',
   },
 };
@@ -557,6 +784,7 @@ export const externalFrFR: ExternalLocale = {
     'Lisez des tables d’autres bases de données, telles que la configuration de l’application les déclare, sans copier leurs enregistrements.',
   openTitle: 'Tables externes',
   readOnlyBadge: 'Lecture seule',
+  writableBadge: 'Modifiable',
   source: '{{table}} dans {{connection}}',
   refresh: 'Relire le schéma',
   refreshed:
@@ -693,6 +921,71 @@ export const externalFrFR: ExternalLocale = {
       'Le constructeur ne l’affiche plus et les rôles perdent leurs droits sur elle. La table et ses enregistrements restent dans la base externe.',
     confirm: 'Retirer',
   },
+  writing: {
+    title: 'Écriture des enregistrements',
+    on: 'Les rôles autorisés à créer, modifier ou supprimer changent les enregistrements de cette table dans sa base de données. Chaque écriture demande une confirmation et reste dans l’historique.',
+    off: 'Les enregistrements ne peuvent qu’être lus.',
+    connectionBlocked:
+      'La base {{connection}} n’est pas listée dans visualBuilder.externalWrites : ses enregistrements ne peuvent qu’être lus.',
+    enable: 'Autoriser l’écriture',
+    disable: 'Arrêter l’écriture',
+    confirmTitle: 'Autoriser l’écriture dans {{title}} ?',
+    confirmDescription:
+      'Les rôles autorisés à créer, modifier ou supprimer dans cette table changeront ses enregistrements directement dans la base de données du système qui la possède.',
+  },
+  write: {
+    new: 'Nouvel enregistrement',
+    edit: 'Modifier',
+    delete: 'Supprimer',
+    review: 'Vérifier et enregistrer',
+    cancel: 'Annuler',
+    empty: '(vide)',
+    createTitle: 'Nouvel enregistrement dans {{table}}',
+    editTitle: 'Modifier {{record}}',
+    noChanges: 'Rien n’a changé.',
+    created: 'L’enregistrement a été créé dans la base externe.',
+    updated: 'L’enregistrement a été modifié dans la base externe.',
+    deleted: 'L’enregistrement a été supprimé de la base externe.',
+    problems: {
+      required: 'Obligatoire.',
+      integer: 'Saisissez un nombre entier.',
+      decimal: 'Saisissez un nombre.',
+      min: 'Au moins {{value}}.',
+      max: 'Au plus {{value}}.',
+      maxLength_one: 'Au plus {{count}} caractère.',
+      maxLength_many: 'Au plus {{count}} caractères.',
+      maxLength_other: 'Au plus {{count}} caractères.',
+      json: 'Saisissez un JSON valide.',
+    },
+    critical: {
+      title: 'Action critique : confirmez avant d’écrire',
+      warning:
+        'Cette action modifie directement la base de données d’un autre système. Elle ne peut pas être annulée ici, et le système propriétaire de cette table peut cesser de fonctionner comme prévu ou dépendre d’enregistrements qu’il ne trouvera plus.',
+      create: 'Un enregistrement sera créé dans {{table}} avec ces valeurs :',
+      update: 'L’enregistrement {{record}} de {{table}} va changer :',
+      delete:
+        'L’enregistrement {{record}} de {{table}} sera supprimé, avec toutes les valeurs ci-dessous :',
+      field: 'Champ',
+      before: 'Avant',
+      after: 'Après',
+      acknowledge: 'Je comprends les risques et je veux faire ce changement.',
+      confirm: {
+        create: 'Créer l’enregistrement',
+        update: 'Enregistrer les modifications',
+        delete: 'Supprimer l’enregistrement',
+      },
+    },
+  },
+  history: {
+    tab: 'Historique',
+    empty: 'Aucun enregistrement n’a encore été écrit depuis le constructeur.',
+    by: 'par {{actor}}',
+    actions: {
+      create: 'A créé {{key}}',
+      update: 'A modifié {{key}}',
+      delete: 'A supprimé {{key}}',
+    },
+  },
   exportLeftOut:
     'La page {{page}} affiche des tables externes dans {{blocks}} bloc(s), qui ne sont pas exportés.',
   block: {
@@ -712,7 +1005,7 @@ export const externalFrFR: ExternalLocale = {
   roleTab: {
     title: 'Tables externes',
     description:
-      'Les tables externes que le rôle peut lire. Rien n’est jamais écrit dans une base externe.',
+      'Les tables externes que le rôle peut lire, et celles qu’il peut écrire. L’écriture ne s’applique qu’à une table qu’un gestionnaire a rendue modifiable, et demande toujours une confirmation.',
     every: 'Toutes les tables externes',
     everyHint: 'Y compris celles ajoutées plus tard.',
     fieldsDescription:
@@ -730,6 +1023,17 @@ export const externalFrFR: ExternalLocale = {
       'La base externe a mis trop de temps à répondre. Filtrez sur un champ indexé et réessayez.',
     EXTERNAL_SCHEMA_CHANGED:
       'La table a changé dans sa base. Demandez à la personne qui gère le constructeur de relire son schéma.',
+    EXTERNAL_WRITES_DISABLED:
+      'Les enregistrements de cette table ne peuvent pas être écrits.',
+    EXTERNAL_TABLE_READ_ONLY:
+      'Une vue ou une table sans clé primaire ne peut qu’être lue.',
+    EXTERNAL_DUPLICATE:
+      'Un autre enregistrement a déjà l’une de ces valeurs uniques.',
+    EXTERNAL_REFERENCE:
+      'L’enregistrement renvoie à un enregistrement qui n’existe pas, ou d’autres enregistrements renvoient à lui.',
+    EXTERNAL_WRITE_REJECTED: 'La base externe a refusé les valeurs.',
+    EXTERNAL_WRITE_ABORTED:
+      'L’écriture aurait modifié plus d’un enregistrement : rien n’a été modifié.',
     INVALID_CURSOR: 'La liste a changé. Recommencez à la première page.',
   },
 };
@@ -741,6 +1045,7 @@ export const externalDeDE: ExternalLocale = {
     'Tabellen anderer Datenbanken lesen, wie die Anwendungskonfiguration sie angibt, ohne ihre Datensätze zu kopieren.',
   openTitle: 'Externe Tabellen',
   readOnlyBadge: 'Nur lesen',
+  writableBadge: 'Beschreibbar',
   source: '{{table}} in {{connection}}',
   refresh: 'Schema neu lesen',
   refreshed:
@@ -871,6 +1176,71 @@ export const externalDeDE: ExternalLocale = {
       'Der Baukasten zeigt sie nicht mehr, und die Rollen verlieren ihre Rechte darauf. Die Tabelle und ihre Datensätze bleiben in der externen Datenbank.',
     confirm: 'Entfernen',
   },
+  writing: {
+    title: 'Datensätze schreiben',
+    on: 'Rollen mit dem Recht zum Erstellen, Bearbeiten oder Löschen ändern die Datensätze dieser Tabelle in ihrer Datenbank. Jeder Schreibvorgang verlangt eine Bestätigung und wird im Verlauf festgehalten.',
+    off: 'Die Datensätze können nur gelesen werden.',
+    connectionBlocked:
+      'Die Datenbank {{connection}} steht nicht in visualBuilder.externalWrites, daher können ihre Datensätze nur gelesen werden.',
+    enable: 'Schreiben erlauben',
+    disable: 'Schreiben beenden',
+    confirmTitle: 'Schreiben in {{title}} erlauben?',
+    confirmDescription:
+      'Rollen mit dem Recht zum Erstellen, Bearbeiten oder Löschen in dieser Tabelle ändern ihre Datensätze direkt in der Datenbank des Systems, dem sie gehört.',
+  },
+  write: {
+    new: 'Neuer Datensatz',
+    edit: 'Bearbeiten',
+    delete: 'Löschen',
+    review: 'Prüfen und speichern',
+    cancel: 'Abbrechen',
+    empty: '(leer)',
+    createTitle: 'Neuer Datensatz in {{table}}',
+    editTitle: '{{record}} bearbeiten',
+    noChanges: 'Nichts wurde geändert.',
+    created: 'Der Datensatz wurde in der externen Datenbank erstellt.',
+    updated: 'Der Datensatz wurde in der externen Datenbank geändert.',
+    deleted: 'Der Datensatz wurde aus der externen Datenbank gelöscht.',
+    problems: {
+      required: 'Pflichtfeld.',
+      integer: 'Geben Sie eine ganze Zahl ein.',
+      decimal: 'Geben Sie eine Zahl ein.',
+      min: 'Mindestens {{value}}.',
+      max: 'Höchstens {{value}}.',
+      maxLength_one: 'Höchstens {{count}} Zeichen.',
+      maxLength_other: 'Höchstens {{count}} Zeichen.',
+      json: 'Geben Sie gültiges JSON ein.',
+    },
+    critical: {
+      title: 'Kritische Aktion: vor dem Schreiben bestätigen',
+      warning:
+        'Dies ändert die Datenbank eines anderen Systems direkt. Es kann hier nicht rückgängig gemacht werden, und das System, dem diese Tabelle gehört, funktioniert danach womöglich nicht mehr wie erwartet oder vermisst Datensätze, auf die es angewiesen ist.',
+      create: 'In {{table}} wird ein Datensatz mit diesen Werten erstellt:',
+      update: 'Der Datensatz {{record}} von {{table}} ändert sich:',
+      delete:
+        'Der Datensatz {{record}} von {{table}} wird mit allen folgenden Werten gelöscht:',
+      field: 'Feld',
+      before: 'Vorher',
+      after: 'Nachher',
+      acknowledge:
+        'Ich verstehe die Risiken und möchte diese Änderung vornehmen.',
+      confirm: {
+        create: 'Datensatz erstellen',
+        update: 'Änderungen speichern',
+        delete: 'Datensatz löschen',
+      },
+    },
+  },
+  history: {
+    tab: 'Verlauf',
+    empty: 'Über den Builder wurde noch kein Datensatz geschrieben.',
+    by: 'von {{actor}}',
+    actions: {
+      create: '{{key}} erstellt',
+      update: '{{key}} geändert',
+      delete: '{{key}} gelöscht',
+    },
+  },
   exportLeftOut:
     'Die Seite {{page}} zeigt externe Tabellen in {{blocks}} Block/Blöcken, die nicht exportiert werden.',
   block: {
@@ -890,7 +1260,7 @@ export const externalDeDE: ExternalLocale = {
   roleTab: {
     title: 'Externe Tabellen',
     description:
-      'Welche externen Tabellen die Rolle lesen darf. In eine externe Datenbank wird nie etwas geschrieben.',
+      'Welche externen Tabellen die Rolle lesen und welche sie schreiben darf. Schreiben wirkt nur bei einer Tabelle, die ein Verwalter beschreibbar gemacht hat, und verlangt immer eine Bestätigung.',
     every: 'Alle externen Tabellen',
     everyHint: 'Auch die später hinzugefügten.',
     fieldsDescription:
@@ -908,6 +1278,17 @@ export const externalDeDE: ExternalLocale = {
       'Die externe Datenbank hat zu lange gebraucht. Filtern Sie nach einem indizierten Feld und versuchen Sie es erneut.',
     EXTERNAL_SCHEMA_CHANGED:
       'Die Tabelle hat sich in ihrer Datenbank geändert. Bitten Sie die Person, die den Baukasten verwaltet, das Schema neu zu lesen.',
+    EXTERNAL_WRITES_DISABLED:
+      'Die Datensätze dieser Tabelle können nicht geschrieben werden.',
+    EXTERNAL_TABLE_READ_ONLY:
+      'Eine Ansicht oder eine Tabelle ohne Primärschlüssel kann nur gelesen werden.',
+    EXTERNAL_DUPLICATE:
+      'Ein anderer Datensatz hat bereits einen dieser eindeutigen Werte.',
+    EXTERNAL_REFERENCE:
+      'Der Datensatz verweist auf einen nicht vorhandenen Datensatz, oder andere Datensätze verweisen auf ihn.',
+    EXTERNAL_WRITE_REJECTED: 'Die externe Datenbank hat die Werte abgelehnt.',
+    EXTERNAL_WRITE_ABORTED:
+      'Der Schreibvorgang hätte mehr als einen Datensatz geändert, daher wurde nichts geändert.',
     INVALID_CURSOR:
       'Die Liste hat sich geändert. Beginnen Sie wieder auf der ersten Seite.',
   },
@@ -920,6 +1301,7 @@ export const externalZhCN: ExternalLocale = {
     '读取应用配置中声明的其他数据库的数据表，不复制其中的记录。',
   openTitle: '外部数据表',
   readOnlyBadge: '只读',
+  writableBadge: '可写',
   source: '{{connection}} 中的 {{table}}',
   refresh: '重新读取结构',
   refreshed: '已重新读取结构。新增列：{{added}}。移除列：{{removed}}。',
@@ -1045,6 +1427,69 @@ export const externalZhCN: ExternalLocale = {
       '构建器不再显示它，角色也会失去对它的权限。数据表及其记录仍保留在外部数据库中。',
     confirm: '移除',
   },
+  writing: {
+    title: '写入记录',
+    on: '被授予创建、编辑或删除权限的角色会直接修改此表在其数据库中的记录。每次写入都需要确认，并记录在历史中。',
+    off: '记录只能读取。',
+    connectionBlocked:
+      '数据库 {{connection}} 未列在 visualBuilder.externalWrites 中，因此其记录只能读取。',
+    enable: '允许写入',
+    disable: '停止写入',
+    confirmTitle: '允许写入 {{title}}？',
+    confirmDescription:
+      '在此表上被授予创建、编辑或删除权限的角色，将直接在拥有它的系统的数据库中修改记录。',
+  },
+  write: {
+    new: '新建记录',
+    edit: '编辑',
+    delete: '删除',
+    review: '检查并保存',
+    cancel: '取消',
+    empty: '（空）',
+    createTitle: '在 {{table}} 中新建记录',
+    editTitle: '编辑 {{record}}',
+    noChanges: '没有任何更改。',
+    created: '记录已在外部数据库中创建。',
+    updated: '记录已在外部数据库中修改。',
+    deleted: '记录已从外部数据库中删除。',
+    problems: {
+      required: '必填。',
+      integer: '请输入整数。',
+      decimal: '请输入数字。',
+      min: '至少 {{value}}。',
+      max: '最多 {{value}}。',
+      maxLength_one: '最多 {{count}} 个字符。',
+      maxLength_other: '最多 {{count}} 个字符。',
+      json: '请输入有效的 JSON。',
+    },
+    critical: {
+      title: '关键操作：写入前请确认',
+      warning:
+        '此操作会直接修改另一个系统的数据库，无法在此撤销。拥有此表的系统可能因此无法按预期运行，或依赖已找不到的记录。',
+      create: '将在 {{table}} 中用以下值创建一条记录：',
+      update: '{{table}} 的记录 {{record}} 将被修改：',
+      delete: '{{table}} 的记录 {{record}} 将被删除，包括以下所有值：',
+      field: '字段',
+      before: '修改前',
+      after: '修改后',
+      acknowledge: '我了解风险，并确认要进行此更改。',
+      confirm: {
+        create: '创建记录',
+        update: '保存更改',
+        delete: '删除记录',
+      },
+    },
+  },
+  history: {
+    tab: '历史',
+    empty: '尚未通过构建器写入任何记录。',
+    by: '由 {{actor}}',
+    actions: {
+      create: '创建了 {{key}}',
+      update: '修改了 {{key}}',
+      delete: '删除了 {{key}}',
+    },
+  },
   exportLeftOut: '页面 {{page}} 有 {{blocks}} 个外部数据表区块，不会导出。',
   block: {
     table: '外部数据表',
@@ -1059,7 +1504,8 @@ export const externalZhCN: ExternalLocale = {
   },
   roleTab: {
     title: '外部数据表',
-    description: '该角色可以读取哪些外部数据表。不会向外部数据库写入任何内容。',
+    description:
+      '该角色可以读取哪些外部表，以及可以写入哪些。写入只对管理员设为可写的表生效，并且始终需要确认。',
     every: '所有外部数据表',
     everyHint: '包括之后添加的数据表。',
     fieldsDescription: '受限列只有被授予的角色才能看到。',
@@ -1074,6 +1520,12 @@ export const externalZhCN: ExternalLocale = {
       '外部数据库响应时间过长。请按已索引的字段筛选后重试。',
     EXTERNAL_SCHEMA_CHANGED:
       '数据表已在其数据库中变更。请让管理构建器的人重新读取其结构。',
+    EXTERNAL_WRITES_DISABLED: '此表的记录不能写入。',
+    EXTERNAL_TABLE_READ_ONLY: '视图或没有主键的表只能读取。',
+    EXTERNAL_DUPLICATE: '另一条记录已有这些唯一值之一。',
+    EXTERNAL_REFERENCE: '该记录关联了不存在的记录，或有其他记录关联到它。',
+    EXTERNAL_WRITE_REJECTED: '外部数据库拒绝了这些值。',
+    EXTERNAL_WRITE_ABORTED: '此写入会修改多条记录，因此未做任何修改。',
     INVALID_CURSOR: '列表已变化。请从第一页重新开始。',
   },
 };
@@ -1085,6 +1537,7 @@ export const externalZhTW: ExternalLocale = {
     '讀取應用程式設定中宣告的其他資料庫的資料表，不複製其中的記錄。',
   openTitle: '外部資料表',
   readOnlyBadge: '唯讀',
+  writableBadge: '可寫入',
   source: '{{connection}} 中的 {{table}}',
   refresh: '重新讀取結構',
   refreshed: '已重新讀取結構。新增欄：{{added}}。移除欄：{{removed}}。',
@@ -1210,6 +1663,69 @@ export const externalZhTW: ExternalLocale = {
       '建構器不再顯示它，角色也會失去對它的權限。資料表及其記錄仍保留在外部資料庫中。',
     confirm: '移除',
   },
+  writing: {
+    title: '寫入記錄',
+    on: '被授予建立、編輯或刪除權限的角色會直接修改此表在其資料庫中的記錄。每次寫入都需要確認，並記錄在歷史中。',
+    off: '記錄只能讀取。',
+    connectionBlocked:
+      '資料庫 {{connection}} 未列在 visualBuilder.externalWrites 中，因此其記錄只能讀取。',
+    enable: '允許寫入',
+    disable: '停止寫入',
+    confirmTitle: '允許寫入 {{title}}？',
+    confirmDescription:
+      '在此表上被授予建立、編輯或刪除權限的角色，將直接在擁有它的系統的資料庫中修改記錄。',
+  },
+  write: {
+    new: '新增記錄',
+    edit: '編輯',
+    delete: '刪除',
+    review: '檢查並儲存',
+    cancel: '取消',
+    empty: '（空）',
+    createTitle: '在 {{table}} 中新增記錄',
+    editTitle: '編輯 {{record}}',
+    noChanges: '沒有任何變更。',
+    created: '記錄已在外部資料庫中建立。',
+    updated: '記錄已在外部資料庫中修改。',
+    deleted: '記錄已從外部資料庫中刪除。',
+    problems: {
+      required: '必填。',
+      integer: '請輸入整數。',
+      decimal: '請輸入數字。',
+      min: '至少 {{value}}。',
+      max: '最多 {{value}}。',
+      maxLength_one: '最多 {{count}} 個字元。',
+      maxLength_other: '最多 {{count}} 個字元。',
+      json: '請輸入有效的 JSON。',
+    },
+    critical: {
+      title: '關鍵操作：寫入前請確認',
+      warning:
+        '此操作會直接修改另一個系統的資料庫，無法在此復原。擁有此表的系統可能因此無法如預期運作，或依賴已找不到的記錄。',
+      create: '將在 {{table}} 中以下列值建立一筆記錄：',
+      update: '{{table}} 的記錄 {{record}} 將被修改：',
+      delete: '{{table}} 的記錄 {{record}} 將被刪除，包括下列所有值：',
+      field: '欄位',
+      before: '修改前',
+      after: '修改後',
+      acknowledge: '我了解風險，並確認要進行此變更。',
+      confirm: {
+        create: '建立記錄',
+        update: '儲存變更',
+        delete: '刪除記錄',
+      },
+    },
+  },
+  history: {
+    tab: '歷史',
+    empty: '尚未透過建構器寫入任何記錄。',
+    by: '由 {{actor}}',
+    actions: {
+      create: '建立了 {{key}}',
+      update: '修改了 {{key}}',
+      delete: '刪除了 {{key}}',
+    },
+  },
   exportLeftOut: '頁面 {{page}} 有 {{blocks}} 個外部資料表區塊，不會匯出。',
   block: {
     table: '外部資料表',
@@ -1224,7 +1740,8 @@ export const externalZhTW: ExternalLocale = {
   },
   roleTab: {
     title: '外部資料表',
-    description: '該角色可以讀取哪些外部資料表。不會寫入任何外部資料庫。',
+    description:
+      '該角色可以讀取哪些外部表，以及可以寫入哪些。寫入只對管理員設為可寫入的表生效，並且一律需要確認。',
     every: '所有外部資料表',
     everyHint: '包括之後加入的資料表。',
     fieldsDescription: '受限欄只有獲得授權的角色才能看到。',
@@ -1239,6 +1756,12 @@ export const externalZhTW: ExternalLocale = {
       '外部資料庫回應時間過長。請依已索引的欄位篩選後再試。',
     EXTERNAL_SCHEMA_CHANGED:
       '資料表已在其資料庫中變更。請讓管理建構器的人重新讀取其結構。',
+    EXTERNAL_WRITES_DISABLED: '此表的記錄無法寫入。',
+    EXTERNAL_TABLE_READ_ONLY: '檢視或沒有主鍵的表只能讀取。',
+    EXTERNAL_DUPLICATE: '另一筆記錄已有這些唯一值之一。',
+    EXTERNAL_REFERENCE: '該記錄連結到不存在的記錄，或有其他記錄連結到它。',
+    EXTERNAL_WRITE_REJECTED: '外部資料庫拒絕了這些值。',
+    EXTERNAL_WRITE_ABORTED: '此寫入會修改多筆記錄，因此未做任何修改。',
     INVALID_CURSOR: '清單已變更。請從第一頁重新開始。',
   },
 };
@@ -1250,6 +1773,7 @@ export const externalJaJP: ExternalLocale = {
     'アプリケーション設定で宣言した他のデータベースのテーブルを、レコードをコピーせずに読み取ります。',
   openTitle: '外部テーブル',
   readOnlyBadge: '読み取り専用',
+  writableBadge: '書き込み可',
   source: '{{connection}} の {{table}}',
   refresh: 'スキーマを再読み込み',
   refreshed:
@@ -1380,6 +1904,70 @@ export const externalJaJP: ExternalLocale = {
       'ビルダーに表示されなくなり、ロールはこのテーブルに対する権限を失います。テーブルとレコードは外部データベースに残ります。',
     confirm: '削除',
   },
+  writing: {
+    title: 'レコードの書き込み',
+    on: '作成・編集・削除を許可されたロールは、このテーブルのレコードをそのデータベースで直接変更します。書き込みのたびに確認を求め、履歴に残します。',
+    off: 'レコードは読み取りのみです。',
+    connectionBlocked:
+      'データベース {{connection}} は visualBuilder.externalWrites に含まれていないため、レコードは読み取りのみです。',
+    enable: '書き込みを許可',
+    disable: '書き込みを停止',
+    confirmTitle: '{{title}} への書き込みを許可しますか？',
+    confirmDescription:
+      'このテーブルで作成・編集・削除を許可されたロールは、所有するシステムのデータベースでレコードを直接変更します。',
+  },
+  write: {
+    new: '新しいレコード',
+    edit: '編集',
+    delete: '削除',
+    review: '確認して保存',
+    cancel: 'キャンセル',
+    empty: '（空）',
+    createTitle: '{{table}} の新しいレコード',
+    editTitle: '{{record}} を編集',
+    noChanges: '変更はありません。',
+    created: '外部データベースにレコードを作成しました。',
+    updated: '外部データベースのレコードを変更しました。',
+    deleted: '外部データベースからレコードを削除しました。',
+    problems: {
+      required: '必須です。',
+      integer: '整数を入力してください。',
+      decimal: '数値を入力してください。',
+      min: '{{value}} 以上にしてください。',
+      max: '{{value}} 以下にしてください。',
+      maxLength_one: '{{count}} 文字以内にしてください。',
+      maxLength_other: '{{count}} 文字以内にしてください。',
+      json: '有効な JSON を入力してください。',
+    },
+    critical: {
+      title: '重要な操作：書き込む前に確認してください',
+      warning:
+        'この操作は別のシステムのデータベースを直接変更します。ここから元に戻すことはできず、このテーブルを所有するシステムが想定どおりに動かなくなったり、見つからなくなったレコードに依存したりするおそれがあります。',
+      create: '{{table}} に次の値でレコードを作成します：',
+      update: '{{table}} のレコード {{record}} を次のように変更します：',
+      delete:
+        '{{table}} のレコード {{record}} を、以下のすべての値とともに削除します：',
+      field: 'フィールド',
+      before: '変更前',
+      after: '変更後',
+      acknowledge: 'リスクを理解したうえで、この変更を行います。',
+      confirm: {
+        create: 'レコードを作成',
+        update: '変更を保存',
+        delete: 'レコードを削除',
+      },
+    },
+  },
+  history: {
+    tab: '履歴',
+    empty: 'ビルダーからはまだレコードが書き込まれていません。',
+    by: '{{actor}} による',
+    actions: {
+      create: '{{key}} を作成',
+      update: '{{key}} を変更',
+      delete: '{{key}} を削除',
+    },
+  },
   exportLeftOut:
     'ページ {{page}} の {{blocks}} 個の外部テーブルブロックはエクスポートされません。',
   block: {
@@ -1397,7 +1985,7 @@ export const externalJaJP: ExternalLocale = {
   roleTab: {
     title: '外部テーブル',
     description:
-      'このロールが読み取れる外部テーブル。外部データベースには何も書き込みません。',
+      'このロールが読み取れる外部テーブルと、書き込めるテーブル。書き込みは管理者が書き込み可にしたテーブルでのみ有効で、常に確認を求めます。',
     every: 'すべての外部テーブル',
     everyHint: '後から追加されるテーブルも含みます。',
     fieldsDescription: '制限された列は、付与されたロールだけが閲覧できます。',
@@ -1414,6 +2002,16 @@ export const externalJaJP: ExternalLocale = {
       '外部データベースの応答に時間がかかりすぎました。インデックスのある項目で絞り込んでもう一度お試しください。',
     EXTERNAL_SCHEMA_CHANGED:
       'テーブルがデータベースで変更されました。ビルダーの管理者にスキーマの再読み込みを依頼してください。',
+    EXTERNAL_WRITES_DISABLED: 'このテーブルのレコードには書き込めません。',
+    EXTERNAL_TABLE_READ_ONLY:
+      'ビューや主キーのないテーブルは読み取りのみです。',
+    EXTERNAL_DUPLICATE:
+      '別のレコードがすでにこれらの一意の値のいずれかを持っています。',
+    EXTERNAL_REFERENCE:
+      'このレコードが存在しないレコードを参照しているか、他のレコードがこのレコードを参照しています。',
+    EXTERNAL_WRITE_REJECTED: '外部データベースが値を拒否しました。',
+    EXTERNAL_WRITE_ABORTED:
+      'この書き込みは複数のレコードを変更するため、何も変更しませんでした。',
     INVALID_CURSOR: '一覧が変わりました。最初のページからやり直してください。',
   },
 };
@@ -1425,6 +2023,7 @@ export const externalViVN: ExternalLocale = {
     'Đọc bảng của các cơ sở dữ liệu khác, như cấu hình ứng dụng khai báo, mà không sao chép bản ghi.',
   openTitle: 'Bảng bên ngoài',
   readOnlyBadge: 'Chỉ đọc',
+  writableBadge: 'Có thể ghi',
   source: '{{table}} trong {{connection}}',
   refresh: 'Đọc lại lược đồ',
   refreshed:
@@ -1555,6 +2154,70 @@ export const externalViVN: ExternalLocale = {
       'Trình dựng không còn hiển thị bảng và các vai trò mất quyền trên bảng. Bảng và bản ghi vẫn ở trong cơ sở dữ liệu bên ngoài.',
     confirm: 'Gỡ',
   },
+  writing: {
+    title: 'Ghi bản ghi',
+    on: 'Các vai trò được cấp quyền tạo, sửa hoặc xóa sẽ thay đổi bản ghi của bảng này ngay trong cơ sở dữ liệu của nó. Mỗi lần ghi đều yêu cầu xác nhận và được lưu vào lịch sử.',
+    off: 'Các bản ghi chỉ có thể đọc.',
+    connectionBlocked:
+      'Cơ sở dữ liệu {{connection}} không có trong visualBuilder.externalWrites, nên các bản ghi chỉ có thể đọc.',
+    enable: 'Cho phép ghi',
+    disable: 'Dừng ghi',
+    confirmTitle: 'Cho phép ghi vào {{title}}?',
+    confirmDescription:
+      'Các vai trò được cấp quyền tạo, sửa hoặc xóa trên bảng này sẽ thay đổi bản ghi trực tiếp trong cơ sở dữ liệu của hệ thống sở hữu nó.',
+  },
+  write: {
+    new: 'Bản ghi mới',
+    edit: 'Sửa',
+    delete: 'Xóa',
+    review: 'Xem lại và lưu',
+    cancel: 'Hủy',
+    empty: '(trống)',
+    createTitle: 'Bản ghi mới trong {{table}}',
+    editTitle: 'Sửa {{record}}',
+    noChanges: 'Không có gì thay đổi.',
+    created: 'Đã tạo bản ghi trong cơ sở dữ liệu ngoài.',
+    updated: 'Đã thay đổi bản ghi trong cơ sở dữ liệu ngoài.',
+    deleted: 'Đã xóa bản ghi khỏi cơ sở dữ liệu ngoài.',
+    problems: {
+      required: 'Bắt buộc.',
+      integer: 'Nhập một số nguyên.',
+      decimal: 'Nhập một số.',
+      min: 'Tối thiểu {{value}}.',
+      max: 'Tối đa {{value}}.',
+      maxLength_one: 'Tối đa {{count}} ký tự.',
+      maxLength_other: 'Tối đa {{count}} ký tự.',
+      json: 'Nhập JSON hợp lệ.',
+    },
+    critical: {
+      title: 'Thao tác quan trọng: xác nhận trước khi ghi',
+      warning:
+        'Thao tác này thay đổi trực tiếp cơ sở dữ liệu của một hệ thống khác. Không thể hoàn tác tại đây, và hệ thống sở hữu bảng này có thể không còn hoạt động như mong đợi hoặc phụ thuộc vào những bản ghi không còn tìm thấy.',
+      create: 'Một bản ghi sẽ được tạo trong {{table}} với các giá trị sau:',
+      update: 'Bản ghi {{record}} của {{table}} sẽ thay đổi:',
+      delete:
+        'Bản ghi {{record}} của {{table}} sẽ bị xóa, cùng mọi giá trị bên dưới:',
+      field: 'Trường',
+      before: 'Trước',
+      after: 'Sau',
+      acknowledge: 'Tôi hiểu các rủi ro và muốn thực hiện thay đổi này.',
+      confirm: {
+        create: 'Tạo bản ghi',
+        update: 'Lưu thay đổi',
+        delete: 'Xóa bản ghi',
+      },
+    },
+  },
+  history: {
+    tab: 'Lịch sử',
+    empty: 'Chưa có bản ghi nào được ghi qua trình dựng.',
+    by: 'bởi {{actor}}',
+    actions: {
+      create: 'Đã tạo {{key}}',
+      update: 'Đã sửa {{key}}',
+      delete: 'Đã xóa {{key}}',
+    },
+  },
   exportLeftOut:
     'Trang {{page}} hiển thị bảng bên ngoài trong {{blocks}} khối, không được xuất.',
   block: {
@@ -1572,7 +2235,7 @@ export const externalViVN: ExternalLocale = {
   roleTab: {
     title: 'Bảng bên ngoài',
     description:
-      'Những bảng bên ngoài mà vai trò được đọc. Không bao giờ ghi gì vào cơ sở dữ liệu bên ngoài.',
+      'Vai trò được đọc những bảng ngoài nào và được ghi những bảng nào. Việc ghi chỉ có hiệu lực trên bảng mà người quản lý đã cho phép ghi, và luôn yêu cầu xác nhận.',
     every: 'Mọi bảng bên ngoài',
     everyHint: 'Kể cả các bảng được thêm sau này.',
     fieldsDescription: 'Cột bị hạn chế chỉ các vai trò được cấp mới thấy.',
@@ -1589,6 +2252,16 @@ export const externalViVN: ExternalLocale = {
       'Cơ sở dữ liệu bên ngoài phản hồi quá lâu. Hãy lọc theo một trường có chỉ mục rồi thử lại.',
     EXTERNAL_SCHEMA_CHANGED:
       'Bảng đã thay đổi trong cơ sở dữ liệu. Hãy nhờ người quản lý trình dựng đọc lại lược đồ.',
+    EXTERNAL_WRITES_DISABLED: 'Không thể ghi bản ghi của bảng này.',
+    EXTERNAL_TABLE_READ_ONLY:
+      'Một view hoặc bảng không có khóa chính chỉ có thể đọc.',
+    EXTERNAL_DUPLICATE:
+      'Một bản ghi khác đã có một trong các giá trị duy nhất này.',
+    EXTERNAL_REFERENCE:
+      'Bản ghi liên kết tới một bản ghi không tồn tại, hoặc các bản ghi khác liên kết tới nó.',
+    EXTERNAL_WRITE_REJECTED: 'Cơ sở dữ liệu ngoài đã từ chối các giá trị.',
+    EXTERNAL_WRITE_ABORTED:
+      'Lần ghi này sẽ thay đổi nhiều hơn một bản ghi, nên không có gì được thay đổi.',
     INVALID_CURSOR: 'Danh sách đã thay đổi. Hãy bắt đầu lại từ trang đầu.',
   },
 };
@@ -1600,6 +2273,7 @@ export const externalIdID: ExternalLocale = {
     'Baca tabel dari basis data lain, seperti yang dinyatakan konfigurasi aplikasi, tanpa menyalin catatannya.',
   openTitle: 'Tabel eksternal',
   readOnlyBadge: 'Hanya baca',
+  writableBadge: 'Dapat ditulis',
   source: '{{table}} di {{connection}}',
   refresh: 'Baca ulang skema',
   refreshed:
@@ -1730,6 +2404,70 @@ export const externalIdID: ExternalLocale = {
       'Pembangun tidak lagi menampilkannya dan peran kehilangan izinnya. Tabel dan catatannya tetap ada di basis data eksternal.',
     confirm: 'Lepaskan',
   },
+  writing: {
+    title: 'Menulis rekaman',
+    on: 'Peran yang diberi izin membuat, mengubah, atau menghapus akan mengubah rekaman tabel ini langsung di basis datanya. Setiap penulisan meminta konfirmasi dan dicatat dalam riwayat.',
+    off: 'Rekaman hanya dapat dibaca.',
+    connectionBlocked:
+      'Basis data {{connection}} tidak tercantum di visualBuilder.externalWrites, jadi rekamannya hanya dapat dibaca.',
+    enable: 'Izinkan penulisan',
+    disable: 'Hentikan penulisan',
+    confirmTitle: 'Izinkan penulisan ke {{title}}?',
+    confirmDescription:
+      'Peran yang diberi izin membuat, mengubah, atau menghapus di tabel ini akan mengubah rekamannya langsung di basis data sistem pemiliknya.',
+  },
+  write: {
+    new: 'Rekaman baru',
+    edit: 'Ubah',
+    delete: 'Hapus',
+    review: 'Tinjau dan simpan',
+    cancel: 'Batal',
+    empty: '(kosong)',
+    createTitle: 'Rekaman baru di {{table}}',
+    editTitle: 'Ubah {{record}}',
+    noChanges: 'Tidak ada yang berubah.',
+    created: 'Rekaman dibuat di basis data eksternal.',
+    updated: 'Rekaman diubah di basis data eksternal.',
+    deleted: 'Rekaman dihapus dari basis data eksternal.',
+    problems: {
+      required: 'Wajib diisi.',
+      integer: 'Masukkan bilangan bulat.',
+      decimal: 'Masukkan angka.',
+      min: 'Paling sedikit {{value}}.',
+      max: 'Paling banyak {{value}}.',
+      maxLength_one: 'Paling banyak {{count}} karakter.',
+      maxLength_other: 'Paling banyak {{count}} karakter.',
+      json: 'Masukkan JSON yang valid.',
+    },
+    critical: {
+      title: 'Tindakan kritis: konfirmasi sebelum menulis',
+      warning:
+        'Tindakan ini mengubah basis data sistem lain secara langsung. Tidak dapat dibatalkan dari sini, dan sistem pemilik tabel ini bisa berhenti bekerja seperti seharusnya atau bergantung pada rekaman yang tidak lagi ditemukannya.',
+      create: 'Sebuah rekaman akan dibuat di {{table}} dengan nilai berikut:',
+      update: 'Rekaman {{record}} dari {{table}} akan berubah:',
+      delete:
+        'Rekaman {{record}} dari {{table}} akan dihapus, beserta semua nilai di bawah:',
+      field: 'Kolom',
+      before: 'Sebelum',
+      after: 'Sesudah',
+      acknowledge: 'Saya memahami risikonya dan ingin melakukan perubahan ini.',
+      confirm: {
+        create: 'Buat rekaman',
+        update: 'Simpan perubahan',
+        delete: 'Hapus rekaman',
+      },
+    },
+  },
+  history: {
+    tab: 'Riwayat',
+    empty: 'Belum ada rekaman yang ditulis melalui pembangun.',
+    by: 'oleh {{actor}}',
+    actions: {
+      create: 'Membuat {{key}}',
+      update: 'Mengubah {{key}}',
+      delete: 'Menghapus {{key}}',
+    },
+  },
   exportLeftOut:
     'Halaman {{page}} menampilkan tabel eksternal dalam {{blocks}} blok, yang tidak diekspor.',
   block: {
@@ -1748,7 +2486,7 @@ export const externalIdID: ExternalLocale = {
   roleTab: {
     title: 'Tabel eksternal',
     description:
-      'Tabel eksternal mana yang boleh dibaca peran ini. Tidak ada yang pernah ditulis ke basis data eksternal.',
+      'Tabel eksternal mana yang boleh dibaca peran ini, dan mana yang boleh ditulis. Penulisan hanya berlaku pada tabel yang dibuat dapat ditulis oleh pengelola, dan selalu meminta konfirmasi.',
     every: 'Semua tabel eksternal',
     everyHint: 'Termasuk yang ditambahkan nanti.',
     fieldsDescription:
@@ -1766,6 +2504,17 @@ export const externalIdID: ExternalLocale = {
       'Basis data eksternal terlalu lama menjawab. Saring menurut kolom yang terindeks lalu coba lagi.',
     EXTERNAL_SCHEMA_CHANGED:
       'Tabel berubah di basis datanya. Minta pengelola pembangun untuk membaca ulang skemanya.',
+    EXTERNAL_WRITES_DISABLED: 'Rekaman tabel ini tidak dapat ditulis.',
+    EXTERNAL_TABLE_READ_ONLY:
+      'View atau tabel tanpa kunci utama hanya dapat dibaca.',
+    EXTERNAL_DUPLICATE:
+      'Rekaman lain sudah memiliki salah satu nilai unik ini.',
+    EXTERNAL_REFERENCE:
+      'Rekaman merujuk ke rekaman yang tidak ada, atau rekaman lain merujuk ke rekaman ini.',
+    EXTERNAL_WRITE_REJECTED:
+      'Basis data eksternal menolak nilai-nilai tersebut.',
+    EXTERNAL_WRITE_ABORTED:
+      'Penulisan ini akan mengubah lebih dari satu rekaman, jadi tidak ada yang diubah.',
     INVALID_CURSOR: 'Daftar berubah. Mulai lagi dari halaman pertama.',
   },
 };

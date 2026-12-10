@@ -60,6 +60,7 @@ const customers: ExternalDataTable = {
     field('nome', 'Nome', { indexed: true, nullable: false, required: true }),
     field('ativo', 'Ativo', { kind: 'boolean', nativeType: 'tinyint(1)' }),
   ],
+  actions: [],
 };
 
 function render(ui: React.ReactElement, handler: (call: ApiCall) => unknown) {
@@ -255,6 +256,7 @@ describe('the External tables tab of a role', () => {
       fields: [idField, field('cpf', 'CPF', { restricted: true })],
       gaps: [],
       fingerprint: 'f',
+      writable: true,
       createdAt: '',
       updatedAt: '',
     };
@@ -297,6 +299,177 @@ describe('the External tables tab of a role', () => {
     });
     expect(inherited).toBeChecked();
     expect(inherited).toBeDisabled();
+
+    // Granting a write grants reading too, since nobody writes what they cannot see.
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <ExternalRoleTab {...props} value={[]} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(
+      await screen.findByRole('checkbox', { name: 'Clientes: Edit' }),
+    );
+    expect(onChange).toHaveBeenLastCalledWith(
+      [
+        {
+          resource: {
+            type: 'visualBuilder.externalTable',
+            id: 'legacyClientes',
+          },
+          actions: [{ action: 'read' }, { action: 'update' }],
+        },
+      ],
+      expect.any(Function),
+    );
+  });
+});
+
+describe('writing the records of an external table', () => {
+  const writable: ExternalDataTable = {
+    ...customers,
+    actions: ['create', 'update', 'delete'],
+  };
+
+  it('always asks for confirmation of the critical action before it writes', async () => {
+    const calls: ApiCall[] = [];
+    await render(<ExternalRecords table={writable} />, (call) => {
+      calls.push(call);
+      if (call.method === 'POST')
+        return { data: { key: '[2]', values: { id: 2, nome: 'Bia' } } };
+      if (call.method === 'PATCH')
+        return { data: { key: '[1]', values: { id: 1, nome: 'Ana Maria' } } };
+      if (call.method === 'DELETE') return new Response(null, { status: 204 });
+      return {
+        data: [{ key: '[1]', values: { id: 1, nome: 'Ana', ativo: true } }],
+        meta: { labels: {} },
+      };
+    });
+    const writes = () => calls.filter((call) => call.method !== 'GET');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New record' }));
+    let form = await screen.findByRole('dialog');
+    // The database fills the id, so the form does not offer it.
+    expect(within(form).queryByLabelText('Id')).not.toBeInTheDocument();
+    fireEvent.click(
+      within(form).getByRole('button', { name: 'Review and save' }),
+    );
+    expect(await within(form).findByText('Required.')).toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText(/Nome/), {
+      target: { value: 'Bia' },
+    });
+    fireEvent.click(
+      within(form).getByRole('button', { name: 'Review and save' }),
+    );
+
+    let alert = await screen.findByRole('dialog', {
+      name: /Critical action/,
+    });
+    expect(
+      within(alert).getByText(/changes the database of another system/),
+    ).toBeInTheDocument();
+    expect(within(alert).getByText('Bia')).toBeInTheDocument();
+    const create = within(alert).getByRole('button', {
+      name: 'Create the record',
+    });
+    expect(create).toBeDisabled();
+    fireEvent.click(
+      within(alert).getByRole('checkbox', { name: /I understand the risks/ }),
+    );
+    expect(writes()).toEqual([]);
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        expect.objectContaining({
+          method: 'POST',
+          path: 'visualBuilder/externalData/legacyClientes/records',
+          json: { values: { nome: 'Bia' }, confirmed: true },
+        }),
+      ]),
+    );
+    expect(
+      await screen.findByText(
+        'The record was created in the external database.',
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByText('Ana'));
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Edit',
+      }),
+    );
+    form = await screen.findByRole('dialog');
+    fireEvent.change(within(form).getByLabelText(/Nome/), {
+      target: { value: 'Ana Maria' },
+    });
+    fireEvent.click(
+      within(form).getByRole('button', { name: 'Review and save' }),
+    );
+    alert = await screen.findByRole('dialog', { name: /Critical action/ });
+    // The alert shows the value before and after.
+    expect(within(alert).getByText('Ana')).toBeInTheDocument();
+    expect(within(alert).getByText('Ana Maria')).toBeInTheDocument();
+    fireEvent.click(
+      within(alert).getByRole('checkbox', { name: /I understand the risks/ }),
+    );
+    fireEvent.click(
+      within(alert).getByRole('button', { name: 'Save the changes' }),
+    );
+    await waitFor(() =>
+      expect(writes().at(-1)).toMatchObject({
+        method: 'PATCH',
+        path: 'visualBuilder/externalData/legacyClientes/records/%5B1%5D',
+        json: { values: { nome: 'Ana Maria' }, confirmed: true },
+      }),
+    );
+
+    fireEvent.click(await screen.findByText('Ana'));
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Delete',
+      }),
+    );
+    alert = await screen.findByRole('dialog', { name: /Critical action/ });
+    fireEvent.click(within(alert).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(writes().map((call) => call.method)).toEqual(['POST', 'PATCH']);
+
+    fireEvent.click(await screen.findByText('Ana'));
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Delete',
+      }),
+    );
+    alert = await screen.findByRole('dialog', { name: /Critical action/ });
+    fireEvent.click(
+      within(alert).getByRole('checkbox', { name: /I understand the risks/ }),
+    );
+    fireEvent.click(
+      within(alert).getByRole('button', { name: 'Delete the record' }),
+    );
+    await waitFor(() =>
+      expect(writes().at(-1)).toMatchObject({
+        method: 'DELETE',
+        query: { confirmed: 'true' },
+      }),
+    );
+  });
+
+  it('offers no write to a reader who may only read', async () => {
+    await render(<ExternalRecords table={customers} />, () => ({
+      data: [{ key: '[1]', values: { id: 1, nome: 'Ana', ativo: true } }],
+      meta: { labels: {} },
+    }));
+    fireEvent.click(await screen.findByText('Ana'));
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).queryByRole('button', { name: 'Edit' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'New record' }),
+    ).not.toBeInTheDocument();
   });
 });
 

@@ -3,8 +3,10 @@
  *
  * Choosing and adding tables (`externalConnections/…`, and changing `externalTables`) needs «Visual builder · Use» and
  * «Manage tables»; listing and reading the added tables' definitions needs «Use»; their records (`externalData/…`) need
- * `read` on the table as a `visualBuilder.externalTable` resource, which no permission set holds by default. Every
- * check runs before anything is read, and nothing here writes to an external database.
+ * `read` on the table as a `visualBuilder.externalTable` resource, which no permission set holds by default, and writing
+ * them `create`, `update` or `delete` as well. Every check runs before anything is read. A write is made only on a table
+ * a manager made writable, of a connection listed in `visualBuilder.externalWrites`, and only when the request says the
+ * person confirmed it: the builder always asks before it changes another system's database.
  */
 import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization';
 import {
@@ -22,10 +24,12 @@ import { Hono, type MiddlewareHandler } from 'hono';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
+  EXTERNAL_WRITE_ACTIONS,
   externalFieldAccess,
   externalTableAccess,
   type ExternalDataTableView,
   type ExternalTableView,
+  type ExternalWriteAction,
 } from '../../shared/external.js';
 import type {
   ExternalReadAccess,
@@ -33,12 +37,16 @@ import type {
 } from '../external/service.js';
 import {
   ConfirmQuery,
+  ExternalChangeSchema,
+  ExternalChangesMetaSchema,
+  ExternalChangesQuery,
   ExternalConnectionParams,
   ExternalConnectionSchema,
   ExternalDataTableSchema,
   ExternalInspectQuery,
   ExternalRecordParams,
   ExternalRecordSchema,
+  ExternalRecordWriteSchema,
   ExternalRecordsMetaSchema,
   ExternalRecordsQuery,
   ExternalRefreshSchema,
@@ -47,6 +55,7 @@ import {
   ExternalTableParams,
   ExternalTablePatchSchema,
   ExternalTableViewSchema,
+  ExternalWriteConfirmQuery,
   PhysicalTableOptionSchema,
   PhysicalTablesMetaSchema,
   RegisterExternalTablesSchema,
@@ -68,6 +77,25 @@ const READ_NOTE =
   'Requires `read` on the table as a `visualBuilder.externalTable` resource (granted for that table or for `*`, every external table), which no permission set holds by default. Restricted columns are read only with `read` on `{table}.{field}` as a `visualBuilder.externalField` resource.';
 const READ_ONLY_NOTE =
   'The external database is only read: its records and its structure are never changed.';
+const SCHEMA_NOTE = "The external database's structure is never changed.";
+const writeNote = (action: ExternalWriteAction) =>
+  `Requires \`read\` and \`${action}\` on the table as a \`visualBuilder.externalTable\` resource, which no permission set holds by default, on a table a manager made writable, of a connection listed in \`visualBuilder.externalWrites\` (otherwise 400 \`EXTERNAL_WRITES_DISABLED\`). The person writing must have confirmed it: without that the write is refused with \`CONFIRMATION_REQUIRED\`. Exactly one record changes, in a transaction, and the write is kept in the table's history.`;
+
+function confirmationRequired(): ApiError {
+  return new ApiError({
+    status: 'FAILED_PRECONDITION',
+    reason: 'CONFIRMATION_REQUIRED',
+    domain: VISUAL_BUILDER_NAMESPACE,
+    message:
+      "This write changes another system's database directly; confirm it first, with confirmed set to true.",
+  });
+}
+
+/** The caller's user id, which the history keeps. */
+function actorOf(authz: Authz): string | undefined {
+  const principal = authz.identity.principal;
+  return principal?.type === 'user' ? principal.id : undefined;
+}
 
 /** The checks of the builder's routes, each one middleware: signed in, «Use», «Use» or the role editor, «Manage tables». */
 export interface ExternalRouteGuards {
@@ -102,6 +130,17 @@ export function externalRoutes(
   const { signedIn, reader, lister, manager } = guards;
 
   /** The caller's access to `name`, refusing with 403 before anything else is read when they hold none. */
+  /** The caller's access to write `name` with `action`: they must read it too. */
+  const writeAccessOf = async (
+    authz: Authz,
+    name: string,
+    action: ExternalWriteAction,
+  ): Promise<{ table: ExternalTableView; access: ExternalReadAccess }> => {
+    const result = await accessOf(authz, name);
+    await authz.require(externalTableAccess(name, action));
+    return result;
+  };
+
   const accessOf = async (
     authz: Authz,
     name: string,
@@ -255,10 +294,11 @@ export function externalRoutes(
       tags,
       summary: 'Update an external table',
       operationId: 'visualBuilderUpdateExternalTable',
-      description: `Changes an external table's title and description, and its columns' titles, descriptions, restriction, visibility and accepted suggestions. ${READ_ONLY_NOTE} ${MANAGE_NOTE}`,
+      description: `Changes an external table's title and description, whether its records may be written, and its columns' titles, descriptions, restriction, visibility and accepted suggestions. Writing is refused with \`EXTERNAL_TABLE_READ_ONLY\` for a view or a table without a primary key, and with \`EXTERNAL_WRITES_DISABLED\` for a connection not listed in \`visualBuilder.externalWrites\`. ${SCHEMA_NOTE} ${MANAGE_NOTE}`,
       responses: {
         200: dataResponse(ExternalTableViewSchema),
         ...apiErrorResponses,
+        400: apiErrorResponse(400),
         404: apiErrorResponse(404),
       },
     }),
@@ -346,7 +386,7 @@ export function externalRoutes(
       const data = [];
       for (const table of await external.list()) {
         const access = await readAccess(authz, table);
-        if (access) data.push(dataTable(external, table, access));
+        if (access) data.push(await dataTable(authz, external, table, access));
       }
       return context.json({ data, meta: { total: data.length } });
     },
@@ -372,7 +412,9 @@ export function externalRoutes(
         context.get('authz'),
         context.req.valid('param').table,
       );
-      return context.json({ data: dataTable(external, table, access) });
+      return context.json({
+        data: await dataTable(context.get('authz'), external, table, access),
+      });
     },
   );
 
@@ -383,7 +425,7 @@ export function externalRoutes(
       tags,
       summary: 'List the records of an external table',
       operationId: 'visualBuilderListExternalRecords',
-      description: `Lists one page of an external table's records, at most 100, ordered by its primary key newest first or by an indexed field that is never empty, and filtered only on the primary key or indexed fields, so that a table of millions of records is read through its indexes. The next page starts at \`meta.nextCursor\`. A read taking longer than 15 seconds is cancelled (504). ${READ_ONLY_NOTE} ${READ_NOTE}`,
+      description: `Lists one page of an external table's records, at most 100, ordered by its primary key newest first or by an indexed field that is never empty, and filtered only on the primary key or indexed fields, so that a table of millions of records is read through its indexes. The next page starts at \`meta.nextCursor\`. A read taking longer than 15 seconds is cancelled (504). ${READ_NOTE}`,
       responses: {
         200: listResponse(ExternalRecordSchema, ExternalRecordsMetaSchema),
         ...apiErrorResponses,
@@ -434,7 +476,7 @@ export function externalRoutes(
       tags,
       summary: 'Read a record of an external table',
       operationId: 'visualBuilderGetExternalRecord',
-      description: `Reads one record of an external table by its key, the primary key values as a JSON array. ${READ_ONLY_NOTE} ${READ_NOTE}`,
+      description: `Reads one record of an external table by its key, the primary key values as a JSON array. ${READ_NOTE}`,
       responses: {
         200: dataResponse(ExternalRecordSchema),
         ...apiErrorResponses,
@@ -451,15 +493,154 @@ export function externalRoutes(
     },
   );
 
+  routes.post(
+    '/externalData/:table/records',
+    signedIn,
+    describeRoute({
+      tags,
+      summary: 'Create a record of an external table',
+      operationId: 'visualBuilderCreateExternalRecord',
+      description: `Creates one record in the external database, with each value checked against the rules inferred from the table's schema: kind, required fields, length, range, choices and format. Fields the database fills and fields the caller may not read are refused. Answers the record as the database keeps it. A database refusal is answered as \`EXTERNAL_DUPLICATE\` (409), \`EXTERNAL_REFERENCE\` or \`EXTERNAL_WRITE_REJECTED\` (400). ${writeNote('create')}`,
+      responses: {
+        201: dataResponse(ExternalRecordSchema),
+        ...apiErrorResponses,
+        400: apiErrorResponse(400),
+        404: apiErrorResponse(404),
+        409: apiErrorResponse(409),
+        503: apiErrorResponse(503),
+        504: apiErrorResponse(504),
+      },
+    }),
+    apiValidator('param', ExternalTableParams),
+    apiValidator('json', ExternalRecordWriteSchema),
+    async (context) => {
+      const authz = context.get('authz');
+      const name = context.req.valid('param').table;
+      const { access } = await writeAccessOf(authz, name, 'create');
+      const body = context.req.valid('json');
+      if (body.confirmed !== true) throw confirmationRequired();
+      const data = await external.create(
+        name,
+        body.values,
+        access,
+        actorOf(authz),
+      );
+      return context.json({ data }, 201);
+    },
+  );
+
+  routes.patch(
+    '/externalData/:table/records/:key',
+    signedIn,
+    describeRoute({
+      tags,
+      summary: 'Update a record of an external table',
+      operationId: 'visualBuilderUpdateExternalRecord',
+      description: `Changes the fields sent on one record of the external database, found by its key, each value checked as on create; its primary key never changes. Answers the record as the database keeps it. ${writeNote('update')}`,
+      responses: {
+        200: dataResponse(ExternalRecordSchema),
+        ...apiErrorResponses,
+        400: apiErrorResponse(400),
+        404: apiErrorResponse(404),
+        409: apiErrorResponse(409),
+        503: apiErrorResponse(503),
+        504: apiErrorResponse(504),
+      },
+    }),
+    apiValidator('param', ExternalRecordParams),
+    apiValidator('json', ExternalRecordWriteSchema),
+    async (context) => {
+      const authz = context.get('authz');
+      const { table, key } = context.req.valid('param');
+      const { access } = await writeAccessOf(authz, table, 'update');
+      const body = context.req.valid('json');
+      if (body.confirmed !== true) throw confirmationRequired();
+      return context.json({
+        data: await external.change(
+          table,
+          key,
+          body.values,
+          access,
+          actorOf(authz),
+        ),
+      });
+    },
+  );
+
+  routes.delete(
+    '/externalData/:table/records/:key',
+    signedIn,
+    describeRoute({
+      tags,
+      summary: 'Delete a record of an external table',
+      operationId: 'visualBuilderDeleteExternalRecord',
+      description: `Deletes one record of the external database, found by its key, with \`confirmed=true\`. A record other records link to is refused with \`EXTERNAL_REFERENCE\`. ${writeNote('delete')}`,
+      responses: {
+        204: emptyResponse(),
+        ...apiErrorResponses,
+        400: apiErrorResponse(400),
+        404: apiErrorResponse(404),
+        503: apiErrorResponse(503),
+        504: apiErrorResponse(504),
+      },
+    }),
+    apiValidator('param', ExternalRecordParams),
+    apiValidator('query', ExternalWriteConfirmQuery),
+    async (context) => {
+      const authz = context.get('authz');
+      const { table, key } = context.req.valid('param');
+      const { access } = await writeAccessOf(authz, table, 'delete');
+      if (context.req.valid('query').confirmed !== 'true')
+        throw confirmationRequired();
+      await external.destroy(table, key, access, actorOf(authz));
+      return context.body(null, 204);
+    },
+  );
+
+  routes.get(
+    '/externalTables/:table/changes',
+    manager,
+    describeRoute({
+      tags,
+      summary: "List an external table's history of writes",
+      operationId: 'visualBuilderListExternalChanges',
+      description: `Lists the records created, changed and deleted through the builder in an external table, newest first, with who wrote each, when, and the values before and after. The next page starts at \`meta.next\`. ${MANAGE_NOTE}`,
+      responses: {
+        200: listResponse(ExternalChangeSchema, ExternalChangesMetaSchema),
+        ...apiErrorResponses,
+        404: apiErrorResponse(404),
+      },
+    }),
+    apiValidator('param', ExternalTableParams),
+    apiValidator('query', ExternalChangesQuery),
+    async (context) => {
+      const { pageSize, before } = context.req.valid('query');
+      const page = await external.changes(context.req.valid('param').table, {
+        pageSize,
+        ...(before !== undefined ? { before } : {}),
+      });
+      return context.json({
+        data: page.changes,
+        meta: page.next !== undefined ? { next: page.next } : {},
+      });
+    },
+  );
+
   return routes;
 }
 
-/** What a reader sees of a table: its name, title and the fields they may read. */
-function dataTable(
+/** What a reader sees of a table: its name, title, the fields they may read and the writes they may make. */
+async function dataTable(
+  authz: Authz,
   external: VisualBuilderExternalTables,
   table: ExternalTableView,
   access: ExternalReadAccess,
-): ExternalDataTableView {
+): Promise<ExternalDataTableView> {
+  const actions: ExternalWriteAction[] = [];
+  if (external.writable(table))
+    for (const action of EXTERNAL_WRITE_ACTIONS)
+      if (await authz.can(externalTableAccess(table.name, action)))
+        actions.push(action);
   return {
     name: table.name,
     title: table.title,
@@ -467,6 +648,7 @@ function dataTable(
     primaryKey: [...table.primaryKey],
     ...(table.readOnlyReason ? { readOnlyReason: table.readOnlyReason } : {}),
     fields: external.readable(table, access),
+    actions,
   };
 }
 
@@ -489,5 +671,5 @@ export async function externalDataView(
     throw error;
   }
   const access = await readAccess(authz, table);
-  return access ? dataTable(external, table, access) : undefined;
+  return access ? dataTable(authz, external, table, access) : undefined;
 }

@@ -23,6 +23,9 @@ const zhCN: VisualBuilderResource = {
     },
     externalTableActions: {
       read: '查看',
+      create: '创建',
+      update: '编辑',
+      delete: '删除',
     },
     externalFieldActions: {
       read: '查看',

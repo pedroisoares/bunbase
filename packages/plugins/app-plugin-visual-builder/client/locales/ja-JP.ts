@@ -24,6 +24,9 @@ const jaJP: VisualBuilderResource = {
     },
     externalTableActions: {
       read: '表示',
+      create: '作成',
+      update: '編集',
+      delete: '削除',
     },
     externalFieldActions: {
       read: '表示',

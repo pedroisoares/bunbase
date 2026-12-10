@@ -23,6 +23,9 @@ const esES: VisualBuilderResource = {
     },
     externalTableActions: {
       read: 'Ver',
+      create: 'Crear',
+      update: 'Editar',
+      delete: 'Eliminar',
     },
     externalFieldActions: {
       read: 'Ver',

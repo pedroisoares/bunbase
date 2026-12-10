@@ -74,15 +74,13 @@ describe('the «Visual builder» permission', () => {
     });
     expect(authz.resourceTypes.add).toHaveBeenCalledWith({
       type: 'visualBuilder.externalTable',
-      actions: [
-        {
-          name: 'read',
-          title: {
-            key: 'access.externalTableActions.read',
-            ns: VISUAL_BUILDER_PACKAGE,
-          },
+      actions: ['read', 'create', 'update', 'delete'].map((name) => ({
+        name,
+        title: {
+          key: `access.externalTableActions.${name}`,
+          ns: VISUAL_BUILDER_PACKAGE,
         },
-      ],
+      })),
     });
     expect(authz.resourceTypes.add).toHaveBeenCalledWith({
       type: 'visualBuilder.externalField',

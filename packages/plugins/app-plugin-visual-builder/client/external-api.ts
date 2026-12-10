@@ -11,6 +11,7 @@ import {
 
 import { VISUAL_BUILDER_NAMESPACE } from '../shared/access.js';
 import type {
+  ExternalChangeView,
   ExternalCondition,
   ExternalConnectionView,
   ExternalDataTableView,
@@ -20,6 +21,7 @@ import type {
   ExternalTableDraft,
   ExternalTablePatch,
   ExternalTableView,
+  ExternalValue,
   PhysicalTableOption,
 } from '../shared/external.js';
 
@@ -300,6 +302,97 @@ export function useExternalRecords(
           ? { nextCursor: answer.meta.nextCursor }
           : {}),
         labels: answer.meta.labels,
+      };
+    },
+    ...once,
+  });
+}
+
+/** A write to one record of an external table, always sent as confirmed: the person confirmed it in the dialog first. */
+export type ExternalRecordWriteAction =
+  | {
+      readonly kind: 'create';
+      readonly values: Readonly<Record<string, ExternalValue>>;
+    }
+  | {
+      readonly kind: 'update';
+      readonly key: string;
+      readonly values: Readonly<Record<string, ExternalValue>>;
+    }
+  | { readonly kind: 'delete'; readonly key: string };
+
+/**
+ * Writes `POST`, `PATCH` or `DELETE /api/visualBuilder/externalData/{table}/records[/{key}]`. Call it only once the
+ * person confirmed the write in the critical action dialog: the request says so to the server.
+ */
+export function useExternalRecordWrite(
+  name: string,
+): UseMutationResult<
+  ExternalRecord | undefined,
+  Error,
+  ExternalRecordWriteAction
+> {
+  const api = useApiClient();
+  const client = useQueryClient();
+  const records = `${base}/externalData/${encodeURIComponent(name)}/records`;
+  return useMutation({
+    mutationFn: async (action) => {
+      switch (action.kind) {
+        case 'create':
+          return (
+            await api.request<{ data: ExternalRecord }>({
+              path: records,
+              method: 'POST',
+              json: { values: action.values, confirmed: true },
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: ExternalRecord }>({
+              path: `${records}/${encodeURIComponent(action.key)}`,
+              method: 'PATCH',
+              json: { values: action.values, confirmed: true },
+            })
+          ).data;
+        case 'delete':
+          await api.request<unknown>({
+            path: `${records}/${encodeURIComponent(action.key)}`,
+            method: 'DELETE',
+            query: { confirmed: 'true' },
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: [...key, 'records', name] }),
+  });
+}
+
+export interface ExternalChangesPage {
+  readonly changes: readonly ExternalChangeView[];
+  readonly next?: number;
+}
+
+/** Reads one page of `GET /api/visualBuilder/externalTables/{table}/changes`, newest first. */
+export function useExternalChanges(
+  name: string,
+  before?: number,
+): UseQueryResult<ExternalChangesPage> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key, 'changes', name, before ?? null],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const answer = await api.request<{
+        data: ExternalChangeView[];
+        meta: { next?: number };
+      }>({
+        path: `${base}/externalTables/${encodeURIComponent(name)}/changes`,
+        query: before === undefined ? {} : { before: String(before) },
+      });
+      return {
+        changes: answer.data,
+        ...(answer.meta.next !== undefined ? { next: answer.meta.next } : {}),
       };
     },
     ...once,
