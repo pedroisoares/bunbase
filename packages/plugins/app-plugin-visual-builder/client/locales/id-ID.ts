@@ -778,6 +778,7 @@ const idID: VisualBuilderResource = {
     },
     counts: 'Tampilkan jumlah data tiap tampilan',
     kinds: {
+      chart: 'Grafik',
       calendar: 'Kalender',
       kanban: 'Kanban',
       related: 'Catatan tertaut',
@@ -786,6 +787,8 @@ const idID: VisualBuilderResource = {
       details: 'Detail',
     },
     hints: {
+      chart:
+        'Total catatan, sebagai satu angka atau satu batang per pilihan; grafik berdampingan membentuk dasbor',
       calendar:
         'Catatan pada kalender bulanan menurut tanggal; seret catatan ke hari lain untuk mengubahnya',
       kanban:
@@ -985,6 +988,8 @@ const idID: VisualBuilderResource = {
       'Halaman {{page}} mengelompokkan catatan, menampilkan total, atau mewarnai baris di {{blocks}} blok tabel; halaman yang diekspor menampilkan catatan tanpa itu.',
     formulasLeftOut:
       'Field terhitung di «{{table}}» ({{fields}}) diekspor beserta nilainya, tetapi kode yang dihasilkan tidak menghitungnya.',
+    chartsLeftOut:
+      'Halaman {{page}} menampilkan {{blocks}} blok grafik, yang tidak disertakan di halaman ekspor.',
     calendarAsTable:
       'Halaman {{page}} menampilkan {{blocks}} blok kalender, diekspor sebagai blok tabel.',
     kanbanAsTable:
@@ -1048,6 +1053,25 @@ const idID: VisualBuilderResource = {
     mentionChoose: '— Pilih siapa yang disebut —',
     mentionNone: '— Tidak ada yang dapat membaca tabel ini —',
     mentionUnavailable: '— Orang tidak dapat ditampilkan —',
+  },
+  charts: {
+    noField:
+      'Grafik ini menampilkan kolom yang tidak dapat Anda lihat, atau yang sudah tidak ada.',
+    recordCount: 'Jumlah catatan',
+    type: 'Tampilkan sebagai',
+    measure: 'Total',
+    barsBy: 'Satu batang per pilihan',
+    types: {
+      number: 'Satu angka',
+      bars: 'Batang',
+    },
+    totals: {
+      sum: 'Jumlah {{field}}',
+      avg: 'Rata-rata {{field}}',
+      min: '{{field}} terendah',
+      max: '{{field}} tertinggi',
+      count: 'Catatan dengan {{field}}',
+    },
   },
   calendar: {
     noField:

@@ -15,6 +15,9 @@
  * |           | button that adds one already linked                                                     |
  * | `kanban`  | The records as cards in a column per choice of a choice field (`groupBy`); a card is    |
  * |           | dragged to another column to change the field, as its states allow                     |
+ * | `chart`   | A figure over the records: one total (`number`), or a bar per choice of a choice field  |
+ * |           | (`bars`, by `groupBy`); the total is of the block's one field, `count` of `id` counting |
+ * |           | the records. A page of charts is a dashboard                                           |
  * | `calendar`| The records on a month calendar, each on the day of a date field (`dateField`); a      |
  * |           | record is dragged to another day to change it, and a day adds a record on that day     |
  *
@@ -36,7 +39,7 @@
  * whole width of the screen (`wide`).
  */
 import type { DataTableView, RecordCondition, RecordSort } from './data.js';
-import type { BlockTotals, RowColor } from './list-format.js';
+import type { BlockTotals, RowColor, TotalKind } from './list-format.js';
 import { NAME_PATTERN, SYSTEM_FIELDS } from './tables.js';
 
 /** The page grant of «Pages» in the application's menu, listed under Page access in the role editor. */
@@ -58,6 +61,7 @@ export const BLOCK_KINDS = [
   'details',
   'related',
   'kanban',
+  'chart',
   'calendar',
 ] as const;
 
@@ -92,6 +96,23 @@ export const CALENDAR_FIELD_KINDS = ['date', 'datetime'] as const;
 
 /** The most records a calendar block shows on one month; it says how many more the month holds. */
 export const CALENDAR_MONTH_SIZE = 100;
+
+/** The block kinds that narrow the records they show by fixed conditions (`filter`). */
+export const FILTER_KINDS: readonly BlockKind[] = [...LIST_KINDS, 'chart'];
+
+/** How a chart block shows its total: as one number, or as a bar per choice of its `groupBy` field. */
+export const CHART_TYPES = ['number', 'bars'] as const;
+
+export type ChartType = (typeof CHART_TYPES)[number];
+
+/**
+ * What a chart block shows: its total, of the block's one field, as one number or a bar per choice. `count` of `id`
+ * is how many records there are; `sum` of an amount their total amount.
+ */
+export interface BlockChart {
+  readonly type: ChartType;
+  readonly total: TotalKind;
+}
 
 /** The most cards a kanban column shows; the column says how many more it holds. */
 export const KANBAN_COLUMN_SIZE = 20;
@@ -150,8 +171,13 @@ export interface PageBlock {
   readonly table?: string;
   /** For a `related` block: the link field of `table` that links to the page's table. */
   readonly via?: string;
-  /** For a `kanban` block: the choice field whose choices are its columns; for a `table` block, its groups. */
+  /**
+   * For a `kanban` block: the choice field whose choices are its columns; for a `table` block, its groups; for a
+   * `chart` block of bars, the field with a bar per choice.
+   */
   readonly groupBy?: string;
+  /** For a `chart` block: how it shows the total of its one field. */
+  readonly chart?: BlockChart;
   /** For a `calendar` block: the date, or date and time, field that places each record on a day. */
   readonly dateField?: string;
   /** For a `table` block: by field, the total shown under its column, over every record the list holds. */

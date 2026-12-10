@@ -774,6 +774,7 @@ const jaJP: VisualBuilderResource = {
     },
     counts: '各ビューのレコード数を表示',
     kinds: {
+      chart: 'グラフ',
       calendar: 'カレンダー',
       kanban: 'カンバン',
       related: '関連レコード',
@@ -782,6 +783,8 @@ const jaJP: VisualBuilderResource = {
       details: '詳細',
     },
     hints: {
+      chart:
+        'レコードの集計を 1 つの数値または選択肢ごとの棒で表示します。グラフを並べるとダッシュボードになります',
       calendar:
         '日付でレコードを月間カレンダーに表示します。別の日にドラッグすると変更できます',
       kanban:
@@ -981,6 +984,8 @@ const jaJP: VisualBuilderResource = {
       'ページ {{page}} は {{blocks}} 個のテーブルブロックでグループ化、合計、行の色を使っています。書き出したページではそれらなしで一覧表示します。',
     formulasLeftOut:
       '«{{table}}» の計算項目（{{fields}}）は値とともにエクスポートされますが、生成されたコードは計算しません。',
+    chartsLeftOut:
+      'ページ {{page}} のグラフブロック {{blocks}} 件はエクスポートしたページには含まれません。',
     calendarAsTable:
       'ページ {{page}} のカレンダーブロック {{blocks}} 件はテーブルブロックとしてエクスポートされます。',
     kanbanAsTable:
@@ -1044,6 +1049,25 @@ const jaJP: VisualBuilderResource = {
     mentionChoose: '— メンションする人を選択 —',
     mentionNone: '— このテーブルを閲覧できる人が見つかりません —',
     mentionUnavailable: '— 人を一覧表示できません —',
+  },
+  charts: {
+    noField:
+      'このグラフは、表示できないフィールドか、もう存在しないフィールドを表示しています。',
+    recordCount: 'レコード数',
+    type: '表示形式',
+    measure: '集計',
+    barsBy: '棒の基準となる選択項目',
+    types: {
+      number: '1 つの数値',
+      bars: '棒グラフ',
+    },
+    totals: {
+      sum: '{{field}} の合計',
+      avg: '{{field}} の平均',
+      min: '{{field}} の最小',
+      max: '{{field}} の最大',
+      count: '{{field}} のあるレコード',
+    },
   },
   calendar: {
     noField:

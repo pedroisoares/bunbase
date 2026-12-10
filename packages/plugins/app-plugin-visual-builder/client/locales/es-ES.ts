@@ -781,6 +781,7 @@ const esES: VisualBuilderResource = {
     },
     counts: 'Mostrar cuántos registros tiene cada vista',
     kinds: {
+      chart: 'Gráfico',
       calendar: 'Calendario',
       kanban: 'Kanban',
       related: 'Registros vinculados',
@@ -789,6 +790,8 @@ const esES: VisualBuilderResource = {
       details: 'Detalles',
     },
     hints: {
+      chart:
+        'Un total de los registros, como un número o una barra por opción; los gráficos juntos forman un panel',
       calendar:
         'Los registros en un calendario mensual por una fecha; arrastra un registro a otro día para cambiarlo',
       kanban:
@@ -990,6 +993,8 @@ const esES: VisualBuilderResource = {
       'La página {{page}} agrupa registros, muestra totales o colorea filas en {{blocks}} bloque(s) de tabla; las páginas exportadas listan los registros sin ello.',
     formulasLeftOut:
       'Los campos calculados de «{{table}}» ({{fields}}) se exportan con sus valores, pero el código generado no los calcula.',
+    chartsLeftOut:
+      'La página {{page}} muestra {{blocks}} bloque(s) de gráfico, que la página exportada deja fuera.',
     calendarAsTable:
       'La página {{page}} muestra {{blocks}} bloque(s) de calendario, exportado(s) como bloques de tabla.',
     kanbanAsTable:
@@ -1053,6 +1058,25 @@ const esES: VisualBuilderResource = {
     mentionChoose: '— Elige a quién mencionar —',
     mentionNone: '— Nadie que vea esta tabla —',
     mentionUnavailable: '— No se pueden listar personas —',
+  },
+  charts: {
+    noField:
+      'Este gráfico muestra un campo que no puedes ver, o que ya no existe.',
+    recordCount: 'Número de registros',
+    type: 'Mostrar como',
+    measure: 'Total',
+    barsBy: 'Una barra por opción de',
+    types: {
+      number: 'Un número',
+      bars: 'Barras',
+    },
+    totals: {
+      sum: 'Suma de {{field}}',
+      avg: 'Media de {{field}}',
+      min: '{{field}} mínimo',
+      max: '{{field}} máximo',
+      count: 'Registros con {{field}}',
+    },
   },
   calendar: {
     noField:

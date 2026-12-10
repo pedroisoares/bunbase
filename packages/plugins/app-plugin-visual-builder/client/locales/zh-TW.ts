@@ -724,6 +724,7 @@ const zhTW: VisualBuilderResource = {
     },
     counts: '顯示每個檢視的記錄數',
     kinds: {
+      chart: '圖表',
       calendar: '行事曆',
       kanban: '看板',
       related: '關聯記錄',
@@ -732,6 +733,8 @@ const zhTW: VisualBuilderResource = {
       details: '詳情',
     },
     hints: {
+      chart:
+        '記錄的彙總，顯示為一個數字或每個選項一根長條；並排的圖表組成儀表板',
       calendar: '依日期在月曆上顯示記錄；將記錄拖到另一天即可更改',
       kanban: '依選項分欄以卡片顯示記錄；拖曳卡片即可變更',
       related: '列出另一張表中關聯到所選記錄的記錄',
@@ -926,6 +929,8 @@ const zhTW: VisualBuilderResource = {
       '頁面 {{page}} 在 {{blocks}} 個表格區塊中使用了分組、合計或列顏色；匯出的頁面列出記錄時不包含這些。',
     formulasLeftOut:
       '«{{table}}» 的計算欄位（{{fields}}）會連同其值匯出，但產生的程式碼不會計算它們。',
+    chartsLeftOut:
+      '頁面 {{page}} 的 {{blocks}} 個圖表區塊不會出現在匯出的頁面中。',
     calendarAsTable:
       '頁面 {{page}} 的 {{blocks}} 個行事曆區塊將匯出為表格區塊。',
     kanbanAsTable: '頁面 {{page}} 有 {{blocks}} 個看板區塊，匯出為表格區塊。',
@@ -984,6 +989,24 @@ const zhTW: VisualBuilderResource = {
     mentionChoose: '— 選擇要提及的人 —',
     mentionNone: '— 沒有找到可以讀取此表格的人 —',
     mentionUnavailable: '— 無法列出人員 —',
+  },
+  charts: {
+    noField: '此圖表顯示的欄位你看不到，或已不存在。',
+    recordCount: '記錄數',
+    type: '顯示為',
+    measure: '彙總',
+    barsBy: '依選項分長條',
+    types: {
+      number: '一個數字',
+      bars: '長條',
+    },
+    totals: {
+      sum: '{{field}} 合計',
+      avg: '{{field}} 平均值',
+      min: '{{field}} 最小值',
+      max: '{{field}} 最大值',
+      count: '有 {{field}} 的記錄',
+    },
   },
   calendar: {
     noField: '此行事曆依你看不到或已不存在的欄位放置記錄。',

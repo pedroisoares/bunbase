@@ -464,3 +464,85 @@ test('keeps a calendar block placed by a date field, and refuses one placed by a
     })[0],
   ).toMatchObject({ dateField: 'returnOn' });
 });
+
+test('keeps a chart block of a total of one field, and refuses one that does not fit', async ({
+  connection,
+}) => {
+  const { tables, pages } = await setup(connection);
+  await tables.apply({
+    type: 'addField',
+    table: 'loanRequests',
+    field: {
+      name: 'status',
+      kind: 'choice',
+      title: 'Situação',
+      choices: ['Pedido', 'Entregue'],
+    },
+  });
+  await tables.apply({
+    type: 'addField',
+    table: 'loanRequests',
+    field: { name: 'days', kind: 'integer', title: 'Dias' },
+  });
+  const bars = {
+    kind: 'chart' as const,
+    fields: ['id'],
+    chart: { type: 'bars' as const, total: 'count' as const },
+    groupBy: 'status',
+    filter: [{ field: 'borrower', op: 'notEmpty' as const }],
+    width: 6 as const,
+  };
+  const number = {
+    kind: 'chart' as const,
+    fields: ['days'],
+    chart: { type: 'number' as const, total: 'avg' as const },
+    width: 6 as const,
+  };
+  const created = await pages.create({
+    name: 'dashboard',
+    title: 'Painel',
+    table: 'loanRequests',
+    blocks: [bars, number],
+  });
+  expect(created.blocks).toEqual([bars, number]);
+
+  expect(
+    await refusal(
+      pages.update('dashboard', {
+        blocks: [
+          { kind: 'chart', fields: ['id'] },
+          {
+            kind: 'chart',
+            fields: ['borrower'],
+            chart: { type: 'number', total: 'sum' },
+          },
+          {
+            kind: 'chart',
+            fields: ['id', 'days'],
+            chart: { type: 'bars', total: 'count' },
+            groupBy: 'borrower',
+          },
+          {
+            kind: 'chart',
+            fields: ['id'],
+            chart: { type: 'number', total: 'count' },
+            groupBy: 'status',
+          },
+          {
+            kind: 'table',
+            fields: ['borrower'],
+            chart: { type: 'number', total: 'count' },
+          },
+        ],
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'blocks.0.chart: A chart block needs a chart.',
+    'blocks.1.chart.total: "borrower" has no sum total.',
+    'blocks.2.fields: A chart block works out the total of one field.',
+    'blocks.2.groupBy: A chart of bars has a bar per choice of a choice field; the table has no choice field "borrower".',
+    'blocks.3.groupBy: A chart of one number has no groups.',
+    'blocks.4.chart: Only a chart block shows a chart.',
+  ]);
+});
