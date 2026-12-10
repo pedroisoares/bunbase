@@ -64,6 +64,7 @@ const esES: VisualBuilderResource = {
     tabs: {
       documents: 'Documentos',
       forms: 'Formularios públicos',
+      templates: 'Plantillas',
       fields: 'Campos',
       records: 'Registros',
     },
@@ -150,7 +151,7 @@ const esES: VisualBuilderResource = {
     save: 'Renombrar',
     done: 'El campo ahora se llama {{name}}.',
     updated:
-      'También actualizados: {{pages}} páginas, {{rules}} reglas, {{documents}} documentos, {{forms}} formularios públicos, {{behaviours}} ajustes de campo, {{history}} entradas de historial y {{files}} archivos.',
+      'También actualizados: {{pages}} páginas, {{rules}} reglas, {{documents}} documentos, {{forms}} formularios públicos, {{templates}} plantillas, {{behaviours}} ajustes de campo, {{history}} entradas de historial y {{files}} archivos.',
     notUpdated: 'Sigue usando el nombre anterior, cámbielo a mano:',
     leftovers: {
       restrictedGrants:
@@ -207,6 +208,8 @@ const esES: VisualBuilderResource = {
     close: 'Cerrar',
   },
   errors: {
+    TEMPLATE_EXISTS: 'Ya existe una plantilla con este nombre.',
+    TEMPLATE_NOT_FOUND: 'La plantilla ya no existe.',
     BATCH_UNIQUE_FIELD:
       'Un campo único no puede tomar el mismo valor en varios registros.',
     FIELD_IN_FORMULA:
@@ -1049,6 +1052,20 @@ const esES: VisualBuilderResource = {
     more_other: '{{count}} tarjetas más',
     moveTo: 'Mover el registro {{id}} a',
     moveToPlaceholder: 'Mover a…',
+  },
+  templates: {
+    title: 'Plantillas de registro',
+    new: 'Nueva plantilla',
+    description:
+      'Valores con los que puede empezar un nuevo registro de esta tabla, como un ticket recurrente o un pedido estándar. Quien puede crear registros elige una en el formulario de nuevo registro; rellena solo los campos que puede cambiar, y el registro se valida como siempre al guardar.',
+    empty: 'Aún no hay plantillas.',
+    edit: 'Editar la plantilla «{{title}}»',
+    delete: 'Eliminar la plantilla «{{title}}»',
+    fieldsHint:
+      'Marca los campos que rellena la plantilla. Los archivos y los campos numerados, calculados o únicos no pueden formar parte de una plantilla.',
+    fill: 'Rellenar «{{field}}»',
+    startFrom: 'Empezar desde una plantilla',
+    none: 'Sin plantilla',
   },
   batch: {
     select: 'Seleccionar el registro {{id}}',

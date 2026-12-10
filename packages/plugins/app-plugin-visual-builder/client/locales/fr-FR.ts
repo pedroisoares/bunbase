@@ -65,6 +65,7 @@ const frFR: VisualBuilderResource = {
     tabs: {
       documents: 'Documents',
       forms: 'Formulaires publics',
+      templates: 'Modèles',
       fields: 'Champs',
       records: 'Enregistrements',
     },
@@ -152,7 +153,7 @@ const frFR: VisualBuilderResource = {
     save: 'Renommer',
     done: 'Le champ s’appelle désormais {{name}}.',
     updated:
-      'Également mis à jour : {{pages}} pages, {{rules}} règles, {{documents}} documents, {{forms}} formulaires publics, {{behaviours}} réglages de champ, {{history}} entrées d’historique et {{files}} fichiers.',
+      'Également mis à jour : {{pages}} pages, {{rules}} règles, {{documents}} documents, {{forms}} formulaires publics, {{templates}} modèles, {{behaviours}} réglages de champ, {{history}} entrées d’historique et {{files}} fichiers.',
     notUpdated: 'Utilise encore l’ancien nom, à modifier à la main :',
     leftovers: {
       restrictedGrants:
@@ -209,6 +210,8 @@ const frFR: VisualBuilderResource = {
     close: 'Fermer',
   },
   errors: {
+    TEMPLATE_EXISTS: 'Un modèle porte déjà ce nom.',
+    TEMPLATE_NOT_FOUND: "Le modèle n'existe plus.",
     BATCH_UNIQUE_FIELD:
       'Un champ unique ne peut pas prendre la même valeur dans plusieurs enregistrements.',
     FIELD_IN_FORMULA:
@@ -1065,6 +1068,20 @@ const frFR: VisualBuilderResource = {
     more_other: '{{count}} cartes de plus',
     moveTo: 'Déplacer l’enregistrement {{id}} vers',
     moveToPlaceholder: 'Déplacer vers…',
+  },
+  templates: {
+    title: "Modèles d'enregistrement",
+    new: 'Nouveau modèle',
+    description:
+      "Valeurs avec lesquelles un nouvel enregistrement de cette table peut commencer, comme un ticket récurrent ou une commande type. Qui peut créer des enregistrements en choisit un dans le formulaire ; il ne remplit que les champs que la personne peut modifier, et l'enregistrement est vérifié comme d'habitude.",
+    empty: 'Aucun modèle pour le moment.',
+    edit: 'Modifier le modèle « {{title}} »',
+    delete: 'Supprimer le modèle « {{title}} »',
+    fieldsHint:
+      "Cochez les champs que le modèle remplit. Les fichiers et les champs numérotés, calculés ou uniques ne peuvent pas faire partie d'un modèle.",
+    fill: 'Remplir « {{field}} »',
+    startFrom: "Partir d'un modèle",
+    none: 'Aucun modèle',
   },
   batch: {
     select: "Sélectionner l'enregistrement {{id}}",

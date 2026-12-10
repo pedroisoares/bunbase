@@ -64,6 +64,7 @@ const enUS = {
     tabs: {
       documents: 'Documents',
       forms: 'Public forms',
+      templates: 'Templates',
       fields: 'Fields',
       records: 'Records',
     },
@@ -150,7 +151,7 @@ const enUS = {
     save: 'Rename',
     done: 'The field is now called {{name}}.',
     updated:
-      'Also updated: {{pages}} pages, {{rules}} rules, {{documents}} documents, {{forms}} public forms, {{behaviours}} field settings, {{history}} history entries and {{files}} files.',
+      'Also updated: {{pages}} pages, {{rules}} rules, {{documents}} documents, {{forms}} public forms, {{templates}} templates, {{behaviours}} field settings, {{history}} history entries and {{files}} files.',
     notUpdated: 'Still uses the old name, change it by hand:',
     leftovers: {
       restrictedGrants:
@@ -203,6 +204,8 @@ const enUS = {
     close: 'Close',
   },
   errors: {
+    TEMPLATE_EXISTS: 'A template with this name already exists.',
+    TEMPLATE_NOT_FOUND: 'The template no longer exists.',
     BATCH_UNIQUE_FIELD:
       'A unique field cannot take the same value in several records.',
     FIELD_IN_FORMULA:
@@ -1037,6 +1040,20 @@ const enUS = {
     more_other: '{{count}} more cards',
     moveTo: 'Move record {{id}} to',
     moveToPlaceholder: 'Move to…',
+  },
+  templates: {
+    title: 'Record templates',
+    new: 'New template',
+    description:
+      'Values a new record of this table may start from, such as a recurring ticket or a standard order. Whoever may create records chooses one in the new record form; it fills in only the fields they may change, and the record is checked as usual when saved.',
+    empty: 'No templates yet.',
+    edit: 'Edit template «{{title}}»',
+    delete: 'Delete template «{{title}}»',
+    fieldsHint:
+      'Tick the fields the template fills in. Files, numbered, calculated and unique fields cannot be part of a template.',
+    fill: 'Fill in «{{field}}»',
+    startFrom: 'Start from template',
+    none: 'No template',
   },
   batch: {
     select: 'Select record {{id}}',

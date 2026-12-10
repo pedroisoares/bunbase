@@ -85,6 +85,12 @@ import {
   type DocumentView,
 } from '../../shared/documents.js';
 import {
+  isTemplateName,
+  type TemplateInput,
+  type TemplatePatch,
+  type TemplateView,
+} from '../../shared/templates.js';
+import {
   FIELD_KINDS,
   MAX_CHOICES,
   MAX_CHOICE_LENGTH,
@@ -2117,6 +2123,61 @@ export const FormSubmittedSchema: z.ZodType<{ message?: string }> = z
   })
   .meta({ ref: 'VisualBuilderFormSubmitted' });
 
+const TemplateName = z
+  .string()
+  .refine(isTemplateName, {
+    message:
+      'A template name is camel case: letters and digits, starting with a lower case letter, at most 40 characters.',
+  })
+  .meta({
+    description:
+      'The template name, in camel case, such as `standardOrder`; it does not change.',
+  });
+
+const TemplateValues = z.record(z.string(), RecordValueSchema).meta({
+  description:
+    'The values a new record starts with, by field name: fields people fill in, but not files, numbered, calculated or unique fields.',
+});
+
+export const TemplateInputSchema: z.ZodType<TemplateInput> = z
+  .strictObject({
+    name: TemplateName,
+    title: Title,
+    table: TableName,
+    values: TemplateValues,
+  })
+  .meta({ ref: 'VisualBuilderTemplateInput' });
+
+export const TemplatePatchSchema: z.ZodType<TemplatePatch> = z
+  .strictObject({
+    title: Title.optional(),
+    values: TemplateValues.optional(),
+  })
+  .meta({ ref: 'VisualBuilderTemplatePatch' });
+
+export const TemplateViewSchema: z.ZodType<TemplateView> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    table: z.string().meta({
+      description: 'The builder table whose new records it fills in.',
+    }),
+    values: z.record(z.string(), RecordValueSchema),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderTemplate' });
+
+export const TemplateParams: z.ZodType<{ template: string }> = z.strictObject({
+  template: TemplateName,
+});
+
+export const TemplatesQuery: z.ZodType<{ table?: string }> = z.strictObject({
+  table: TableName.optional().meta({
+    description: 'Only the templates of this table.',
+  }),
+});
+
 export const FieldRenameRequest: z.ZodType<{ name: string }> = z.strictObject({
   name: FieldName.meta({
     description: 'The field’s new name, in camel case, such as `item`.',
@@ -2132,6 +2193,7 @@ export const FieldRenameResultSchema: z.ZodType<FieldRenameResult> = z
         rules: z.number().int(),
         documents: z.number().int(),
         forms: z.number().int(),
+        templates: z.number().int(),
         behaviours: z.number().int(),
         history: z.number().int(),
         files: z.number().int(),

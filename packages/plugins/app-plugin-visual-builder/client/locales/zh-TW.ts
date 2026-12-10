@@ -63,6 +63,7 @@ const zhTW: VisualBuilderResource = {
     tabs: {
       documents: '文件',
       forms: '公開表單',
+      templates: '範本',
       fields: '欄位',
       records: '記錄',
     },
@@ -141,7 +142,7 @@ const zhTW: VisualBuilderResource = {
     save: '重新命名',
     done: '欄位現在名為 {{name}}。',
     updated:
-      '同時更新：{{pages}} 個頁面、{{rules}} 條規則、{{documents}} 份文件、{{forms}} 份公開表單、{{behaviours}} 項欄位設定、{{history}} 筆歷史記錄和 {{files}} 個檔案。',
+      '同時更新：{{pages}} 個頁面、{{rules}} 條規則、{{documents}} 份文件、{{forms}} 份公開表單、{{templates}} 個範本、{{behaviours}} 項欄位設定、{{history}} 筆歷史記錄和 {{files}} 個檔案。',
     notUpdated: '以下仍使用舊名稱，請手動修改：',
     leftovers: {
       restrictedGrants: '各角色對此受限欄位的權限：請重新授予。',
@@ -188,6 +189,8 @@ const zhTW: VisualBuilderResource = {
     close: '關閉',
   },
   errors: {
+    TEMPLATE_EXISTS: '已存在同名範本。',
+    TEMPLATE_NOT_FOUND: '該範本已不存在。',
     BATCH_UNIQUE_FIELD: '唯一欄位不能在多筆記錄中取相同的值。',
     FIELD_IN_FORMULA: '其他計算欄位讀取此欄位：請先修改它們的公式。',
     TABLE_RECORDS_LINKED:
@@ -981,6 +984,20 @@ const zhTW: VisualBuilderResource = {
     more_other: '還有 {{count}} 張卡片',
     moveTo: '將記錄 {{id}} 移到',
     moveToPlaceholder: '移到…',
+  },
+  templates: {
+    title: '記錄範本',
+    new: '新增範本',
+    description:
+      '本表新記錄可以使用的初始值，例如週期性工單或標準訂單。能建立記錄的人在新增記錄表單中選擇範本；範本只填寫其可修改的欄位，儲存時照常驗證。',
+    empty: '還沒有範本。',
+    edit: '編輯範本「{{title}}」',
+    delete: '刪除範本「{{title}}」',
+    fieldsHint:
+      '勾選範本要填寫的欄位。檔案以及編號、計算或唯一欄位不能放入範本。',
+    fill: '填寫「{{field}}」',
+    startFrom: '從範本開始',
+    none: '不使用範本',
   },
   batch: {
     select: '選擇記錄 {{id}}',
