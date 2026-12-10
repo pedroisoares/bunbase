@@ -52,6 +52,8 @@ import {
 } from '../lib/page-draft.js';
 import { BlockSettings } from './block-settings.js';
 import { ChartTypePicker } from './chart-type-picker.js';
+import { useExternalTables } from '../external-api.js';
+import { newExternalBlock } from '../lib/external.js';
 import { PageBlocks } from './page-layout.js';
 import { Badge } from './ui/badge.js';
 import { Button } from './ui/button.js';
@@ -67,6 +69,8 @@ function InsertPoint(props: {
   readonly open: boolean;
   readonly full: boolean;
   readonly links: readonly IncomingLink[];
+  /** Whether the builder reads an external table an external block may list. */
+  readonly external: boolean;
   /** Whether the table has a choice field a kanban block may group by. */
   readonly groupable: boolean;
   /** Whether the table has a date field a calendar block may place its records by. */
@@ -127,18 +131,21 @@ function InsertPoint(props: {
           size='sm'
           variant='outline'
           disabled={
+            (kind === 'external' && !props.external) ||
             (kind === 'related' && props.links.length === 0) ||
             (kind === 'kanban' && !props.groupable) ||
             (kind === 'calendar' && !props.datable)
           }
           title={
-            kind === 'related' && props.links.length === 0
-              ? t('blocks.noLinks')
-              : kind === 'kanban' && !props.groupable
-                ? t('blocks.noChoiceField')
-                : kind === 'calendar' && !props.datable
-                  ? t('blocks.noDateField')
-                  : t(`blocks.hints.${kind}`)
+            kind === 'external' && !props.external
+              ? t('external.block.noTables')
+              : kind === 'related' && props.links.length === 0
+                ? t('blocks.noLinks')
+                : kind === 'kanban' && !props.groupable
+                  ? t('blocks.noChoiceField')
+                  : kind === 'calendar' && !props.datable
+                    ? t('blocks.noDateField')
+                    : t(`blocks.hints.${kind}`)
           }
           onClick={() =>
             kind === 'chart' ? setCharting(true) : props.onAdd(kind)
@@ -305,6 +312,8 @@ function Designer(props: {
     (summaries.data ?? []).map((summary) => summary.name),
   );
   const links = incomingLinks(table.name, others);
+  const externalTables = useExternalTables();
+  const [firstExternal] = externalTables.data ?? [];
   const [title, setTitle] = useState(page.title);
   const [description, setDescription] = useState(page.description ?? '');
   const [wide, setWide] = useState(page.wide === true);
@@ -339,11 +348,13 @@ function Designer(props: {
   ) => {
     const [link] = links;
     const made =
-      kind === 'related' && link
-        ? newRelatedBlock(link)
-        : kind === 'chart' && chart
-          ? newChart(table, chart)
-          : newBlock(kind, table);
+      kind === 'external' && firstExternal
+        ? newExternalBlock(firstExternal)
+        : kind === 'related' && link
+          ? newRelatedBlock(link)
+          : kind === 'chart' && chart
+            ? newChart(table, chart)
+            : newBlock(kind, table);
     const block = onTab === undefined ? made : { ...made, tab: onTab };
     setItems([
       ...items.slice(0, at),
@@ -362,6 +373,7 @@ function Designer(props: {
         open={insertAt === key}
         full={items.length >= MAX_BLOCKS}
         links={links}
+        external={firstExternal !== undefined}
         groupable={groupFields(table).length > 0}
         datable={dateFields(table).length > 0}
         table={table}

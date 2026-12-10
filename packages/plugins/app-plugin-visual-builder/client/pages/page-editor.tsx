@@ -32,6 +32,8 @@ import { DevicePreviewButton } from '../components/device-preview.js';
 import { DeletePageDialog } from '../components/page-dialogs.js';
 import { BlockSettings } from '../components/block-settings.js';
 import { ChartTypePicker } from '../components/chart-type-picker.js';
+import { newExternalBlock } from '../lib/external.js';
+import { useExternalTables } from '../external-api.js';
 import { Badge } from '../components/ui/badge.js';
 import { buttonVariants } from '../components/ui/button-variants.js';
 import { Button } from '../components/ui/button.js';
@@ -139,6 +141,8 @@ function Editor(props: {
     (summaries.data ?? []).map((summary) => summary.name),
   );
   const links = incomingLinks(table.name, others);
+  const externalTables = useExternalTables();
+  const [firstExternal] = externalTables.data ?? [];
   const [title, setTitle] = useState(page.title);
   const [description, setDescription] = useState(page.description ?? '');
   // Each block carries an id of its own while it is edited, so moving or changing one keeps its controls.
@@ -147,7 +151,7 @@ function Editor(props: {
       id,
       // A related block's fields are checked against its table once it loads, when the page is saved.
       block:
-        block.kind === 'related'
+        block.kind === 'related' || block.kind === 'external'
           ? block
           : {
               ...block,
@@ -299,15 +303,18 @@ function Editor(props: {
                 size='sm'
                 disabled={
                   blocks.length >= MAX_BLOCKS ||
+                  (kind === 'external' && !firstExternal) ||
                   (kind === 'related' && links.length === 0) ||
                   (kind === 'kanban' && groupFields(table).length === 0)
                 }
                 title={
-                  kind === 'related' && links.length === 0
-                    ? t('blocks.noLinks')
-                    : kind === 'kanban' && groupFields(table).length === 0
-                      ? t('blocks.noChoiceField')
-                      : undefined
+                  kind === 'external' && !firstExternal
+                    ? t('external.block.noTables')
+                    : kind === 'related' && links.length === 0
+                      ? t('blocks.noLinks')
+                      : kind === 'kanban' && groupFields(table).length === 0
+                        ? t('blocks.noChoiceField')
+                        : undefined
                 }
                 onClick={() => {
                   if (kind === 'chart') {
@@ -320,9 +327,11 @@ function Editor(props: {
                     {
                       id: nextId,
                       block:
-                        kind === 'related' && link
-                          ? newRelatedBlock(link)
-                          : newBlock(kind, table),
+                        kind === 'external' && firstExternal
+                          ? newExternalBlock(firstExternal)
+                          : kind === 'related' && link
+                            ? newRelatedBlock(link)
+                            : newBlock(kind, table),
                     },
                   ]);
                   setNextId(nextId + 1);

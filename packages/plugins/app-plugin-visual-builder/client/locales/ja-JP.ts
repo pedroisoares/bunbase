@@ -830,6 +830,7 @@ const jaJP: VisualBuilderResource = {
     },
     counts: '各ビューのレコード数を表示',
     kinds: {
+      external: '外部テーブル',
       chart: 'グラフ',
       calendar: 'カレンダー',
       kanban: 'カンバン',
@@ -839,6 +840,8 @@ const jaJP: VisualBuilderResource = {
       details: '詳細',
     },
     hints: {
+      external:
+        '他のデータベースのテーブルのレコードを読み取り専用で表示します。ページのレコードに関連するものだけにもできます',
       chart:
         'レコードの集計を 1 つの数値または選択肢ごとの棒で表示します。グラフを並べるとダッシュボードになります',
       calendar:

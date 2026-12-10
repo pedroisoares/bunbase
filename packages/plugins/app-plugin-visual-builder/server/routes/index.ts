@@ -63,6 +63,7 @@ import {
   type TrashEntry,
 } from '../../shared/data.js';
 import { KEPT_DELIVERIES } from '../../shared/webhooks.js';
+import type { ExternalDataTableView } from '../../shared/external.js';
 import type { OpenPageView } from '../../shared/pages.js';
 import { MAX_SUBMISSION_BYTES } from '../../shared/public-forms.js';
 import { USER_ME } from '../../shared/tables.js';
@@ -76,7 +77,7 @@ import {
   type RecipientOptions,
 } from '../../shared/rules.js';
 import { generateExport } from '../export/generator.js';
-import { externalRoutes } from './external.js';
+import { externalDataView, externalRoutes } from './external.js';
 import { visualBuilderServices } from '../services.js';
 import {
   RECIPIENT_SEARCH_LIMIT,
@@ -2145,7 +2146,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         summary: 'Open a builder page',
         operationId: 'visualBuilderGetPageView',
         description:
-          "Reads a page to show it: its blocks, its table's fields and what the caller may do with the records beyond reading them. Requires `read` on the page's table as a `visualBuilder.table` resource.",
+          "Reads a page to show it: its blocks, its table's fields and what the caller may do with the records beyond reading them. Requires `read` on the page's table as a `visualBuilder.table` resource. The external tables its external blocks show are listed in `external` only where the caller may read them (`visualBuilder.externalTable` `read`).",
         responses: {
           200: dataResponse(OpenPageViewSchema),
           ...apiErrorResponses,
@@ -2176,10 +2177,22 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
               throw error;
           }
         }
+        const externalTables: ExternalDataTableView[] = [];
+        for (const block of page.blocks) {
+          const name = block.kind === 'external' ? block.table : undefined;
+          if (
+            name === undefined ||
+            externalTables.some((table) => table.name === name)
+          )
+            continue;
+          const view = await externalDataView(authz, external, name);
+          if (view) externalTables.push(view);
+        }
         const data: OpenPageView = {
           page,
           table: await dataView(authz, page.table),
           related,
+          ...(externalTables.length ? { external: externalTables } : {}),
         };
         return context.json({ data });
       },

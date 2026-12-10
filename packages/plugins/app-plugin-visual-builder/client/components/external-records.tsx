@@ -35,6 +35,23 @@ type Sort = { readonly field: string; readonly direction: 'asc' | 'desc' };
 const valueless = (operator: ExternalOperator) =>
   operator === 'empty' || operator === 'notEmpty';
 
+/** The conditions a field takes: a prefix only for text, an order only for what has one. */
+function operatorsOf(
+  field: ExternalFieldView | undefined,
+): readonly ExternalOperator[] {
+  if (!field) return [];
+  if (field.kind === 'text' || field.kind === 'choice')
+    return EXTERNAL_OPERATORS;
+  const ordered = EXTERNAL_OPERATORS.filter(
+    (operator) => operator !== 'startsWith',
+  );
+  return field.kind === 'boolean'
+    ? ordered.filter((operator) =>
+        ['eq', 'ne', 'empty', 'notEmpty'].includes(operator),
+      )
+    : ordered;
+}
+
 /** The value a condition compares with, typed as the field's kind expects. */
 function conditionValue(
   field: ExternalFieldView,
@@ -92,14 +109,20 @@ function RecordDialog(props: {
  */
 export function ExternalRecords(props: {
   readonly table: ExternalDataTable;
+  /** The columns shown, in order; without them, the first ones the table has. Those the reader may not see are left out. */
+  readonly fields?: readonly string[];
+  /** Conditions every record listed meets, whatever the person filters by, such as those of the record a page shows. */
+  readonly fixed?: readonly ExternalCondition[];
 }): ReactElement {
   const { t, i18n } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { table } = props;
-  const visible = useMemo(
-    () => table.fields.filter((field) => !field.hidden),
-    [table.fields],
-  );
-  const columns = visible.slice(0, LIST_COLUMNS);
+  const visible = useMemo(() => {
+    const readable = table.fields.filter((field) => !field.hidden);
+    if (!props.fields) return readable;
+    const byName = new Map(readable.map((field) => [field.name, field]));
+    return props.fields.flatMap((name) => byName.get(name) ?? []);
+  }, [table.fields, props.fields]);
+  const columns = props.fields ? visible : visible.slice(0, LIST_COLUMNS);
   const sortFields = visible.filter(sortable);
   const filterFields = visible.filter(filterable);
 
@@ -119,7 +142,7 @@ export function ExternalRecords(props: {
   const records = useExternalRecords(table.name, {
     ...(cursor ? { cursor } : {}),
     ...(sort ? { sort } : {}),
-    conditions,
+    conditions: [...(props.fixed ?? []), ...conditions],
   });
   const words = { yes: t('external.yes'), no: t('external.no') };
   const restart = () => setCursors([]);
@@ -192,9 +215,18 @@ export function ExternalRecords(props: {
               <select
                 className='h-8 rounded-md border bg-background px-2 text-sm'
                 value={draft.field}
-                onChange={(event) =>
-                  setDraft({ ...draft, field: event.target.value })
-                }
+                onChange={(event) => {
+                  const next = filterFields.find(
+                    (item) => item.name === event.target.value,
+                  );
+                  setDraft({
+                    field: event.target.value,
+                    operator: operatorsOf(next).includes(draft.operator)
+                      ? draft.operator
+                      : 'eq',
+                    value: '',
+                  });
+                }}
               >
                 {filterFields.map((field) => (
                   <option key={field.name} value={field.name}>
@@ -216,14 +248,33 @@ export function ExternalRecords(props: {
                   })
                 }
               >
-                {EXTERNAL_OPERATORS.map((operator) => (
+                {operatorsOf(
+                  filterFields.find((item) => item.name === draft.field),
+                ).map((operator) => (
                   <option key={operator} value={operator}>
                     {t(`external.operators.${operator}`)}
                   </option>
                 ))}
               </select>
             </label>
-            {valueless(draft.operator) ? null : (
+            {valueless(draft.operator) ? null : filterFields.find(
+                (item) => item.name === draft.field,
+              )?.kind === 'boolean' ? (
+              <select
+                aria-label={t('external.records.value')}
+                className='h-8 rounded-md border bg-background px-2 text-sm'
+                value={draft.value}
+                onChange={(event) =>
+                  setDraft({ ...draft, value: event.target.value })
+                }
+              >
+                <option value='' disabled>
+                  {t('external.records.value')}
+                </option>
+                <option value='true'>{t('external.yes')}</option>
+                <option value='false'>{t('external.no')}</option>
+              </select>
+            ) : (
               <Input
                 aria-label={t('external.records.value')}
                 className='h-8 w-40'

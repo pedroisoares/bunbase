@@ -148,6 +148,11 @@ export function renamePageBlocks(
 ): PageBlock[] {
   const { from, to } = rename;
   return blocks.map((block) => {
+    // An external block shows columns of another database; only the page's field it matches records with is renamed.
+    if (block.kind === 'external')
+      return rename.table === pageTable && block.match === from
+        ? { ...block, match: to }
+        : block;
     const shown = block.kind === 'related' ? block.table : pageTable;
     // A chart grouped by a field of a linked table names that field after its link: `place.city`.
     const [link, inner] = block.groupBy?.split('.') ?? [];

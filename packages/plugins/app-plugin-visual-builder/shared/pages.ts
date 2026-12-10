@@ -42,6 +42,7 @@
  */
 import type { DataTableView, RecordCondition, RecordSort } from './data.js';
 import type { BlockTotals, RowColor, TotalKind } from './list-format.js';
+import type { ExternalDataTableView } from './external.js';
 import { NAME_PATTERN, SYSTEM_FIELDS } from './tables.js';
 
 /** The page grant of «Pages» in the application's menu, listed under Page access in the role editor. */
@@ -65,6 +66,7 @@ export const BLOCK_KINDS = [
   'kanban',
   'chart',
   'calendar',
+  'external',
 ] as const;
 
 export type BlockKind = (typeof BLOCK_KINDS)[number];
@@ -247,10 +249,18 @@ export interface PageBlock {
   readonly title?: string;
   /** The fields the block shows, in order, by name; for a `related` block, fields of its `table`. */
   readonly fields: readonly string[];
-  /** For a `related` block: the table whose records it lists. */
+  /** For a `related` block: the table whose records it lists; for an `external` block, the external table. */
   readonly table?: string;
-  /** For a `related` block: the link field of `table` that links to the page's table. */
+  /**
+   * For a `related` block: the link field of `table` that links to the page's table; for an `external` block, the field
+   * of the external table that equals `match` on the record the page shows.
+   */
   readonly via?: string;
+  /**
+   * For an `external` block with `via`: the field of the page's table, `id` included, whose value on the record the
+   * page shows the external records' `via` field equals, such as a customer's code in another system.
+   */
+  readonly match?: string;
   /**
    * For a `kanban` block: the choice field whose choices are its columns; for a `table` block, its groups; for a
    * `chart` block with groups, the choice, yes or no, or date field it groups the records by.
@@ -339,6 +349,11 @@ export interface OpenPageView {
   readonly table: DataTableView;
   /** The tables the page's `related` blocks list that the person may read; a block whose table is missing is hidden. */
   readonly related: readonly DataTableView[];
+  /**
+   * The external tables the page's `external` blocks show that the person may read, with the fields they may see; a
+   * block whose table is missing is hidden.
+   */
+  readonly external?: readonly ExternalDataTableView[];
 }
 
 /** Whether `name` is a valid page name. */

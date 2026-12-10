@@ -779,6 +779,7 @@ const zhTW: VisualBuilderResource = {
     },
     counts: '顯示每個檢視的記錄數',
     kinds: {
+      external: '外部資料表',
       chart: '圖表',
       calendar: '行事曆',
       kanban: '看板',
@@ -788,6 +789,8 @@ const zhTW: VisualBuilderResource = {
       details: '詳情',
     },
     hints: {
+      external:
+        '唯讀顯示其他資料庫中資料表的記錄；可只顯示與頁面目前記錄相關的記錄',
       chart:
         '記錄的彙總，顯示為一個數字或每個選項一根長條；並排的圖表組成儀表板',
       calendar: '依日期在月曆上顯示記錄；將記錄拖到另一天即可更改',

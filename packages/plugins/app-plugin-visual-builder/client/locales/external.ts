@@ -139,6 +139,21 @@ export const externalEnUS = {
       'The builder stops showing it and the roles lose their grants on it. The table and its records stay in the external database.',
     confirm: 'Remove',
   },
+  exportLeftOut:
+    'The page {{page}} shows external tables in {{blocks}} block(s), which are not exported.',
+  block: {
+    table: 'External table',
+    via: 'List only the records whose',
+    everyRecord: 'Every record',
+    match: 'equals, on the record the page shows,',
+    viaHint:
+      'Only a column the database can look records up by: the primary key or one an index starts with.',
+    chooseRecord: 'Choose a record to see its records here.',
+    recordFailed: 'The record the page shows could not be read.',
+    noValue:
+      'The record the page shows has no value to look its records up by.',
+    noTables: 'Add an external table in the visual builder first.',
+  },
   roleTab: {
     title: 'External tables',
     description:
@@ -312,6 +327,21 @@ export const externalPtBR: ExternalLocale = {
       'O construtor deixa de mostrá-la e os papéis perdem as permissões sobre ela. A tabela e os registros continuam no banco externo.',
     confirm: 'Remover',
   },
+  exportLeftOut:
+    'A página {{page}} mostra tabelas externas em {{blocks}} bloco(s), que não são exportados.',
+  block: {
+    table: 'Tabela externa',
+    via: 'Listar só os registros cujo',
+    everyRecord: 'Todos os registros',
+    match: 'é igual, no registro que a página mostra, a',
+    viaHint:
+      'Só uma coluna que o banco consegue buscar: a chave primária ou uma que inicia um índice.',
+    chooseRecord: 'Escolha um registro para ver os registros dele aqui.',
+    recordFailed: 'Não foi possível ler o registro que a página mostra.',
+    noValue:
+      'O registro que a página mostra não tem valor para buscar os registros dele.',
+    noTables: 'Adicione primeiro uma tabela externa no construtor visual.',
+  },
   roleTab: {
     title: 'Tabelas externas',
     description:
@@ -479,6 +509,21 @@ export const externalEsES: ExternalLocale = {
     warning:
       'El constructor deja de mostrarla y los roles pierden sus permisos sobre ella. La tabla y sus registros siguen en la base de datos externa.',
     confirm: 'Quitar',
+  },
+  exportLeftOut:
+    'La página {{page}} muestra tablas externas en {{blocks}} bloque(s), que no se exportan.',
+  block: {
+    table: 'Tabla externa',
+    via: 'Listar solo los registros cuyo',
+    everyRecord: 'Todos los registros',
+    match: 'es igual, en el registro que muestra la página, a',
+    viaHint:
+      'Solo una columna por la que la base de datos puede buscar: la clave primaria o una con la que empieza un índice.',
+    chooseRecord: 'Elija un registro para ver aquí sus registros.',
+    recordFailed: 'No se pudo leer el registro que muestra la página.',
+    noValue:
+      'El registro que muestra la página no tiene valor por el que buscar sus registros.',
+    noTables: 'Añada primero una tabla externa en el constructor visual.',
   },
   roleTab: {
     title: 'Tablas externas',
@@ -648,6 +693,22 @@ export const externalFrFR: ExternalLocale = {
       'Le constructeur ne l’affiche plus et les rôles perdent leurs droits sur elle. La table et ses enregistrements restent dans la base externe.',
     confirm: 'Retirer',
   },
+  exportLeftOut:
+    'La page {{page}} affiche des tables externes dans {{blocks}} bloc(s), qui ne sont pas exportés.',
+  block: {
+    table: 'Table externe',
+    via: 'Ne lister que les enregistrements dont',
+    everyRecord: 'Tous les enregistrements',
+    match: 'est égal, sur l’enregistrement affiché par la page, à',
+    viaHint:
+      'Seulement une colonne par laquelle la base peut chercher : la clé primaire ou une colonne qui commence un index.',
+    chooseRecord:
+      'Choisissez un enregistrement pour voir ici ses enregistrements.',
+    recordFailed: 'L’enregistrement affiché par la page n’a pas pu être lu.',
+    noValue:
+      'L’enregistrement affiché par la page n’a aucune valeur pour chercher ses enregistrements.',
+    noTables: 'Ajoutez d’abord une table externe dans le constructeur visuel.',
+  },
   roleTab: {
     title: 'Tables externes',
     description:
@@ -810,6 +871,22 @@ export const externalDeDE: ExternalLocale = {
       'Der Baukasten zeigt sie nicht mehr, und die Rollen verlieren ihre Rechte darauf. Die Tabelle und ihre Datensätze bleiben in der externen Datenbank.',
     confirm: 'Entfernen',
   },
+  exportLeftOut:
+    'Die Seite {{page}} zeigt externe Tabellen in {{blocks}} Block/Blöcken, die nicht exportiert werden.',
+  block: {
+    table: 'Externe Tabelle',
+    via: 'Nur die Datensätze zeigen, deren',
+    everyRecord: 'Alle Datensätze',
+    match: 'gleich ist, beim Datensatz der Seite,',
+    viaHint:
+      'Nur eine Spalte, nach der die Datenbank suchen kann: der Primärschlüssel oder eine, mit der ein Index beginnt.',
+    chooseRecord:
+      'Wählen Sie einen Datensatz, um hier seine Datensätze zu sehen.',
+    recordFailed: 'Der Datensatz der Seite konnte nicht gelesen werden.',
+    noValue:
+      'Der Datensatz der Seite hat keinen Wert, nach dem gesucht werden kann.',
+    noTables: 'Fügen Sie zuerst im Baukasten eine externe Tabelle hinzu.',
+  },
   roleTab: {
     title: 'Externe Tabellen',
     description:
@@ -968,6 +1045,18 @@ export const externalZhCN: ExternalLocale = {
       '构建器不再显示它，角色也会失去对它的权限。数据表及其记录仍保留在外部数据库中。',
     confirm: '移除',
   },
+  exportLeftOut: '页面 {{page}} 有 {{blocks}} 个外部数据表区块，不会导出。',
+  block: {
+    table: '外部数据表',
+    via: '只列出以下列',
+    everyRecord: '所有记录',
+    match: '等于页面当前记录的',
+    viaHint: '只能选择数据库可以快速查找的列：主键或作为索引首列的列。',
+    chooseRecord: '选择一条记录以在此查看其相关记录。',
+    recordFailed: '无法读取页面当前的记录。',
+    noValue: '页面当前记录没有可用于查找的值。',
+    noTables: '请先在可视化构建器中添加外部数据表。',
+  },
   roleTab: {
     title: '外部数据表',
     description: '该角色可以读取哪些外部数据表。不会向外部数据库写入任何内容。',
@@ -1120,6 +1209,18 @@ export const externalZhTW: ExternalLocale = {
     warning:
       '建構器不再顯示它，角色也會失去對它的權限。資料表及其記錄仍保留在外部資料庫中。',
     confirm: '移除',
+  },
+  exportLeftOut: '頁面 {{page}} 有 {{blocks}} 個外部資料表區塊，不會匯出。',
+  block: {
+    table: '外部資料表',
+    via: '只列出以下欄',
+    everyRecord: '所有記錄',
+    match: '等於頁面目前記錄的',
+    viaHint: '只能選擇資料庫可以快速查找的欄：主鍵或作為索引首欄的欄。',
+    chooseRecord: '選擇一筆記錄以在此檢視其相關記錄。',
+    recordFailed: '無法讀取頁面目前的記錄。',
+    noValue: '頁面目前記錄沒有可用於查找的值。',
+    noTables: '請先在視覺化建構器中加入外部資料表。',
   },
   roleTab: {
     title: '外部資料表',
@@ -1278,6 +1379,20 @@ export const externalJaJP: ExternalLocale = {
     warning:
       'ビルダーに表示されなくなり、ロールはこのテーブルに対する権限を失います。テーブルとレコードは外部データベースに残ります。',
     confirm: '削除',
+  },
+  exportLeftOut:
+    'ページ {{page}} の {{blocks}} 個の外部テーブルブロックはエクスポートされません。',
+  block: {
+    table: '外部テーブル',
+    via: '次の列が一致するレコードだけを表示',
+    everyRecord: 'すべてのレコード',
+    match: 'ページのレコードの項目',
+    viaHint:
+      'データベースが検索できる列だけ選べます：主キー、またはインデックスの先頭の列。',
+    chooseRecord: 'レコードを選ぶと、ここに関連するレコードが表示されます。',
+    recordFailed: 'ページのレコードを読み込めませんでした。',
+    noValue: 'ページのレコードに検索に使える値がありません。',
+    noTables: 'まずビジュアルビルダーで外部テーブルを追加してください。',
   },
   roleTab: {
     title: '外部テーブル',
@@ -1440,6 +1555,20 @@ export const externalViVN: ExternalLocale = {
       'Trình dựng không còn hiển thị bảng và các vai trò mất quyền trên bảng. Bảng và bản ghi vẫn ở trong cơ sở dữ liệu bên ngoài.',
     confirm: 'Gỡ',
   },
+  exportLeftOut:
+    'Trang {{page}} hiển thị bảng bên ngoài trong {{blocks}} khối, không được xuất.',
+  block: {
+    table: 'Bảng bên ngoài',
+    via: 'Chỉ liệt kê bản ghi có cột',
+    everyRecord: 'Mọi bản ghi',
+    match: 'bằng, trên bản ghi trang đang hiển thị,',
+    viaHint:
+      'Chỉ cột mà cơ sở dữ liệu tìm nhanh được: khóa chính hoặc cột đứng đầu một chỉ mục.',
+    chooseRecord: 'Chọn một bản ghi để xem các bản ghi của nó ở đây.',
+    recordFailed: 'Không đọc được bản ghi trang đang hiển thị.',
+    noValue: 'Bản ghi trang đang hiển thị không có giá trị để tìm.',
+    noTables: 'Hãy thêm một bảng bên ngoài trong trình dựng trước.',
+  },
   roleTab: {
     title: 'Bảng bên ngoài',
     description:
@@ -1600,6 +1729,21 @@ export const externalIdID: ExternalLocale = {
     warning:
       'Pembangun tidak lagi menampilkannya dan peran kehilangan izinnya. Tabel dan catatannya tetap ada di basis data eksternal.',
     confirm: 'Lepaskan',
+  },
+  exportLeftOut:
+    'Halaman {{page}} menampilkan tabel eksternal dalam {{blocks}} blok, yang tidak diekspor.',
+  block: {
+    table: 'Tabel eksternal',
+    via: 'Tampilkan hanya catatan yang kolom',
+    everyRecord: 'Semua catatan',
+    match: 'sama dengan, pada catatan yang ditampilkan halaman,',
+    viaHint:
+      'Hanya kolom yang dapat dicari cepat oleh basis data: kunci utama atau kolom awal sebuah indeks.',
+    chooseRecord: 'Pilih catatan untuk melihat catatannya di sini.',
+    recordFailed: 'Catatan yang ditampilkan halaman tidak dapat dibaca.',
+    noValue:
+      'Catatan yang ditampilkan halaman tidak punya nilai untuk mencari.',
+    noTables: 'Tambahkan tabel eksternal di pembangun visual terlebih dahulu.',
   },
   roleTab: {
     title: 'Tabel eksternal',

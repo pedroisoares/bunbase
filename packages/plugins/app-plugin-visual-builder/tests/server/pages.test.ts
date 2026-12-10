@@ -8,6 +8,10 @@ import { expect } from 'vitest';
 import { VisualBuilderPages } from '../../server/pages/service.js';
 import { renamePageBlocks } from '../../server/tables/rename.js';
 import { VisualBuilderTables } from '../../server/tables/service.js';
+import type {
+  ExternalFieldView,
+  ExternalTableView,
+} from '../../shared/external.js';
 
 const test = createDatabaseTest({
   migrations: [
@@ -719,4 +723,121 @@ test('keeps a chart grouped by a field of a linked table, and refuses one the li
     'blocks.0.groupBy: The linked table "places" has no choice, yes or no, or date field "name".',
     'blocks.1.groupBy: The table has no link field "borrower" to group by a field of the table it links to.',
   ]);
+});
+
+const orders: ExternalTableView = {
+  name: 'legacyPedidos',
+  connection: 'legacy',
+  schema: 'erp',
+  tableName: 'pedidos',
+  kind: 'table',
+  title: 'Pedidos',
+  primaryKey: ['id'],
+  fields: [
+    externalField('id', { kind: 'integer', primaryKey: true, indexed: true }),
+    externalField('Cliente_Codigo', { indexed: true }),
+    externalField('obs', {}),
+    externalField('blob', { kind: 'other', hidden: true }),
+  ],
+  gaps: [],
+  fingerprint: 'f',
+  createdAt: '2026-12-10T00:00:00.000Z',
+  updatedAt: '2026-12-10T00:00:00.000Z',
+};
+
+function externalField(
+  name: string,
+  extra: Partial<ExternalFieldView>,
+): ExternalFieldView {
+  return {
+    name,
+    title: name,
+    kind: 'text',
+    nativeType: 'varchar(20)',
+    required: false,
+    nullable: true,
+    unique: false,
+    primaryKey: false,
+    generated: false,
+    indexed: false,
+    restricted: false,
+    hidden: false,
+    suggestions: [],
+    ...extra,
+  };
+}
+
+test('shows an external table in a block, matched with the record the page shows', async ({
+  connection,
+}) => {
+  const tables = new VisualBuilderTables(() => connection);
+  const pages = new VisualBuilderPages(
+    tables,
+    () => connection,
+    () => Promise.resolve([orders]),
+  );
+  await tables.apply({
+    type: 'createTable',
+    name: 'customers',
+    title: 'Clientes',
+    fields: [
+      { name: 'code', kind: 'text', title: 'Código', required: true },
+      { name: 'notes', kind: 'longText', title: 'Notas' },
+    ],
+  });
+  const block = {
+    kind: 'external' as const,
+    table: 'legacyPedidos',
+    via: 'Cliente_Codigo',
+    match: 'code',
+    fields: ['id', 'obs'],
+    title: 'Pedidos no ERP',
+  };
+  const created = await pages.create({
+    name: 'customerDesk',
+    title: 'Clientes',
+    table: 'customers',
+    blocks: [{ kind: 'details', fields: ['code'] }, block],
+  });
+  expect(created.blocks[1]).toEqual(block);
+
+  expect(
+    await refusal(
+      pages.update('customerDesk', {
+        blocks: [
+          { ...block, table: 'nothing' },
+          { ...block, fields: ['blob', 'missing'] },
+          { ...block, via: 'obs' },
+          { ...block, match: 'notes' },
+          { ...block, views: [] },
+          { kind: 'table', fields: ['code'], match: 'code' },
+        ],
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'blocks.0.table: The builder has no external table "nothing".',
+    'blocks.1.fields: The external table "legacyPedidos" shows no column "blob".',
+    'blocks.1.fields: The external table "legacyPedidos" shows no column "missing".',
+    'blocks.2.via: The external table "legacyPedidos" cannot be looked up by "obs": only by its primary key or a column an index starts with.',
+    'blocks.3.match: The table "customers" has no field "notes" to match "Cliente_Codigo" with.',
+    'blocks.4.views: An external block has no "views": it lists the records as they are, read only.',
+    'blocks.5.match: Only an external block matches a field of the record.',
+  ]);
+
+  // Renaming the page table's field renames what the block matches; the external columns keep their names.
+  expect(
+    renamePageBlocks('customers', [block], {
+      table: 'customers',
+      from: 'code',
+      to: 'customerCode',
+    }),
+  ).toEqual([{ ...block, match: 'customerCode' }]);
+  expect(
+    renamePageBlocks('customers', [block], {
+      table: 'customers',
+      from: 'obs',
+      to: 'notes2',
+    }),
+  ).toEqual([block]);
 });

@@ -85,7 +85,11 @@ export function checkChoices(
 ): string[] | undefined {
   const col = columnPattern(column);
   for (const { expression } of checks) {
-    const text = expression.trim();
+    // MySQL keeps a literal as _utf8mb4\'a\': drop the character set and the backslashes.
+    const text = expression
+      .trim()
+      .replace(/\\'/g, "'")
+      .replace(/(^|[\s(,=])_[a-z0-9]+(?=')/gi, '$1');
     // status IN ('a', 'b'), as SQLite, MySQL and Oracle keep it.
     const list = new RegExp(
       `^\\(*\\s*${col}\\s+in\\s*\\(([^)]*)\\)\\s*\\)*$`,
@@ -216,9 +220,18 @@ function booleanLike(column: PhysicalColumnSchema): boolean {
   );
 }
 
-function defaultOf(column: PhysicalColumnSchema): ExternalDefault | undefined {
+function defaultOf(
+  column: PhysicalColumnSchema,
+  kind: ExternalFieldKind,
+): ExternalDefault | undefined {
   if (!column.default) return undefined;
   const { value, expression } = column.default;
+  // SQL Server and MySQL write the default of a bit or tinyint(1) column as a number.
+  if (
+    kind === 'boolean' &&
+    (value === 0 || value === 1 || value === '0' || value === '1')
+  )
+    return { value: value === 1 || value === '1' };
   if (
     typeof value === 'string' ||
     typeof value === 'number' ||
@@ -316,9 +329,22 @@ export function fingerprintOf(physical: PhysicalCollectionSchema): string {
 }
 
 /** Infers the draft of `physical` on `connection`, before anything the reviewer chooses. */
+/**
+ * The labels of the enumerated types a database defines apart from its columns, such as PostgreSQL's
+ * `CREATE TYPE … AS ENUM`, by type name as a column's native type names it.
+ */
+export type EnumTypes = ReadonlyMap<string, readonly string[]>;
+
+/** The name of the type a native type names, without its schema or quotes: `"erp"."status"` is `status`. */
+export function typeNameOf(nativeType: string): string {
+  const last = nativeType.trim().split('.').at(-1) ?? '';
+  return last.replace(/^"(.*)"$/s, '$1').replace(/""/g, '"');
+}
+
 export function inferTable(
   connection: string,
   physical: PhysicalCollectionSchema,
+  types: EnumTypes = new Map(),
 ): ExternalTableDraft {
   const view = physical.kind === 'view' || physical.kind === 'materializedView';
   const primaryKey = view ? [] : [...(physical.primaryKey?.columns ?? [])];
@@ -364,7 +390,10 @@ export function inferTable(
   );
   const fields = columns.map((column): ExternalFieldView => {
     const name = column.columnName;
-    const enumerated = enumValues(column.nativeType);
+    const labels = types.get(typeNameOf(column.nativeType));
+    const enumerated =
+      enumValues(column.nativeType) ??
+      (labels?.length ? { values: [...labels], multiple: false } : undefined);
     const checked = enumerated
       ? undefined
       : checkChoices(name, physical.checkConstraints);
@@ -372,7 +401,7 @@ export function inferTable(
     if (enumerated || (checked && (kind === 'text' || kind === 'longText')))
       kind = 'choice';
     const generated = column.autoIncrement || column.generated !== undefined;
-    const defaultValue = generated ? undefined : defaultOf(column);
+    const defaultValue = generated ? undefined : defaultOf(column, kind);
     const suggestions: ExternalSuggestion[] = [];
     if (kind === 'text' || kind === 'longText') {
       const format = suggestedFormat(name);

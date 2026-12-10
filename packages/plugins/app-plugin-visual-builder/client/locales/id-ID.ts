@@ -835,6 +835,7 @@ const idID: VisualBuilderResource = {
     },
     counts: 'Tampilkan jumlah data tiap tampilan',
     kinds: {
+      external: 'Tabel eksternal',
       chart: 'Grafik',
       calendar: 'Kalender',
       kanban: 'Kanban',
@@ -844,6 +845,8 @@ const idID: VisualBuilderResource = {
       details: 'Detail',
     },
     hints: {
+      external:
+        'Catatan tabel di basis data lain, hanya baca; bisa hanya yang terkait dengan catatan yang ditampilkan halaman',
       chart:
         'Total catatan, sebagai satu angka atau satu batang per pilihan; grafik berdampingan membentuk dasbor',
       calendar:

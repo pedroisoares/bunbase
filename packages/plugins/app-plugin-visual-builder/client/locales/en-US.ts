@@ -828,6 +828,7 @@ const enUS = {
     },
     counts: 'Show how many records each view holds',
     kinds: {
+      external: 'External table',
       chart: 'Chart',
       calendar: 'Calendar',
       kanban: 'Kanban',
@@ -837,6 +838,8 @@ const enUS = {
       details: 'Details',
     },
     hints: {
+      external:
+        'The records of a table in another database, read only; optionally those of the record the page shows',
       chart:
         'A total of the records, as one number or a bar per choice; charts side by side make a dashboard',
       calendar:

@@ -778,6 +778,7 @@ const zhCN: VisualBuilderResource = {
     },
     counts: '显示每个视图的记录数',
     kinds: {
+      external: '外部数据表',
       chart: '图表',
       calendar: '日历',
       kanban: '看板',
@@ -787,6 +788,8 @@ const zhCN: VisualBuilderResource = {
       details: '详情',
     },
     hints: {
+      external:
+        '只读显示其他数据库中数据表的记录；可只显示与页面当前记录相关的记录',
       chart: '记录的汇总，显示为一个数字或每个选项一根柱；并排的图表组成仪表盘',
       calendar: '按日期在月历上显示记录；将记录拖到另一天即可更改',
       kanban: '按选项分列以卡片显示记录；拖动卡片即可更改',

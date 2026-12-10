@@ -827,6 +827,7 @@ const viVN: VisualBuilderResource = {
     },
     counts: 'Hiện số bản ghi của mỗi chế độ xem',
     kinds: {
+      external: 'Bảng bên ngoài',
       chart: 'Biểu đồ',
       calendar: 'Lịch',
       kanban: 'Kanban',
@@ -836,6 +837,8 @@ const viVN: VisualBuilderResource = {
       details: 'Chi tiết',
     },
     hints: {
+      external:
+        'Bản ghi của một bảng trong cơ sở dữ liệu khác, chỉ đọc; có thể chỉ những bản ghi của bản ghi trang đang hiển thị',
       chart:
         'Tổng của các bản ghi, dưới dạng một con số hoặc một thanh cho mỗi lựa chọn; các biểu đồ cạnh nhau tạo thành bảng điều khiển',
       calendar:

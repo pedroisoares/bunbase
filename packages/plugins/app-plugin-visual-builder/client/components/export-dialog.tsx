@@ -138,54 +138,70 @@ export function ExportDialog(props: {
                                         page: warning.page,
                                         blocks: warning.blocks,
                                       })
-                                    : warning.code === 'attachmentsLeftOut'
-                                      ? t('export.attachmentsLeftOut', {
-                                          table: warning.table,
-                                          fields: warning.fields.join(', '),
+                                    : warning.code === 'externalLeftOut'
+                                      ? t('external.exportLeftOut', {
+                                          page: warning.page,
+                                          blocks: warning.blocks,
                                         })
-                                      : warning.code === 'formulasLeftOut'
-                                        ? t('export.formulasLeftOut', {
+                                      : warning.code === 'attachmentsLeftOut'
+                                        ? t('export.attachmentsLeftOut', {
                                             table: warning.table,
                                             fields: warning.fields.join(', '),
                                           })
-                                        : warning.code === 'usersAsText'
-                                          ? t('export.usersAsText', {
+                                        : warning.code === 'formulasLeftOut'
+                                          ? t('export.formulasLeftOut', {
                                               table: warning.table,
                                               fields: warning.fields.join(', '),
                                             })
-                                          : warning.code === 'behavioursLeftOut'
-                                            ? t('export.behavioursLeftOut', {
+                                          : warning.code === 'usersAsText'
+                                            ? t('export.usersAsText', {
                                                 table: warning.table,
                                                 fields:
                                                   warning.fields.join(', '),
                                               })
                                             : warning.code ===
-                                                'restrictedLeftOut'
-                                              ? t('export.restrictedLeftOut', {
+                                                'behavioursLeftOut'
+                                              ? t('export.behavioursLeftOut', {
                                                   table: warning.table,
                                                   fields:
                                                     warning.fields.join(', '),
                                                 })
-                                              : warning.code === 'filterLeftOut'
-                                                ? t('export.filterLeftOut', {
-                                                    page: warning.page,
-                                                  })
-                                                : warning.code ===
-                                                    'viewsLeftOut'
-                                                  ? t('export.viewsLeftOut', {
-                                                      page: warning.page,
-                                                      views:
-                                                        warning.titles.join(
-                                                          ', ',
-                                                        ),
-                                                    })
-                                                  : t('export.fieldsLeftOut', {
-                                                      page: warning.page,
+                                              : warning.code ===
+                                                  'restrictedLeftOut'
+                                                ? t(
+                                                    'export.restrictedLeftOut',
+                                                    {
+                                                      table: warning.table,
                                                       fields:
                                                         warning.fields.join(
                                                           ', ',
                                                         ),
-                                                    })}
+                                                    },
+                                                  )
+                                                : warning.code ===
+                                                    'filterLeftOut'
+                                                  ? t('export.filterLeftOut', {
+                                                      page: warning.page,
+                                                    })
+                                                  : warning.code ===
+                                                      'viewsLeftOut'
+                                                    ? t('export.viewsLeftOut', {
+                                                        page: warning.page,
+                                                        views:
+                                                          warning.titles.join(
+                                                            ', ',
+                                                          ),
+                                                      })
+                                                    : t(
+                                                        'export.fieldsLeftOut',
+                                                        {
+                                                          page: warning.page,
+                                                          fields:
+                                                            warning.fields.join(
+                                                              ', ',
+                                                            ),
+                                                        },
+                                                      )}
                   </li>
                 ))}
               </ul>

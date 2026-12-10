@@ -46,6 +46,7 @@ import {
 } from '../lib/page-draft.js';
 import { useTableViews } from '../api.js';
 import { ButtonsEditor } from './buttons-editor.js';
+import { ExternalBlockSettings } from './external-block-settings.js';
 import { RowColorsEditor } from './row-colors-editor.js';
 import { BlockFilterEditor, ViewsEditor } from './record-query.js';
 import { Button } from './ui/button.js';
@@ -66,7 +67,20 @@ function fieldTitle(field: FieldView, t: (key: string) => string): string {
  * ones first, each movable, then the ones the table also offers) and, for a table block, its saved views. The page
  * editor and the page's own editing mode both use it.
  */
-export function BlockSettings(props: {
+export function BlockSettings(props: BlockSettingsProps): ReactElement {
+  return props.block.kind === 'external' ? (
+    <ExternalBlockSettings
+      {...(props.table ? { table: props.table } : {})}
+      block={props.block}
+      onChange={props.onChange}
+      {...(props.tabs ? { tabs: props.tabs } : {})}
+    />
+  ) : (
+    <BuilderBlockSettings {...props} />
+  );
+}
+
+interface BlockSettingsProps {
   /** The table the block shows fields from; missing while a related block's table loads. */
   readonly table?: TableView;
   /** For a related block, the links it may list by. */
@@ -78,7 +92,9 @@ export function BlockSettings(props: {
   readonly tabs?: readonly string[];
   /** The pages of the same table a table block may open on a record; without them, it has no such setting. */
   readonly pages?: readonly { readonly name: string; readonly title: string }[];
-}): ReactElement {
+}
+
+function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { block, table } = props;
   const options = table ? blockFieldOptions(block.kind, table) : [];

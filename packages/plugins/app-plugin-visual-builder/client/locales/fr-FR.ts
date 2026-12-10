@@ -853,6 +853,7 @@ const frFR: VisualBuilderResource = {
     },
     counts: 'Afficher le nombre d’enregistrements de chaque vue',
     kinds: {
+      external: 'Table externe',
       chart: 'Graphique',
       calendar: 'Calendrier',
       kanban: 'Kanban',
@@ -862,6 +863,8 @@ const frFR: VisualBuilderResource = {
       details: 'Détails',
     },
     hints: {
+      external:
+        'Les enregistrements d’une table d’une autre base, en lecture seule ; éventuellement ceux de l’enregistrement affiché par la page',
       chart:
         'Un total des enregistrements, en un nombre ou une barre par choix ; des graphiques côte à côte forment un tableau de bord',
       calendar:

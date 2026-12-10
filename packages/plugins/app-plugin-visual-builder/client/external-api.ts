@@ -13,6 +13,7 @@ import { VISUAL_BUILDER_NAMESPACE } from '../shared/access.js';
 import type {
   ExternalCondition,
   ExternalConnectionView,
+  ExternalDataTableView,
   ExternalRecord,
   ExternalTableCheck,
   ExternalTableChoice,
@@ -28,10 +29,7 @@ const key = ['visualBuilder', 'external'] as const;
 const once = { retry: false, refetchOnWindowFocus: false } as const;
 
 /** What a reader sees of an external table: `GET /api/visualBuilder/externalData/{table}`. */
-export type ExternalDataTable = Pick<
-  ExternalTableView,
-  'name' | 'title' | 'description' | 'primaryKey' | 'readOnlyReason' | 'fields'
->;
+export type ExternalDataTable = ExternalDataTableView;
 
 /** Reads `GET /api/visualBuilder/externalConnections`. */
 export function useExternalConnections(): UseQueryResult<

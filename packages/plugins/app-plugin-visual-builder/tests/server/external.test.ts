@@ -126,6 +126,13 @@ describe('inferring an external table from its schema', () => {
       ]),
     ).toEqual(['closed', 'open']);
     expect(
+      checkChoices('status', [
+        {
+          expression: "(`status` in (_utf8mb4\\'a\\',_utf8mb4\\'em_dia\\'))",
+        },
+      ]),
+    ).toEqual(['a', 'em_dia']);
+    expect(
       checkChoices('status', [{ expression: "other in ('a')" }]),
     ).toBeUndefined();
     expect(
@@ -684,5 +691,141 @@ describe('external tables', () => {
     );
     // The external table itself is untouched.
     expect(await knex.schema.hasTable('Clientes')).toBe(true);
+  });
+});
+
+/** A table with the types each database adds of its own: enumerations, UUIDs, bits and the like. */
+async function nativeTypes(connection: DatabaseConnection): Promise<void> {
+  const knex = await connection.client<Knex>();
+  switch (connection.dialect) {
+    case 'postgres':
+      await knex.raw(`CREATE TYPE "fatura_status" AS ENUM ('novo', 'pago')`);
+      await knex.raw(`CREATE TABLE "Faturas" (
+        id uuid PRIMARY KEY,
+        status fatura_status NOT NULL DEFAULT 'novo',
+        situacao varchar(10) CHECK (situacao IN ('a', 'b')),
+        nota integer CHECK (nota BETWEEN 0 AND 10),
+        ativo boolean NOT NULL DEFAULT true,
+        valor bigint
+      )`);
+      await knex.raw(
+        `INSERT INTO "Faturas" (id, status, situacao, nota, valor) VALUES ('7c9e6679-7425-40de-944b-e07fc1f90ae7', 'pago', 'a', 5, 9007199254740993)`,
+      );
+      return;
+    case 'mssql':
+      await knex.raw(`CREATE TABLE [Faturas] (
+        id uniqueidentifier PRIMARY KEY,
+        situacao nvarchar(10) CHECK (situacao IN ('a', 'b')),
+        nota int CHECK (nota BETWEEN 0 AND 10),
+        ativo bit NOT NULL DEFAULT 1,
+        valor bigint
+      )`);
+      await knex.raw(
+        `INSERT INTO [Faturas] (id, situacao, nota, valor) VALUES ('7C9E6679-7425-40DE-944B-E07FC1F90AE7', 'a', 5, 9007199254740993)`,
+      );
+      return;
+    case 'mysql':
+      await knex.raw(`CREATE TABLE \`Faturas\` (
+        id char(36) PRIMARY KEY,
+        status enum('novo', 'pago') NOT NULL DEFAULT 'novo',
+        situacao varchar(10) CHECK (situacao IN ('a', 'b')),
+        nota int CHECK (nota BETWEEN 0 AND 10),
+        ativo tinyint(1) NOT NULL DEFAULT 1,
+        valor bigint
+      )`);
+      await knex.raw(
+        `INSERT INTO \`Faturas\` (id, status, situacao, nota, valor) VALUES ('7c9e6679-7425-40de-944b-e07fc1f90ae7', 'pago', 'a', 5, 9007199254740993)`,
+      );
+      return;
+    default:
+      await knex.raw(`CREATE TABLE "Faturas" (
+        id text PRIMARY KEY,
+        situacao varchar(10) CHECK (situacao IN ('a', 'b')),
+        nota integer CHECK (nota BETWEEN 0 AND 10),
+        ativo boolean NOT NULL DEFAULT 1,
+        valor bigint
+      )`);
+      await knex.raw(
+        `INSERT INTO "Faturas" (id, situacao, nota, valor) VALUES ('7c9e6679-7425-40de-944b-e07fc1f90ae7', 'a', 5, 9007199254740993)`,
+      );
+  }
+}
+
+describe('the types each database adds', () => {
+  test('infers choices, limits and yes or no from each dialect, and reads and filters their values', async ({
+    connection,
+  }) => {
+    await nativeTypes(connection);
+    const external = externalOf(connection);
+    const schema =
+      (await external.physicalTables('legacy')).tables.find(
+        (table) => table.tableName === 'Faturas',
+      )?.schema ?? '';
+    const draft = await external.inspect('legacy', schema, 'Faturas');
+    const field = (name: string) =>
+      draft.fields.find((candidate) => candidate.name === name);
+
+    expect(field('situacao')).toMatchObject({ kind: 'choice' });
+    expect([...(field('situacao')?.choices ?? [])].sort()).toEqual(['a', 'b']);
+    expect(field('nota')?.limits).toMatchObject({ min: 0, max: 10 });
+    if (connection.dialect === 'postgres' || connection.dialect === 'mysql')
+      expect(field('status')).toMatchObject({
+        kind: 'choice',
+        choices: ['novo', 'pago'],
+        defaultValue: { value: 'novo' },
+        hidden: false,
+      });
+    if (connection.dialect === 'postgres' || connection.dialect === 'mssql')
+      expect(field('ativo')).toMatchObject({
+        kind: 'boolean',
+        defaultValue: { value: true },
+      });
+    if (connection.dialect === 'mysql')
+      expect(field('ativo')?.suggestions).toEqual([{ kind: 'boolean' }]);
+
+    await external.register('legacy', [
+      {
+        schema,
+        tableName: 'Faturas',
+        ...(connection.dialect === 'mysql'
+          ? { fields: { ativo: { accept: ['boolean'] as const } } }
+          : {}),
+      },
+    ]);
+    const everyone = { hidden: new Set<string>() };
+    const page = await external.records('legacyFaturas', {}, everyone);
+    expect(page.records).toHaveLength(1);
+    const values = page.records[0]?.values ?? {};
+    expect(String(values.id).toLowerCase()).toBe(
+      '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    );
+    expect(values.situacao).toBe('a');
+    expect(values.nota).toBe(5);
+    // A big integer keeps every digit.
+    expect(values.valor).toBe('9007199254740993');
+    if (connection.dialect !== 'sqlite') expect(values.ativo).toBe(true);
+    if (connection.dialect === 'postgres' || connection.dialect === 'mysql')
+      expect(values.status).toBe('pago');
+
+    const key = page.records[0]?.key ?? '';
+    expect((await external.record('legacyFaturas', key, everyone)).key).toBe(
+      key,
+    );
+    const prefixed = await external.records(
+      'legacyFaturas',
+      { conditions: [{ field: 'id', operator: 'startsWith', value: '7c9e' }] },
+      everyone,
+    );
+    expect(prefixed.records).toHaveLength(1);
+    if (connection.dialect === 'postgres' || connection.dialect === 'mssql')
+      expect(
+        await reason(
+          external.records(
+            'legacyFaturas',
+            { conditions: [{ field: 'id', operator: 'eq', value: 'nope' }] },
+            everyone,
+          ),
+        ),
+      ).toBe('INVALID_INPUT');
   });
 });

@@ -35,6 +35,7 @@ import {
   isChartSeries,
   isTimeField,
 } from '../../shared/charts.js';
+import { filterable, type ExternalTableView } from '../../shared/external.js';
 import type { TableView } from '../../shared/tables.js';
 import { conditionViolations, sortProblem } from '../tables/records.js';
 import type { VisualBuilderTables } from '../tables/service.js';
@@ -91,6 +92,79 @@ function blocksOf(value: unknown): PageBlock[] {
   return Array.isArray(parsed) ? (parsed as PageBlock[]) : [];
 }
 
+/** What an external block may hold besides its fields, heading, width and tab. */
+const EXTERNAL_BLOCK_KEYS = new Set([
+  'kind',
+  'title',
+  'fields',
+  'table',
+  'via',
+  'match',
+  'width',
+  'tab',
+]);
+
+/**
+ * Every reason external block `block` does not fit: its external table must be registered, its fields must be columns
+ * a reader may be shown, and a `via` column must be one the database can look records up by, equal to a field of
+ * `table`, the page's table, on the record the page shows.
+ */
+function externalBlockViolations(
+  table: TableView,
+  block: PageBlock,
+  index: number,
+  externals: ReadonlyMap<string, ExternalTableView>,
+): Violation[] {
+  const violations: Violation[] = [];
+  for (const key of Object.keys(block))
+    if (!EXTERNAL_BLOCK_KEYS.has(key))
+      violations.push({
+        field: `blocks.${index}.${key}`,
+        description: `An external block has no "${key}": it lists the records as they are, read only.`,
+      });
+  const external =
+    block.table === undefined ? undefined : externals.get(block.table);
+  if (!external)
+    return [
+      ...violations,
+      {
+        field: `blocks.${index}.table`,
+        description: `The builder has no external table "${block.table ?? ''}".`,
+      },
+    ];
+  const columns = new Map(external.fields.map((field) => [field.name, field]));
+  for (const name of block.fields) {
+    const field = columns.get(name);
+    if (!field || field.hidden || field.kind === 'other')
+      violations.push({
+        field: `blocks.${index}.fields`,
+        description: `The external table "${external.name}" shows no column "${name}".`,
+      });
+  }
+  if (block.via === undefined) {
+    if (block.match !== undefined)
+      violations.push({
+        field: `blocks.${index}.via`,
+        description:
+          'Name the column of the external table that equals `match`.',
+      });
+    return violations;
+  }
+  const via = columns.get(block.via);
+  if (!via || !filterable(via))
+    violations.push({
+      field: `blocks.${index}.via`,
+      description: `The external table "${external.name}" cannot be looked up by "${block.via}": only by its primary key or a column an index starts with.`,
+    });
+  const match = table.fields.find((field) => field.name === block.match);
+  if (!match || match.kind === 'attachment' || match.kind === 'longText')
+    violations.push({
+      field: `blocks.${index}.match`,
+      description: `The table "${table.name}" has no field "${block.match ?? ''}" to match "${block.via}" with.`,
+    });
+  return violations;
+}
+
 /**
  * Every reason the blocks do not fit `table`. A `related` block's fields are checked against its own table, found in
  * `others` by name, whose `via` field must link to `table`.
@@ -99,9 +173,21 @@ export function blockViolations(
   table: TableView,
   blocks: readonly PageBlock[],
   others: ReadonlyMap<string, TableView> = new Map(),
+  externals: ReadonlyMap<string, ExternalTableView> = new Map(),
 ): Violation[] {
   const violations: Violation[] = [];
   blocks.forEach((block, index) => {
+    if (block.kind === 'external') {
+      violations.push(
+        ...externalBlockViolations(table, block, index, externals),
+      );
+      return;
+    }
+    if (block.match !== undefined)
+      violations.push({
+        field: `blocks.${index}.match`,
+        description: 'Only an external block matches a field of the record.',
+      });
     const at = `blocks.${index}.fields`;
     let shown = table;
     if (block.kind === 'related') {
@@ -458,6 +544,10 @@ export class VisualBuilderPages {
   public constructor(
     private readonly tables: VisualBuilderTables,
     private readonly connection: () => DatabaseConnection,
+    /** The external tables, which an external block shows. */
+    private readonly externals: () => Promise<
+      readonly ExternalTableView[]
+    > = () => Promise.resolve([]),
   ) {}
 
   /** Every page, by title. */
@@ -556,7 +646,10 @@ export class VisualBuilderPages {
           ))
             throw error;
         }
-    const violations = blockViolations(table, blocks, others);
+    const externals = blocks.some((block) => block.kind === 'external')
+      ? new Map((await this.externals()).map((item) => [item.name, item]))
+      : new Map<string, ExternalTableView>();
+    const violations = blockViolations(table, blocks, others, externals);
     for (const [index, block] of blocks.entries()) {
       if (block.opens === undefined || block.opens === name) continue;
       const opened = await this.find(block.opens);
