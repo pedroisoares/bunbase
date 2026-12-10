@@ -184,6 +184,27 @@ const zhTW: VisualBuilderResource = {
     idsRestarted: '下一筆記錄的 ID 為 1。',
     idsKept: 'ID 從最後一個繼續計數。',
   },
+  limits: {
+    title: '範圍',
+    minLength: '至少（字元）',
+    maxLength: '至多（字元）',
+    min: '最小值',
+    max: '最大值',
+    firstDay: '最早日期',
+    lastDay: '最晚日期',
+    today: '今天',
+    hint: '每次寫入該欄位時都會檢查，包括表單、API 和 CSV 匯入。之前儲存的記錄在此之前保留其值。',
+    invalid:
+      '請檢查範圍：每一端都必須是有效值，文字為從 1 開始的整數字元數，且最小值不大於最大值。',
+    breach: {
+      tooShort: '至少 {{bound}} 個字元。',
+      tooLong: '至多 {{bound}} 個字元。',
+      below: '必須大於或等於 {{bound}}。',
+      above: '必須小於或等於 {{bound}}。',
+      before: '必須在 {{bound}} 或之後。',
+      after: '必須在 {{bound}} 或之前。',
+    },
+  },
   discard: {
     question: '放棄變更？',
     description: '此視窗中的變更尚未儲存，將會遺失。',
@@ -247,6 +268,8 @@ const zhTW: VisualBuilderResource = {
       '請將此代碼提供給管理員，以便在伺服器日誌中找到原因：{{requestId}}。',
     noResponse: '伺服器沒有回應，請檢查網路連線。',
     violations: {
+      limits:
+        '範圍與欄位不符：文字為整數字元數，數字為數字，日期為日期或今天，且最小值不大於最大值。編號欄位和計算欄位不能設定範圍。',
       url: '網址必須以 https:// 開頭並能連到公開網際網路：伺服器本身、雲端中繼資料或私有網路的位址不能接收 Webhook，除非應用程式允許。',
       formula:
         '公式必須讀取可用的欄位、以正確的值呼叫已知函式，並得出欄位所存的類型；它不能讀取自己，計算欄位之間也不能循環讀取。必填或唯一欄位不能計算。',
@@ -318,6 +341,7 @@ const zhTW: VisualBuilderResource = {
     submitReplace_one: '清空並匯入 {{count}} 筆記錄',
     submitReplace_other: '清空並匯入 {{count}} 筆記錄',
     problems: {
+      limit: '超出欄位的範圍。',
       userNotFound: '沒有使用者使用此姓名、使用者名稱或電子郵件。',
       userAmbiguous: '有多個使用者使用此姓名；請使用使用者名稱或電子郵件。',
       format: '不符合欄位的格式。',

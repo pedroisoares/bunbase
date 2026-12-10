@@ -41,6 +41,11 @@ import {
   type TextFormat,
 } from '../../shared/formats.js';
 import {
+  limitProblem,
+  limitsProblem,
+  type FieldLimits,
+} from '../../shared/limits.js';
+import {
   BUILDER_TABLE_PREFIX,
   CONDITION_FIELD_KINDS,
   FIELD_BEHAVIOURS_COLLECTION,
@@ -514,6 +519,7 @@ export class VisualBuilderTables {
       readonly transitions?: FieldTransitions | null;
       readonly requiredWhen?: FieldCondition | null;
       readonly format?: TextFormat | null;
+      readonly limits?: FieldLimits | null;
       readonly defaultValue?: FieldDefault | null;
       readonly sequence?: FieldSequence | null;
       readonly formula?: FieldFormula | null;
@@ -531,6 +537,7 @@ export class VisualBuilderTables {
       {
         ...patch,
         format: patch.format === undefined ? current.format : patch.format,
+        limits: patch.limits === undefined ? current.limits : patch.limits,
         defaultValue:
           patch.defaultValue === undefined
             ? current.defaultValue
@@ -612,6 +619,7 @@ export class VisualBuilderTables {
       patch.transitions !== undefined ||
       patch.requiredWhen !== undefined ||
       patch.format !== undefined ||
+      patch.limits !== undefined ||
       patch.defaultValue !== undefined ||
       patch.sequence !== undefined ||
       patch.formula !== undefined ||
@@ -623,6 +631,10 @@ export class VisualBuilderTables {
           patch.format === undefined
             ? current.format
             : (patch.format ?? undefined),
+        limits:
+          patch.limits === undefined
+            ? current.limits
+            : (patch.limits ?? undefined),
         defaultValue:
           patch.defaultValue === undefined
             ? current.defaultValue
@@ -883,6 +895,7 @@ export class VisualBuilderTables {
       transitions: behaviour.transitions ?? null,
       requiredWhen: behaviour.requiredWhen ?? null,
       format: behaviour.format ?? null,
+      limits: behaviour.limits ?? null,
       defaultValue: behaviour.defaultValue ?? null,
       sequence: behaviour.sequence ?? null,
       formula: behaviour.formula ?? null,
@@ -894,6 +907,7 @@ export class VisualBuilderTables {
       !behaviour.transitions &&
       !behaviour.requiredWhen &&
       !behaviour.format &&
+      !behaviour.limits &&
       !behaviour.defaultValue &&
       !behaviour.sequence &&
       !behaviour.formula &&
@@ -924,6 +938,7 @@ export class VisualBuilderTables {
           transitions: json<FieldTransitions>(row.transitions),
           requiredWhen: json<FieldCondition>(row.requiredWhen),
           format: isTextFormat(row.format) ? row.format : undefined,
+          limits: json<FieldLimits>(row.limits),
           defaultValue: json<FieldDefault>(row.defaultValue),
           sequence: json<FieldSequence>(row.sequence),
           formula: json<FieldFormula>(row.formula),
@@ -951,11 +966,19 @@ export class VisualBuilderTables {
           field.kind === 'text' && behaviour.format
             ? behaviour.format
             : undefined;
+        const limits =
+          behaviour.limits &&
+          !behaviourProblems(table, field, field.choices ?? [], {
+            limits: behaviour.limits,
+          }).length
+            ? behaviour.limits
+            : undefined;
         const defaultValue =
           behaviour.defaultValue &&
           !behaviourProblems(table, field, field.choices ?? [], {
             defaultValue: behaviour.defaultValue,
             format: format ?? null,
+            limits: limits ?? null,
           }).length
             ? behaviour.defaultValue
             : undefined;
@@ -980,6 +1003,7 @@ export class VisualBuilderTables {
           ...(transitions ? { transitions } : {}),
           ...(requiredWhen ? { requiredWhen } : {}),
           ...(format ? { format } : {}),
+          ...(limits ? { limits } : {}),
           ...(defaultValue ? { defaultValue } : {}),
           ...(behaviour.restricted && field.kind !== 'system'
             ? { restricted: true }
@@ -1138,6 +1162,7 @@ export function behaviourProblems(
     readonly transitions?: FieldTransitions | null;
     readonly requiredWhen?: FieldCondition | null;
     readonly format?: TextFormat | null;
+    readonly limits?: FieldLimits | null;
     readonly defaultValue?: FieldDefault | null;
     readonly sequence?: FieldSequence | null;
     readonly formula?: FieldFormula | null;
@@ -1147,25 +1172,38 @@ export function behaviourProblems(
   if (patch.formula) {
     const problem = formulaProblem(table, field, patch.formula);
     if (problem) problems.push({ field: 'formula', description: problem });
-    else if (patch.format || patch.defaultValue || patch.sequence)
+    else if (
+      patch.format ||
+      patch.limits ||
+      patch.defaultValue ||
+      patch.sequence
+    )
       problems.push({
         field: 'formula',
         description:
-          'A calculated field takes no format, default or numbering: the builder writes its values.',
+          'A calculated field takes no format, limits, default or numbering: the builder writes its values.',
       });
   }
   if (patch.sequence) {
     const problem = sequenceProblem(field, patch.sequence);
     if (problem) problems.push({ field: 'sequence', description: problem });
-    else if (patch.format || patch.defaultValue)
+    else if (patch.format || patch.limits || patch.defaultValue)
       problems.push({
         field: 'sequence',
         description:
-          'A numbered field takes no format or default: the builder writes its values.',
+          'A numbered field takes no format, limits or default: the builder writes its values.',
       });
   }
+  if (patch.limits) {
+    const problem = limitsProblem(field.kind, patch.limits);
+    if (problem) problems.push({ field: 'limits', description: problem });
+  }
   if (patch.defaultValue) {
-    const problem = defaultProblem(field, patch.defaultValue, patch.format);
+    const problem =
+      defaultProblem(field, patch.defaultValue, patch.format) ??
+      (patch.limits && patch.defaultValue.kind === 'value'
+        ? limitProblem(field.kind, patch.limits, patch.defaultValue.value)
+        : undefined);
     if (problem) problems.push({ field: 'defaultValue', description: problem });
   }
   if (patch.format && field.kind !== 'text')

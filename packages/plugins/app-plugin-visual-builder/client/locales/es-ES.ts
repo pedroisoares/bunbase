@@ -203,6 +203,27 @@ const esES: VisualBuilderResource = {
     idsRestarted: 'El próximo registro tendrá el id 1.',
     idsKept: 'Los ids siguen contando desde el último.',
   },
+  limits: {
+    title: 'Límites',
+    minLength: 'Al menos (caracteres)',
+    maxLength: 'Como máximo (caracteres)',
+    min: 'Mínimo',
+    max: 'Máximo',
+    firstDay: 'Día más temprano',
+    lastDay: 'Día más tardío',
+    today: 'Hoy',
+    hint: 'Se comprueba cada vez que se escribe el campo, en formularios, la API y la importación CSV. Los registros guardados antes conservan sus valores hasta entonces.',
+    invalid:
+      'Revisa los límites: cada extremo debe ser un valor válido, caracteres enteros desde 1 para un texto, y el mínimo no mayor que el máximo.',
+    breach: {
+      tooShort: 'Al menos {{bound}} caracteres.',
+      tooLong: 'Como máximo {{bound}} caracteres.',
+      below: 'Debe ser {{bound}} o más.',
+      above: 'Debe ser {{bound}} o menos.',
+      before: 'Debe ser el {{bound}} o después.',
+      after: 'Debe ser el {{bound}} o antes.',
+    },
+  },
   discard: {
     question: '¿Descartar los cambios?',
     description:
@@ -279,6 +300,8 @@ const esES: VisualBuilderResource = {
       'Da a un administrador este código, que localiza la causa en el registro del servidor: {{requestId}}.',
     noResponse: 'El servidor no respondió. Comprueba la conexión.',
     violations: {
+      limits:
+        'Los límites no encajan con el campo: números enteros de caracteres para un texto, números para un número, días u hoy para una fecha, y el mínimo no mayor que el máximo. Los campos numerados y calculados no tienen.',
       url: 'La dirección debe empezar por https:// y llegar a internet pública: una dirección del propio servidor, de metadatos de la nube o de una red privada no recibe webhooks salvo que la aplicación lo permita.',
       formula:
         'Una fórmula debe leer campos que este puede usar, llamar funciones conocidas con los valores correctos y dar lo que guarda el campo; no puede leerse a sí misma, y los campos calculados no pueden leerse en círculo. Un campo obligatorio o único no se calcula.',
@@ -352,6 +375,7 @@ const esES: VisualBuilderResource = {
     submitReplace_other: 'Vaciar e importar {{count}} registros',
     submitReplace_many: 'Vaciar e importar {{count}} registros',
     problems: {
+      limit: 'Fuera de los límites del campo.',
       userNotFound: 'Ningún usuario tiene este nombre, usuario o correo.',
       userAmbiguous:
         'Más de un usuario tiene este nombre; usa su usuario o correo.',
