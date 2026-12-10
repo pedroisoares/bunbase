@@ -198,6 +198,22 @@ const idID: VisualBuilderResource = {
     idsRestarted: 'Catatan berikutnya mendapat id 1.',
     idsKept: 'Id melanjutkan dari yang terakhir.',
   },
+  preview: {
+    open: 'Pratinjau di perangkat',
+    title: 'Pratinjau di perangkat lain',
+    description:
+      'Halaman seperti yang disimpan, dalam bingkai selebar layar yang dipilih.',
+    unsaved:
+      'Menampilkan halaman seperti terakhir disimpan: simpan untuk melihat perubahan yang sedang Anda buat.',
+    device: 'Layar',
+    devices: {
+      phone: 'Ponsel',
+      tablet: 'Tablet',
+      desktop: 'Komputer',
+    },
+    reload: 'Muat ulang',
+    frame: 'Halaman di {{device}}',
+  },
   actions: {
     cancel: 'Batal',
     save: 'Simpan',

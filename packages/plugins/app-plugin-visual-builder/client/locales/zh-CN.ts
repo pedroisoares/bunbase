@@ -182,6 +182,20 @@ const zhCN: VisualBuilderResource = {
     idsRestarted: '下一条记录的 ID 为 1。',
     idsKept: 'ID 从最后一个继续计数。',
   },
+  preview: {
+    open: '在设备上预览',
+    title: '在其他设备上预览',
+    description: '按已保存的页面显示，框架宽度与所选屏幕相同。',
+    unsaved: '显示上次保存的页面：保存后才能看到正在进行的更改。',
+    device: '屏幕',
+    devices: {
+      phone: '手机',
+      tablet: '平板',
+      desktop: '电脑',
+    },
+    reload: '重新加载',
+    frame: '{{device}}上的页面',
+  },
   actions: {
     cancel: '取消',
     save: '保存',

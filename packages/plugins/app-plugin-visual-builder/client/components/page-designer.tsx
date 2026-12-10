@@ -18,7 +18,9 @@ import {
   MAX_BLOCKS,
   MAX_TAB_LENGTH,
   MAX_TABS,
+  OPEN_PAGES_PATH,
   pageTabs,
+  recordPagePath,
   type BlockKind,
   type OpenPageView,
   type PageBlock,
@@ -32,6 +34,7 @@ import {
   useTables,
 } from '../api.js';
 import { errorKey } from '../lib/names.js';
+import { DevicePreviewButton } from './device-preview.js';
 import { movedTo } from '../lib/page-grid.js';
 import {
   blockProblems,
@@ -380,6 +383,19 @@ function Designer(props: {
               {t(errorKey(action.error))}
             </p>
           ) : null}
+          <DevicePreviewButton
+            path={
+              props.record !== undefined
+                ? recordPagePath(page.name, props.record)
+                : `${OPEN_PAGES_PATH}/${encodeURIComponent(page.name)}`
+            }
+            unsaved={
+              title !== page.title ||
+              description !== (page.description ?? '') ||
+              wide !== (page.wide === true) ||
+              JSON.stringify(blocks) !== JSON.stringify(page.blocks)
+            }
+          />
           <Button variant='outline' size='sm' onClick={props.onClose}>
             {t('actions.cancel')}
           </Button>

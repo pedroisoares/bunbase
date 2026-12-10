@@ -28,6 +28,7 @@ import {
   useTables,
 } from '../api.js';
 import { OPEN_PAGES_PATH } from '../routes.js';
+import { DevicePreviewButton } from '../components/device-preview.js';
 import { DeletePageDialog } from '../components/page-dialogs.js';
 import { BlockSettings } from '../components/block-settings.js';
 import { Badge } from '../components/ui/badge.js';
@@ -157,6 +158,8 @@ function Editor(props: {
   const [nextId, setNextId] = useState(page.blocks.length);
   const blocks = items.map((item) => item.block);
   const [saved, setSaved] = useState(false);
+  // Whether the form holds changes not saved yet, which a preview of the saved page does not show.
+  const [changed, setChanged] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const problems = blockProblems(table, blocks);
   const ready = title.trim() !== '' && problems.length === 0;
@@ -164,6 +167,7 @@ function Editor(props: {
   const change = (next: { id: number; block: PageBlock }[]) => {
     setItems(next);
     setSaved(false);
+    setChanged(true);
   };
 
   return (
@@ -194,6 +198,10 @@ function Editor(props: {
             <LayoutPanelTop data-icon='inline-start' />
             {t('designer.editOnPage')}
           </Link>
+          <DevicePreviewButton
+            path={`${OPEN_PAGES_PATH}/${encodeURIComponent(page.name)}`}
+            unsaved={changed}
+          />
           <Button
             variant='destructive'
             size='sm'
@@ -215,6 +223,7 @@ function Editor(props: {
               onChange={(event) => {
                 setTitle(event.target.value);
                 setSaved(false);
+                setChanged(true);
               }}
             />
           </label>
@@ -226,6 +235,7 @@ function Editor(props: {
               onChange={(event) => {
                 setDescription(event.target.value);
                 setSaved(false);
+                setChanged(true);
               }}
             />
           </label>
@@ -327,7 +337,12 @@ function Editor(props: {
                   blocks,
                 },
               },
-              { onSuccess: () => setSaved(true) },
+              {
+                onSuccess: () => {
+                  setSaved(true);
+                  setChanged(false);
+                },
+              },
             )
           }
         >

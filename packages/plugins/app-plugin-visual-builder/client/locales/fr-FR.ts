@@ -203,6 +203,22 @@ const frFR: VisualBuilderResource = {
     idsRestarted: 'Le prochain enregistrement aura l’id 1.',
     idsKept: 'Les ids poursuivent après le dernier.',
   },
+  preview: {
+    open: 'Aperçu sur appareils',
+    title: 'Aperçu sur d’autres appareils',
+    description:
+      'La page telle qu’enregistrée, dans un cadre aussi large que l’écran choisi.',
+    unsaved:
+      'Affiche la page telle qu’enregistrée en dernier : enregistrez pour voir les modifications en cours.',
+    device: 'Écran',
+    devices: {
+      phone: 'Téléphone',
+      tablet: 'Tablette',
+      desktop: 'Ordinateur',
+    },
+    reload: 'Recharger',
+    frame: 'La page sur {{device}}',
+  },
   actions: {
     cancel: 'Annuler',
     save: 'Enregistrer',
