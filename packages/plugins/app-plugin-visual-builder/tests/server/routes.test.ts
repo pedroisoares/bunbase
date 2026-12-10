@@ -18,6 +18,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import routes, { apiRoutes } from '../../server/routes/index.js';
 import {
+  solveChallenge,
+  type OpenPublicForm,
+} from '../../shared/public-forms.js';
+import {
   BUILDER_MANAGE,
   BUILDER_USE,
   type StudioAction,
@@ -72,6 +76,7 @@ async function application(
   });
   const container = new ServiceContainer();
   container.singleton(authenticationToken, () => ({
+    clientAddress: () => '203.0.113.7',
     required:
       () =>
       async (
@@ -331,6 +336,21 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderUpdateRule',
       'visualBuilderDeleteRule',
       'visualBuilderRunRule',
+      'visualBuilderListPublicForms',
+      'visualBuilderCreatePublicForm',
+      'visualBuilderGetPublicForm',
+      'visualBuilderUpdatePublicForm',
+      'visualBuilderDeletePublicForm',
+      'visualBuilderOpenPublicForm',
+      'visualBuilderSubmitPublicForm',
+      'visualBuilderListWebhooks',
+      'visualBuilderCreateWebhook',
+      'visualBuilderGetWebhook',
+      'visualBuilderUpdateWebhook',
+      'visualBuilderDeleteWebhook',
+      'visualBuilderPingWebhook',
+      'visualBuilderRotateWebhookSecret',
+      'visualBuilderListWebhookDeliveries',
       'visualBuilderListRecipients',
       'visualBuilderExportCode',
     ]);
@@ -1949,6 +1969,107 @@ describe('POST /api/visualBuilder/data/{table}/records/batchUpdate', () => {
   });
 });
 
+describe('/api/visualBuilder/publicForms and /api/visualBuilder/forms', () => {
+  test('lets only a holder of «Manage tables» keep public forms, and anyone fill one in', async ({
+    connection,
+  }) => {
+    let identity: Identity = { signedIn: true, holds: ['use', 'manage'] };
+    const { router } = await application(() => identity, connection);
+    await router.request('/visualBuilder/tables', json(loans));
+    const form = {
+      name: 'askLoan',
+      title: 'Pedir empréstimo',
+      table: 'loanRequests',
+      fields: ['borrower'],
+      enabled: true,
+      message: 'Pedido recebido.',
+    };
+    const created = await router.request(
+      '/visualBuilder/publicForms',
+      json(form),
+    );
+    expect(created.status).toBe(201);
+    expect(await created.json()).toMatchObject({ data: form });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/publicForms',
+          json({ ...form, name: 'noFields', fields: [] }),
+        )
+      ).status,
+    ).toBe(400);
+
+    identity = { signedIn: true, holds: ['use'] };
+    expect((await router.request('/visualBuilder/publicForms')).status).toBe(
+      403,
+    );
+
+    identity = { signedIn: false };
+    expect((await router.request('/visualBuilder/publicForms')).status).toBe(
+      401,
+    );
+    const opened = await router.request('/visualBuilder/forms/askLoan');
+    expect(opened.status).toBe(200);
+    expect(opened.headers.get('cache-control')).toBe('no-store');
+    const { data } = (await opened.json()) as { data: OpenPublicForm };
+    expect(data.fields.map((field) => field.name)).toEqual(['borrower']);
+    expect(data).not.toHaveProperty('table');
+    const nonce = (await solveChallenge(data.challenge)) ?? '';
+    const submission = {
+      values: { borrower: 'Ana' },
+      challenge: data.challenge,
+      nonce,
+    };
+    const sent = await router.request(
+      '/visualBuilder/forms/askLoan/submit',
+      json(submission),
+    );
+    expect(sent.status).toBe(201);
+    expect(await sent.json()).toEqual({
+      data: { message: 'Pedido recebido.' },
+    });
+    const replayed = await router.request(
+      '/visualBuilder/forms/askLoan/submit',
+      json(submission),
+    );
+    expect(replayed.status).toBe(400);
+    expect(await replayed.json()).toMatchObject({
+      error: { reason: 'CHALLENGE_FAILED' },
+    });
+    expect(
+      (
+        await router.request('/visualBuilder/forms/askLoan/submit', {
+          ...json(submission),
+          body: JSON.stringify({ ...submission, website: 'x'.repeat(70_000) }),
+        })
+      ).status,
+    ).toBe(413);
+
+    identity = { signedIn: true, holds: ['use', 'manage'] };
+    expect(
+      await (await router.request('/visualBuilder/publicForms/askLoan')).json(),
+    ).toMatchObject({ data: { submissions: 1 } });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/publicForms/askLoan',
+          json({ enabled: false }, 'PATCH'),
+        )
+      ).status,
+    ).toBe(200);
+    expect((await router.request('/visualBuilder/forms/askLoan')).status).toBe(
+      404,
+    );
+    expect(
+      (
+        await router.request('/visualBuilder/publicForms/askLoan', {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
+  });
+});
+
 describe('/api/visualBuilder/templates', () => {
   test('lets a holder of «Use» keep templates, and offers whoever creates records only the values they may give', async ({
     connection,
@@ -2049,5 +2170,81 @@ describe('/api/visualBuilder/templates', () => {
     expect(
       (await router.request('/visualBuilder/templates/weekLoan')).status,
     ).toBe(404);
+  });
+});
+
+describe('/api/visualBuilder/webhooks', () => {
+  test('lets only a holder of «Manage tables» keep webhooks, and refuses an address inside the server’s network', async ({
+    connection,
+  }) => {
+    let identity: Identity = {
+      signedIn: true,
+      holds: ['use', 'manage', '*.create'],
+    };
+    const { router } = await application(() => identity, connection);
+    await router.request('/visualBuilder/tables', json(loans));
+    const hook = {
+      name: 'toChat',
+      title: 'Para o chat',
+      table: 'loanRequests',
+      events: ['created'],
+      url: 'https://93.184.216.34/in',
+      // Switched off, so creating a record below sends nothing out of the test.
+      enabled: false,
+    };
+    for (const url of [
+      'https://127.0.0.1/in',
+      'https://[::1]/in',
+      'https://169.254.169.254/latest/meta-data',
+      'https://10.0.0.5/in',
+      'http://93.184.216.34/in',
+    ]) {
+      const refused = await router.request(
+        '/visualBuilder/webhooks',
+        json({ ...hook, url }),
+      );
+      expect({ url, status: refused.status }).toEqual({ url, status: 400 });
+      expect(await refused.json()).toMatchObject({
+        error: { fieldViolations: [{ field: 'url' }] },
+      });
+    }
+    const created = await router.request('/visualBuilder/webhooks', json(hook));
+    expect(created.status).toBe(201);
+    expect(await created.json()).toMatchObject({ data: hook });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/data/loanRequests/records',
+          json({ values: { borrower: 'Ana' } }),
+        )
+      ).status,
+    ).toBe(201);
+    expect(
+      await (
+        await router.request('/visualBuilder/webhooks/toChat/deliveries')
+      ).json(),
+    ).toEqual({ data: [], meta: { total: 0 } });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/webhooks/toChat',
+          json({ url: 'https://192.168.0.1/' }, 'PATCH'),
+        )
+      ).status,
+    ).toBe(400);
+
+    identity = { signedIn: true, holds: ['use'] };
+    expect((await router.request('/visualBuilder/webhooks')).status).toBe(403);
+    identity = { signedIn: false };
+    expect((await router.request('/visualBuilder/webhooks')).status).toBe(401);
+
+    identity = { signedIn: true, holds: ['use', 'manage'] };
+    expect(
+      (
+        await router.request('/visualBuilder/webhooks/toChat', {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
   });
 });

@@ -63,6 +63,8 @@ const jaJP: VisualBuilderResource = {
     linksTo: '{{table}} へのリンク',
     tabs: {
       documents: 'ドキュメント',
+      webhooks: 'Webhook',
+      forms: '公開フォーム',
       templates: 'テンプレート',
       fields: 'フィールド',
       records: 'レコード',
@@ -149,7 +151,7 @@ const jaJP: VisualBuilderResource = {
     save: '名前を変更',
     done: 'フィールド名は {{name}} になりました。',
     updated:
-      '同時に更新: ページ {{pages}} 件、ルール {{rules}} 件、ドキュメント {{documents}} 件、テンプレート {{templates}} 件、フィールド設定 {{behaviours}} 件、履歴 {{history}} 件、ファイル {{files}} 件。',
+      '同時に更新: ページ {{pages}} 件、ルール {{rules}} 件、ドキュメント {{documents}} 件、公開フォーム {{forms}} 件、テンプレート {{templates}} 件、フィールド設定 {{behaviours}} 件、履歴 {{history}} 件、ファイル {{files}} 件。',
     notUpdated: 'まだ古い名前を使っているため、手動で変更してください:',
     leftovers: {
       restrictedGrants:
@@ -217,7 +219,16 @@ const jaJP: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       '他のテーブルのレコードがこのテーブルのレコードにリンクしています。先にそれらのテーブルを空にするか、それらのフィールドを空にしてください。',
     DOCUMENT_EXISTS: 'この名前のドキュメントは既にあります。',
+    WEBHOOK_EXISTS: 'この名前の Webhook はすでに存在します。',
+    WEBHOOK_NOT_FOUND: 'Webhook はもう存在しません。',
     DOCUMENT_NOT_FOUND: 'ドキュメントはもう存在しません。',
+    FORM_EXISTS: 'この名前の公開フォームはすでに存在します。',
+    FORM_NOT_FOUND: 'フォームは存在しないか、受付を終了しています。',
+    CHALLENGE_FAILED:
+      'フォームを検証できませんでした。もう一度送信してください。',
+    TOO_MANY_SUBMISSIONS:
+      'このフォームへの送信が多すぎます。しばらくしてからお試しください。',
+    SUBMISSION_TOO_LARGE: 'フォームが大きすぎて送信できません。',
     NOT_RECORD_OWNER: '変更できるのは自分が作成したレコードだけです。',
     FIELD_NOT_CHANGEABLE: 'この項目は変更できません。',
     FILE_TOO_LARGE: 'ファイルがストレージの上限を超えています。',
@@ -264,6 +275,7 @@ const jaJP: VisualBuilderResource = {
       '管理者にこのコードを伝えてください。サーバーログで原因を特定できます：{{requestId}}。',
     noResponse: 'サーバーが応答しませんでした。接続を確認してください。',
     violations: {
+      url: 'アドレスは https:// で始まり、公開インターネットに届く必要があります。サーバー自身、クラウドのメタデータ、プライベートネットワークのアドレスは、アプリケーションが許可しない限り Webhook を受け取れません。',
       formula:
         '数式は使える項目を読み、既知の関数を正しい値で呼び、項目が保持する型を返す必要があります。自分自身は読めず、計算項目同士の循環参照もできません。必須または一意の項目は計算できません。',
       sequence:
@@ -992,6 +1004,8 @@ const jaJP: VisualBuilderResource = {
       '«{{table}}» のユーザーフィールド（{{fields}}）はユーザー ID を保持するテキストになります。生成されたコードはユーザーを確認せず、通知もしません。',
     documentsLeftOut:
       'これらのテーブルの印刷用ドキュメント {{documents}} 件はエクスポートされません。',
+    publicFormsLeftOut:
+      'これらのテーブルの公開フォーム {{forms}} 件はエクスポートされません。',
     restrictedLeftOut:
       '「{{table}}」の一部の項目（{{fields}}）は制限付きです。生成されたコードではテーブルを読める人全員に表示され、履歴も残りません。',
     behavioursLeftOut:
@@ -1147,6 +1161,74 @@ const jaJP: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'さらに {{count}} 件の変更を表示',
     more_other: 'さらに {{count}} 件の変更を表示',
+  },
+  publicForms: {
+    title: '公開フォーム',
+    new: '新しい公開フォーム',
+    description:
+      'サポート依頼や申し込みなど、サインインせずに誰でも入力でき、このテーブルにレコードを追加するフォームです。アドレスを共有してください。訪問者に見えるのはフォームだけで、レコードは見えません。',
+    empty: '公開フォームはまだありません。',
+    off: '受付終了',
+    usage_one:
+      '直近 1 日の送信 {{count}} 件 · 1 日最大 {{daily}} 件、同じ送信者から 1 時間最大 {{hourly}} 件',
+    usage_other:
+      '直近 1 日の送信 {{count}} 件 · 1 日最大 {{daily}} 件、同じ送信者から 1 時間最大 {{hourly}} 件',
+    copy: '「{{title}}」のアドレスをコピー',
+    openForm: '「{{title}}」を開く',
+    edit: '公開フォーム「{{title}}」を編集',
+    delete: '公開フォーム「{{title}}」を削除',
+    guards:
+      '送信前にブラウザーがキャプチャの代わりに短い課題を解き、上限を超えた送信者は拒否されます。',
+    intro: 'フィールドの上に表示するテキスト',
+    fields: '入力するフィールド',
+    unreachable:
+      'このテーブルにレコードを追加できる公開フォームはありません。訪問者が入力できない必須フィールド（{{fields}}）があります。既定値を設定するか、任意にしてください。',
+    required: '必須',
+    fieldsHint:
+      '訪問者が入力できるのは、制限されていないテキスト、数値、はい/いいえ、日付、選択のフィールドだけです。必須フィールドは常に含まれます。',
+    message: '送信後のメッセージ',
+    thanks: 'ありがとうございます。送信を受け付けました。',
+    hourly: '同じ送信者からの 1 時間あたりの送信数',
+    daily: '全体の 1 日あたりの送信数',
+    enabled: '送信を受け付ける',
+    closed: 'このフォームは利用できません。',
+    loading: 'フォームを読み込んでいます…',
+    fillIn: '強調表示されたフィールドを入力してください。',
+    sending: '送信中…',
+    send: '送信',
+  },
+  webhooks: {
+    title: 'Webhook',
+    new: '新しい Webhook',
+    description:
+      'このテーブルのレコードの変更を、自動化ツールやチャットチャンネルなどの別のシステムにすぐ送ります。各配信はレコード全体（制限付きフィールドを含む）を含む署名付きの JSON POST です。',
+    empty: 'Webhook はまだありません。',
+    off: 'オフ',
+    ping: '「{{title}}」にテストを送信',
+    history: '「{{title}}」の最近の配信',
+    edit: 'Webhook「{{title}}」を編集',
+    delete: 'Webhook「{{title}}」を削除',
+    delivered: '配信済み（{{status}}）',
+    unreached: '到達できず',
+    refused: '拒否（{{status}}）',
+    duration: '{{duration}} ms',
+    noDeliveries: 'まだ何も送信していません。',
+    safety:
+      '公開インターネット上の https アドレスだけを受け付け、配信のたびに再確認します。配信は最大 10 秒待ち、リダイレクトに従わず、再試行しません。',
+    url: 'アドレス',
+    sends: '送信するタイミング',
+    enabled: '変更を送信する',
+    secret: '署名キー',
+    copySecret: '署名キーをコピー',
+    rotate: '新しいキー',
+    signature:
+      '各配信にはヘッダー {{header}} が付きます: t={秒},v1={このキーによる「秒.本文」の HMAC-SHA256}。配信を信頼する前に、これと時刻を確認してください。',
+    events: {
+      created: 'レコード作成',
+      updated: 'レコード変更',
+      deleted: 'レコード削除',
+      ping: 'テスト',
+    },
   },
   documents: {
     title: 'ドキュメント',

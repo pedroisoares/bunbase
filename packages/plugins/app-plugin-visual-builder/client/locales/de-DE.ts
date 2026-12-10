@@ -64,6 +64,8 @@ const deDE: VisualBuilderResource = {
     linksTo: 'Verknüpft mit {{table}}',
     tabs: {
       documents: 'Dokumente',
+      webhooks: 'Webhooks',
+      forms: 'Öffentliche Formulare',
       templates: 'Vorlagen',
       fields: 'Felder',
       records: 'Datensätze',
@@ -152,7 +154,7 @@ const deDE: VisualBuilderResource = {
     save: 'Umbenennen',
     done: 'Das Feld heißt jetzt {{name}}.',
     updated:
-      'Ebenfalls aktualisiert: {{pages}} Seiten, {{rules}} Regeln, {{documents}} Dokumente, {{templates}} Vorlagen, {{behaviours}} Feldeinstellungen, {{history}} Verlaufseinträge und {{files}} Dateien.',
+      'Ebenfalls aktualisiert: {{pages}} Seiten, {{rules}} Regeln, {{documents}} Dokumente, {{forms}} öffentliche Formulare, {{templates}} Vorlagen, {{behaviours}} Feldeinstellungen, {{history}} Verlaufseinträge und {{files}} Dateien.',
     notUpdated: 'Verwendet noch den alten Namen, von Hand ändern:',
     leftovers: {
       restrictedGrants:
@@ -222,7 +224,17 @@ const deDE: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       'Datensätze anderer Tabellen verweisen auf die Datensätze dieser Tabelle. Leeren Sie zuerst diese Tabellen oder leeren Sie diese Felder in deren Datensätzen.',
     DOCUMENT_EXISTS: 'Es gibt bereits ein Dokument mit diesem Namen.',
+    WEBHOOK_EXISTS: 'Ein Webhook mit diesem Namen existiert bereits.',
+    WEBHOOK_NOT_FOUND: 'Der Webhook existiert nicht mehr.',
     DOCUMENT_NOT_FOUND: 'Das Dokument existiert nicht mehr.',
+    FORM_EXISTS:
+      'Ein öffentliches Formular mit diesem Namen existiert bereits.',
+    FORM_NOT_FOUND: 'Das Formular existiert nicht mehr oder ist geschlossen.',
+    CHALLENGE_FAILED:
+      'Das Formular konnte nicht geprüft werden. Senden Sie es erneut.',
+    TOO_MANY_SUBMISSIONS:
+      'Dieses Formular hat zu viele Einsendungen erhalten. Versuchen Sie es später erneut.',
+    SUBMISSION_TOO_LARGE: 'Das Formular ist zu groß zum Senden.',
     NOT_RECORD_OWNER:
       'Sie dürfen nur Datensätze ändern, die Sie angelegt haben.',
     FIELD_NOT_CHANGEABLE: 'Sie dürfen dieses Feld nicht ändern.',
@@ -272,6 +284,7 @@ const deDE: VisualBuilderResource = {
       'Geben Sie einem Administrator diesen Code, mit dem er die Ursache im Serverprotokoll findet: {{requestId}}.',
     noResponse: 'Der Server hat nicht geantwortet. Prüfen Sie die Verbindung.',
     violations: {
+      url: 'Die Adresse muss mit https:// beginnen und das öffentliche Internet erreichen: Eine Adresse des Servers selbst, eine Cloud-Metadatenadresse oder ein privates Netz empfängt keine Webhooks, außer die Anwendung erlaubt es.',
       formula:
         'Eine Formel muss verwendbare Felder lesen, bekannte Funktionen mit passenden Werten aufrufen und ergeben, was das Feld enthält; sie kann sich nicht selbst lesen, und berechnete Felder können sich nicht im Kreis lesen. Ein Pflicht- oder eindeutiges Feld wird nicht berechnet.',
       sequence:
@@ -1012,6 +1025,8 @@ const deDE: VisualBuilderResource = {
       'Die Benutzerfelder von «{{table}}» ({{fields}}) werden zu Text mit der ID des Benutzers; der erzeugte Code prüft den Benutzer nicht und benachrichtigt ihn nicht.',
     documentsLeftOut:
       '{{documents}} druckbare(s) Dokument(e) dieser Tabellen werden nicht exportiert.',
+    publicFormsLeftOut:
+      '{{forms}} öffentliche(s) Formular(e) dieser Tabellen werden nicht exportiert.',
     restrictedLeftOut:
       'Einige Felder von «{{table}}» ({{fields}}) sind eingeschränkt; der erzeugte Code zeigt sie allen, die die Tabelle lesen, und führt keinen Verlauf.',
     behavioursLeftOut:
@@ -1169,6 +1184,74 @@ const deDE: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: '{{count}} weitere Änderung anzeigen',
     more_other: '{{count}} weitere Änderungen anzeigen',
+  },
+  publicForms: {
+    title: 'Öffentliche Formulare',
+    new: 'Neues öffentliches Formular',
+    description:
+      'Formulare, die jeder ohne Anmeldung ausfüllen kann, etwa eine Supportanfrage oder eine Anmeldung; jedes fügt dieser Tabelle einen Datensatz hinzu. Teilen Sie die Adresse; Besucher sehen nur das Formular, nie die Datensätze.',
+    empty: 'Noch keine öffentlichen Formulare.',
+    off: 'Geschlossen',
+    usage_one:
+      '{{count}} Einsendung am letzten Tag · höchstens {{daily}} pro Tag und {{hourly}} pro Stunde von einem Absender',
+    usage_other:
+      '{{count}} Einsendungen am letzten Tag · höchstens {{daily}} pro Tag und {{hourly}} pro Stunde von einem Absender',
+    copy: 'Adresse von „{{title}}“ kopieren',
+    openForm: '„{{title}}“ öffnen',
+    edit: 'Öffentliches Formular „{{title}}“ bearbeiten',
+    delete: 'Öffentliches Formular „{{title}}“ löschen',
+    guards:
+      'Der Browser löst vor dem Senden eine kurze Aufgabe statt eines Captchas, und das Formular weist Absender über seinen Grenzen ab.',
+    intro: 'Text über den Feldern',
+    fields: 'Auszufüllende Felder',
+    unreachable:
+      'Kein öffentliches Formular kann dieser Tabelle Datensätze hinzufügen: Sie verlangt Felder, die ein Besucher nicht ausfüllen kann ({{fields}}). Geben Sie ihnen einen Standardwert oder machen Sie sie optional.',
+    required: 'Pflichtfeld',
+    fieldsHint:
+      'Besucher füllen nur nicht eingeschränkte Text-, Zahl-, Ja/Nein-, Datums- und Auswahlfelder aus. Pflichtfelder sind immer enthalten.',
+    message: 'Nachricht nach dem Senden',
+    thanks: 'Danke! Wir haben Ihre Einsendung erhalten.',
+    hourly: 'Einsendungen pro Stunde von einem Absender',
+    daily: 'Einsendungen pro Tag insgesamt',
+    enabled: 'Einsendungen annehmen',
+    closed: 'Dieses Formular ist nicht verfügbar.',
+    loading: 'Formular wird geladen…',
+    fillIn: 'Füllen Sie die markierten Felder aus.',
+    sending: 'Wird gesendet…',
+    send: 'Senden',
+  },
+  webhooks: {
+    title: 'Webhooks',
+    new: 'Neuer Webhook',
+    description:
+      'Senden Sie die Änderungen an den Datensätzen dieser Tabelle sofort an ein anderes System, etwa ein Automatisierungswerkzeug oder einen Chatkanal. Jede Zustellung ist ein signierter JSON-POST mit dem ganzen Datensatz, eingeschränkte Felder eingeschlossen.',
+    empty: 'Noch keine Webhooks.',
+    off: 'Aus',
+    ping: 'Test an „{{title}}“ senden',
+    history: 'Letzte Zustellungen von „{{title}}“',
+    edit: 'Webhook „{{title}}“ bearbeiten',
+    delete: 'Webhook „{{title}}“ löschen',
+    delivered: 'Zugestellt ({{status}})',
+    unreached: 'Nicht erreicht',
+    refused: 'Abgelehnt ({{status}})',
+    duration: '{{duration}} ms',
+    noDeliveries: 'Noch nichts gesendet.',
+    safety:
+      'Nur https-Adressen im öffentlichen Internet werden angenommen und bei jeder Zustellung erneut geprüft. Eine Zustellung wartet höchstens 10 Sekunden, folgt keiner Weiterleitung und wird nicht wiederholt.',
+    url: 'Adresse',
+    sends: 'Senden bei',
+    enabled: 'Änderungen senden',
+    secret: 'Signaturschlüssel',
+    copySecret: 'Signaturschlüssel kopieren',
+    rotate: 'Neuer Schlüssel',
+    signature:
+      'Jede Zustellung trägt den Header {{header}}: t={Sekunden},v1={HMAC-SHA256 von „Sekunden.Inhalt“ mit diesem Schlüssel}. Prüfen Sie ihn und die Zeit, bevor Sie einer Zustellung vertrauen.',
+    events: {
+      created: 'Datensatz angelegt',
+      updated: 'Datensatz geändert',
+      deleted: 'Datensatz gelöscht',
+      ping: 'Test',
+    },
   },
   documents: {
     title: 'Dokumente',

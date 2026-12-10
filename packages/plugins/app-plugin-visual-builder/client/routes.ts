@@ -10,6 +10,7 @@ import { Hammer, LayoutTemplate } from 'lucide-react';
 
 import { BUILDER_USE } from '../shared/access.js';
 import { OPEN_PAGES_PATH, PAGES_PAGE_ID } from '../shared/pages.js';
+import { PUBLIC_FORMS_PATH } from '../shared/public-forms.js';
 
 /** Where the visual builder is mounted, below the System settings path. */
 export const VISUAL_BUILDER_PATH = '/visual-builder';
@@ -80,6 +81,18 @@ export const builderPagesRoute: AppClientRoutePageDefinition = {
   ],
 };
 
+/**
+ * A public form at `forms/:form`, for anyone, signed in or not; a route that does not require signing in has no shell. Route id
+ * `:builderPublicForm`.
+ */
+export const publicFormRoute: AppClientRoutePageDefinition = {
+  name: 'builderPublicForm',
+  path: `${PUBLIC_FORMS_PATH}/:form`,
+  auth: 'optional',
+  authz: 'skip',
+  componentLoader: () => import('./pages/public-form-page.js'),
+};
+
 const settingsRoutes: AppClientSystemSettingsRoutesContribution =
   defineSystemSettingsRoutes([
     { ...visualBuilderRoute, parent: SYSTEM_SETTINGS_CATEGORIES.data },
@@ -87,6 +100,7 @@ const settingsRoutes: AppClientSystemSettingsRoutesContribution =
 
 const appRoutes: AppClientAppRoutesContribution = defineAppRoutes([
   builderPagesRoute,
+  publicFormRoute,
 ]);
 
 const routes: readonly [
