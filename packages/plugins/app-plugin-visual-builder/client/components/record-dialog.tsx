@@ -35,6 +35,7 @@ import {
 import { FileField } from './record-files.js';
 import { RecordComments } from './record-comments.js';
 import { RecordHistory } from './record-history.js';
+import { useDiscardGuard } from '../lib/use-discard-guard.js';
 import { useUploadQueued, type QueuedFiles } from '../lib/use-upload-queued.js';
 import { Button } from './ui/button.js';
 import {
@@ -187,6 +188,17 @@ const FORMAT_INPUT_MODES: Partial<
   cpf: 'numeric',
   cep: 'numeric',
 };
+
+/** Whether two sets of a form's inputs hold the same values. */
+function sameInputs(
+  a: Readonly<Record<string, InputValue>>,
+  b: Readonly<Record<string, InputValue>>,
+): boolean {
+  const names = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const name of names)
+    if ((a[name] ?? '') !== (b[name] ?? '')) return false;
+  return true;
+}
 
 /** The control for one field, by its kind, with its label and description. */
 export function FieldControl(props: {
@@ -398,9 +410,10 @@ export function RecordDialog(props: {
     allFields.some((field) => field.kind === 'attachment'),
   );
   const [queued, setQueued] = useState<QueuedFiles>({});
-  const [inputs, setInputs] = useState(() =>
+  const [opened] = useState(() =>
     inputsOf(allFields, props.record, props.initial),
   );
+  const [inputs, setInputs] = useState(opened);
   const fields = fieldsNow(allFields, inputs, props.record);
   const [touched, setTouched] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -429,6 +442,14 @@ export function RecordDialog(props: {
   );
   const refused = violatedFields(action.error);
   const shown = new Set([...(touched ? invalid : []), ...refused]);
+
+  // Typed values or chosen files nobody saved are not lost to a stray click outside the dialog.
+  // A new record saved without all its files is kept: only files chosen again are then unsaved.
+  const guard = useDiscardGuard(
+    (saved === undefined && !sameInputs(opened, inputs)) ||
+      Object.values(queued).some((chosen) => chosen.length > 0),
+    props.onClose,
+  );
 
   const submit = () => {
     setTouched(true);
@@ -459,7 +480,10 @@ export function RecordDialog(props: {
   };
 
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+    <Dialog
+      open
+      onOpenChange={(open) => (open ? undefined : guard.requestClose())}
+    >
       <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-xl'>
         <DialogHeader>
           <DialogTitle>
@@ -550,8 +574,9 @@ export function RecordDialog(props: {
             {t(errorKey(action.error))}
           </p>
         ) : null}
+        {guard.prompt}
         <DialogFooter>
-          <Button variant='outline' onClick={props.onClose}>
+          <Button variant='outline' onClick={guard.requestClose}>
             {t('actions.cancel')}
           </Button>
           <Button disabled={action.isPending || uploading} onClick={submit}>

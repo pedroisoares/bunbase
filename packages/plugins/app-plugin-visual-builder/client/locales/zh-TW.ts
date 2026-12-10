@@ -182,6 +182,12 @@ const zhTW: VisualBuilderResource = {
     idsRestarted: '下一筆記錄的 ID 為 1。',
     idsKept: 'ID 從最後一個繼續計數。',
   },
+  discard: {
+    question: '放棄變更？',
+    description: '此視窗中的變更尚未儲存，將會遺失。',
+    keepEditing: '繼續編輯',
+    confirm: '放棄',
+  },
   actions: {
     cancel: '取消',
     save: '儲存',

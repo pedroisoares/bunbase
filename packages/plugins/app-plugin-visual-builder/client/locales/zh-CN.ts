@@ -182,6 +182,12 @@ const zhCN: VisualBuilderResource = {
     idsRestarted: '下一条记录的 ID 为 1。',
     idsKept: 'ID 从最后一个继续计数。',
   },
+  discard: {
+    question: '放弃更改？',
+    description: '此窗口中的更改尚未保存，将会丢失。',
+    keepEditing: '继续编辑',
+    confirm: '放弃',
+  },
   actions: {
     cancel: '取消',
     save: '保存',

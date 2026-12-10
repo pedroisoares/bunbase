@@ -50,6 +50,7 @@ import {
 } from './ui/dialog.js';
 import { Input } from './ui/input.js';
 import type { TableView } from '../../shared/tables.js';
+import { useDiscardGuard } from '../lib/use-discard-guard.js';
 
 const SELECT_CLASS =
   'h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30';
@@ -435,6 +436,16 @@ export function RuleDialog(props: {
       actions: draftOf(props.rule, table.data, tableOf).actions,
       actionsLoaded: true,
     });
+  // The rule as it opened, once its saved condition and actions are shown, to tell whether anything changed since.
+  const [baseline, setBaseline] = useState(() =>
+    props.rule ? undefined : JSON.stringify(EMPTY_RULE),
+  );
+  if (baseline === undefined && loadedCondition && draft.actionsLoaded)
+    setBaseline(JSON.stringify(draft));
+  const guard = useDiscardGuard(
+    baseline !== undefined && JSON.stringify(draft) !== baseline,
+    props.onClose,
+  );
   const editing = !!props.rule;
   // The actions the failed save sent are the draft's, numbered as the dialog shows them.
   const violations = action.isError
@@ -457,7 +468,10 @@ export function RuleDialog(props: {
   };
 
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+    <Dialog
+      open
+      onOpenChange={(open) => (open ? undefined : guard.requestClose())}
+    >
       <DialogContent className='max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl'>
         <DialogHeader>
           <DialogTitle>
@@ -799,6 +813,7 @@ export function RuleDialog(props: {
             {t('rules.deleteWarning')}
           </p>
         ) : null}
+        {guard.prompt}
         <DialogFooter className='sm:justify-between'>
           {editing && props.rule ? (
             <Button
@@ -822,7 +837,7 @@ export function RuleDialog(props: {
             <span />
           )}
           <div className='flex flex-col-reverse gap-2 sm:flex-row'>
-            <Button variant='outline' onClick={props.onClose}>
+            <Button variant='outline' onClick={guard.requestClose}>
               {t('actions.cancel')}
             </Button>
             <Button

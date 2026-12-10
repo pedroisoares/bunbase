@@ -201,6 +201,13 @@ const esES: VisualBuilderResource = {
     idsRestarted: 'El próximo registro tendrá el id 1.',
     idsKept: 'Los ids siguen contando desde el último.',
   },
+  discard: {
+    question: '¿Descartar los cambios?',
+    description:
+      'Lo que cambiaste en esta ventana no se ha guardado y se perderá.',
+    keepEditing: 'Seguir editando',
+    confirm: 'Descartar',
+  },
   actions: {
     cancel: 'Cancelar',
     save: 'Guardar',

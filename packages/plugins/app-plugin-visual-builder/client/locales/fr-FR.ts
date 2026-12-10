@@ -203,6 +203,13 @@ const frFR: VisualBuilderResource = {
     idsRestarted: 'Le prochain enregistrement aura l’id 1.',
     idsKept: 'Les ids poursuivent après le dernier.',
   },
+  discard: {
+    question: 'Abandonner les modifications ?',
+    description:
+      'Ce que vous avez modifié dans cette fenêtre n’a pas été enregistré et sera perdu.',
+    keepEditing: 'Continuer la modification',
+    confirm: 'Abandonner',
+  },
   actions: {
     cancel: 'Annuler',
     save: 'Enregistrer',
