@@ -63,6 +63,7 @@ const viVN: VisualBuilderResource = {
     linksTo: 'Liên kết đến {{table}}',
     tabs: {
       documents: 'Tài liệu',
+      forms: 'Biểu mẫu công khai',
       templates: 'Mẫu',
       fields: 'Trường',
       records: 'Bản ghi',
@@ -150,7 +151,7 @@ const viVN: VisualBuilderResource = {
     save: 'Đổi tên',
     done: 'Trường giờ có tên {{name}}.',
     updated:
-      'Cũng đã cập nhật: {{pages}} trang, {{rules}} quy tắc, {{documents}} tài liệu, {{templates}} mẫu, {{behaviours}} thiết lập trường, {{history}} mục lịch sử và {{files}} tệp.',
+      'Cũng đã cập nhật: {{pages}} trang, {{rules}} quy tắc, {{documents}} tài liệu, {{forms}} biểu mẫu công khai, {{templates}} mẫu, {{behaviours}} thiết lập trường, {{history}} mục lịch sử và {{files}} tệp.',
     notUpdated: 'Vẫn dùng tên cũ, cần sửa tay:',
     leftovers: {
       restrictedGrants:
@@ -213,6 +214,12 @@ const viVN: VisualBuilderResource = {
       'Bản ghi của các bảng khác liên kết tới bản ghi của bảng này. Hãy làm trống các bảng đó trước, hoặc xóa giá trị các trường đó.',
     DOCUMENT_EXISTS: 'Đã có tài liệu với tên này.',
     DOCUMENT_NOT_FOUND: 'Tài liệu không còn tồn tại.',
+    FORM_EXISTS: 'Đã có biểu mẫu công khai với tên này.',
+    FORM_NOT_FOUND: 'Biểu mẫu không còn tồn tại hoặc đã đóng.',
+    CHALLENGE_FAILED: 'Không thể xác minh biểu mẫu. Hãy gửi lại.',
+    TOO_MANY_SUBMISSIONS:
+      'Biểu mẫu này đã nhận quá nhiều lượt gửi. Hãy thử lại sau.',
+    SUBMISSION_TOO_LARGE: 'Biểu mẫu quá lớn để gửi.',
     NOT_RECORD_OWNER: 'Bạn chỉ có thể sửa các bản ghi do bạn tạo.',
     FIELD_NOT_CHANGEABLE: 'Bạn không thể sửa trường này.',
     FILE_TOO_LARGE: 'Tệp lớn hơn mức kho lưu trữ cho phép.',
@@ -980,6 +987,8 @@ const viVN: VisualBuilderResource = {
       'Các trường người dùng của «{{table}}» ({{fields}}) trở thành văn bản chứa id người dùng; mã được tạo không kiểm tra người dùng và không thông báo cho họ.',
     documentsLeftOut:
       '{{documents}} tài liệu in của các bảng này không được xuất.',
+    publicFormsLeftOut:
+      '{{forms}} biểu mẫu công khai của các bảng này không được xuất.',
     restrictedLeftOut:
       'Một số trường của «{{table}}» ({{fields}}) bị hạn chế; mã được tạo cho mọi người đọc bảng thấy chúng và không lưu lịch sử.',
     behavioursLeftOut:
@@ -1135,6 +1144,41 @@ const viVN: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Hiện thêm {{count}} thay đổi',
     more_other: 'Hiện thêm {{count}} thay đổi',
+  },
+  publicForms: {
+    title: 'Biểu mẫu công khai',
+    new: 'Biểu mẫu công khai mới',
+    description:
+      'Biểu mẫu mà ai cũng điền được mà không cần đăng nhập, như yêu cầu hỗ trợ hay đăng ký, mỗi biểu mẫu thêm một bản ghi vào bảng này. Hãy chia sẻ địa chỉ; khách chỉ thấy biểu mẫu, không bao giờ thấy các bản ghi.',
+    empty: 'Chưa có biểu mẫu công khai nào.',
+    off: 'Đã đóng',
+    usage_one:
+      '{{count}} lượt gửi trong ngày qua · tối đa {{daily}} mỗi ngày và {{hourly}} mỗi giờ từ một người gửi',
+    usage_other:
+      '{{count}} lượt gửi trong ngày qua · tối đa {{daily}} mỗi ngày và {{hourly}} mỗi giờ từ một người gửi',
+    copy: 'Sao chép địa chỉ của «{{title}}»',
+    openForm: 'Mở «{{title}}»',
+    edit: 'Sửa biểu mẫu công khai «{{title}}»',
+    delete: 'Xóa biểu mẫu công khai «{{title}}»',
+    guards:
+      'Trình duyệt giải một thử thách ngắn trước khi gửi, thay cho captcha, và biểu mẫu từ chối người gửi vượt giới hạn.',
+    intro: 'Văn bản phía trên các trường',
+    fields: 'Các trường cần điền',
+    unreachable:
+      'Không biểu mẫu công khai nào thêm được bản ghi vào bảng này: bảng yêu cầu các trường mà khách không điền được ({{fields}}). Hãy đặt giá trị mặc định hoặc chuyển chúng thành tùy chọn.',
+    required: 'bắt buộc',
+    fieldsHint:
+      'Khách chỉ điền được các trường văn bản, số, có/không, ngày và lựa chọn không bị hạn chế. Các trường bắt buộc luôn được đưa vào.',
+    message: 'Thông báo sau khi gửi',
+    thanks: 'Cảm ơn! Chúng tôi đã nhận được nội dung bạn gửi.',
+    hourly: 'Số lượt gửi mỗi giờ từ một người gửi',
+    daily: 'Tổng số lượt gửi mỗi ngày',
+    enabled: 'Nhận lượt gửi',
+    closed: 'Biểu mẫu này không khả dụng.',
+    loading: 'Đang tải biểu mẫu…',
+    fillIn: 'Hãy điền các trường được đánh dấu.',
+    sending: 'Đang gửi…',
+    send: 'Gửi',
   },
   documents: {
     title: 'Tài liệu',

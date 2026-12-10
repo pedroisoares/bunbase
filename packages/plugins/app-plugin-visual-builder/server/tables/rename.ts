@@ -13,6 +13,7 @@ import { renameInFormula, type FieldFormula } from '../../shared/formulas.js';
 import { ApiError } from '@nocobase/app-server/router';
 
 import { DOCUMENTS_COLLECTION } from '../../shared/documents.js';
+import { PUBLIC_FORMS_COLLECTION } from '../../shared/public-forms.js';
 import { TEMPLATES_COLLECTION } from '../../shared/templates.js';
 import type { PageBlock, SavedView } from '../../shared/pages.js';
 import type {
@@ -492,6 +493,7 @@ function emptyCounts(): FieldRenameResult['updated'] {
     pages: 0,
     rules: 0,
     documents: 0,
+    forms: 0,
     templates: 0,
     behaviours: 0,
     history: 0,
@@ -554,6 +556,24 @@ async function rewriteReferences(
       values: { body: next, updatedAt: new Date() } as never,
     });
     counts.documents += 1;
+  }
+
+  const forms = tx.repository(PUBLIC_FORMS_COLLECTION);
+  for (const row of await forms.findMany({
+    filter: { builderTable: rename.table } as never,
+  })) {
+    const fields = (
+      typeof row.fields === 'string' ? JSON.parse(row.fields) : row.fields
+    ) as string[];
+    if (!fields.includes(from)) continue;
+    await forms.updateOne({
+      filter: { name: row.name } as never,
+      values: {
+        fields: fields.map((name) => (name === from ? to : name)),
+        updatedAt: new Date(),
+      } as never,
+    });
+    counts.forms += 1;
   }
 
   // A template keeps its values by field name: the value moves to the new name.

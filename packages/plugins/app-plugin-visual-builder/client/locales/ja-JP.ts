@@ -63,6 +63,7 @@ const jaJP: VisualBuilderResource = {
     linksTo: '{{table}} へのリンク',
     tabs: {
       documents: 'ドキュメント',
+      forms: '公開フォーム',
       templates: 'テンプレート',
       fields: 'フィールド',
       records: 'レコード',
@@ -149,7 +150,7 @@ const jaJP: VisualBuilderResource = {
     save: '名前を変更',
     done: 'フィールド名は {{name}} になりました。',
     updated:
-      '同時に更新: ページ {{pages}} 件、ルール {{rules}} 件、ドキュメント {{documents}} 件、テンプレート {{templates}} 件、フィールド設定 {{behaviours}} 件、履歴 {{history}} 件、ファイル {{files}} 件。',
+      '同時に更新: ページ {{pages}} 件、ルール {{rules}} 件、ドキュメント {{documents}} 件、公開フォーム {{forms}} 件、テンプレート {{templates}} 件、フィールド設定 {{behaviours}} 件、履歴 {{history}} 件、ファイル {{files}} 件。',
     notUpdated: 'まだ古い名前を使っているため、手動で変更してください:',
     leftovers: {
       restrictedGrants:
@@ -212,6 +213,13 @@ const jaJP: VisualBuilderResource = {
       '他のテーブルのレコードがこのテーブルのレコードにリンクしています。先にそれらのテーブルを空にするか、それらのフィールドを空にしてください。',
     DOCUMENT_EXISTS: 'この名前のドキュメントは既にあります。',
     DOCUMENT_NOT_FOUND: 'ドキュメントはもう存在しません。',
+    FORM_EXISTS: 'この名前の公開フォームはすでに存在します。',
+    FORM_NOT_FOUND: 'フォームは存在しないか、受付を終了しています。',
+    CHALLENGE_FAILED:
+      'フォームを検証できませんでした。もう一度送信してください。',
+    TOO_MANY_SUBMISSIONS:
+      'このフォームへの送信が多すぎます。しばらくしてからお試しください。',
+    SUBMISSION_TOO_LARGE: 'フォームが大きすぎて送信できません。',
     NOT_RECORD_OWNER: '変更できるのは自分が作成したレコードだけです。',
     FIELD_NOT_CHANGEABLE: 'この項目は変更できません。',
     FILE_TOO_LARGE: 'ファイルがストレージの上限を超えています。',
@@ -986,6 +994,8 @@ const jaJP: VisualBuilderResource = {
       '«{{table}}» のユーザーフィールド（{{fields}}）はユーザー ID を保持するテキストになります。生成されたコードはユーザーを確認せず、通知もしません。',
     documentsLeftOut:
       'これらのテーブルの印刷用ドキュメント {{documents}} 件はエクスポートされません。',
+    publicFormsLeftOut:
+      'これらのテーブルの公開フォーム {{forms}} 件はエクスポートされません。',
     restrictedLeftOut:
       '「{{table}}」の一部の項目（{{fields}}）は制限付きです。生成されたコードではテーブルを読める人全員に表示され、履歴も残りません。',
     behavioursLeftOut:
@@ -1141,6 +1151,41 @@ const jaJP: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'さらに {{count}} 件の変更を表示',
     more_other: 'さらに {{count}} 件の変更を表示',
+  },
+  publicForms: {
+    title: '公開フォーム',
+    new: '新しい公開フォーム',
+    description:
+      'サポート依頼や申し込みなど、サインインせずに誰でも入力でき、このテーブルにレコードを追加するフォームです。アドレスを共有してください。訪問者に見えるのはフォームだけで、レコードは見えません。',
+    empty: '公開フォームはまだありません。',
+    off: '受付終了',
+    usage_one:
+      '直近 1 日の送信 {{count}} 件 · 1 日最大 {{daily}} 件、同じ送信者から 1 時間最大 {{hourly}} 件',
+    usage_other:
+      '直近 1 日の送信 {{count}} 件 · 1 日最大 {{daily}} 件、同じ送信者から 1 時間最大 {{hourly}} 件',
+    copy: '「{{title}}」のアドレスをコピー',
+    openForm: '「{{title}}」を開く',
+    edit: '公開フォーム「{{title}}」を編集',
+    delete: '公開フォーム「{{title}}」を削除',
+    guards:
+      '送信前にブラウザーがキャプチャの代わりに短い課題を解き、上限を超えた送信者は拒否されます。',
+    intro: 'フィールドの上に表示するテキスト',
+    fields: '入力するフィールド',
+    unreachable:
+      'このテーブルにレコードを追加できる公開フォームはありません。訪問者が入力できない必須フィールド（{{fields}}）があります。既定値を設定するか、任意にしてください。',
+    required: '必須',
+    fieldsHint:
+      '訪問者が入力できるのは、制限されていないテキスト、数値、はい/いいえ、日付、選択のフィールドだけです。必須フィールドは常に含まれます。',
+    message: '送信後のメッセージ',
+    thanks: 'ありがとうございます。送信を受け付けました。',
+    hourly: '同じ送信者からの 1 時間あたりの送信数',
+    daily: '全体の 1 日あたりの送信数',
+    enabled: '送信を受け付ける',
+    closed: 'このフォームは利用できません。',
+    loading: 'フォームを読み込んでいます…',
+    fillIn: '強調表示されたフィールドを入力してください。',
+    sending: '送信中…',
+    send: '送信',
   },
   documents: {
     title: 'ドキュメント',

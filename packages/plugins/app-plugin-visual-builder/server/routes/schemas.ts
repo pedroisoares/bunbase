@@ -17,6 +17,20 @@ import {
 } from '../../shared/export.js';
 
 import type { VisualBuilderMe } from '../../shared/access.js';
+import {
+  CHALLENGE_DIFFICULTY,
+  MAX_DAILY_LIMIT,
+  MAX_FORM_DESCRIPTION_LENGTH,
+  MAX_FORM_MESSAGE_LENGTH,
+  MAX_HOURLY_LIMIT,
+  isFormName,
+  type FormChallenge,
+  type FormSubmission,
+  type OpenPublicForm,
+  type PublicFormInput,
+  type PublicFormPatch,
+  type PublicFormView,
+} from '../../shared/public-forms.js';
 import { MAX_DEFAULT_TEXT, type FieldDefault } from '../../shared/defaults.js';
 import { TEXT_FORMATS, type TextFormat } from '../../shared/formats.js';
 import {
@@ -1769,6 +1783,10 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             documents: z.number().int(),
           }),
           z.object({
+            code: z.literal('publicFormsLeftOut'),
+            forms: z.number().int(),
+          }),
+          z.object({
             code: z.literal('restrictedLeftOut'),
             table: z.string(),
             fields: z.array(z.string()),
@@ -1983,6 +2001,153 @@ export const DocumentsQuery: z.ZodType<{ table?: string }> = z.strictObject({
   }),
 });
 
+const FormName = z
+  .string()
+  .refine(isFormName, {
+    message:
+      'A form name is camel case: letters and digits, starting with a lower case letter, at most 40 characters.',
+  })
+  .meta({
+    description:
+      'The form name, in camel case, such as `supportRequest`; its address is `/forms/{name}` and it does not change.',
+  });
+
+const FormFields = z
+  .array(FieldName)
+  .min(1)
+  .max(100)
+  .refine((fields) => new Set(fields).size === fields.length, {
+    message: 'Name each field once.',
+  })
+  .meta({
+    description:
+      'The fields the form offers, in order: fields a stranger may fill in (text, number, yes/no, date, choice), not restricted, and every field the table requires.',
+  });
+
+const FormDescription = z
+  .string()
+  .trim()
+  .max(MAX_FORM_DESCRIPTION_LENGTH)
+  .meta({ description: 'Text shown above the fields.' });
+
+const FormMessage = z
+  .string()
+  .trim()
+  .max(MAX_FORM_MESSAGE_LENGTH)
+  .meta({ description: 'What the visitor reads once the form is sent.' });
+
+const HourlyLimit = z.number().int().min(1).max(MAX_HOURLY_LIMIT).meta({
+  description: 'The submissions one address may send in an hour.',
+});
+
+const DailyLimit = z.number().int().min(1).max(MAX_DAILY_LIMIT).meta({
+  description: 'The submissions the form takes in a day from everyone.',
+});
+
+export const PublicFormInputSchema: z.ZodType<PublicFormInput> = z
+  .strictObject({
+    name: FormName,
+    title: Title,
+    description: FormDescription.optional(),
+    table: TableName,
+    fields: FormFields,
+    message: FormMessage.optional(),
+    enabled: z.boolean(),
+    hourlyLimit: HourlyLimit.optional(),
+    dailyLimit: DailyLimit.optional(),
+  })
+  .meta({ ref: 'VisualBuilderPublicFormInput' });
+
+export const PublicFormPatchSchema: z.ZodType<PublicFormPatch> = z
+  .strictObject({
+    title: Title.optional(),
+    description: FormDescription.optional(),
+    fields: FormFields.optional(),
+    message: FormMessage.optional(),
+    enabled: z.boolean().optional(),
+    hourlyLimit: HourlyLimit.optional(),
+    dailyLimit: DailyLimit.optional(),
+  })
+  .meta({ ref: 'VisualBuilderPublicFormPatch' });
+
+export const PublicFormViewSchema: z.ZodType<PublicFormView> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    table: z
+      .string()
+      .meta({ description: 'The builder table it adds records to.' }),
+    fields: z.array(z.string()),
+    message: z.string().optional(),
+    enabled: z.boolean(),
+    hourlyLimit: z.number().int(),
+    dailyLimit: z.number().int(),
+    submissions: z.number().int().meta({
+      description: 'How many submissions it took in the last day.',
+    }),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderPublicForm' });
+
+export const PublicFormParams: z.ZodType<{ form: string }> = z.strictObject({
+  form: FormName,
+});
+
+export const PublicFormsQuery: z.ZodType<{ table?: string }> = z.strictObject({
+  table: TableName.optional().meta({
+    description: 'Only the forms of this table.',
+  }),
+});
+
+const FormChallengeSchema: z.ZodType<FormChallenge> = z
+  .strictObject({
+    salt: z.string().regex(/^[0-9a-f]{32}$/u),
+    difficulty: z.number().int().min(1).max(64),
+    expires: z.number().int(),
+    signature: z.string().regex(/^[0-9a-f]{64}$/u),
+  })
+  .meta({
+    ref: 'VisualBuilderFormChallenge',
+    description: `A challenge the server signed. Its answer is a number whose SHA-256 with the salt, \`{salt}:{nonce}\`, starts with \`difficulty\` zero bits (${CHALLENGE_DIFFICULTY} today); it is accepted once, before \`expires\`.`,
+  });
+
+export const OpenPublicFormSchema: z.ZodType<OpenPublicForm> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    fields: z.array(FieldViewSchema),
+    challenge: FormChallengeSchema,
+  })
+  .meta({ ref: 'VisualBuilderOpenPublicForm' });
+
+export const FormSubmissionSchema: z.ZodType<FormSubmission> = z
+  .strictObject({
+    values: z.record(z.string(), RecordValueSchema).meta({
+      description:
+        'The values by field name, only of the fields the form offers.',
+    }),
+    challenge: FormChallengeSchema,
+    nonce: z
+      .string()
+      .regex(/^[0-9]{1,12}$/u)
+      .meta({ description: 'The answer to the challenge.' }),
+    website: z.string().max(200).optional().meta({
+      description: 'Leave it out: a field people do not see.',
+    }),
+  })
+  .meta({ ref: 'VisualBuilderFormSubmission' });
+
+export const FormSubmittedSchema: z.ZodType<{ message?: string }> = z
+  .object({
+    message: z.string().optional().meta({
+      description: "The form's message to show, if it has one.",
+    }),
+  })
+  .meta({ ref: 'VisualBuilderFormSubmitted' });
+
 const TemplateName = z
   .string()
   .refine(isTemplateName, {
@@ -2052,6 +2217,7 @@ export const FieldRenameResultSchema: z.ZodType<FieldRenameResult> = z
         pages: z.number().int(),
         rules: z.number().int(),
         documents: z.number().int(),
+        forms: z.number().int(),
         templates: z.number().int(),
         behaviours: z.number().int(),
         history: z.number().int(),

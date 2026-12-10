@@ -14,6 +14,7 @@ import { ASSIGNMENT_KIND, RULE_KIND } from '../shared/rules.js';
 import type { AssignmentNotifier } from './rules/assignments.js';
 import { VisualBuilderDocuments } from './documents/service.js';
 import { VisualBuilderPages } from './pages/service.js';
+import { VisualBuilderPublicForms } from './public-forms/service.js';
 import { createRecipientDirectory } from './rules/directory.js';
 import {
   VisualBuilderRuleRunner,
@@ -41,6 +42,7 @@ export interface VisualBuilderServices {
   readonly runner: VisualBuilderRuleRunner;
   readonly documents: VisualBuilderDocuments;
   readonly comments: VisualBuilderComments;
+  readonly publicForms: VisualBuilderPublicForms;
   readonly templates: VisualBuilderTemplates;
 }
 
@@ -149,6 +151,11 @@ export function visualBuilderServices(
       };
     },
   );
+  const publicForms = new VisualBuilderPublicForms(
+    tables,
+    connection,
+    () => records,
+  );
   const templates = new VisualBuilderTemplates(tables, connection);
   const services = {
     templates,
@@ -159,6 +166,7 @@ export function visualBuilderServices(
     runner,
     documents,
     comments,
+    publicForms,
   };
   made.set(app, services);
   return services;
