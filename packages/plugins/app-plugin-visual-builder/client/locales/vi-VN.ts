@@ -214,6 +214,13 @@ const viVN: VisualBuilderResource = {
     reload: 'Tải lại',
     frame: 'Trang trên {{device}}',
   },
+  discard: {
+    question: 'Bỏ các thay đổi?',
+    description:
+      'Những gì bạn đã thay đổi trong cửa sổ này chưa được lưu và sẽ bị mất.',
+    keepEditing: 'Tiếp tục chỉnh sửa',
+    confirm: 'Bỏ',
+  },
   actions: {
     cancel: 'Hủy',
     save: 'Lưu',

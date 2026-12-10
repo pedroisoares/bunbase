@@ -221,6 +221,13 @@ const frFR: VisualBuilderResource = {
     reload: 'Recharger',
     frame: 'La page sur {{device}}',
   },
+  discard: {
+    question: 'Abandonner les modifications ?',
+    description:
+      'Ce que vous avez modifié dans cette fenêtre n’a pas été enregistré et sera perdu.',
+    keepEditing: 'Continuer la modification',
+    confirm: 'Abandonner',
+  },
   actions: {
     cancel: 'Annuler',
     save: 'Enregistrer',

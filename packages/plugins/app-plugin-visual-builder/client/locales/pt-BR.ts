@@ -221,6 +221,13 @@ const ptBR: VisualBuilderResource = {
     reload: 'Recarregar',
     frame: 'A página num {{device}}',
   },
+  discard: {
+    question: 'Descartar as alterações?',
+    description:
+      'O que você alterou nesta janela ainda não foi salvo e será perdido.',
+    keepEditing: 'Continuar editando',
+    confirm: 'Descartar',
+  },
   actions: {
     cancel: 'Cancelar',
     save: 'Salvar',

@@ -214,6 +214,13 @@ const enUS = {
     reload: 'Reload',
     frame: 'The page on a {{device}}',
   },
+  discard: {
+    question: 'Discard the changes?',
+    description:
+      'What you changed in this window has not been saved and will be lost.',
+    keepEditing: 'Keep editing',
+    confirm: 'Discard',
+  },
   actions: {
     cancel: 'Cancel',
     save: 'Save',

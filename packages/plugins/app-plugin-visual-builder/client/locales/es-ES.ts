@@ -219,6 +219,13 @@ const esES: VisualBuilderResource = {
     reload: 'Recargar',
     frame: 'La página en {{device}}',
   },
+  discard: {
+    question: '¿Descartar los cambios?',
+    description:
+      'Lo que cambiaste en esta ventana no se ha guardado y se perderá.',
+    keepEditing: 'Seguir editando',
+    confirm: 'Descartar',
+  },
   actions: {
     cancel: 'Cancelar',
     save: 'Guardar',

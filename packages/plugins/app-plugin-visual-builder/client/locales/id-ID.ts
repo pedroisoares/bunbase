@@ -216,6 +216,12 @@ const idID: VisualBuilderResource = {
     reload: 'Muat ulang',
     frame: 'Halaman di {{device}}',
   },
+  discard: {
+    question: 'Buang perubahan?',
+    description: 'Perubahan di jendela ini belum disimpan dan akan hilang.',
+    keepEditing: 'Lanjutkan mengedit',
+    confirm: 'Buang',
+  },
   actions: {
     cancel: 'Batal',
     save: 'Simpan',
