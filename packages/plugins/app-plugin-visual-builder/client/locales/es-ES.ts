@@ -63,6 +63,8 @@ const esES: VisualBuilderResource = {
     linksTo: 'Vincula con {{table}}',
     tabs: {
       documents: 'Documentos',
+      webhooks: 'Webhooks',
+      forms: 'Formularios públicos',
       templates: 'Plantillas',
       fields: 'Campos',
       records: 'Registros',
@@ -150,7 +152,7 @@ const esES: VisualBuilderResource = {
     save: 'Renombrar',
     done: 'El campo ahora se llama {{name}}.',
     updated:
-      'También actualizados: {{pages}} páginas, {{rules}} reglas, {{documents}} documentos, {{templates}} plantillas, {{behaviours}} ajustes de campo, {{history}} entradas de historial y {{files}} archivos.',
+      'También actualizados: {{pages}} páginas, {{rules}} reglas, {{documents}} documentos, {{forms}} formularios públicos, {{templates}} plantillas, {{behaviours}} ajustes de campo, {{history}} entradas de historial y {{files}} archivos.',
     notUpdated: 'Sigue usando el nombre anterior, cámbielo a mano:',
     leftovers: {
       restrictedGrants:
@@ -216,7 +218,15 @@ const esES: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       'Registros de otras tablas están vinculados a los de esta. Vacía antes esas tablas, o borra esos campos en sus registros.',
     DOCUMENT_EXISTS: 'Ya existe un documento con este nombre.',
+    WEBHOOK_EXISTS: 'Ya existe un webhook con este nombre.',
+    WEBHOOK_NOT_FOUND: 'El webhook ya no existe.',
     DOCUMENT_NOT_FOUND: 'El documento ya no existe.',
+    FORM_EXISTS: 'Ya existe un formulario público con este nombre.',
+    FORM_NOT_FOUND: 'El formulario ya no existe o está cerrado.',
+    CHALLENGE_FAILED: 'No se pudo verificar el formulario. Envíalo de nuevo.',
+    TOO_MANY_SUBMISSIONS:
+      'Este formulario ha recibido demasiados envíos. Inténtalo más tarde.',
+    SUBMISSION_TOO_LARGE: 'El formulario es demasiado grande para enviarlo.',
     NOT_RECORD_OWNER: 'Solo puedes cambiar los registros que creaste.',
     FIELD_NOT_CHANGEABLE: 'No puedes cambiar este campo.',
     FILE_TOO_LARGE: 'El archivo supera lo que permite el almacenamiento.',
@@ -262,6 +272,7 @@ const esES: VisualBuilderResource = {
       'Da a un administrador este código, que localiza la causa en el registro del servidor: {{requestId}}.',
     noResponse: 'El servidor no respondió. Comprueba la conexión.',
     violations: {
+      url: 'La dirección debe empezar por https:// y llegar a internet pública: una dirección del propio servidor, de metadatos de la nube o de una red privada no recibe webhooks salvo que la aplicación lo permita.',
       formula:
         'Una fórmula debe leer campos que este puede usar, llamar funciones conocidas con los valores correctos y dar lo que guarda el campo; no puede leerse a sí misma, y los campos calculados no pueden leerse en círculo. Un campo obligatorio o único no se calcula.',
       sequence:
@@ -996,6 +1007,8 @@ const esES: VisualBuilderResource = {
       'Los campos de usuario de «{{table}}» ({{fields}}) pasan a ser texto con el id del usuario; el código generado no comprueba al usuario ni le avisa.',
     documentsLeftOut:
       '{{documents}} documento(s) imprimible(s) de estas tablas no se exportan.',
+    publicFormsLeftOut:
+      '{{forms}} formulario(s) público(s) de estas tablas no se exportan.',
     restrictedLeftOut:
       'Algunos campos de «{{table}}» ({{fields}}) están restringidos; el código generado deja verlos a quien lee la tabla y no guarda historial.',
     behavioursLeftOut:
@@ -1151,6 +1164,74 @@ const esES: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Mostrar {{count}} cambio más',
     more_other: 'Mostrar {{count}} cambios más',
+  },
+  publicForms: {
+    title: 'Formularios públicos',
+    new: 'Nuevo formulario público',
+    description:
+      'Formularios que cualquiera rellena sin iniciar sesión, como una solicitud de soporte o una inscripción, y que añaden un registro a esta tabla. Comparte la dirección; el visitante solo ve el formulario, nunca los registros.',
+    empty: 'Aún no hay formularios públicos.',
+    off: 'Cerrado',
+    usage_one:
+      '{{count}} envío en el último día · como máximo {{daily}} al día y {{hourly}} por hora de un mismo remitente',
+    usage_other:
+      '{{count}} envíos en el último día · como máximo {{daily}} al día y {{hourly}} por hora de un mismo remitente',
+    copy: 'Copiar la dirección de «{{title}}»',
+    openForm: 'Abrir «{{title}}»',
+    edit: 'Editar el formulario público «{{title}}»',
+    delete: 'Eliminar el formulario público «{{title}}»',
+    guards:
+      'El navegador resuelve un desafío breve antes de enviar, en lugar de un captcha, y el formulario rechaza a los remitentes que superan sus límites.',
+    intro: 'Texto encima de los campos',
+    fields: 'Campos que rellenar',
+    unreachable:
+      'Ningún formulario público puede añadir registros a esta tabla: exige campos que un visitante no puede rellenar ({{fields}}). Dales un valor predeterminado o hazlos opcionales.',
+    required: 'obligatorio',
+    fieldsHint:
+      'Un visitante solo rellena campos de texto, número, sí/no, fecha y opción que no estén restringidos. Los campos obligatorios siempre se incluyen.',
+    message: 'Mensaje tras el envío',
+    thanks: '¡Gracias! Hemos recibido tu envío.',
+    hourly: 'Envíos por hora de un mismo remitente',
+    daily: 'Envíos al día en total',
+    enabled: 'Aceptar envíos',
+    closed: 'Este formulario no está disponible.',
+    loading: 'Cargando el formulario…',
+    fillIn: 'Rellena los campos marcados.',
+    sending: 'Enviando…',
+    send: 'Enviar',
+  },
+  webhooks: {
+    title: 'Webhooks',
+    new: 'Nuevo webhook',
+    description:
+      'Envía los cambios de los registros de esta tabla a otro sistema en cuanto ocurren, como una herramienta de automatización o un canal de chat. Cada entrega es un POST JSON firmado con el registro completo, campos restringidos incluidos.',
+    empty: 'Aún no hay webhooks.',
+    off: 'Desactivado',
+    ping: 'Enviar una prueba a «{{title}}»',
+    history: 'Últimas entregas de «{{title}}»',
+    edit: 'Editar el webhook «{{title}}»',
+    delete: 'Eliminar el webhook «{{title}}»',
+    delivered: 'Entregado ({{status}})',
+    unreached: 'No alcanzado',
+    refused: 'Rechazado ({{status}})',
+    duration: '{{duration}} ms',
+    noDeliveries: 'Aún no se ha enviado nada.',
+    safety:
+      'Solo se aceptan direcciones https en internet pública, comprobadas de nuevo en cada entrega. Una entrega espera como mucho 10 segundos, no sigue redirecciones y no se reintenta.',
+    url: 'Dirección',
+    sends: 'Enviar cuando',
+    enabled: 'Enviar cambios',
+    secret: 'Clave de firma',
+    copySecret: 'Copiar la clave de firma',
+    rotate: 'Nueva clave',
+    signature:
+      'Cada entrega lleva la cabecera {{header}}: t={segundos},v1={HMAC-SHA256 de «segundos.cuerpo» con esta clave}. Compruébala, y la hora, antes de confiar en una entrega.',
+    events: {
+      created: 'Registro creado',
+      updated: 'Registro cambiado',
+      deleted: 'Registro eliminado',
+      ping: 'Prueba',
+    },
   },
   documents: {
     title: 'Documentos',

@@ -364,6 +364,8 @@ export interface FieldRenameResult {
     readonly pages: number;
     readonly rules: number;
     readonly documents: number;
+    /** Public forms that offer the field. */
+    readonly forms: number;
     readonly templates: number;
     readonly behaviours: number;
     readonly history: number;

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { VisualBuilderDocuments } from '../../server/documents/service.js';
 import { VisualBuilderPages } from '../../server/pages/service.js';
+import { VisualBuilderPublicForms } from '../../server/public-forms/service.js';
 import type { RecipientDirectory } from '../../server/rules/directory.js';
 import { VisualBuilderRules } from '../../server/rules/service.js';
 import { VisualBuilderRecords } from '../../server/tables/records.js';
@@ -431,4 +432,39 @@ test('refuses a name that is taken, invalid, or a field that does not exist', as
   expect(await rename('situacao', 'createdAt')).toBe('INVALID_INPUT');
   expect(await rename('id', 'codigo')).toBe('FIELD_NOT_FOUND');
   expect(await rename('nada', 'algo')).toBe('FIELD_NOT_FOUND');
+});
+
+test('renames a field a public form offers', async ({ connection }) => {
+  const tables = new VisualBuilderTables(() => connection);
+  const records = new VisualBuilderRecords(tables, () => connection);
+  const forms = new VisualBuilderPublicForms(
+    tables,
+    () => connection,
+    () => records,
+  );
+  await tables.apply({
+    type: 'createTable',
+    name: 'pedidos',
+    title: 'Pedidos',
+    fields: [
+      { name: 'assunto', kind: 'text', title: 'Assunto', required: true },
+      { name: 'email', kind: 'text', title: 'E-mail' },
+    ],
+  });
+  await forms.create({
+    name: 'contato',
+    title: 'Contato',
+    table: 'pedidos',
+    fields: ['email', 'assunto'],
+    enabled: true,
+  });
+
+  const result = await renameField(tables, () => connection, {
+    table: 'pedidos',
+    from: 'assunto',
+    to: 'resumo',
+  });
+
+  expect(result.updated).toMatchObject({ forms: 1 });
+  expect((await forms.get('contato')).fields).toEqual(['email', 'resumo']);
 });

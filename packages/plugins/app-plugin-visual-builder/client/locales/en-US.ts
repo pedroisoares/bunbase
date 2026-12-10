@@ -63,6 +63,8 @@ const enUS = {
     linksTo: 'Links to {{table}}',
     tabs: {
       documents: 'Documents',
+      webhooks: 'Webhooks',
+      forms: 'Public forms',
       templates: 'Templates',
       fields: 'Fields',
       records: 'Records',
@@ -150,7 +152,7 @@ const enUS = {
     save: 'Rename',
     done: 'The field is now called {{name}}.',
     updated:
-      'Also updated: {{pages}} pages, {{rules}} rules, {{documents}} documents, {{templates}} templates, {{behaviours}} field settings, {{history}} history entries and {{files}} files.',
+      'Also updated: {{pages}} pages, {{rules}} rules, {{documents}} documents, {{forms}} public forms, {{templates}} templates, {{behaviours}} field settings, {{history}} history entries and {{files}} files.',
     notUpdated: 'Still uses the old name, change it by hand:',
     leftovers: {
       restrictedGrants:
@@ -212,7 +214,15 @@ const enUS = {
     TABLE_RECORDS_LINKED:
       'Records of other tables link to the records of this table. Empty those tables first, or clear those fields in their records.',
     DOCUMENT_EXISTS: 'A document with this name already exists.',
+    WEBHOOK_EXISTS: 'A webhook with this name already exists.',
+    WEBHOOK_NOT_FOUND: 'The webhook no longer exists.',
     DOCUMENT_NOT_FOUND: 'The document no longer exists.',
+    FORM_EXISTS: 'A public form with this name already exists.',
+    FORM_NOT_FOUND: 'The form no longer exists or is closed.',
+    CHALLENGE_FAILED: 'The form could not be verified. Send it again.',
+    TOO_MANY_SUBMISSIONS:
+      'This form has received too many submissions. Try again later.',
+    SUBMISSION_TOO_LARGE: 'The form is too large to send.',
     NOT_RECORD_OWNER: 'You may change only the records you created.',
     FIELD_NOT_CHANGEABLE: 'You may not change this field.',
     FILE_TOO_LARGE: 'The file is larger than the file storage allows.',
@@ -255,6 +265,7 @@ const enUS = {
       'Give an administrator this code, which finds the cause in the server log: {{requestId}}.',
     noResponse: 'The server did not answer. Check your connection.',
     violations: {
+      url: 'The address must start with https:// and reach the public internet: an address on the server itself, a cloud metadata address or a private network cannot receive webhooks unless the application allows it.',
       formula:
         'A formula must read fields this one can use, call known functions with the right values, and give what the field holds; it cannot read itself, and calculated fields cannot read each other in a circle. A required or unique field is not calculated.',
       sequence:
@@ -983,6 +994,8 @@ const enUS = {
       'The user fields of «{{table}}» ({{fields}}) become plain text holding the user’s id; the generated code neither checks the user nor notifies them.',
     documentsLeftOut:
       '{{documents}} printable document(s) of these tables are not exported.',
+    publicFormsLeftOut:
+      '{{forms}} public form(s) of these tables are not exported.',
     restrictedLeftOut:
       'Some fields of «{{table}}» ({{fields}}) are restricted; the generated code lets everyone who reads the table see them, and keeps no history.',
     behavioursLeftOut:
@@ -1137,6 +1150,74 @@ const enUS = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Show {{count}} more change',
     more_other: 'Show {{count}} more changes',
+  },
+  publicForms: {
+    title: 'Public forms',
+    new: 'New public form',
+    description:
+      'Forms anyone may fill in without signing in, such as a support request or a sign-up, each adding a record to this table. Share the address; the visitor sees only the form, never the records.',
+    empty: 'No public forms yet.',
+    off: 'Closed',
+    usage_one:
+      '{{count}} submission in the last day · at most {{daily}} a day and {{hourly}} an hour from one sender',
+    usage_other:
+      '{{count}} submissions in the last day · at most {{daily}} a day and {{hourly}} an hour from one sender',
+    copy: 'Copy the address of «{{title}}»',
+    openForm: 'Open «{{title}}»',
+    edit: 'Edit public form «{{title}}»',
+    delete: 'Delete public form «{{title}}»',
+    guards:
+      'The browser solves a short challenge before sending, instead of a captcha, and the form refuses senders over its limits.',
+    intro: 'Text above the fields',
+    fields: 'Fields to fill in',
+    unreachable:
+      'No public form can add records to this table: it requires fields a visitor cannot fill in ({{fields}}). Give them a default value or make them optional.',
+    required: 'required',
+    fieldsHint:
+      'Only text, number, yes/no, date and choice fields that are not restricted can be filled in by a visitor. Required fields are always included.',
+    message: 'Message after sending',
+    thanks: 'Thank you! We received your submission.',
+    hourly: 'Submissions an hour from one sender',
+    daily: 'Submissions a day in all',
+    enabled: 'Accept submissions',
+    closed: 'This form is not available.',
+    loading: 'Loading the form…',
+    fillIn: 'Fill in the highlighted fields.',
+    sending: 'Sending…',
+    send: 'Send',
+  },
+  webhooks: {
+    title: 'Webhooks',
+    new: 'New webhook',
+    description:
+      'Send this table’s record changes to another system as they happen, such as an automation tool or a chat channel. Each delivery is a signed JSON POST with the whole record, restricted fields included.',
+    empty: 'No webhooks yet.',
+    off: 'Off',
+    ping: 'Send a test to «{{title}}»',
+    history: 'Last deliveries of «{{title}}»',
+    edit: 'Edit webhook «{{title}}»',
+    delete: 'Delete webhook «{{title}}»',
+    delivered: 'Delivered ({{status}})',
+    unreached: 'Not reached',
+    refused: 'Refused ({{status}})',
+    duration: '{{duration}} ms',
+    noDeliveries: 'Nothing sent yet.',
+    safety:
+      'Only https addresses on the public internet are accepted, checked again on every delivery. A delivery waits 10 seconds at most, follows no redirect and is not retried.',
+    url: 'Address',
+    sends: 'Send when',
+    enabled: 'Send changes',
+    secret: 'Signing key',
+    copySecret: 'Copy the signing key',
+    rotate: 'New key',
+    signature:
+      'Each delivery carries the header {{header}}: t={seconds},v1={HMAC-SHA256 of «seconds.body» with this key}. Check it, and the time, before trusting a delivery.',
+    events: {
+      created: 'Record created',
+      updated: 'Record changed',
+      deleted: 'Record deleted',
+      ping: 'Test',
+    },
   },
   documents: {
     title: 'Documents',
