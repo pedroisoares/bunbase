@@ -144,6 +144,8 @@ import {
   RecordsQuery,
   RecordTotalsSchema,
   TotalsQuery,
+  PointsQuery,
+  ChartPointsSchema,
   ExportRecordsQuery,
   ConfirmQuery,
   CreateTableSchema,
@@ -1007,7 +1009,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         tags,
         summary: 'Work out the totals of the records of a builder table',
         operationId: 'visualBuilderRecordTotals',
-        description: `How many records meet the conditions of \`filter\` and contain \`search\`, as the list holds them for the caller, and the totals \`totals\` asks for over all of them, worked out by the database; with \`groupBy\`, a choice field, also for each of its values. A field the caller may not read is refused like one that does not exist. ${dataNote('read')}`,
+        description: `How many records meet the conditions of \`filter\` and contain \`search\`, as the list holds them for the caller, and the totals \`totals\` asks for over all of them, worked out by the database; with \`groupBy\`, a choice, yes or no, or date field, also for each of its values, a date by the period \`bucket\` in \`timeZone\`, and with \`seriesBy\` for each value of both. A field the caller may not read is refused like one that does not exist. ${dataNote('read')}`,
         responses: {
           200: dataResponse(RecordTotalsSchema),
           ...apiErrorResponses,
@@ -1018,7 +1020,8 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('query', TotalsQuery),
       async (context) => {
         const { table } = context.req.valid('param');
-        const { filter, search, totals, groupBy } = context.req.valid('query');
+        const { filter, search, totals, groupBy, bucket, seriesBy, timeZone } =
+          context.req.valid('query');
         const authz = context.get('authz');
         const conditions =
           filter === undefined ? undefined : await withMe(authz, table, filter);
@@ -1031,6 +1034,48 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
             },
             totals ?? [],
             groupBy,
+            await accessOf(authz, table, 'read'),
+            {
+              ...(bucket === undefined ? {} : { bucket }),
+              ...(seriesBy === undefined ? {} : { seriesBy }),
+              ...(timeZone === undefined ? {} : { timeZone }),
+            },
+          ),
+        });
+      },
+    );
+
+    routes.get(
+      '/data/:table/records/points',
+      ...data('read'),
+      describeRoute({
+        tags,
+        summary: 'List the points of a scatter chart of a builder table',
+        operationId: 'visualBuilderRecordPoints',
+        description: `The values of the number fields \`x\` and \`y\` of the records that meet the conditions of \`filter\`, contain \`search\` and hold both, as the list holds them for the caller, the most recent first, and how many records hold both. A field the caller may not read is refused like one that does not exist. ${dataNote('read')}`,
+        responses: {
+          200: dataResponse(ChartPointsSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('query', PointsQuery),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const { filter, search, x, y } = context.req.valid('query');
+        const authz = context.get('authz');
+        const conditions =
+          filter === undefined ? undefined : await withMe(authz, table, filter);
+        return context.json({
+          data: await records.points(
+            table,
+            {
+              ...(conditions === undefined ? {} : { conditions }),
+              ...(search === undefined ? {} : { search }),
+            },
+            x,
+            y,
             await accessOf(authz, table, 'read'),
           ),
         });

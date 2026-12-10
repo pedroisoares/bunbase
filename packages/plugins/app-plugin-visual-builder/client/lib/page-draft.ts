@@ -1,9 +1,21 @@
 import {
+  isChartGroup,
+  isChartSeries,
+  isTimeField,
+} from '../../shared/charts.js';
+import { totalKindsOf, type TotalKind } from '../../shared/list-format.js';
+import {
+  SERIES_CHART_TYPES,
+  SINGLE_CHART_TYPES,
+  chartHasGroups,
   showsSystemField,
+  type BlockChart,
   type BlockKind,
+  type ChartType,
   type PageBlock,
 } from '../../shared/pages.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
+import { chartFitsTotal } from './chart.js';
 
 /** The search parameter that opens a page in its editing mode: `/pages/{name}?design=1`. */
 export const DESIGN_PARAM = 'design';
@@ -21,6 +33,127 @@ export function blockFieldOptions(
 /** The choice fields of `table` a kanban block may group its cards by. */
 export function groupFields(table: TableView): FieldView[] {
   return table.fields.filter((field) => field.kind === 'choice');
+}
+
+/** The fields of `table` a chart may group its records by: its choice fields first, then yes or no, then dates. */
+export function chartGroupFields(table: TableView): FieldView[] {
+  const rank = (field: FieldView) =>
+    field.kind === 'choice' ? 0 : field.kind === 'boolean' ? 1 : 2;
+  return table.fields.filter(isChartGroup).sort((a, b) => rank(a) - rank(b));
+}
+
+/** The fields of `table` a chart may split its groups by, other than `groupBy`. */
+export function chartSeriesFields(
+  table: TableView,
+  groupBy: string | undefined,
+): FieldView[] {
+  return table.fields.filter(
+    (field) => isChartSeries(field) && field.name !== groupBy,
+  );
+}
+
+/** The number fields of `table`, which a scatter chart places its records by. */
+export function chartNumberFields(table: TableView): FieldView[] {
+  return table.fields.filter(
+    (field) => field.kind === 'integer' || field.kind === 'decimal',
+  );
+}
+
+/** The totals a chart of `type` may show: how many records there are first, then each field's that fits it. */
+export function chartMeasures(
+  table: TableView,
+  type: ChartType,
+): { readonly field: FieldView; readonly total: TotalKind }[] {
+  return table.fields
+    .filter((field) => field.name === 'id' || field.kind !== 'system')
+    .flatMap((field) =>
+      totalKindsOf(field)
+        .filter((total) => chartFitsTotal(type, field, total))
+        .map((total) => ({ field, total })),
+    );
+}
+
+/** Whether `table` has the fields a chart of `type` needs. */
+export function canChart(table: TableView, type: ChartType): boolean {
+  if (type === 'scatter') return chartNumberFields(table).length >= 2;
+  if (!chartHasGroups(type)) return true;
+  const groups = chartGroupFields(table);
+  if (type === 'heatmap')
+    return groups.some(
+      (group) => chartSeriesFields(table, group.name).length > 0,
+    );
+  return groups.length > 0;
+}
+
+/** The goal a new gauge starts with, which the person then sets. */
+export const DEFAULT_GOAL = 100;
+
+/**
+ * `block`, a chart block, shown as a chart of `type`: it keeps its total, groups, periods, second field and goal where
+ * the new type takes them and they still fit, and otherwise takes the first that fits, so the block is always one the
+ * server accepts.
+ */
+export function retypeChart(
+  block: PageBlock,
+  table: TableView,
+  type: ChartType,
+): PageBlock {
+  const { groupBy: _groupBy, chart: before, ...rest } = block;
+  const find = (name: string | undefined) =>
+    table.fields.find((field) => field.name === name);
+  if (type === 'scatter') {
+    const numbers = chartNumberFields(table);
+    const kept = block.fields.filter((name) =>
+      numbers.some((field) => field.name === name),
+    );
+    const fields = [...kept, ...numbers.map((field) => field.name)]
+      .filter((name, index, all) => all.indexOf(name) === index)
+      .slice(0, 2);
+    return { ...rest, fields, chart: { type, total: 'count' } };
+  }
+  const field = before?.type === 'scatter' ? undefined : find(block.fields[0]);
+  const fits =
+    !!before &&
+    !!field &&
+    chartMeasures(table, type).some(
+      (measure) => measure.field === field && measure.total === before.total,
+    );
+  const fields = fits ? [field.name] : ['id'];
+  const total: TotalKind = fits ? before.total : 'count';
+  if (SINGLE_CHART_TYPES.includes(type)) {
+    const goal = before?.goal ?? (type === 'gauge' ? DEFAULT_GOAL : undefined);
+    return {
+      ...rest,
+      fields,
+      chart: { type, total, ...(goal === undefined ? {} : { goal }) },
+    };
+  }
+  const groups = chartGroupFields(table);
+  const usable = (name: string | undefined) =>
+    type !== 'heatmap' || chartSeriesFields(table, name).length > 0;
+  const group =
+    groups.find((item) => item.name === block.groupBy && usable(item.name)) ??
+    groups.find((item) => usable(item.name));
+  const chart: BlockChart = { type, total };
+  const bucket =
+    group && isTimeField(group) ? (before?.bucket ?? 'month') : undefined;
+  let seriesBy: string | undefined;
+  if (SERIES_CHART_TYPES.includes(type)) {
+    const options = chartSeriesFields(table, group?.name);
+    seriesBy = options.find((item) => item.name === before?.seriesBy)?.name;
+    if (seriesBy === undefined && type === 'heatmap')
+      seriesBy = options[0]?.name;
+  }
+  return {
+    ...rest,
+    fields,
+    ...(group ? { groupBy: group.name } : {}),
+    chart: {
+      ...chart,
+      ...(bucket ? { bucket } : {}),
+      ...(seriesBy ? { seriesBy } : {}),
+    },
+  };
 }
 
 /** The date, and date and time, fields of `table` a calendar block may place its records by. */

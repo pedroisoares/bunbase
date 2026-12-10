@@ -1,4 +1,6 @@
 import { useApiClient } from '@nocobase/app-client';
+
+import type { ChartPoints } from '../shared/charts.js';
 import {
   keepPreviousData,
   useMutation,
@@ -59,7 +61,11 @@ import type { FieldDefault } from '../shared/defaults.js';
 import type { TextFormat } from '../shared/formats.js';
 import type { FieldLimits } from '../shared/limits.js';
 import type { FieldFormula } from '../shared/formulas.js';
-import type { BlockTotals, RecordTotals } from '../shared/list-format.js';
+import type {
+  BlockTotals,
+  RecordTotals,
+  TotalsGrouping,
+} from '../shared/list-format.js';
 import type { FieldSequence } from '../shared/sequences.js';
 import type {
   OpenPageView,
@@ -444,6 +450,7 @@ export function useRecordTotals(
   totals: BlockTotals | undefined,
   groupBy: string | undefined,
   enabled = true,
+  grouping: TotalsGrouping = {},
 ): UseQueryResult<RecordTotals> {
   const api = useApiClient();
   const conditions = query.conditions?.length ? query.conditions : undefined;
@@ -451,6 +458,7 @@ export function useRecordTotals(
   const asked = Object.entries(totals ?? {})
     .map(([field, kind]) => `${kind}.${field}`)
     .join(',');
+  const { bucket, seriesBy, timeZone } = grouping;
   return useQuery({
     queryKey: [
       ...dataKey(name),
@@ -460,6 +468,9 @@ export function useRecordTotals(
       search ?? null,
       asked,
       groupBy ?? null,
+      bucket ?? null,
+      seriesBy ?? null,
+      timeZone ?? null,
     ],
     enabled,
     placeholderData: keepPreviousData,
@@ -472,6 +483,39 @@ export function useRecordTotals(
             ...(search ? { search } : {}),
             ...(asked ? { totals: asked } : {}),
             ...(groupBy ? { groupBy } : {}),
+            ...(bucket ? { bucket } : {}),
+            ...(seriesBy ? { seriesBy } : {}),
+            ...(timeZone ? { timeZone } : {}),
+          },
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** The values of the number fields `x` and `y` of the records that meet `query`, for a scatter chart. */
+export function useChartPoints(
+  name: string,
+  query: RecordQuery,
+  x: string,
+  y: string,
+  enabled = true,
+): UseQueryResult<ChartPoints> {
+  const api = useApiClient();
+  const conditions = query.conditions?.length ? query.conditions : undefined;
+  return useQuery({
+    queryKey: [...dataKey(name), 'records', 'points', conditions ?? null, x, y],
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: async () =>
+      (
+        await api.request<{ data: ChartPoints }>({
+          path: `${base}/data/${encodeURIComponent(name)}/records/points`,
+          query: {
+            ...(conditions ? { filter: JSON.stringify(conditions) } : {}),
+            x,
+            y,
           },
         })
       ).data,

@@ -7,6 +7,12 @@ import {
   BADGE_COLORS,
   BLOCK_WIDTHS,
   CHART_TYPES,
+  DATE_BUCKETS,
+  SERIES_CHART_TYPES,
+  SINGLE_CHART_TYPES,
+  chartHasGroups,
+  type BlockChart,
+  type DateBucket,
   COLOR_KINDS,
   COLUMN_KINDS,
   FILTER_KINDS,
@@ -19,10 +25,18 @@ import {
   type FieldColumns,
   type PageBlock,
 } from '../../shared/pages.js';
+import { isTimeField } from '../../shared/charts.js';
 import { totalKindsOf, type TotalKind } from '../../shared/list-format.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
 import {
   blockFieldOptions,
+  canChart,
+  chartGroupFields,
+  chartMeasures,
+  chartNumberFields,
+  chartSeriesFields,
+  DEFAULT_GOAL,
+  retypeChart,
   dateFields,
   groupFields,
   moved,
@@ -652,8 +666,10 @@ export function BlockSettings(props: {
 }
 
 /**
- * What a chart block shows: one number or a bar per choice, and its total, picked among the totals each field has,
- * counting the records first.
+ * What a chart block shows: its type, its total, picked among the totals each field has that fit the type, counting
+ * the records first, the field it groups the records by and, for a date, the period of each group, the field that
+ * splits each group, and the goal of a KPI card or gauge; a scatter chart its two number fields instead. Changing the
+ * type keeps what fits it, so the block is always one the server accepts.
  */
 function ChartSettings(props: {
   readonly block: PageBlock;
@@ -662,15 +678,23 @@ function ChartSettings(props: {
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { block, table } = props;
-  const chart = block.chart ?? { type: 'number', total: 'count' };
-  const groups = groupFields(table);
-  const measures = table.fields
-    .filter((field) => field.name === 'id' || field.kind !== 'system')
-    .flatMap((field) => totalKindsOf(field).map((total) => ({ field, total })));
+  const chart: BlockChart = block.chart ?? { type: 'number', total: 'count' };
+  const measures = chartMeasures(table, chart.type);
+  const groups = chartGroupFields(table);
+  const group = groups.find((field) => field.name === block.groupBy);
+  const seriesOptions = chartSeriesFields(table, block.groupBy);
+  const numbers = chartNumberFields(table);
   const label = (field: FieldView, total: TotalKind) =>
     field.name === 'id'
       ? t('charts.recordCount')
       : t(`charts.totals.${total}`, { field: fieldTitle(field, t) });
+  const setChart = (change: Partial<BlockChart>) => {
+    const next = { ...chart, ...change };
+    for (const key of Object.keys(change) as (keyof BlockChart)[])
+      if (change[key] === undefined)
+        delete (next as Record<string, unknown>)[key];
+    props.onChange({ ...block, chart: next });
+  };
   return (
     <div className='grid gap-3'>
       <label className='grid gap-1 text-sm'>
@@ -678,74 +702,153 @@ function ChartSettings(props: {
         <select
           className={SELECT_CLASS}
           value={chart.type}
-          onChange={(event) => {
-            const type = event.target.value as ChartType;
-            const { groupBy: _groupBy, ...rest } = block;
+          onChange={(event) =>
             props.onChange(
-              type === 'bars'
-                ? {
-                    ...rest,
-                    chart: { ...chart, type },
-                    groupBy: block.groupBy ?? groups[0]?.name ?? '',
-                  }
-                : { ...rest, chart: { ...chart, type } },
-            );
-          }}
+              retypeChart(block, table, event.target.value as ChartType),
+            )
+          }
         >
           {CHART_TYPES.map((type) => (
-            <option
-              key={type}
-              value={type}
-              disabled={type === 'bars' && groups.length === 0}
-            >
+            <option key={type} value={type} disabled={!canChart(table, type)}>
               {t(`charts.types.${type}`)}
             </option>
           ))}
         </select>
       </label>
-      <label className='grid gap-1 text-sm'>
-        {t('charts.measure')}
-        <select
-          className={SELECT_CLASS}
-          value={`${chart.total}.${block.fields[0] ?? 'id'}`}
-          onChange={(event) => {
-            const [total, field] = event.target.value.split('.') as [
-              TotalKind,
-              string,
-            ];
-            props.onChange({
-              ...block,
-              fields: [field],
-              chart: { ...chart, total },
-            });
-          }}
-        >
-          {measures.map(({ field, total }) => (
-            <option
-              key={`${total}.${field.name}`}
-              value={`${total}.${field.name}`}
+      {chart.type === 'scatter' ? (
+        (['x', 'y'] as const).map((axis, index) => (
+          <label key={axis} className='grid gap-1 text-sm'>
+            {t(`charts.${axis}Axis`)}
+            <select
+              className={SELECT_CLASS}
+              value={block.fields[index] ?? ''}
+              onChange={(event) => {
+                const fields = [...block.fields];
+                fields[index] = event.target.value;
+                props.onChange({ ...block, fields });
+              }}
             >
-              {label(field, total)}
-            </option>
-          ))}
-        </select>
-      </label>
-      {chart.type === 'bars' ? (
+              {numbers.map((field) => (
+                <option key={field.name} value={field.name}>
+                  {field.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))
+      ) : (
         <label className='grid gap-1 text-sm'>
-          {t('charts.barsBy')}
+          {t('charts.measure')}
+          <select
+            className={SELECT_CLASS}
+            value={`${chart.total}.${block.fields[0] ?? 'id'}`}
+            onChange={(event) => {
+              const [total, field] = event.target.value.split('.') as [
+                TotalKind,
+                string,
+              ];
+              props.onChange({
+                ...block,
+                fields: [field],
+                chart: { ...chart, total },
+              });
+            }}
+          >
+            {measures.map(({ field, total }) => (
+              <option
+                key={`${total}.${field.name}`}
+                value={`${total}.${field.name}`}
+              >
+                {label(field, total)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {chartHasGroups(chart.type) ? (
+        <label className='grid gap-1 text-sm'>
+          {t('charts.groupBy')}
           <select
             className={SELECT_CLASS}
             value={block.groupBy ?? ''}
             onChange={(event) =>
-              props.onChange({ ...block, groupBy: event.target.value })
+              props.onChange(
+                retypeChart(
+                  { ...block, groupBy: event.target.value },
+                  table,
+                  chart.type,
+                ),
+              )
             }
           >
             {groups.map((field) => (
+              <option key={field.name} value={field.name}>
+                {fieldTitle(field, t)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {group && isTimeField(group) ? (
+        <label className='grid gap-1 text-sm'>
+          {t('charts.bucket')}
+          <select
+            className={SELECT_CLASS}
+            value={chart.bucket ?? 'month'}
+            onChange={(event) =>
+              setChart({ bucket: event.target.value as DateBucket })
+            }
+          >
+            {DATE_BUCKETS.map((bucket) => (
+              <option key={bucket} value={bucket}>
+                {t(`charts.buckets.${bucket}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {SERIES_CHART_TYPES.includes(chart.type) ? (
+        <label className='grid gap-1 text-sm'>
+          {t(chart.type === 'heatmap' ? 'charts.rowsBy' : 'charts.seriesBy')}
+          <select
+            className={SELECT_CLASS}
+            value={chart.seriesBy ?? ''}
+            onChange={(event) =>
+              setChart({ seriesBy: event.target.value || undefined })
+            }
+          >
+            {chart.type === 'heatmap' ? null : (
+              <option value=''>{t('charts.noSeries')}</option>
+            )}
+            {seriesOptions.map((field) => (
               <option key={field.name} value={field.name}>
                 {field.title}
               </option>
             ))}
           </select>
+        </label>
+      ) : null}
+      {SINGLE_CHART_TYPES.includes(chart.type) ? (
+        <label className='grid gap-1 text-sm'>
+          {t(chart.type === 'gauge' ? 'charts.gaugeGoal' : 'charts.goal')}
+          <Input
+            type='number'
+            min={0}
+            step='any'
+            required={chart.type === 'gauge'}
+            value={chart.goal ?? ''}
+            onChange={(event) => {
+              const goal = Number(event.target.value);
+              setChart({
+                goal:
+                  event.target.value !== '' && Number.isFinite(goal) && goal > 0
+                    ? goal
+                    : chart.type === 'gauge'
+                      ? (chart.goal ?? DEFAULT_GOAL)
+                      : undefined,
+              });
+            }}
+          />
         </label>
       ) : null}
     </div>
