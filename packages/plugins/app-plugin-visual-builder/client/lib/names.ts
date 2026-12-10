@@ -63,6 +63,8 @@ export function reasonKey(reason: string | undefined): string {
     case 'NOT_RECORD_OWNER':
     case 'FIELD_NOT_CHANGEABLE':
     case 'FIELD_IN_FORMULA':
+    case 'TEMPLATE_EXISTS':
+    case 'TEMPLATE_NOT_FOUND':
     case 'BATCH_UNIQUE_FIELD':
       return `errors.${reason}`;
     default:

@@ -18,6 +18,7 @@ import {
   renameTemplate,
 } from '../../server/tables/rename.js';
 import { VisualBuilderTables } from '../../server/tables/service.js';
+import { VisualBuilderTemplates } from '../../server/templates/service.js';
 import { FIELD_BEHAVIOURS_COLLECTION } from '../../shared/tables.js';
 
 const test = createDatabaseTest({
@@ -376,11 +377,23 @@ test('renames a scalar field with its states, condition and index', async ({
     situacao: 'Aberto',
     equipamentoDoChamado: printer.id,
   });
+  const templates = new VisualBuilderTemplates(tables, () => connection);
+  await templates.create({
+    name: 'aberto',
+    title: 'Aberto',
+    table: 'reparos',
+    values: { situacao: 'Aberto', defeito: 'Não liga' },
+  });
 
   const result = await renameField(tables, () => connection, {
     table: 'reparos',
     from: 'situacao',
     to: 'estado',
+  });
+  expect(result.updated.templates).toBe(1);
+  expect((await templates.get('aberto')).values).toEqual({
+    defeito: 'Não liga',
+    estado: 'Aberto',
   });
   const estado = result.table.fields.find((field) => field.name === 'estado');
   expect(estado).toMatchObject({

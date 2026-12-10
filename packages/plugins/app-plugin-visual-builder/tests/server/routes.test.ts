@@ -319,6 +319,12 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderUpdateDocument',
       'visualBuilderDeleteDocument',
       'visualBuilderListTableDocuments',
+      'visualBuilderListTemplates',
+      'visualBuilderCreateTemplate',
+      'visualBuilderGetTemplate',
+      'visualBuilderUpdateTemplate',
+      'visualBuilderDeleteTemplate',
+      'visualBuilderListTableTemplates',
       'visualBuilderListRules',
       'visualBuilderCreateRule',
       'visualBuilderGetRule',
@@ -1940,5 +1946,108 @@ describe('POST /api/visualBuilder/data/{table}/records/batchUpdate', () => {
       user: 'u-ana',
     };
     expect((await batch({ ids: ana, values: { hours: 1 } })).status).toBe(403);
+  });
+});
+
+describe('/api/visualBuilder/templates', () => {
+  test('lets a holder of «Use» keep templates, and offers whoever creates records only the values they may give', async ({
+    connection,
+  }) => {
+    let holds: readonly string[] = ['use', 'manage'];
+    const { router } = await application(
+      () => ({ signedIn: true, holds }),
+      connection,
+    );
+    await router.request(
+      '/visualBuilder/tables',
+      json({
+        ...loans,
+        fields: [
+          ...loans.fields,
+          { name: 'notes', kind: 'text', title: 'Notes' },
+          { name: 'days', kind: 'integer', title: 'Days' },
+        ],
+      }),
+    );
+    await router.request(
+      '/visualBuilder/tables/loanRequests/fields/notes',
+      json({ restricted: true }, 'PATCH'),
+    );
+    const template = {
+      name: 'weekLoan',
+      title: 'Uma semana',
+      table: 'loanRequests',
+      values: { days: 7, notes: 'Devolver limpo' },
+    };
+    const created = await router.request(
+      '/visualBuilder/templates',
+      json(template),
+    );
+    expect(created.status).toBe(201);
+    expect(await created.json()).toMatchObject({ data: template });
+    expect(
+      (await router.request('/visualBuilder/templates', json(template))).status,
+    ).toBe(409);
+    const wrong = await router.request(
+      '/visualBuilder/templates',
+      json({ ...template, name: 'other', values: { days: 'seven' } }),
+    );
+    expect(wrong.status).toBe(400);
+    expect(await wrong.json()).toMatchObject({
+      error: { fieldViolations: [{ field: 'values.days' }] },
+    });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/templates/weekLoan',
+          json({ title: 'Empréstimo de uma semana' }, 'PATCH'),
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      await (
+        await router.request('/visualBuilder/templates?table=loanRequests')
+      ).json(),
+    ).toMatchObject({
+      data: [{ name: 'weekLoan', title: 'Empréstimo de uma semana' }],
+    });
+
+    // Creating records lists the templates, without the restricted field unless the caller may change it.
+    holds = ['loanRequests.create'];
+    expect((await router.request('/visualBuilder/templates')).status).toBe(403);
+    const offered = async () =>
+      (await (
+        await router.request('/visualBuilder/data/loanRequests/templates')
+      ).json()) as { data: { values: Record<string, unknown> }[] };
+    expect((await offered()).data.map(({ values }) => values)).toEqual([
+      { days: 7 },
+    ]);
+    holds = ['loanRequests.create', 'loanRequests.notes.read'];
+    expect((await offered()).data.map(({ values }) => values)).toEqual([
+      { days: 7 },
+    ]);
+    holds = [
+      'loanRequests.create',
+      'loanRequests.notes.read',
+      'loanRequests.notes.update',
+    ];
+    expect((await offered()).data.map(({ values }) => values)).toEqual([
+      { days: 7, notes: 'Devolver limpo' },
+    ]);
+    holds = ['loanRequests.read'];
+    expect(
+      (await router.request('/visualBuilder/data/loanRequests/templates'))
+        .status,
+    ).toBe(403);
+
+    // Dropping the table drops its templates.
+    holds = ['use', 'manage'];
+    await router.request(
+      '/visualBuilder/tables/loanRequests?confirm=loanRequests',
+      { method: 'DELETE' },
+    );
+    expect(
+      (await router.request('/visualBuilder/templates/weekLoan')).status,
+    ).toBe(404);
   });
 });

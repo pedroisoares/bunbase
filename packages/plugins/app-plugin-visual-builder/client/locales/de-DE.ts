@@ -64,6 +64,7 @@ const deDE: VisualBuilderResource = {
     linksTo: 'Verknüpft mit {{table}}',
     tabs: {
       documents: 'Dokumente',
+      templates: 'Vorlagen',
       fields: 'Felder',
       records: 'Datensätze',
     },
@@ -151,7 +152,7 @@ const deDE: VisualBuilderResource = {
     save: 'Umbenennen',
     done: 'Das Feld heißt jetzt {{name}}.',
     updated:
-      'Ebenfalls aktualisiert: {{pages}} Seiten, {{rules}} Regeln, {{documents}} Dokumente, {{behaviours}} Feldeinstellungen, {{history}} Verlaufseinträge und {{files}} Dateien.',
+      'Ebenfalls aktualisiert: {{pages}} Seiten, {{rules}} Regeln, {{documents}} Dokumente, {{templates}} Vorlagen, {{behaviours}} Feldeinstellungen, {{history}} Verlaufseinträge und {{files}} Dateien.',
     notUpdated: 'Verwendet noch den alten Namen, von Hand ändern:',
     leftovers: {
       restrictedGrants:
@@ -205,6 +206,8 @@ const deDE: VisualBuilderResource = {
     close: 'Schließen',
   },
   errors: {
+    TEMPLATE_EXISTS: 'Eine Vorlage mit diesem Namen gibt es bereits.',
+    TEMPLATE_NOT_FOUND: 'Die Vorlage gibt es nicht mehr.',
     BATCH_UNIQUE_FIELD:
       'Ein eindeutiges Feld kann nicht in mehreren Datensätzen denselben Wert haben.',
     FIELD_IN_FORMULA:
@@ -1050,6 +1053,20 @@ const deDE: VisualBuilderResource = {
     more_other: '{{count}} weitere Karten',
     moveTo: 'Datensatz {{id}} verschieben nach',
     moveToPlaceholder: 'Verschieben nach…',
+  },
+  templates: {
+    title: 'Datensatzvorlagen',
+    new: 'Neue Vorlage',
+    description:
+      'Werte, mit denen ein neuer Datensatz dieser Tabelle beginnen kann, etwa ein wiederkehrendes Ticket oder eine Standardbestellung. Wer Datensätze anlegen darf, wählt eine im Formular; sie füllt nur die Felder aus, die die Person ändern darf, und der Datensatz wird beim Speichern wie üblich geprüft.',
+    empty: 'Noch keine Vorlagen.',
+    edit: 'Vorlage «{{title}}» bearbeiten',
+    delete: 'Vorlage «{{title}}» löschen',
+    fieldsHint:
+      'Haken Sie die Felder an, die die Vorlage ausfüllt. Dateien sowie nummerierte, berechnete und eindeutige Felder können nicht Teil einer Vorlage sein.',
+    fill: '«{{field}}» ausfüllen',
+    startFrom: 'Mit einer Vorlage beginnen',
+    none: 'Keine Vorlage',
   },
   batch: {
     select: 'Datensatz {{id}} auswählen',

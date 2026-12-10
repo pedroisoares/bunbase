@@ -64,6 +64,7 @@ const ptBR: VisualBuilderResource = {
     linksTo: 'Liga com {{table}}',
     tabs: {
       documents: 'Documentos',
+      templates: 'Modelos',
       fields: 'Campos',
       records: 'Registros',
     },
@@ -151,7 +152,7 @@ const ptBR: VisualBuilderResource = {
     save: 'Renomear',
     done: 'O campo agora se chama {{name}}.',
     updated:
-      'Também atualizados: {{pages}} páginas, {{rules}} regras, {{documents}} documentos, {{behaviours}} configurações de campo, {{history}} itens de histórico e {{files}} arquivos.',
+      'Também atualizados: {{pages}} páginas, {{rules}} regras, {{documents}} documentos, {{templates}} modelos, {{behaviours}} configurações de campo, {{history}} itens de histórico e {{files}} arquivos.',
     notUpdated: 'Ainda usa o nome antigo, ajuste à mão:',
     leftovers: {
       restrictedGrants:
@@ -208,6 +209,8 @@ const ptBR: VisualBuilderResource = {
     close: 'Fechar',
   },
   errors: {
+    TEMPLATE_EXISTS: 'Já existe um modelo com este nome.',
+    TEMPLATE_NOT_FOUND: 'O modelo não existe mais.',
     BATCH_UNIQUE_FIELD:
       'Um campo único não pode receber o mesmo valor em vários registros.',
     FIELD_IN_FORMULA:
@@ -1041,6 +1044,20 @@ const ptBR: VisualBuilderResource = {
     more_other: 'Mais {{count}} cartões',
     moveTo: 'Mover o registro {{id}} para',
     moveToPlaceholder: 'Mover para…',
+  },
+  templates: {
+    title: 'Modelos de registro',
+    new: 'Novo modelo',
+    description:
+      'Valores com que um novo registro desta tabela pode começar, como um chamado recorrente ou um pedido padrão. Quem pode criar registros escolhe um no formulário de novo registro; ele preenche só os campos que a pessoa pode alterar, e o registro é validado normalmente ao salvar.',
+    empty: 'Nenhum modelo ainda.',
+    edit: 'Editar o modelo «{{title}}»',
+    delete: 'Excluir o modelo «{{title}}»',
+    fieldsHint:
+      'Marque os campos que o modelo preenche. Arquivos e campos numerados, calculados ou únicos não podem fazer parte de um modelo.',
+    fill: 'Preencher «{{field}}»',
+    startFrom: 'Começar de um modelo',
+    none: 'Nenhum modelo',
   },
   batch: {
     select: 'Selecionar o registro {{id}}',
