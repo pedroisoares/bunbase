@@ -14,6 +14,9 @@ import { ASSIGNMENT_KIND, RULE_KIND } from '../shared/rules.js';
 import type { AssignmentNotifier } from './rules/assignments.js';
 import { VisualBuilderDocuments } from './documents/service.js';
 import { VisualBuilderPages } from './pages/service.js';
+import type { VisualBuilderConfig } from './tables/rename.js';
+import { VisualBuilderWebhooks } from './webhooks/service.js';
+import { VisualBuilderPublicForms } from './public-forms/service.js';
 import { createRecipientDirectory } from './rules/directory.js';
 import {
   VisualBuilderRuleRunner,
@@ -40,7 +43,9 @@ export interface VisualBuilderServices {
   readonly rules: VisualBuilderRules;
   readonly runner: VisualBuilderRuleRunner;
   readonly documents: VisualBuilderDocuments;
+  readonly webhooks: VisualBuilderWebhooks;
   readonly comments: VisualBuilderComments;
+  readonly publicForms: VisualBuilderPublicForms;
   readonly templates: VisualBuilderTemplates;
 }
 
@@ -149,6 +154,16 @@ export function visualBuilderServices(
       };
     },
   );
+  const publicForms = new VisualBuilderPublicForms(
+    tables,
+    connection,
+    () => records,
+  );
+  const webhooks = new VisualBuilderWebhooks(
+    tables,
+    connection,
+    () => app.config.get<VisualBuilderConfig>('visualBuilder')?.webhooks ?? {},
+  );
   const templates = new VisualBuilderTemplates(tables, connection);
   const services = {
     templates,
@@ -159,6 +174,8 @@ export function visualBuilderServices(
     runner,
     documents,
     comments,
+    webhooks,
+    publicForms,
   };
   made.set(app, services);
   return services;

@@ -62,6 +62,8 @@ const zhCN: VisualBuilderResource = {
     linksTo: '关联到 {{table}}',
     tabs: {
       documents: '文档',
+      webhooks: 'Webhook',
+      forms: '公开表单',
       templates: '模板',
       fields: '字段',
       records: '记录',
@@ -141,7 +143,7 @@ const zhCN: VisualBuilderResource = {
     save: '重命名',
     done: '字段现在名为 {{name}}。',
     updated:
-      '同时更新：{{pages}} 个页面、{{rules}} 条规则、{{documents}} 个文档、{{templates}} 个模板、{{behaviours}} 项字段设置、{{history}} 条历史记录和 {{files}} 个文件。',
+      '同时更新：{{pages}} 个页面、{{rules}} 条规则、{{documents}} 个文档、{{forms}} 个公开表单、{{templates}} 个模板、{{behaviours}} 项字段设置、{{history}} 条历史记录和 {{files}} 个文件。',
     notUpdated: '以下仍使用旧名称，请手动修改：',
     leftovers: {
       restrictedGrants: '各角色对此受限字段的权限：请重新授予。',
@@ -209,7 +211,14 @@ const zhCN: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       '其他表的记录链接到此表的记录。请先清空这些表，或清除其记录中的这些字段。',
     DOCUMENT_EXISTS: '已存在同名文档。',
+    WEBHOOK_EXISTS: '已存在同名的 Webhook。',
+    WEBHOOK_NOT_FOUND: 'Webhook 已不存在。',
     DOCUMENT_NOT_FOUND: '文档已不存在。',
+    FORM_EXISTS: '已存在同名的公开表单。',
+    FORM_NOT_FOUND: '表单已不存在或已关闭。',
+    CHALLENGE_FAILED: '无法验证表单，请重新提交。',
+    TOO_MANY_SUBMISSIONS: '此表单收到的提交过多，请稍后再试。',
+    SUBMISSION_TOO_LARGE: '表单内容过大，无法提交。',
     NOT_RECORD_OWNER: '你只能修改自己创建的记录。',
     FIELD_NOT_CHANGEABLE: '你不能修改此字段。',
     FILE_TOO_LARGE: '文件超出了存储允许的大小。',
@@ -246,6 +255,7 @@ const zhCN: VisualBuilderResource = {
       '请将此代码提供给管理员，以便在服务器日志中找到原因：{{requestId}}。',
     noResponse: '服务器没有响应，请检查网络连接。',
     violations: {
+      url: '地址必须以 https:// 开头并能访问公网：服务器自身、云元数据或私有网络的地址不能接收 Webhook，除非应用允许。',
       formula:
         '公式必须读取可用的字段、以正确的值调用已知函数，并得出字段所存的类型；它不能读取自身，计算字段之间也不能循环读取。必填或唯一字段不能计算。',
       sequence:
@@ -942,6 +952,7 @@ const zhCN: VisualBuilderResource = {
     usersAsText:
       '«{{table}}» 的用户字段（{{fields}}）变为保存用户 ID 的文本；生成的代码不校验用户，也不通知用户。',
     documentsLeftOut: '这些表的 {{documents}} 个打印文档不会导出。',
+    publicFormsLeftOut: '这些表的 {{forms}} 个公开表单不会导出。',
     restrictedLeftOut:
       '“{{table}}”的部分字段（{{fields}}）受限；生成的代码会让所有能读取该表的人看到它们，且不保留历史。',
     behavioursLeftOut:
@@ -1088,6 +1099,74 @@ const zhCN: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: '再显示 {{count}} 条变更',
     more_other: '再显示 {{count}} 条变更',
+  },
+  publicForms: {
+    title: '公开表单',
+    new: '新建公开表单',
+    description:
+      '任何人无需登录即可填写的表单，例如支持请求或报名，每次提交都会向此表添加一条记录。分享其地址即可；访客只能看到表单，看不到任何记录。',
+    empty: '还没有公开表单。',
+    off: '已关闭',
+    usage_one:
+      '最近一天收到 {{count}} 次提交 · 每天最多 {{daily}} 次，同一提交者每小时最多 {{hourly}} 次',
+    usage_other:
+      '最近一天收到 {{count}} 次提交 · 每天最多 {{daily}} 次，同一提交者每小时最多 {{hourly}} 次',
+    copy: '复制“{{title}}”的地址',
+    openForm: '打开“{{title}}”',
+    edit: '编辑公开表单“{{title}}”',
+    delete: '删除公开表单“{{title}}”',
+    guards:
+      '提交前浏览器会完成一个简短的验证计算以代替验证码，超出限制的提交者会被拒绝。',
+    intro: '字段上方的文字',
+    fields: '要填写的字段',
+    unreachable:
+      '没有公开表单能向此表添加记录：它要求访客无法填写的字段（{{fields}}）。请为它们设置默认值或改为选填。',
+    required: '必填',
+    fieldsHint:
+      '访客只能填写未受限的文本、数字、是/否、日期和选项字段。必填字段始终包含在内。',
+    message: '提交后的提示',
+    thanks: '谢谢！我们已收到你的提交。',
+    hourly: '同一提交者每小时的提交次数',
+    daily: '每天的提交总数',
+    enabled: '接受提交',
+    closed: '此表单不可用。',
+    loading: '正在加载表单…',
+    fillIn: '请填写标出的字段。',
+    sending: '正在提交…',
+    send: '提交',
+  },
+  webhooks: {
+    title: 'Webhook',
+    new: '新建 Webhook',
+    description:
+      '在此表的记录发生变化时立即发送到另一个系统，例如自动化工具或聊天频道。每次投递都是带签名的 JSON POST，包含完整记录（包括受限字段）。',
+    empty: '还没有 Webhook。',
+    off: '已关闭',
+    ping: '向“{{title}}”发送测试',
+    history: '“{{title}}”的最近投递',
+    edit: '编辑 Webhook“{{title}}”',
+    delete: '删除 Webhook“{{title}}”',
+    delivered: '已投递（{{status}}）',
+    unreached: '无法访问',
+    refused: '被拒绝（{{status}}）',
+    duration: '{{duration}} 毫秒',
+    noDeliveries: '尚未发送任何内容。',
+    safety:
+      '只接受公网上的 https 地址，并在每次投递时重新检查。每次投递最多等待 10 秒，不跟随重定向，也不重试。',
+    url: '地址',
+    sends: '发送时机',
+    enabled: '发送变化',
+    secret: '签名密钥',
+    copySecret: '复制签名密钥',
+    rotate: '新密钥',
+    signature:
+      '每次投递都带有请求头 {{header}}：t={秒},v1={用此密钥对“秒.正文”计算的 HMAC-SHA256}。信任投递前请校验它和时间。',
+    events: {
+      created: '记录创建',
+      updated: '记录修改',
+      deleted: '记录删除',
+      ping: '测试',
+    },
   },
   documents: {
     title: '文档',
