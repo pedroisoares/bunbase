@@ -25,11 +25,22 @@ import {
   meetsFormat,
 } from '../../shared/formats.js';
 import {
+  bucketKey,
+  isChartGroup,
+  isChartSeries,
+  isInstantField,
+  isTimeField,
+  isTimeZone,
+  type ChartPoints,
+} from '../../shared/charts.js';
+import {
   totalKey,
   totalKindsOf,
   type RecordTotals,
   type TotalKind,
+  type TotalsGrouping,
 } from '../../shared/list-format.js';
+import { MAX_CHART_POINTS } from '../../shared/pages.js';
 import { takeSequenceValues } from './sequences.js';
 import {
   MAX_DECIMAL,
@@ -711,6 +722,81 @@ export function changesOf(
   return changes;
 }
 
+/** A value of a choice or yes or no field as a group's: the choice, `true` or `false`; `null` without one. */
+function groupValue(field: FieldView, value: unknown): string | null {
+  if (field.kind === 'boolean')
+    return value === null || value === undefined
+      ? null
+      : String(value === true || value === 1 || value === '1' || value === 't');
+  return typeof value === 'string' && value !== '' ? value : null;
+}
+
+/**
+ * One row of totals from the rows of the database a period gathers: the records and counts added up, the sums added,
+ * the lowest and highest compared, and an average worked out from the sum and count each row carries beside it.
+ */
+function gather(
+  rows: readonly Record<string, unknown>[],
+  totals: readonly (readonly [string, TotalKind])[],
+  aliases: readonly string[],
+): Record<string, unknown> {
+  const number = (value: unknown) => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const held = (alias: string) =>
+    rows
+      .map((row) => row[alias])
+      .filter((value) => value !== null && value !== undefined);
+  const result: Record<string, unknown> = {
+    records: rows.reduce((sum, row) => sum + number(row.records), 0),
+  };
+  totals.forEach(([, kind], index) => {
+    const alias = aliases[index];
+    const values = held(alias);
+    if (kind === 'count')
+      result[alias] = values.reduce<number>(
+        (sum, value) => sum + number(value),
+        0,
+      );
+    else if (kind === 'sum')
+      result[alias] = values.length
+        ? values.reduce<number>((sum, value) => sum + number(value), 0)
+        : null;
+    else if (kind === 'avg') {
+      const sum = held(`s${String(index)}`).reduce<number>(
+        (total, value) => total + number(value),
+        0,
+      );
+      const count = held(`c${String(index)}`).reduce<number>(
+        (total, value) => total + number(value),
+        0,
+      );
+      result[alias] = count > 0 ? sum / count : null;
+    } else {
+      // A date compares as text, `YYYY-MM-DD` or ISO 8601, as a number compares as a number.
+      const comparable = (value: unknown) =>
+        value instanceof Date
+          ? value.toISOString()
+          : typeof value === 'number'
+            ? value
+            : Number.isFinite(Number(value)) &&
+                typeof value === 'string' &&
+                /^-?[\d.]+$/.test(value)
+              ? Number(value)
+              : String(value);
+      result[alias] =
+        values.reduce<unknown>((best, value) => {
+          if (best === undefined) return value;
+          const a = comparable(value);
+          const b = comparable(best);
+          return (kind === 'min' ? a < b : a > b) ? value : best;
+        }, undefined) ?? null;
+    }
+  });
+  return result;
+}
+
 export class VisualBuilderRecords {
   public constructor(
     private readonly tables: VisualBuilderTables,
@@ -778,8 +864,10 @@ export class VisualBuilderRecords {
 
   /**
    * The totals of the records of `name` that meet `query`, as the list holds them for the caller: how many there are,
-   * and each total of `totals` (`[field, kind]`), worked out by the database; with `groupBy`, a choice field, also for
-   * each of its values. A field the caller may not read, or that has no such total, is refused.
+   * and each total of `totals` (`[field, kind]`), worked out by the database; with `groupBy`, a choice, yes or no, or
+   * date field, also for each of its values, a date by the period `grouping.bucket` in `grouping.timeZone`; with
+   * `grouping.seriesBy`, a choice or yes or no field, for each value of both. A field the caller may not read, or that
+   * has no such total, is refused.
    */
   public async totals(
     name: string,
@@ -787,6 +875,7 @@ export class VisualBuilderRecords {
     totals: readonly (readonly [string, TotalKind])[],
     groupBy: string | undefined,
     access: RecordAccess = {},
+    grouping: TotalsGrouping = {},
   ): Promise<RecordTotals> {
     const table = visibleTable(await this.tables.get(name), access);
     await this.tables.ensureOwnerColumn(name);
@@ -803,10 +892,31 @@ export class VisualBuilderRecords {
         });
     }
     const group = groupBy === undefined ? undefined : fields.get(groupBy);
-    if (groupBy !== undefined && group?.kind !== 'choice')
+    if (groupBy !== undefined && (!group || !isChartGroup(group)))
       violations.push({
         field: 'groupBy',
-        description: `The table has no choice field "${groupBy}".`,
+        description: `The table has no choice, yes or no, or date field "${groupBy}".`,
+      });
+    const { seriesBy } = grouping;
+    const series = seriesBy === undefined ? undefined : fields.get(seriesBy);
+    if (seriesBy !== undefined && (!series || !isChartSeries(series)))
+      violations.push({
+        field: 'seriesBy',
+        description: `The table has no choice or yes or no field "${seriesBy}".`,
+      });
+    else if (
+      seriesBy !== undefined &&
+      (groupBy === undefined || seriesBy === groupBy)
+    )
+      violations.push({
+        field: 'seriesBy',
+        description: 'A second field splits the groups of another field.',
+      });
+    const timeZone = grouping.timeZone ?? 'UTC';
+    if (!isTimeZone(timeZone))
+      violations.push({
+        field: 'timeZone',
+        description: `"${timeZone}" is not a time zone.`,
       });
     if (violations.length)
       throw new ApiError({
@@ -829,8 +939,11 @@ export class VisualBuilderRecords {
             filter: (builder: FilterBuilder) =>
               builder.and(where(builder)) as never,
           };
-    // Each total under a key of letters only, which any database takes as a column alias.
+    // Each total under a key of letters only, which any database takes as a column alias. A group by a period gathers
+    // several rows of the database, so an average is worked out again from its sum and how many hold a value.
     const aliases = totals.map((_, index) => `t${String(index)}`);
+    const period =
+      group && isTimeField(group) ? (grouping.bucket ?? 'month') : undefined;
     const selection = (
       aggregate: AggregateBuilder<Record<string, unknown>>,
     ) => {
@@ -840,6 +953,10 @@ export class VisualBuilderRecords {
       totals.forEach(([field, kind], index) => {
         const column = columnOf(fields.get(field)!);
         selected[aliases[index]] = aggregate[kind](column) as never;
+        if (period && kind === 'avg') {
+          selected[`s${String(index)}`] = aggregate.sum(column) as never;
+          selected[`c${String(index)}`] = aggregate.count(column);
+        }
       });
       return selected;
     };
@@ -858,20 +975,108 @@ export class VisualBuilderRecords {
       aggregate: selection,
     });
     if (!group) return read(all);
+    const by = series ? [group.name, series.name] : [group.name];
     const rows = (await repository.groupBy({
       ...(filter as object),
-      by: [group.name],
+      by,
       aggregate: selection as never,
     } as never)) as readonly Record<string, unknown>[];
+    const valueOf = (field: FieldView, value: unknown): string | null =>
+      period && field === group
+        ? bucketKey(value, period, isInstantField(field), timeZone)
+        : groupValue(field, value);
+    // The rows of one group and series, gathered: one each, but for the days, instants or months of one period.
+    const gathered = new Map<
+      string,
+      {
+        value: string | null;
+        series?: string | null;
+        rows: Record<string, unknown>[];
+      }
+    >();
+    for (const row of rows) {
+      const value = valueOf(group, row[group.name]);
+      const split = series ? valueOf(series, row[series.name]) : undefined;
+      const key = JSON.stringify([value, split ?? null]);
+      const found = gathered.get(key);
+      if (found) found.rows.push(row);
+      else
+        gathered.set(key, {
+          value,
+          ...(series ? { series: split ?? null } : {}),
+          rows: [row],
+        });
+    }
     return {
       ...read(all),
-      groups: rows.map((row) => {
-        const value = row[group.name];
-        return {
-          value: typeof value === 'string' && value !== '' ? value : null,
-          ...read(row),
-        };
+      groups: [...gathered.values()].map(({ rows: parts, ...item }) => ({
+        ...item,
+        ...read(parts.length === 1 ? parts[0] : gather(parts, totals, aliases)),
+      })),
+    };
+  }
+
+  /**
+   * The values of the number fields `x` and `y` of the records of `name` that meet `query` and hold both, as the list
+   * holds them for the caller, the most recent `MAX_CHART_POINTS` of them, and how many records hold both. A field the
+   * caller may not read is refused like one that is not a number field.
+   */
+  public async points(
+    name: string,
+    query: RecordQuery,
+    x: string,
+    y: string,
+    access: RecordAccess = {},
+  ): Promise<ChartPoints> {
+    const table = visibleTable(await this.tables.get(name), access);
+    await this.tables.ensureOwnerColumn(name);
+    const violations: Violation[] = [];
+    const numbers = [x, y].map((field, index) => {
+      const found = table.fields.find((item) => item.name === field);
+      if (found?.kind !== 'integer' && found?.kind !== 'decimal')
+        violations.push({
+          field: index === 0 ? 'x' : 'y',
+          description: `The table has no number field "${field}".`,
+        });
+      return found;
+    });
+    if (violations.length)
+      throw new ApiError({
+        status: 'INVALID_ARGUMENT',
+        reason: 'INVALID_INPUT',
+        domain,
+        message: 'The points do not fit the table.',
+        fieldViolations: violations,
+      });
+    const where = this.where(
+      table,
+      [
+        ...(query.conditions ?? []),
+        { field: x, op: 'notEmpty' },
+        { field: y, op: 'notEmpty' },
+      ],
+      query.search,
+      access.owner,
+    )!;
+    const filter = {
+      filter: (builder: FilterBuilder) => builder.and(where(builder)) as never,
+    };
+    const repository = this.connection().repository(table.collection);
+    const [total, rows] = await Promise.all([
+      repository.count(filter as never),
+      repository.findMany({
+        ...(filter as object),
+        sort: (builder) => [builder.field('id').desc()],
+        limit: MAX_CHART_POINTS,
       }),
+    ]);
+    const [left, right] = numbers as [FieldView, FieldView];
+    return {
+      total,
+      points: rows.map(
+        (row) =>
+          [Number(row[columnOf(left)]), Number(row[columnOf(right)])] as const,
+      ),
     };
   }
 

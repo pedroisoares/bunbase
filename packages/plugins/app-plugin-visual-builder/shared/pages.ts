@@ -15,9 +15,11 @@
  * |           | button that adds one already linked                                                     |
  * | `kanban`  | The records as cards in a column per choice of a choice field (`groupBy`); a card is    |
  * |           | dragged to another column to change the field, as its states allow                     |
- * | `chart`   | A figure over the records: one total (`number`), or a bar per choice of a choice field  |
- * |           | (`bars`, by `groupBy`); the total is of the block's one field, `count` of `id` counting |
- * |           | the records. A page of charts is a dashboard                                           |
+ * | `chart`   | A figure over the records: one total as a KPI card or a dial, or a mark per group of a  |
+ * |           | choice, yes or no, or date field (`groupBy`) as bars, columns, lines, areas, slices, a  |
+ * |           | funnel, a treemap, a waterfall, a heatmap or a table (`CHART_TYPES`); the total is of  |
+ * |           | the block's one field, `count` of `id` counting the records. A page of charts is a     |
+ * |           | dashboard                                                                              |
  * | `calendar`| The records on a month calendar, each on the day of a date field (`dateField`); a      |
  * |           | record is dragged to another day to change it, and a day adds a record on that day     |
  *
@@ -100,18 +102,96 @@ export const CALENDAR_MONTH_SIZE = 100;
 /** The block kinds that narrow the records they show by fixed conditions (`filter`). */
 export const FILTER_KINDS: readonly BlockKind[] = [...LIST_KINDS, 'chart'];
 
-/** How a chart block shows its total: as one number, or as a bar per choice of its `groupBy` field. */
-export const CHART_TYPES = ['number', 'bars'] as const;
+/**
+ * How a chart block shows its total:
+ *
+ * | Type        | Shows                                                                                       |
+ * | ----------- | ------------------------------------------------------------------------------------------- |
+ * | `number`    | A KPI card: one number, and its share of `goal` when the chart has one                     |
+ * | `gauge`     | One number on a dial from zero to `goal`                                                    |
+ * | `bars`      | A horizontal bar per group of `groupBy`, stacked by `seriesBy` when the chart has one       |
+ * | `columns`   | The same, upright                                                                           |
+ * | `line`      | A line through the groups, one per value of `seriesBy`                                      |
+ * | `area`      | The same, filled to the baseline and stacked                                                |
+ * | `pie`       | A slice per group                                                                           |
+ * | `donut`     | A ring of a slice per group, the whole in its middle                                        |
+ * | `funnel`    | A step per group, in the order of the groups, as the stages of a process                    |
+ * | `treemap`   | A rectangle per group, its area its total                                                   |
+ * | `waterfall` | The total of each group added to the one before, a floating column per group, and the sum  |
+ * | `heatmap`   | A cell per group of `groupBy` and value of `seriesBy`, shaded by its total                  |
+ * | `table`     | A table of the groups and their totals, by `seriesBy` in columns when the chart has one     |
+ * | `scatter`   | A point per record at the values of its two number fields (`fields`), without a total       |
+ */
+export const CHART_TYPES = [
+  'number',
+  'gauge',
+  'bars',
+  'columns',
+  'line',
+  'area',
+  'pie',
+  'donut',
+  'funnel',
+  'treemap',
+  'waterfall',
+  'heatmap',
+  'table',
+  'scatter',
+] as const;
 
 export type ChartType = (typeof CHART_TYPES)[number];
 
+/** The chart types that show one total, without groups. */
+export const SINGLE_CHART_TYPES: readonly ChartType[] = ['number', 'gauge'];
+
+/** The chart types that split each group by a second field (`seriesBy`); a heatmap requires it. */
+export const SERIES_CHART_TYPES: readonly ChartType[] = [
+  'bars',
+  'columns',
+  'line',
+  'area',
+  'heatmap',
+  'table',
+];
+
+/** Whether a chart of `type` has a group per value of `groupBy`. */
+export function chartHasGroups(type: ChartType): boolean {
+  return !SINGLE_CHART_TYPES.includes(type) && type !== 'scatter';
+}
+
+/** The field kinds a chart groups its records by: a choice, a yes or no, or a date, by `bucket`. */
+export const CHART_GROUP_KINDS = [
+  'choice',
+  'boolean',
+  'date',
+  'datetime',
+] as const;
+
+/** The field kinds a chart splits its groups by (`seriesBy`). */
+export const CHART_SERIES_KINDS = ['choice', 'boolean'] as const;
+
+/** The periods a chart grouped by a date puts its records in: a day, a month, a quarter or a year. */
+export const DATE_BUCKETS = ['day', 'month', 'quarter', 'year'] as const;
+
+export type DateBucket = (typeof DATE_BUCKETS)[number];
+
+/** The most points a scatter chart shows, the most recent records first. */
+export const MAX_CHART_POINTS = 1000;
+
 /**
- * What a chart block shows: its total, of the block's one field, as one number or a bar per choice. `count` of `id`
- * is how many records there are; `sum` of an amount their total amount.
+ * What a chart block shows: its total, of the block's one field, as a KPI card, a dial, or a figure with a mark per
+ * group of `groupBy`, split by `seriesBy`. `count` of `id` is how many records there are; `sum` of an amount their
+ * total amount. A scatter chart shows the block's two number fields of each record instead.
  */
 export interface BlockChart {
   readonly type: ChartType;
   readonly total: TotalKind;
+  /** For a chart grouped by a date or a date and time: the period of each group; without it, the month. */
+  readonly bucket?: DateBucket;
+  /** For a chart that splits its groups (`SERIES_CHART_TYPES`): the choice or yes or no field it splits them by. */
+  readonly seriesBy?: string;
+  /** For a KPI card or a gauge: the total aimed at, the end of the dial. */
+  readonly goal?: number;
 }
 
 /** The most cards a kanban column shows; the column says how many more it holds. */
@@ -173,7 +253,7 @@ export interface PageBlock {
   readonly via?: string;
   /**
    * For a `kanban` block: the choice field whose choices are its columns; for a `table` block, its groups; for a
-   * `chart` block of bars, the field with a bar per choice.
+   * `chart` block with groups, the choice, yes or no, or date field it groups the records by.
    */
   readonly groupBy?: string;
   /** For a `chart` block: how it shows the total of its one field. */

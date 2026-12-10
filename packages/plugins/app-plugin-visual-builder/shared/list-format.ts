@@ -4,7 +4,7 @@
  * ticket past its deadline in red. Grouping a table block by a choice field reuses `PageBlock.groupBy`.
  */
 import type { RecordCondition, RecordValue } from './data.js';
-import type { BadgeColor } from './pages.js';
+import type { BadgeColor, DateBucket } from './pages.js';
 import { USER_ME, type FieldView } from './tables.js';
 
 /** What a total works out: the sum, the average, the lowest, the highest, or how many records hold a value. */
@@ -183,10 +183,25 @@ export interface RecordTotals {
   readonly count: number;
   /** By `totalKey`: the total, or null when no record holds a value. */
   readonly totals: Readonly<Record<string, number | string | null>>;
-  /** With `groupBy`, the same for each value of the field, records without one as `null`. */
+  /**
+   * With `groupBy`, the same for each value of the field, records without one as `null`: a choice, `true` or `false`,
+   * or the key of the period of a date (`2026-12`); with `seriesBy` too, for each value of both.
+   */
   readonly groups?: readonly {
     readonly value: string | null;
+    /** With `seriesBy`, its value, records without one as `null`. */
+    readonly series?: string | null;
     readonly count: number;
     readonly totals: Readonly<Record<string, number | string | null>>;
   }[];
+}
+
+/** How the totals of a list are split: the field of each group and, for a date, its period; and a second field. */
+export interface TotalsGrouping {
+  /** For a date or a date and time `groupBy`: the period of each group; without it, the month. */
+  readonly bucket?: DateBucket;
+  /** A choice or yes or no field that splits each group. */
+  readonly seriesBy?: string;
+  /** The IANA time zone the periods of a date and time are counted in; without it, UTC. */
+  readonly timeZone?: string;
 }

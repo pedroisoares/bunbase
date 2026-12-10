@@ -9,6 +9,9 @@ import type { DatabaseConnection } from '@nocobase/db';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
+  chartHasGroups,
+  SERIES_CHART_TYPES,
+  SINGLE_CHART_TYPES,
   BUTTON_FIELD_KINDS,
   COLOR_KINDS,
   FILTER_KINDS,
@@ -26,6 +29,12 @@ import {
   TODAY_OPERATORS,
   totalKindsOf,
 } from '../../shared/list-format.js';
+import {
+  chartFitsTotal,
+  isChartGroup,
+  isChartSeries,
+  isTimeField,
+} from '../../shared/charts.js';
 import type { TableView } from '../../shared/tables.js';
 import { conditionViolations, sortProblem } from '../tables/records.js';
 import type { VisualBuilderTables } from '../tables/service.js';
@@ -283,32 +292,102 @@ function chartViolations(
 ): Violation[] {
   const violations: Violation[] = [];
   const at = `blocks.${index}`;
-  if (!block.chart)
+  const chart = block.chart;
+  if (!chart)
     return [
       { field: `${at}.chart`, description: 'A chart block needs a chart.' },
     ];
-  const [name, ...more] = block.fields;
-  const field = table.fields.find((item) => item.name === name);
-  if (more.length)
+  const find = (name: string | undefined) =>
+    table.fields.find((item) => item.name === name);
+  if (chart.type === 'scatter') {
+    const numbers = block.fields.map(find);
+    if (
+      numbers.length !== 2 ||
+      numbers.some(
+        (field) => field?.kind !== 'integer' && field?.kind !== 'decimal',
+      )
+    )
+      violations.push({
+        field: `${at}.fields`,
+        description:
+          'A scatter chart places each record by two number fields of the table.',
+      });
+    if (chart.total !== 'count')
+      violations.push({
+        field: `${at}.chart.total`,
+        description: 'A scatter chart shows no total; it takes count.',
+      });
+  } else {
+    const [name, ...more] = block.fields;
+    const field = find(name);
+    if (more.length)
+      violations.push({
+        field: `${at}.fields`,
+        description: 'A chart block works out the total of one field.',
+      });
+    else if (field && !totalKindsOf(field).includes(chart.total))
+      violations.push({
+        field: `${at}.chart.total`,
+        description: `"${field.name}" has no ${chart.total} total.`,
+      });
+    else if (field && !chartFitsTotal(chart.type, field, chart.total))
+      violations.push({
+        field: `${at}.chart.total`,
+        description: `A chart of ${chart.type} cannot show the ${chart.total} of "${field.name}": its parts add up to a whole, so it takes a sum or a count, and only a KPI card or a table shows a date.`,
+      });
+  }
+  const group = find(block.groupBy);
+  if (chartHasGroups(chart.type)) {
+    if (!group || !isChartGroup(group))
+      violations.push({
+        field: `${at}.groupBy`,
+        description: `A chart of ${chart.type} has a group per value of a choice, yes or no, or date field; the table has no such field "${block.groupBy ?? ''}".`,
+      });
+    else if (chart.bucket !== undefined && !isTimeField(group))
+      violations.push({
+        field: `${at}.chart.bucket`,
+        description:
+          'Only a chart grouped by a date puts its groups in periods.',
+      });
+  } else {
+    if (block.groupBy !== undefined)
+      violations.push({
+        field: `${at}.groupBy`,
+        description: `A chart of ${chart.type} has no groups.`,
+      });
+    if (chart.bucket !== undefined)
+      violations.push({
+        field: `${at}.chart.bucket`,
+        description:
+          'Only a chart grouped by a date puts its groups in periods.',
+      });
+  }
+  if (chart.seriesBy !== undefined) {
+    const series = find(chart.seriesBy);
+    if (!SERIES_CHART_TYPES.includes(chart.type))
+      violations.push({
+        field: `${at}.chart.seriesBy`,
+        description: `A chart of ${chart.type} does not split its groups.`,
+      });
+    else if (!series || !isChartSeries(series) || series.name === block.groupBy)
+      violations.push({
+        field: `${at}.chart.seriesBy`,
+        description: `A chart splits its groups by a choice or yes or no field other than its groups'; the table has no such field "${chart.seriesBy}".`,
+      });
+  } else if (chart.type === 'heatmap')
     violations.push({
-      field: `${at}.fields`,
-      description: 'A chart block works out the total of one field.',
+      field: `${at}.chart.seriesBy`,
+      description: 'A heatmap needs a choice or yes or no field for its rows.',
     });
-  else if (field && !totalKindsOf(field).includes(block.chart.total))
+  if (chart.goal !== undefined && !SINGLE_CHART_TYPES.includes(chart.type))
     violations.push({
-      field: `${at}.chart.total`,
-      description: `"${field.name}" has no ${block.chart.total} total.`,
+      field: `${at}.chart.goal`,
+      description: `A chart of ${chart.type} has no goal.`,
     });
-  const group = table.fields.find((item) => item.name === block.groupBy);
-  if (block.chart.type === 'bars' && group?.kind !== 'choice')
+  else if (chart.goal === undefined && chart.type === 'gauge')
     violations.push({
-      field: `${at}.groupBy`,
-      description: `A chart of bars has a bar per choice of a choice field; the table has no choice field "${block.groupBy ?? ''}".`,
-    });
-  else if (block.chart.type === 'number' && block.groupBy !== undefined)
-    violations.push({
-      field: `${at}.groupBy`,
-      description: 'A chart of one number has no groups.',
+      field: `${at}.chart.goal`,
+      description: 'A gauge needs a goal, the end of its dial.',
     });
   return violations;
 }

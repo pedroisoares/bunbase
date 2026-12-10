@@ -1,6 +1,7 @@
 import type { OpenAPIV3_1 } from '@nocobase/app-server/router';
 import { z } from 'zod';
 
+import type { ChartPoints } from '../../shared/charts.js';
 import {
   MAX_ROW_COLOR_CONDITIONS,
   MAX_ROW_COLORS,
@@ -129,6 +130,9 @@ import {
   BADGE_COLORS,
   BLOCK_KINDS,
   CHART_TYPES,
+  DATE_BUCKETS,
+  MAX_CHART_POINTS,
+  type DateBucket,
   BUTTON_COLORS,
   MAX_BUTTONS,
   MAX_BUTTON_FIELDS,
@@ -1008,6 +1012,9 @@ export const TotalsQuery: z.ZodType<
     search?: string;
     totals?: (readonly [string, TotalKind])[];
     groupBy?: string;
+    bucket?: DateBucket;
+    seriesBy?: string;
+    timeZone?: string;
   },
   unknown
 > = z.strictObject({
@@ -1041,9 +1048,57 @@ export const TotalsQuery: z.ZodType<
     .optional()
     .meta({
       description:
-        'A choice field to work out the same for each of its values.',
+        'A choice, yes or no, or date field to work out the same for each of its values; a date, or date and time, by the period `bucket`.',
     }),
+  bucket: z.enum(DATE_BUCKETS).optional().meta({
+    description:
+      'For a date, or date and time, `groupBy`: the period of each group, keyed `2026-12-10`, `2026-12`, `2026-Q4` or `2026`. Without it, the month.',
+  }),
+  seriesBy: z
+    .string()
+    .regex(/^[a-z][a-zA-Z0-9]*$/)
+    .max(MAX_FIELD_NAME_LENGTH)
+    .optional()
+    .meta({
+      description:
+        'A choice or yes or no field other than `groupBy` to work out the same for each value of both.',
+    }),
+  timeZone: z.string().max(64).optional().meta({
+    description:
+      'The IANA time zone (`America/Sao_Paulo`) the periods of a date and time `groupBy` are counted in. Without it, UTC.',
+  }),
 });
+
+export const PointsQuery: z.ZodType<
+  {
+    filter?: RecordCondition[];
+    search?: string;
+    x: string;
+    y: string;
+  },
+  unknown
+> = z.strictObject({
+  filter: FilterSchema.optional(),
+  search: z.string().max(MAX_SEARCH_LENGTH).optional().meta({
+    description:
+      'Text the records contain in a text field, or the id of a record.',
+  }),
+  x: FieldName.meta({
+    description: 'The number field of the horizontal axis.',
+  }),
+  y: FieldName.meta({ description: 'The number field of the vertical axis.' }),
+});
+
+export const ChartPointsSchema: z.ZodType<ChartPoints> = z
+  .object({
+    total: z.number().int().meta({
+      description: 'How many records the list holds that hold both values.',
+    }),
+    points: z.array(z.tuple([z.number(), z.number()]).readonly()).meta({
+      description: `The values \`[x, y]\` of the most recent ${String(MAX_CHART_POINTS)} of them.`,
+    }),
+  })
+  .meta({ ref: 'VisualBuilderChartPoints' });
 
 export const ExportRecordsQuery: z.ZodType<
   {
@@ -1202,7 +1257,7 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
   .strictObject({
     kind: z.enum(BLOCK_KINDS).meta({
       description:
-        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block, `related` lists the records of `table` whose link field `via` links to that record, `kanban` shows the records as cards in a column per choice of the choice field `groupBy`, and moving a card changes that field, `calendar` shows the records on a month calendar on the day of the date field `dateField`, and moving a record to another day changes that field, and `chart` shows the `chart.total` of its one field, as one number or a bar per choice of `groupBy`.',
+        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block, `related` lists the records of `table` whose link field `via` links to that record, `kanban` shows the records as cards in a column per choice of the choice field `groupBy`, and moving a card changes that field, `calendar` shows the records on a month calendar on the day of the date field `dateField`, and moving a record to another day changes that field, and `chart` shows the `chart.total` of its one field, as a KPI card, a dial, or a chart with a mark per group of `groupBy` (see `chart`).',
     }),
     title: Title.optional(),
     table: TableName.optional().meta({
@@ -1214,17 +1269,29 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
     }),
     groupBy: FieldName.optional().meta({
       description:
-        'For a kanban block, the choice field whose choices are its columns; required there. For a table block, the choice field its records are grouped by, each group with how many records it holds and its totals.',
+        'For a kanban block, the choice field whose choices are its columns; required there. For a table block, the choice field its records are grouped by, each group with how many records it holds and its totals. For a chart block with groups, the choice, yes or no, or date field it groups the records by.',
     }),
     chart: z
       .strictObject({
         type: z.enum(CHART_TYPES),
         total: z.enum(TOTAL_KINDS),
+        bucket: z.enum(DATE_BUCKETS).optional().meta({
+          description:
+            'For a chart grouped by a date, or date and time, field: the period of each group. Without it, the month.',
+        }),
+        seriesBy: FieldName.optional().meta({
+          description:
+            'For a chart of `bars`, `columns`, `line`, `area` or a `table`, the choice or yes or no field other than `groupBy` that splits each group; required for a `heatmap`, as its rows.',
+        }),
+        goal: z.number().positive().max(1e15).optional().meta({
+          description:
+            'For a `number` or `gauge` chart: the total aimed at, shown as a share on the card and as the end of the dial; required for a gauge.',
+        }),
       })
       .optional()
       .meta({
         description:
-          'For a chart block, required there: the total of its one field it shows (`count` of `id` counts the records), as one `number` or as `bars`, one per choice of the choice field `groupBy`.',
+          'For a chart block, required there: the total of its one field it shows (`count` of `id` counts the records), as a KPI card (`number`) or a dial (`gauge`), or as a mark per group of the choice, yes or no, or date field `groupBy`: `bars`, `columns`, `line`, `area`, `pie`, `donut`, `funnel`, `treemap`, `waterfall`, `heatmap` or a `table`. A `scatter` chart shows a point per record at the values of its two number fields instead, and takes the total `count`.',
       }),
     dateField: FieldName.optional().meta({
       description:

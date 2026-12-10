@@ -1,144 +1,425 @@
 import { useLocale, useTranslation } from '@nocobase/i18n/client';
-import type { ReactElement, ReactNode } from 'react';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import {
+  isChartGroup,
+  isChartSeries,
+  isTimeField,
+} from '../../shared/charts.js';
 import type { DataTableView } from '../../shared/data.js';
 import { totalKey } from '../../shared/list-format.js';
-import type { PageBlock } from '../../shared/pages.js';
+import {
+  chartHasGroups,
+  type BlockChart,
+  type DateBucket,
+  type PageBlock,
+} from '../../shared/pages.js';
 import type { FieldView } from '../../shared/tables.js';
-import { useRecordTotals } from '../api.js';
-import { chartBars, chartValue } from '../lib/chart.js';
+import { useChartPoints, useRecordTotals } from '../api.js';
+import {
+  OTHER,
+  chartData,
+  chartOption,
+  chartValue,
+  foldSeries,
+  isAdditive,
+  type ChartData,
+} from '../lib/chart.js';
 import { errorKey } from '../lib/names.js';
 import { useBlockFormat, useFieldTitle } from '../lib/block-format.js';
+import { usePalette } from '../lib/chart-palette.js';
+import { EChart } from './echart.js';
 import { BlockCard } from './page-blocks.js';
+
+/** The viewer's time zone, which the periods of a date and time are counted in. */
+function viewerTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A period's key as the person reads it: `10 de dez. de 2026`, `dez. de 2026`, `T4 2026`, `2026`. */
+function usePeriodName(): (key: string, bucket: DateBucket) => string {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { locale } = useLocale();
+  return (key, bucket) => {
+    if (bucket === 'year') return key;
+    if (bucket === 'quarter') {
+      const [year, quarter] = key.split('-Q');
+      return t('charts.quarter', { quarter, year });
+    }
+    const date = new Date(
+      `${bucket === 'month' ? `${key}-01` : key}T12:00:00Z`,
+    );
+    if (Number.isNaN(date.getTime())) return key;
+    return new Intl.DateTimeFormat(locale, {
+      timeZone: 'UTC',
+      ...(bucket === 'month'
+        ? { month: 'short', year: 'numeric' }
+        : { day: 'numeric', month: 'short', year: '2-digit' }),
+    }).format(date);
+  };
+}
 
 /**
  * A figure over the page table's records, worked out by the database with the totals of the records API, so it covers
- * every record the block's conditions hold and never a field the person may not read: one number, or a bar per choice
- * of a choice field, in the order of its choices. A page of such blocks side by side is a dashboard.
+ * every record the block's conditions hold and never a field the person may not read: a KPI card, a dial, or a chart
+ * with a mark per group of a choice, yes or no, or date field, drawn with ECharts, each with a table of its figures for
+ * screen readers. A page of such blocks side by side is a dashboard.
  */
 export function ChartBlock(props: {
   readonly table: DataTableView;
   readonly block: PageBlock;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { block, table } = props;
+  const chart = block.chart;
+  const find = (name: string | undefined) =>
+    table.fields.find((item) => item.name === name);
+  const missing = (
+    <BlockCard title={block.title}>
+      <p className='text-sm text-muted-foreground'>{t('charts.noField')}</p>
+    </BlockCard>
+  );
+  if (!chart) return missing;
+  if (chart.type === 'scatter') {
+    const [x, y] = block.fields.map(find);
+    return x && y ? (
+      <Scatter table={table} block={block} x={x} y={y} />
+    ) : (
+      missing
+    );
+  }
+  const field = find(block.fields[0]);
+  const group = find(block.groupBy);
+  const series =
+    chart.seriesBy === undefined ? undefined : find(chart.seriesBy);
+  const ready =
+    !!field &&
+    (!chartHasGroups(chart.type) || (!!group && isChartGroup(group))) &&
+    (chart.seriesBy === undefined || (!!series && isChartSeries(series)));
+  if (!ready) return missing;
+  return (
+    <Totals
+      table={table}
+      block={block}
+      chart={chart}
+      field={field}
+      group={chartHasGroups(chart.type) ? group : undefined}
+      series={series}
+    />
+  );
+}
+
+/** A chart of the totals of one field: one total, or one per group and series. */
+function Totals(props: {
+  readonly table: DataTableView;
+  readonly block: PageBlock;
+  readonly chart: BlockChart;
+  readonly field: FieldView;
+  readonly group: FieldView | undefined;
+  readonly series: FieldView | undefined;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { locale } = useLocale();
   const format = useBlockFormat(props.block);
   const title = useFieldTitle();
-  const { block, table } = props;
-  const field = table.fields.find((item) => item.name === block.fields[0]);
-  const group = table.fields.find(
-    (item) => item.name === block.groupBy && item.kind === 'choice',
-  );
-  const chart = block.chart;
-  const bars = chart?.type === 'bars';
-  const ready = !!field && !!chart && (!bars || !!group);
+  const palette = usePalette();
+  const periodName = usePeriodName();
+  const { block, chart, field, group, series, table } = props;
+  const bucket =
+    group && isTimeField(group) ? (chart.bucket ?? 'month') : undefined;
   const totals = useRecordTotals(
     table.name,
     { conditions: block.filter ?? [] },
-    field && chart ? { [field.name]: chart.total } : undefined,
-    bars ? group?.name : undefined,
-    ready,
+    { [field.name]: chart.total },
+    group?.name,
+    true,
+    {
+      ...(bucket ? { bucket } : {}),
+      ...(series ? { seriesBy: series.name } : {}),
+      ...(bucket && group && group.kind !== 'date'
+        ? { timeZone: viewerTimeZone() }
+        : {}),
+    },
   );
-  if (!ready)
-    return (
-      <BlockCard title={block.title}>
-        <p className='text-sm text-muted-foreground'>{t('charts.noField')}</p>
-      </BlockCard>
-    );
   const key = totalKey(field.name, chart.total);
+  const measure =
+    field.name === 'id'
+      ? t('charts.recordCount')
+      : t(`charts.totals.${chart.total}`, { field: title(field) });
+  const number = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        maximumFractionDigits: chart.total === 'count' ? 0 : 2,
+      }),
+    [locale, chart.total],
+  );
   // A count reads as a whole number; a sum, an average or a range of the field as the field's own values.
   const shown = (value: number | string | null): ReactNode =>
     value === null
       ? '—'
       : chart.total === 'count'
-        ? new Intl.NumberFormat(locale).format(Number(value))
+        ? number.format(Number(value))
         : chart.total === 'avg' && typeof value === 'number'
-          ? new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(
-              value,
-            )
+          ? number.format(value)
           : format(field, value);
-  const measure =
-    field.name === 'id'
-      ? t('charts.recordCount')
-      : t(`charts.totals.${chart.total}`, { field: title(field) });
+  const label = (key: string | null | undefined, role: 'group' | 'series') => {
+    const of = role === 'group' ? group : series;
+    if (key === OTHER) return t('charts.other');
+    if (key === null || key === undefined) return t('kanban.noValue');
+    if (of?.kind === 'boolean')
+      return t(key === 'true' ? 'records.yes' : 'records.no');
+    if (role === 'group' && bucket) return periodName(key, bucket);
+    return key;
+  };
 
-  return (
-    <BlockCard title={block.title}>
-      {totals.isError ? (
+  const body = (): ReactNode => {
+    if (totals.isError)
+      return (
         <p role='alert' className='text-sm text-destructive'>
           {t(errorKey(totals.error))}
         </p>
-      ) : totals.isPending ? (
+      );
+    if (totals.isPending)
+      return (
         <p role='status' className='text-sm text-muted-foreground'>
           {t('page.loading')}
         </p>
-      ) : bars ? (
-        <Bars
-          group={group as FieldView}
-          rows={chartBars(group as FieldView, totals.data, key)}
-          measure={measure}
-          shown={shown}
-          noValue={t('kanban.noValue')}
-        />
-      ) : (
+      );
+    if (chart.type === 'number' || chart.type === 'gauge') {
+      const value = chartValue(totals.data, key);
+      const share =
+        chart.goal && typeof value === 'number'
+          ? value / chart.goal
+          : undefined;
+      if (chart.type === 'number')
+        return (
+          <figure className='grid gap-1'>
+            <span className='text-4xl font-semibold tabular-nums'>
+              {shown(value)}
+            </span>
+            <figcaption className='text-sm text-muted-foreground'>
+              {measure}
+              {share === undefined ? null : (
+                <>
+                  {' · '}
+                  {t('charts.ofGoal', {
+                    share: new Intl.NumberFormat(locale, {
+                      style: 'percent',
+                    }).format(share),
+                    goal: number.format(chart.goal ?? 0),
+                  })}
+                </>
+              )}
+            </figcaption>
+          </figure>
+        );
+      const data: ChartData = {
+        categories: [null],
+        series: [
+          { key: undefined, values: [typeof value === 'number' ? value : 0] },
+        ],
+      };
+      return (
         <figure className='grid gap-1'>
-          <span className='text-4xl font-semibold tabular-nums'>
-            {shown(chartValue(totals.data, key))}
-          </span>
-          <figcaption className='text-sm text-muted-foreground'>
+          <EChart
+            label={`${measure}: ${typeof value === 'number' ? number.format(value) : (value ?? '—')}`}
+            height={200}
+            option={chartOption({
+              type: 'gauge',
+              data,
+              additive: true,
+              palette,
+              texts: { measure, rise: '', fall: '', total: '' },
+              label,
+              format: (shownValue) => number.format(shownValue),
+              ...(chart.goal ? { goal: chart.goal } : {}),
+            })}
+          />
+          <figcaption className='text-center text-sm text-muted-foreground'>
             {measure}
+            {share === undefined
+              ? null
+              : ` · ${t('charts.ofGoal', {
+                  share: new Intl.NumberFormat(locale, {
+                    style: 'percent',
+                  }).format(share),
+                  goal: number.format(chart.goal ?? 0),
+                })}`}
           </figcaption>
         </figure>
-      )}
-    </BlockCard>
+      );
+    }
+    if (!group) return null;
+    const additive = isAdditive(chart.total);
+    const folded = foldSeries(
+      chartData(totals.data, key, group, bucket, series),
+      additive,
+    );
+    const table = (
+      <FiguresTable
+        data={folded}
+        label={label}
+        shown={shown}
+        measure={measure}
+      />
+    );
+    if (chart.type === 'table')
+      return <div className='max-h-96 overflow-auto'>{table}</div>;
+    return (
+      <figure className='grid gap-2'>
+        <figcaption className='text-sm text-muted-foreground'>
+          {measure}
+          {folded.hidden
+            ? ` · ${t('charts.hiddenSeries', { hidden: folded.hidden })}`
+            : null}
+        </figcaption>
+        <EChart
+          label={`${block.title ?? measure}`}
+          height={
+            chart.type === 'bars'
+              ? Math.max(200, folded.categories.length * 28 + 60)
+              : 280
+          }
+          option={chartOption({
+            type: chart.type,
+            data: folded,
+            additive,
+            palette,
+            texts: {
+              measure,
+              rise: t('charts.rise'),
+              fall: t('charts.fall'),
+              total: t('charts.sum'),
+            },
+            label,
+            format: (value) => number.format(value),
+          })}
+        />
+        <div className='sr-only'>{table}</div>
+      </figure>
+    );
+  };
+  return <BlockCard title={block.title}>{body()}</BlockCard>;
+}
+
+/** The figures of a chart as a table: a row per group, a column per series, so they read without the drawing. */
+function FiguresTable(props: {
+  readonly data: ChartData;
+  readonly label: (
+    key: string | null | undefined,
+    role: 'group' | 'series',
+  ) => string;
+  readonly shown: (value: number | null) => ReactNode;
+  readonly measure: string;
+}): ReactElement {
+  const { data, label, shown } = props;
+  const named = data.series.length > 1 || data.series[0]?.key !== undefined;
+  return (
+    <table className='w-full text-sm'>
+      <thead>
+        <tr className='border-b text-left text-muted-foreground'>
+          <th scope='col' className='py-1.5 pr-3 font-medium'>
+            <span className='sr-only'>{props.measure}</span>
+          </th>
+          {named ? (
+            data.series.map((item) => (
+              <th
+                key={String(item.key)}
+                scope='col'
+                className='py-1.5 pr-3 text-right font-medium'
+              >
+                {label(item.key, 'series')}
+              </th>
+            ))
+          ) : (
+            <th scope='col' className='py-1.5 pr-3 text-right font-medium'>
+              {props.measure}
+            </th>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {data.categories.map((key, row) => (
+          <tr key={String(key)} className='border-b last:border-0'>
+            <th scope='row' className='py-1.5 pr-3 text-left font-normal'>
+              {label(key, 'group')}
+            </th>
+            {data.series.map((item) => (
+              <td
+                key={String(item.key)}
+                className='py-1.5 pr-3 text-right tabular-nums'
+              >
+                {shown(item.values[row] ?? null)}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-/**
- * Ranked horizontal bars, one a choice in the order of the choices, in one colour on one baseline: the name on the left,
- * the bar, and its value at its end, so the figure reads without colour or hovering.
- */
-function Bars(props: {
-  readonly group: FieldView;
-  readonly rows: readonly {
-    readonly value: string | null;
-    readonly total: number | string | null;
-    readonly share: number;
-  }[];
-  readonly measure: string;
-  readonly shown: (value: number | string | null) => ReactNode;
-  readonly noValue: string;
+/** A point per record at the values of two number fields, the most recent records first. */
+function Scatter(props: {
+  readonly table: DataTableView;
+  readonly block: PageBlock;
+  readonly x: FieldView;
+  readonly y: FieldView;
 }): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const { locale } = useLocale();
+  const title = useFieldTitle();
+  const palette = usePalette();
+  const { block, table, x, y } = props;
+  const points = useChartPoints(
+    table.name,
+    { conditions: block.filter ?? [] },
+    x.name,
+    y.name,
+  );
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const axes = [title(x), title(y)] as const;
   return (
-    <figure className='grid gap-2'>
-      <figcaption className='text-sm text-muted-foreground'>
-        {props.measure}
-      </figcaption>
-      <ul className='grid gap-1.5'>
-        {props.rows.map((row) => {
-          const name = row.value ?? props.noValue;
-          return (
-            <li
-              key={row.value ?? ''}
-              className='grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] items-center gap-2 text-sm'
-              title={`${name}: ${String(row.total ?? '—')}`}
-            >
-              <span className='truncate'>{name}</span>
-              <span className='flex min-w-0 items-center gap-2'>
-                <span
-                  aria-hidden
-                  className='h-4 max-w-full rounded-r bg-primary/70'
-                  style={{ width: `${String(Math.round(row.share * 100))}%` }}
-                />
-                <span className='shrink-0 tabular-nums'>
-                  {props.shown(row.total)}
-                </span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </figure>
+    <BlockCard title={block.title}>
+      {points.isError ? (
+        <p role='alert' className='text-sm text-destructive'>
+          {t(errorKey(points.error))}
+        </p>
+      ) : points.isPending ? (
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('page.loading')}
+        </p>
+      ) : (
+        <figure className='grid gap-2'>
+          <figcaption className='text-sm text-muted-foreground'>
+            {t('charts.points', {
+              x: axes[0],
+              y: axes[1],
+              shown: points.data.points.length,
+              total: points.data.total,
+            })}
+          </figcaption>
+          <EChart
+            label={`${axes[0]} × ${axes[1]}`}
+            option={chartOption({
+              type: 'scatter',
+              data: { categories: [], series: [] },
+              additive: false,
+              palette,
+              texts: { measure: '', rise: '', fall: '', total: '' },
+              label: () => '',
+              format: (value) => number.format(value),
+              axes,
+              points: points.data.points,
+            })}
+          />
+        </figure>
+      )}
+    </BlockCard>
   );
 }

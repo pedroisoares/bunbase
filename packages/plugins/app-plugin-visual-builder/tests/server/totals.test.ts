@@ -145,6 +145,214 @@ test('works out the totals of every record a list holds, and of each group', asy
   ]);
 });
 
+test('works out the totals of a chart by period, by a second field, and the points of two numbers', async ({
+  connection,
+}) => {
+  const tables = new VisualBuilderTables(() => connection);
+  const records = new VisualBuilderRecords(tables, () => connection);
+  await tables.apply({
+    type: 'createTable',
+    name: 'tickets',
+    title: 'Chamados',
+    fields: [
+      { name: 'title', kind: 'text', title: 'Título', required: true },
+      { name: 'level', kind: 'choice', title: 'Nível', choices: ['N1', 'N2'] },
+      { name: 'urgent', kind: 'boolean', title: 'Urgente' },
+      { name: 'openedOn', kind: 'date', title: 'Aberto em' },
+      { name: 'hours', kind: 'decimal', title: 'Horas' },
+      { name: 'cost', kind: 'integer', title: 'Custo' },
+      { name: 'margin', kind: 'integer', title: 'Margem' },
+    ],
+  });
+  await tables.updateField('tickets', 'margin', { restricted: true });
+  for (const values of [
+    {
+      title: 'A',
+      level: 'N1',
+      urgent: true,
+      openedOn: '2026-01-05',
+      hours: 2,
+      cost: 10,
+    },
+    {
+      title: 'B',
+      level: 'N1',
+      urgent: false,
+      openedOn: '2026-01-20',
+      hours: 4,
+      cost: 30,
+    },
+    { title: 'C', level: 'N2', urgent: true, openedOn: '2026-03-02', hours: 9 },
+    { title: 'D', level: 'N2', openedOn: '2026-11-30', hours: 1, cost: 5 },
+    { title: 'E' },
+  ])
+    await records.create('tickets', values, { actor: 'u-ana' });
+
+  // The days of one month gather into it, an average worked out again over them.
+  const monthly = await records.totals(
+    'tickets',
+    {},
+    [
+      ['hours', 'avg'],
+      ['hours', 'sum'],
+      ['openedOn', 'max'],
+    ],
+    'openedOn',
+    {},
+    { bucket: 'month' },
+  );
+  expect(monthly.groups).toEqual(
+    expect.arrayContaining([
+      {
+        value: '2026-01',
+        count: 2,
+        totals: {
+          'avg.hours': 3,
+          'sum.hours': 6,
+          'max.openedOn': '2026-01-20',
+        },
+      },
+      {
+        value: '2026-03',
+        count: 1,
+        totals: {
+          'avg.hours': 9,
+          'sum.hours': 9,
+          'max.openedOn': '2026-03-02',
+        },
+      },
+      {
+        value: null,
+        count: 1,
+        totals: { 'avg.hours': null, 'sum.hours': null, 'max.openedOn': null },
+      },
+    ]),
+  );
+  expect(monthly.groups).toHaveLength(4);
+  const quarters = await records.totals(
+    'tickets',
+    {},
+    [['id', 'count']],
+    'openedOn',
+    {},
+    { bucket: 'quarter' },
+  );
+  expect(
+    Object.fromEntries(
+      (quarters.groups ?? []).map((group) => [group.value, group.count]),
+    ),
+  ).toEqual({ '2026-Q1': 3, '2026-Q4': 1, null: 1 });
+  // A record's creation time by its day in the viewer's time zone, and split by a second field.
+  const byLevel = await records.totals(
+    'tickets',
+    {},
+    [['id', 'count']],
+    'createdAt',
+    {},
+    { bucket: 'year', seriesBy: 'urgent', timeZone: 'America/Sao_Paulo' },
+  );
+  const year = String(new Date().getFullYear());
+  expect(byLevel.groups).toEqual(
+    expect.arrayContaining([
+      {
+        value: expect.stringMatching(/^\d{4}$/),
+        series: 'true',
+        count: 2,
+        totals: { 'count.id': 2 },
+      },
+      {
+        value: expect.stringMatching(/^\d{4}$/),
+        series: 'false',
+        count: 1,
+        totals: { 'count.id': 1 },
+      },
+      {
+        value: expect.stringMatching(/^\d{4}$/),
+        series: null,
+        count: 2,
+        totals: { 'count.id': 2 },
+      },
+    ]),
+  );
+  expect(byLevel.groups?.length).toBeGreaterThanOrEqual(3);
+  expect([year, String(Number(year) - 1), String(Number(year) + 1)]).toContain(
+    byLevel.groups?.[0]?.value,
+  );
+  const split = await records.totals(
+    'tickets',
+    {},
+    [['hours', 'sum']],
+    'level',
+    {},
+    { seriesBy: 'urgent' },
+  );
+  expect(split.groups).toEqual(
+    expect.arrayContaining([
+      { value: 'N1', series: 'true', count: 1, totals: { 'sum.hours': 2 } },
+      { value: 'N1', series: 'false', count: 1, totals: { 'sum.hours': 4 } },
+      { value: 'N2', series: null, count: 1, totals: { 'sum.hours': 1 } },
+    ]),
+  );
+  // A second field that is not a choice or yes or no, the groups' own field, a time zone that does not exist.
+  expect(
+    await failure(
+      records.totals('tickets', {}, [], 'level', {}, { seriesBy: 'title' }),
+    ),
+  ).toEqual(['INVALID_INPUT', 'seriesBy']);
+  expect(
+    await failure(
+      records.totals('tickets', {}, [], 'level', {}, { seriesBy: 'level' }),
+    ),
+  ).toEqual(['INVALID_INPUT', 'seriesBy']);
+  expect(
+    await failure(
+      records.totals(
+        'tickets',
+        {},
+        [],
+        'createdAt',
+        {},
+        { timeZone: 'Mars/Base' },
+      ),
+    ),
+  ).toEqual(['INVALID_INPUT', 'timeZone']);
+
+  // The points of two number fields, of the records that hold both, the most recent first.
+  expect(await records.points('tickets', {}, 'hours', 'cost')).toEqual({
+    total: 3,
+    points: [
+      [1, 5],
+      [4, 30],
+      [2, 10],
+    ],
+  });
+  expect(
+    await records.points(
+      'tickets',
+      { conditions: [{ field: 'level', op: 'eq', value: 'N1' }] },
+      'hours',
+      'cost',
+    ),
+  ).toEqual({
+    total: 2,
+    points: [
+      [4, 30],
+      [2, 10],
+    ],
+  });
+  // A field the caller may not read is refused like a field that is not a number.
+  expect(
+    await failure(
+      records.points('tickets', {}, 'hours', 'margin', {
+        hidden: new Set(['margin']),
+      }),
+    ),
+  ).toEqual(['INVALID_INPUT', 'y']);
+  expect(await failure(records.points('tickets', {}, 'title', 'cost'))).toEqual(
+    ['INVALID_INPUT', 'x'],
+  );
+});
+
 test('a table block checks its groups, totals and row colours', async ({
   connection,
 }) => {

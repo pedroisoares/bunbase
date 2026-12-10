@@ -150,6 +150,9 @@ export function renamePageBlocks(
       ...(block.kind === 'related' && block.via === from ? { via: to } : {}),
       ...(block.groupBy === from ? { groupBy: to } : {}),
       ...(block.dateField === from ? { dateField: to } : {}),
+      ...(block.chart?.seriesBy === from
+        ? { chart: { ...block.chart, seriesBy: to } }
+        : {}),
       ...(block.views
         ? { views: block.views.map((view) => renameView(view, from, to)) }
         : {}),

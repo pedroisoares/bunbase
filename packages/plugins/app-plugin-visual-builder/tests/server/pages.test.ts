@@ -541,8 +541,135 @@ test('keeps a chart block of a total of one field, and refuses one that does not
     'blocks.0.chart: A chart block needs a chart.',
     'blocks.1.chart.total: "borrower" has no sum total.',
     'blocks.2.fields: A chart block works out the total of one field.',
-    'blocks.2.groupBy: A chart of bars has a bar per choice of a choice field; the table has no choice field "borrower".',
-    'blocks.3.groupBy: A chart of one number has no groups.',
+    'blocks.2.groupBy: A chart of bars has a group per value of a choice, yes or no, or date field; the table has no such field "borrower".',
+    'blocks.3.groupBy: A chart of number has no groups.',
     'blocks.4.chart: Only a chart block shows a chart.',
+  ]);
+});
+
+test('keeps the charts of a dashboard, each with what its type takes, and refuses what does not fit', async ({
+  connection,
+}) => {
+  const { tables, pages } = await setup(connection);
+  for (const field of [
+    {
+      name: 'status',
+      kind: 'choice' as const,
+      title: 'Situação',
+      choices: ['Pedido', 'Entregue'],
+    },
+    { name: 'urgent', kind: 'boolean' as const, title: 'Urgente' },
+    { name: 'days', kind: 'integer' as const, title: 'Dias' },
+    { name: 'cost', kind: 'decimal' as const, title: 'Custo' },
+  ])
+    await tables.apply({ type: 'addField', table: 'loanRequests', field });
+  const charts = [
+    {
+      kind: 'chart' as const,
+      fields: ['id'],
+      groupBy: 'createdAt',
+      chart: {
+        type: 'line' as const,
+        total: 'count' as const,
+        bucket: 'quarter' as const,
+        seriesBy: 'status',
+      },
+    },
+    {
+      kind: 'chart' as const,
+      fields: ['days'],
+      groupBy: 'status',
+      chart: {
+        type: 'heatmap' as const,
+        total: 'avg' as const,
+        seriesBy: 'urgent',
+      },
+    },
+    {
+      kind: 'chart' as const,
+      fields: ['cost'],
+      groupBy: 'urgent',
+      chart: { type: 'donut' as const, total: 'sum' as const },
+    },
+    {
+      kind: 'chart' as const,
+      fields: ['id'],
+      chart: { type: 'gauge' as const, total: 'count' as const, goal: 50 },
+    },
+    {
+      kind: 'chart' as const,
+      fields: ['days', 'cost'],
+      chart: { type: 'scatter' as const, total: 'count' as const },
+    },
+  ];
+  const created = await pages.create({
+    name: 'dashboard',
+    title: 'Painel',
+    table: 'loanRequests',
+    blocks: charts,
+  });
+  expect(created.blocks).toEqual(charts);
+
+  expect(
+    await refusal(
+      pages.update('dashboard', {
+        blocks: [
+          {
+            kind: 'chart',
+            fields: ['days'],
+            groupBy: 'status',
+            chart: { type: 'pie', total: 'avg' },
+          },
+          {
+            kind: 'chart',
+            fields: ['id'],
+            groupBy: 'status',
+            chart: { type: 'heatmap', total: 'count' },
+          },
+          {
+            kind: 'chart',
+            fields: ['id'],
+            chart: { type: 'gauge', total: 'count' },
+          },
+          {
+            kind: 'chart',
+            fields: ['days', 'borrower'],
+            chart: { type: 'scatter', total: 'count' },
+          },
+          {
+            kind: 'chart',
+            fields: ['id'],
+            groupBy: 'status',
+            chart: {
+              type: 'pie',
+              total: 'count',
+              bucket: 'month',
+              seriesBy: 'urgent',
+            },
+          },
+          {
+            kind: 'chart',
+            fields: ['id'],
+            groupBy: 'status',
+            chart: {
+              type: 'bars',
+              total: 'count',
+              seriesBy: 'status',
+              goal: 3,
+            },
+          },
+        ],
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'blocks.0.chart.total: A chart of pie cannot show the avg of "days": its parts add up to a whole, so it takes a sum or a count, and only a KPI card or a table shows a date.',
+    'blocks.1.chart.seriesBy: A heatmap needs a choice or yes or no field for its rows.',
+    'blocks.2.chart.goal: A gauge needs a goal, the end of its dial.',
+    'blocks.3.fields: A scatter chart places each record by two number fields of the table.',
+    'blocks.4.chart.bucket: Only a chart grouped by a date puts its groups in periods.',
+    'blocks.4.chart.seriesBy: A chart of pie does not split its groups.',
+    'blocks.5.chart.seriesBy: A chart splits its groups by a choice or yes or no field other than its groups\'; the table has no such field "status".',
+    'blocks.5.chart.goal: A chart of bars has no goal.',
   ]);
 });
