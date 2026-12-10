@@ -17,6 +17,29 @@ import {
 } from '../../shared/export.js';
 
 import type { VisualBuilderMe } from '../../shared/access.js';
+import {
+  MAX_WEBHOOK_URL_LENGTH,
+  WEBHOOK_EVENTS,
+  isWebhookName,
+  type WebhookDelivery,
+  type WebhookInput,
+  type WebhookPatch,
+  type WebhookView,
+} from '../../shared/webhooks.js';
+import {
+  CHALLENGE_DIFFICULTY,
+  MAX_DAILY_LIMIT,
+  MAX_FORM_DESCRIPTION_LENGTH,
+  MAX_FORM_MESSAGE_LENGTH,
+  MAX_HOURLY_LIMIT,
+  isFormName,
+  type FormChallenge,
+  type FormSubmission,
+  type OpenPublicForm,
+  type PublicFormInput,
+  type PublicFormPatch,
+  type PublicFormView,
+} from '../../shared/public-forms.js';
 import { MAX_DEFAULT_TEXT, type FieldDefault } from '../../shared/defaults.js';
 import { TEXT_FORMATS, type TextFormat } from '../../shared/formats.js';
 import type { FieldLimits } from '../../shared/limits.js';
@@ -1796,6 +1819,10 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             documents: z.number().int(),
           }),
           z.object({
+            code: z.literal('publicFormsLeftOut'),
+            forms: z.number().int(),
+          }),
+          z.object({
             code: z.literal('restrictedLeftOut'),
             table: z.string(),
             fields: z.array(z.string()),
@@ -2010,6 +2037,153 @@ export const DocumentsQuery: z.ZodType<{ table?: string }> = z.strictObject({
   }),
 });
 
+const FormName = z
+  .string()
+  .refine(isFormName, {
+    message:
+      'A form name is camel case: letters and digits, starting with a lower case letter, at most 40 characters.',
+  })
+  .meta({
+    description:
+      'The form name, in camel case, such as `supportRequest`; its address is `/forms/{name}` and it does not change.',
+  });
+
+const FormFields = z
+  .array(FieldName)
+  .min(1)
+  .max(100)
+  .refine((fields) => new Set(fields).size === fields.length, {
+    message: 'Name each field once.',
+  })
+  .meta({
+    description:
+      'The fields the form offers, in order: fields a stranger may fill in (text, number, yes/no, date, choice), not restricted, and every field the table requires.',
+  });
+
+const FormDescription = z
+  .string()
+  .trim()
+  .max(MAX_FORM_DESCRIPTION_LENGTH)
+  .meta({ description: 'Text shown above the fields.' });
+
+const FormMessage = z
+  .string()
+  .trim()
+  .max(MAX_FORM_MESSAGE_LENGTH)
+  .meta({ description: 'What the visitor reads once the form is sent.' });
+
+const HourlyLimit = z.number().int().min(1).max(MAX_HOURLY_LIMIT).meta({
+  description: 'The submissions one address may send in an hour.',
+});
+
+const DailyLimit = z.number().int().min(1).max(MAX_DAILY_LIMIT).meta({
+  description: 'The submissions the form takes in a day from everyone.',
+});
+
+export const PublicFormInputSchema: z.ZodType<PublicFormInput> = z
+  .strictObject({
+    name: FormName,
+    title: Title,
+    description: FormDescription.optional(),
+    table: TableName,
+    fields: FormFields,
+    message: FormMessage.optional(),
+    enabled: z.boolean(),
+    hourlyLimit: HourlyLimit.optional(),
+    dailyLimit: DailyLimit.optional(),
+  })
+  .meta({ ref: 'VisualBuilderPublicFormInput' });
+
+export const PublicFormPatchSchema: z.ZodType<PublicFormPatch> = z
+  .strictObject({
+    title: Title.optional(),
+    description: FormDescription.optional(),
+    fields: FormFields.optional(),
+    message: FormMessage.optional(),
+    enabled: z.boolean().optional(),
+    hourlyLimit: HourlyLimit.optional(),
+    dailyLimit: DailyLimit.optional(),
+  })
+  .meta({ ref: 'VisualBuilderPublicFormPatch' });
+
+export const PublicFormViewSchema: z.ZodType<PublicFormView> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    table: z
+      .string()
+      .meta({ description: 'The builder table it adds records to.' }),
+    fields: z.array(z.string()),
+    message: z.string().optional(),
+    enabled: z.boolean(),
+    hourlyLimit: z.number().int(),
+    dailyLimit: z.number().int(),
+    submissions: z.number().int().meta({
+      description: 'How many submissions it took in the last day.',
+    }),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderPublicForm' });
+
+export const PublicFormParams: z.ZodType<{ form: string }> = z.strictObject({
+  form: FormName,
+});
+
+export const PublicFormsQuery: z.ZodType<{ table?: string }> = z.strictObject({
+  table: TableName.optional().meta({
+    description: 'Only the forms of this table.',
+  }),
+});
+
+const FormChallengeSchema: z.ZodType<FormChallenge> = z
+  .strictObject({
+    salt: z.string().regex(/^[0-9a-f]{32}$/u),
+    difficulty: z.number().int().min(1).max(64),
+    expires: z.number().int(),
+    signature: z.string().regex(/^[0-9a-f]{64}$/u),
+  })
+  .meta({
+    ref: 'VisualBuilderFormChallenge',
+    description: `A challenge the server signed. Its answer is a number whose SHA-256 with the salt, \`{salt}:{nonce}\`, starts with \`difficulty\` zero bits (${CHALLENGE_DIFFICULTY} today); it is accepted once, before \`expires\`.`,
+  });
+
+export const OpenPublicFormSchema: z.ZodType<OpenPublicForm> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    fields: z.array(FieldViewSchema),
+    challenge: FormChallengeSchema,
+  })
+  .meta({ ref: 'VisualBuilderOpenPublicForm' });
+
+export const FormSubmissionSchema: z.ZodType<FormSubmission> = z
+  .strictObject({
+    values: z.record(z.string(), RecordValueSchema).meta({
+      description:
+        'The values by field name, only of the fields the form offers.',
+    }),
+    challenge: FormChallengeSchema,
+    nonce: z
+      .string()
+      .regex(/^[0-9]{1,12}$/u)
+      .meta({ description: 'The answer to the challenge.' }),
+    website: z.string().max(200).optional().meta({
+      description: 'Leave it out: a field people do not see.',
+    }),
+  })
+  .meta({ ref: 'VisualBuilderFormSubmission' });
+
+export const FormSubmittedSchema: z.ZodType<{ message?: string }> = z
+  .object({
+    message: z.string().optional().meta({
+      description: "The form's message to show, if it has one.",
+    }),
+  })
+  .meta({ ref: 'VisualBuilderFormSubmitted' });
+
 const TemplateName = z
   .string()
   .refine(isTemplateName, {
@@ -2065,6 +2239,97 @@ export const TemplatesQuery: z.ZodType<{ table?: string }> = z.strictObject({
   }),
 });
 
+const WebhookName = z
+  .string()
+  .refine(isWebhookName, {
+    message:
+      'A webhook name is camel case: letters and digits, starting with a lower case letter, at most 40 characters.',
+  })
+  .meta({
+    description:
+      'The webhook name, in camel case, such as `toChat`; it does not change.',
+  });
+
+const WebhookEvents = z
+  .array(z.enum(WEBHOOK_EVENTS))
+  .min(1)
+  .max(WEBHOOK_EVENTS.length)
+  .refine((events) => new Set(events).size === events.length, {
+    message: 'Name each event once.',
+  })
+  .meta({
+    description: 'The changes it sends: `created`, `updated` and `deleted`.',
+  });
+
+const WebhookUrl = z.string().trim().min(1).max(MAX_WEBHOOK_URL_LENGTH).meta({
+  description:
+    'Where it sends them: an `https` address (`http` only where the application allows it) whose name resolves to public addresses only, unless the application allows private networks.',
+});
+
+export const WebhookInputSchema: z.ZodType<WebhookInput> = z
+  .strictObject({
+    name: WebhookName,
+    title: Title,
+    table: TableName,
+    events: WebhookEvents,
+    url: WebhookUrl,
+    enabled: z.boolean(),
+  })
+  .meta({ ref: 'VisualBuilderWebhookInput' });
+
+export const WebhookPatchSchema: z.ZodType<WebhookPatch> = z
+  .strictObject({
+    title: Title.optional(),
+    events: WebhookEvents.optional(),
+    url: WebhookUrl.optional(),
+    enabled: z.boolean().optional(),
+  })
+  .meta({ ref: 'VisualBuilderWebhookPatch' });
+
+export const WebhookViewSchema: z.ZodType<WebhookView> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    table: z
+      .string()
+      .meta({ description: 'The builder table whose changes it sends.' }),
+    events: z.array(z.enum(WEBHOOK_EVENTS)),
+    url: z.string(),
+    enabled: z.boolean(),
+    secret: z.string().meta({
+      description:
+        'The key the deliveries are signed with: `x-webhook-signature` is `t={seconds},v1={hex}`, the HMAC-SHA256 of `{seconds}.{body}` with this key.',
+    }),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderWebhook' });
+
+export const WebhookDeliverySchema: z.ZodType<WebhookDelivery> = z
+  .object({
+    id: z.number().int(),
+    event: z.enum([...WEBHOOK_EVENTS, 'ping']),
+    recordId: z.number().int().optional(),
+    status: z.number().int().optional().meta({
+      description:
+        'The HTTP status the other system answered; absent when it was not reached.',
+    }),
+    error: z.string().optional(),
+    duration: z.number().int(),
+    at: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderWebhookDelivery' });
+
+export const WebhookParams: z.ZodType<{ webhook: string }> = z.strictObject({
+  webhook: WebhookName,
+});
+
+export const WebhooksQuery: z.ZodType<{ table?: string }> = z.strictObject({
+  table: TableName.optional().meta({
+    description: 'Only the webhooks of this table.',
+  }),
+});
+
 export const FieldRenameRequest: z.ZodType<{ name: string }> = z.strictObject({
   name: FieldName.meta({
     description: 'The field’s new name, in camel case, such as `item`.',
@@ -2079,6 +2344,7 @@ export const FieldRenameResultSchema: z.ZodType<FieldRenameResult> = z
         pages: z.number().int(),
         rules: z.number().int(),
         documents: z.number().int(),
+        forms: z.number().int(),
         templates: z.number().int(),
         behaviours: z.number().int(),
         history: z.number().int(),

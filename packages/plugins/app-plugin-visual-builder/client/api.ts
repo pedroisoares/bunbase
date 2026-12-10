@@ -41,6 +41,19 @@ import type {
   DocumentView,
 } from '../shared/documents.js';
 import type { CommentView } from '../shared/comments.js';
+import type {
+  WebhookDelivery,
+  WebhookInput,
+  WebhookPatch,
+  WebhookView,
+} from '../shared/webhooks.js';
+import type {
+  FormSubmission,
+  OpenPublicForm,
+  PublicFormInput,
+  PublicFormPatch,
+  PublicFormView,
+} from '../shared/public-forms.js';
 import type { ExportRequest, ExportResult } from '../shared/export.js';
 import type { FieldDefault } from '../shared/defaults.js';
 import type { TextFormat } from '../shared/formats.js';
@@ -1434,5 +1447,228 @@ export function useTemplateAction(): UseMutationResult<
       }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: templatesKey }),
+  });
+}
+
+const publicFormsKey = ['visualBuilder', 'publicForms'];
+
+/** Reads `GET /api/visualBuilder/publicForms?table=`: the public forms of a table. */
+export function usePublicForms(
+  table: string,
+): UseQueryResult<readonly PublicFormView[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...publicFormsKey, table],
+    queryFn: async () =>
+      (
+        await api.request<{ data: PublicFormView[] }>({
+          path: `${base}/publicForms`,
+          query: { table },
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type PublicFormAction =
+  | { readonly type: 'create'; readonly form: PublicFormInput }
+  | {
+      readonly type: 'update';
+      readonly name: string;
+      readonly patch: PublicFormPatch;
+    }
+  | { readonly type: 'delete'; readonly name: string };
+
+/** Creates, changes or deletes a public form, then reads the forms again. */
+export function usePublicFormAction(): UseMutationResult<
+  PublicFormView | undefined,
+  Error,
+  PublicFormAction
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: PublicFormAction) => {
+      switch (action.type) {
+        case 'create':
+          return (
+            await api.request<{ data: PublicFormView }>({
+              path: `${base}/publicForms`,
+              method: 'POST',
+              json: action.form,
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: PublicFormView }>({
+              path: `${base}/publicForms/${encodeURIComponent(action.name)}`,
+              method: 'PATCH',
+              json: action.patch,
+            })
+          ).data;
+        case 'delete':
+          await api.request({
+            path: `${base}/publicForms/${encodeURIComponent(action.name)}`,
+            method: 'DELETE',
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: publicFormsKey }),
+  });
+}
+
+/** Reads `GET /api/visualBuilder/forms/{form}`: a public form as a visitor sees it, with a fresh challenge. */
+export function useOpenPublicForm(
+  name: string,
+): UseQueryResult<OpenPublicForm> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: ['visualBuilder', 'forms', name],
+    queryFn: async () =>
+      (
+        await api.request<{ data: OpenPublicForm }>({
+          path: `${base}/forms/${encodeURIComponent(name)}`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  });
+}
+
+/** Sends `POST /api/visualBuilder/forms/{form}/submit`, and answers the form's message. */
+export function useSubmitPublicForm(
+  name: string,
+): UseMutationResult<{ readonly message?: string }, Error, FormSubmission> {
+  const api = useApiClient();
+  return useMutation({
+    mutationFn: async (submission: FormSubmission) =>
+      (
+        await api.request<{ data: { message?: string } }>({
+          path: `${base}/forms/${encodeURIComponent(name)}/submit`,
+          method: 'POST',
+          json: submission,
+        })
+      ).data,
+  });
+}
+
+const webhooksKey = ['visualBuilder', 'webhooks'];
+
+/** Reads `GET /api/visualBuilder/webhooks?table=`: the webhooks of a table. */
+export function useWebhooks(
+  table: string,
+): UseQueryResult<readonly WebhookView[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...webhooksKey, table],
+    queryFn: async () =>
+      (
+        await api.request<{ data: WebhookView[] }>({
+          path: `${base}/webhooks`,
+          query: { table },
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/webhooks/{webhook}/deliveries`: its last deliveries, the latest first. */
+export function useWebhookDeliveries(
+  name: string,
+  enabled: boolean,
+): UseQueryResult<readonly WebhookDelivery[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...webhooksKey, 'deliveries', name],
+    enabled,
+    queryFn: async () =>
+      (
+        await api.request<{ data: WebhookDelivery[] }>({
+          path: `${base}/webhooks/${encodeURIComponent(name)}/deliveries`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type WebhookAction =
+  | { readonly type: 'create'; readonly webhook: WebhookInput }
+  | {
+      readonly type: 'update';
+      readonly name: string;
+      readonly patch: WebhookPatch;
+    }
+  | { readonly type: 'rotateSecret'; readonly name: string }
+  | { readonly type: 'delete'; readonly name: string };
+
+/** Creates, changes, gives a new key to or deletes a webhook, then reads the webhooks again. */
+export function useWebhookAction(): UseMutationResult<
+  WebhookView | undefined,
+  Error,
+  WebhookAction
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: WebhookAction) => {
+      switch (action.type) {
+        case 'create':
+          return (
+            await api.request<{ data: WebhookView }>({
+              path: `${base}/webhooks`,
+              method: 'POST',
+              json: action.webhook,
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: WebhookView }>({
+              path: `${base}/webhooks/${encodeURIComponent(action.name)}`,
+              method: 'PATCH',
+              json: action.patch,
+            })
+          ).data;
+        case 'rotateSecret':
+          return (
+            await api.request<{ data: WebhookView }>({
+              path: `${base}/webhooks/${encodeURIComponent(action.name)}/rotateSecret`,
+              method: 'POST',
+            })
+          ).data;
+        case 'delete':
+          await api.request({
+            path: `${base}/webhooks/${encodeURIComponent(action.name)}`,
+            method: 'DELETE',
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: webhooksKey }),
+  });
+}
+
+/** Sends `POST /api/visualBuilder/webhooks/{webhook}/ping` and answers how the delivery went. */
+export function usePingWebhook(): UseMutationResult<
+  WebhookDelivery,
+  Error,
+  string
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) =>
+      (
+        await api.request<{ data: WebhookDelivery }>({
+          path: `${base}/webhooks/${encodeURIComponent(name)}/ping`,
+          method: 'POST',
+        })
+      ).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: webhooksKey }),
   });
 }

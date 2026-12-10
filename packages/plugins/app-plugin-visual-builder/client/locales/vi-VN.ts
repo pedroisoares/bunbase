@@ -63,6 +63,8 @@ const viVN: VisualBuilderResource = {
     linksTo: 'Liên kết đến {{table}}',
     tabs: {
       documents: 'Tài liệu',
+      webhooks: 'Webhook',
+      forms: 'Biểu mẫu công khai',
       templates: 'Mẫu',
       fields: 'Trường',
       records: 'Bản ghi',
@@ -150,7 +152,7 @@ const viVN: VisualBuilderResource = {
     save: 'Đổi tên',
     done: 'Trường giờ có tên {{name}}.',
     updated:
-      'Cũng đã cập nhật: {{pages}} trang, {{rules}} quy tắc, {{documents}} tài liệu, {{templates}} mẫu, {{behaviours}} thiết lập trường, {{history}} mục lịch sử và {{files}} tệp.',
+      'Cũng đã cập nhật: {{pages}} trang, {{rules}} quy tắc, {{documents}} tài liệu, {{forms}} biểu mẫu công khai, {{templates}} mẫu, {{behaviours}} thiết lập trường, {{history}} mục lịch sử và {{files}} tệp.',
     notUpdated: 'Vẫn dùng tên cũ, cần sửa tay:',
     leftovers: {
       restrictedGrants:
@@ -233,7 +235,15 @@ const viVN: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       'Bản ghi của các bảng khác liên kết tới bản ghi của bảng này. Hãy làm trống các bảng đó trước, hoặc xóa giá trị các trường đó.',
     DOCUMENT_EXISTS: 'Đã có tài liệu với tên này.',
+    WEBHOOK_EXISTS: 'Đã có webhook với tên này.',
+    WEBHOOK_NOT_FOUND: 'Webhook không còn tồn tại.',
     DOCUMENT_NOT_FOUND: 'Tài liệu không còn tồn tại.',
+    FORM_EXISTS: 'Đã có biểu mẫu công khai với tên này.',
+    FORM_NOT_FOUND: 'Biểu mẫu không còn tồn tại hoặc đã đóng.',
+    CHALLENGE_FAILED: 'Không thể xác minh biểu mẫu. Hãy gửi lại.',
+    TOO_MANY_SUBMISSIONS:
+      'Biểu mẫu này đã nhận quá nhiều lượt gửi. Hãy thử lại sau.',
+    SUBMISSION_TOO_LARGE: 'Biểu mẫu quá lớn để gửi.',
     NOT_RECORD_OWNER: 'Bạn chỉ có thể sửa các bản ghi do bạn tạo.',
     FIELD_NOT_CHANGEABLE: 'Bạn không thể sửa trường này.',
     FILE_TOO_LARGE: 'Tệp lớn hơn mức kho lưu trữ cho phép.',
@@ -281,6 +291,7 @@ const viVN: VisualBuilderResource = {
     violations: {
       limits:
         'Giới hạn không phù hợp với trường: số ký tự nguyên cho văn bản, số cho trường số, ngày hoặc hôm nay cho ngày, và tối thiểu không lớn hơn tối đa. Trường đánh số và trường tính toán không có giới hạn.',
+      url: 'Địa chỉ phải bắt đầu bằng https:// và tới được internet công cộng: địa chỉ của chính máy chủ, địa chỉ siêu dữ liệu đám mây hoặc mạng riêng không nhận được webhook trừ khi ứng dụng cho phép.',
       formula:
         'Công thức phải đọc các trường dùng được, gọi hàm đã biết với giá trị đúng và cho ra kiểu mà trường lưu; không được đọc chính nó, và các trường tính toán không được đọc nhau thành vòng. Trường bắt buộc hoặc duy nhất không được tính.',
       sequence:
@@ -1004,6 +1015,8 @@ const viVN: VisualBuilderResource = {
       'Các trường người dùng của «{{table}}» ({{fields}}) trở thành văn bản chứa id người dùng; mã được tạo không kiểm tra người dùng và không thông báo cho họ.',
     documentsLeftOut:
       '{{documents}} tài liệu in của các bảng này không được xuất.',
+    publicFormsLeftOut:
+      '{{forms}} biểu mẫu công khai của các bảng này không được xuất.',
     restrictedLeftOut:
       'Một số trường của «{{table}}» ({{fields}}) bị hạn chế; mã được tạo cho mọi người đọc bảng thấy chúng và không lưu lịch sử.',
     behavioursLeftOut:
@@ -1159,6 +1172,74 @@ const viVN: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Hiện thêm {{count}} thay đổi',
     more_other: 'Hiện thêm {{count}} thay đổi',
+  },
+  publicForms: {
+    title: 'Biểu mẫu công khai',
+    new: 'Biểu mẫu công khai mới',
+    description:
+      'Biểu mẫu mà ai cũng điền được mà không cần đăng nhập, như yêu cầu hỗ trợ hay đăng ký, mỗi biểu mẫu thêm một bản ghi vào bảng này. Hãy chia sẻ địa chỉ; khách chỉ thấy biểu mẫu, không bao giờ thấy các bản ghi.',
+    empty: 'Chưa có biểu mẫu công khai nào.',
+    off: 'Đã đóng',
+    usage_one:
+      '{{count}} lượt gửi trong ngày qua · tối đa {{daily}} mỗi ngày và {{hourly}} mỗi giờ từ một người gửi',
+    usage_other:
+      '{{count}} lượt gửi trong ngày qua · tối đa {{daily}} mỗi ngày và {{hourly}} mỗi giờ từ một người gửi',
+    copy: 'Sao chép địa chỉ của «{{title}}»',
+    openForm: 'Mở «{{title}}»',
+    edit: 'Sửa biểu mẫu công khai «{{title}}»',
+    delete: 'Xóa biểu mẫu công khai «{{title}}»',
+    guards:
+      'Trình duyệt giải một thử thách ngắn trước khi gửi, thay cho captcha, và biểu mẫu từ chối người gửi vượt giới hạn.',
+    intro: 'Văn bản phía trên các trường',
+    fields: 'Các trường cần điền',
+    unreachable:
+      'Không biểu mẫu công khai nào thêm được bản ghi vào bảng này: bảng yêu cầu các trường mà khách không điền được ({{fields}}). Hãy đặt giá trị mặc định hoặc chuyển chúng thành tùy chọn.',
+    required: 'bắt buộc',
+    fieldsHint:
+      'Khách chỉ điền được các trường văn bản, số, có/không, ngày và lựa chọn không bị hạn chế. Các trường bắt buộc luôn được đưa vào.',
+    message: 'Thông báo sau khi gửi',
+    thanks: 'Cảm ơn! Chúng tôi đã nhận được nội dung bạn gửi.',
+    hourly: 'Số lượt gửi mỗi giờ từ một người gửi',
+    daily: 'Tổng số lượt gửi mỗi ngày',
+    enabled: 'Nhận lượt gửi',
+    closed: 'Biểu mẫu này không khả dụng.',
+    loading: 'Đang tải biểu mẫu…',
+    fillIn: 'Hãy điền các trường được đánh dấu.',
+    sending: 'Đang gửi…',
+    send: 'Gửi',
+  },
+  webhooks: {
+    title: 'Webhook',
+    new: 'Webhook mới',
+    description:
+      'Gửi các thay đổi bản ghi của bảng này tới hệ thống khác ngay khi chúng xảy ra, như công cụ tự động hóa hoặc kênh trò chuyện. Mỗi lần gửi là một POST JSON có chữ ký chứa toàn bộ bản ghi, kể cả các trường bị hạn chế.',
+    empty: 'Chưa có webhook nào.',
+    off: 'Tắt',
+    ping: 'Gửi thử tới «{{title}}»',
+    history: 'Các lần gửi gần đây của «{{title}}»',
+    edit: 'Sửa webhook «{{title}}»',
+    delete: 'Xóa webhook «{{title}}»',
+    delivered: 'Đã gửi ({{status}})',
+    unreached: 'Không tới được',
+    refused: 'Bị từ chối ({{status}})',
+    duration: '{{duration}} ms',
+    noDeliveries: 'Chưa gửi gì.',
+    safety:
+      'Chỉ nhận địa chỉ https trên internet công cộng, được kiểm tra lại mỗi lần gửi. Mỗi lần gửi chờ tối đa 10 giây, không đi theo chuyển hướng và không gửi lại.',
+    url: 'Địa chỉ',
+    sends: 'Gửi khi',
+    enabled: 'Gửi thay đổi',
+    secret: 'Khóa ký',
+    copySecret: 'Sao chép khóa ký',
+    rotate: 'Khóa mới',
+    signature:
+      'Mỗi lần gửi có header {{header}}: t={giây},v1={HMAC-SHA256 của «giây.nội dung» với khóa này}. Hãy kiểm tra nó, cùng thời gian, trước khi tin một lần gửi.',
+    events: {
+      created: 'Tạo bản ghi',
+      updated: 'Sửa bản ghi',
+      deleted: 'Xóa bản ghi',
+      ping: 'Thử',
+    },
   },
   documents: {
     title: 'Tài liệu',

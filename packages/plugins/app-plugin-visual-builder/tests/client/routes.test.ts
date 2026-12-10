@@ -30,6 +30,7 @@ describe('visual builder routes', () => {
     expect(routes.map(({ name }) => name).sort()).toEqual([
       'builderPage',
       'builderPages',
+      'builderPublicForm',
       'builderRecordPage',
       'visualBuilder',
       'visualBuilderPage',
@@ -88,6 +89,17 @@ describe('visual builder routes', () => {
       path: '/pages/:page/:record',
       presentation: { kind: 'child-page' },
       authz: index!.authz,
+    });
+  });
+
+  it('opens a public form to anyone, without the application shell', () => {
+    expect(
+      pluginRoutes().find(({ name }) => name === 'builderPublicForm'),
+    ).toMatchObject({
+      id: `${VISUAL_BUILDER_PACKAGE}:builderPublicForm`,
+      path: '/forms/:form',
+      auth: 'optional',
+      authz: 'skip',
     });
   });
 
