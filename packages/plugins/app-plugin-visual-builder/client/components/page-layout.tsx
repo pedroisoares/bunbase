@@ -22,6 +22,7 @@ import {
   RelatedBlock,
   TableBlock,
 } from './page-blocks.js';
+import { ChartBlock } from './chart-block.js';
 import { CalendarBlock } from './calendar-block.js';
 import { KanbanBlock } from './kanban-block.js';
 
@@ -178,6 +179,8 @@ export function PageBlocks(props: {
               : {})}
           />
         );
+      case 'chart':
+        return <ChartBlock table={table} block={block} />;
       case 'calendar':
         return (
           <CalendarBlock

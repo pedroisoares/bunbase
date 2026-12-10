@@ -782,6 +782,7 @@ const deDE: VisualBuilderResource = {
     },
     counts: 'Anzahl der Datensätze je Ansicht anzeigen',
     kinds: {
+      chart: 'Diagramm',
       calendar: 'Kalender',
       kanban: 'Kanban',
       related: 'Verknüpfte Datensätze',
@@ -790,6 +791,8 @@ const deDE: VisualBuilderResource = {
       details: 'Details',
     },
     hints: {
+      chart:
+        'Eine Summe der Datensätze, als eine Zahl oder ein Balken je Auswahl; Diagramme nebeneinander ergeben ein Dashboard',
       calendar:
         'Die Datensätze in einem Monatskalender nach einem Datum; ziehen Sie einen Datensatz auf einen anderen Tag, um ihn zu ändern',
       kanban:
@@ -992,6 +995,8 @@ const deDE: VisualBuilderResource = {
       'Die Seite {{page}} gruppiert Datensätze, zeigt Summen oder färbt Zeilen in {{blocks}} Tabellenblock/-blöcken; die exportierten Seiten listen die Datensätze ohne diese.',
     formulasLeftOut:
       'Die berechneten Felder von «{{table}}» ({{fields}}) werden mit ihren Werten exportiert, aber vom erzeugten Code nicht berechnet.',
+    chartsLeftOut:
+      'Die Seite {{page}} zeigt {{blocks}} Diagrammblock/-blöcke, die die exportierte Seite auslässt.',
     calendarAsTable:
       'Die Seite {{page}} zeigt {{blocks}} Kalenderblock/-blöcke, als Tabellenblöcke exportiert.',
     kanbanAsTable:
@@ -1054,6 +1059,25 @@ const deDE: VisualBuilderResource = {
     mentionChoose: '— Wählen, wen Sie erwähnen —',
     mentionNone: '— Niemand gefunden, der diese Tabelle liest —',
     mentionUnavailable: '— Personen können nicht aufgelistet werden —',
+  },
+  charts: {
+    noField:
+      'Dieses Diagramm zeigt ein Feld, das Sie nicht sehen können oder das es nicht mehr gibt.',
+    recordCount: 'Anzahl der Datensätze',
+    type: 'Anzeigen als',
+    measure: 'Kennzahl',
+    barsBy: 'Ein Balken je Auswahl von',
+    types: {
+      number: 'Eine Zahl',
+      bars: 'Balken',
+    },
+    totals: {
+      sum: 'Summe von {{field}}',
+      avg: 'Durchschnitt von {{field}}',
+      min: 'Kleinster Wert von {{field}}',
+      max: 'Größter Wert von {{field}}',
+      count: 'Datensätze mit {{field}}',
+    },
   },
   calendar: {
     noField:
