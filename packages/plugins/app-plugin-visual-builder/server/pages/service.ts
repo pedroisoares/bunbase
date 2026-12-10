@@ -11,6 +11,7 @@ import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
   BUTTON_FIELD_KINDS,
   COLOR_KINDS,
+  CALENDAR_FIELD_KINDS,
   LIST_KINDS,
   COLUMN_KINDS,
   showsSystemField,
@@ -154,7 +155,7 @@ export function blockViolations(
       violations.push({
         field: `blocks.${index}.filter`,
         description:
-          'Only a table or kanban block lists its records by conditions.',
+          'Only a table, kanban or calendar block lists its records by conditions.',
       });
     else
       for (const violation of conditionViolations(table, block.filter ?? []))
@@ -203,7 +204,8 @@ export function blockViolations(
     if (block.opens !== undefined && !LIST_KINDS.includes(block.kind))
       violations.push({
         field: `blocks.${index}.opens`,
-        description: 'Only a table or kanban block opens a page on a record.',
+        description:
+          'Only a table, kanban or calendar block opens a page on a record.',
       });
     if (block.kind === 'kanban') {
       const group = table.fields.find((field) => field.name === block.groupBy);
@@ -225,6 +227,21 @@ export function blockViolations(
           description: `A table block groups its records by a choice field; the table has no choice field "${block.groupBy}".`,
         });
     }
+    if (block.kind === 'calendar') {
+      const date = table.fields.find((field) => field.name === block.dateField);
+      if (
+        !date ||
+        !(CALENDAR_FIELD_KINDS as readonly string[]).includes(date.kind)
+      )
+        violations.push({
+          field: `blocks.${index}.dateField`,
+          description: `A calendar block places its records by a date or date and time field; the table has no such field "${block.dateField ?? ''}".`,
+        });
+    } else if (block.dateField !== undefined)
+      violations.push({
+        field: `blocks.${index}.dateField`,
+        description: 'Only a calendar block places its records by a date.',
+      });
     violations.push(...listFormatViolations(table, block, index));
     violations.push(...detailsViolations(table, block, index));
     if (block.columns !== undefined && !COLUMN_KINDS.includes(block.kind))

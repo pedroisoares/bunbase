@@ -714,6 +714,11 @@ const deDE: VisualBuilderResource = {
     groupRowsHint:
       'Die Datensätze werden in einer Gruppe je Auswahl aufgeführt, jeweils mit Anzahl und Summen.',
     noGroups: 'Keine Gruppen',
+    noDateField:
+      'Die Tabelle hat noch kein Datumsfeld, nach dem Datensätze angeordnet werden können.',
+    dateField: 'Tage nach',
+    dateFieldHint:
+      'Ein Datums- oder Datums-/Uhrzeitfeld: Jeder Datensatz erscheint an seinem Tag, und ihn auf einen anderen Tag zu ziehen, ändert ihn (Datum und Uhrzeit behält die Uhrzeit).',
     noChoiceField: 'Die Tabelle hat noch kein Auswahlfeld zum Gruppieren.',
     groupBy: 'Spalten nach',
     groupByHint:
@@ -786,6 +791,7 @@ const deDE: VisualBuilderResource = {
     },
     counts: 'Anzahl der Datensätze je Ansicht anzeigen',
     kinds: {
+      calendar: 'Kalender',
       kanban: 'Kanban',
       related: 'Verknüpfte Datensätze',
       table: 'Tabelle',
@@ -793,6 +799,8 @@ const deDE: VisualBuilderResource = {
       details: 'Details',
     },
     hints: {
+      calendar:
+        'Die Datensätze in einem Monatskalender nach einem Datum; ziehen Sie einen Datensatz auf einen anderen Tag, um ihn zu ändern',
       kanban:
         'Die Datensätze als Karten in einer Spalte je Auswahl; ziehen Sie eine Karte, um sie zu ändern',
       related:
@@ -993,6 +1001,8 @@ const deDE: VisualBuilderResource = {
       'Die Seite {{page}} gruppiert Datensätze, zeigt Summen oder färbt Zeilen in {{blocks}} Tabellenblock/-blöcken; die exportierten Seiten listen die Datensätze ohne diese.',
     formulasLeftOut:
       'Die berechneten Felder von «{{table}}» ({{fields}}) werden mit ihren Werten exportiert, aber vom erzeugten Code nicht berechnet.',
+    calendarAsTable:
+      'Die Seite {{page}} zeigt {{blocks}} Kalenderblock/-blöcke, als Tabellenblöcke exportiert.',
     kanbanAsTable:
       'Die Seite {{page}} zeigt {{blocks}} Kanban-Block/Blöcke, exportiert als Tabellenblöcke.',
     usersAsText:
@@ -1055,6 +1065,18 @@ const deDE: VisualBuilderResource = {
     mentionChoose: '— Wählen, wen Sie erwähnen —',
     mentionNone: '— Niemand gefunden, der diese Tabelle liest —',
     mentionUnavailable: '— Personen können nicht aufgelistet werden —',
+  },
+  calendar: {
+    noField:
+      'Dieser Kalender ordnet nach einem Feld an, das Sie nicht sehen können oder das es nicht mehr gibt.',
+    previous: 'Vorheriger Monat',
+    next: 'Nächster Monat',
+    today: 'Heute',
+    add: 'Datensatz am {{day}} hinzufügen',
+    more_one:
+      '{{count}} weiterer Datensatz dieses Monats wird nicht angezeigt; grenzen Sie den Block mit Bedingungen ein.',
+    more_other:
+      '{{count}} weitere Datensätze dieses Monats werden nicht angezeigt; grenzen Sie den Block mit Bedingungen ein.',
   },
   kanban: {
     noField:

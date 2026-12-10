@@ -96,13 +96,14 @@ The `shared/data.ts` export carries the resource types, their actions, `tableAcc
 
 A page shows one builder table to the people who use a system, through blocks shown from top to bottom:
 
-| Block     | Shows                                                                                                                                                      |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `table`   | The records with the chosen fields as columns, a search, conditions, an order by column and the block's saved views; a row is selected for a details block |
-| `form`    | A form with the chosen fields that adds a record; it must offer every required field without a default or numbering                                        |
-| `details` | The chosen fields of the selected record, with edit (of those fields) and delete as the grants allow                                                       |
-| `related` | The records of another table whose link field `via` points to the selected record, with a button that adds one already linked to it                        |
-| `kanban`  | The records as cards in a column per choice of the choice field `groupBy`, with a search; dragging a card to another column changes the field              |
+| Block      | Shows                                                                                                                                                                   |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `table`    | The records with the chosen fields as columns, a search, conditions, an order by column and the block's saved views; a row is selected for a details block              |
+| `form`     | A form with the chosen fields that adds a record; it must offer every required field without a default or numbering                                                     |
+| `details`  | The chosen fields of the selected record, with edit (of those fields) and delete as the grants allow                                                                    |
+| `related`  | The records of another table whose link field `via` points to the selected record, with a button that adds one already linked to it                                     |
+| `kanban`   | The records as cards in a column per choice of the choice field `groupBy`, with a search; dragging a card to another column changes the field                           |
+| `calendar` | The records on a month calendar, each on the day of the date field `dateField`; dragging a record to another day changes the field, and a day's «+» adds a record on it |
 
 A holder of `use` builds pages under System settings › Data › Visual builder: a new page starts on its table with a table block and a form block, and its editor at `visual-builder/pages/:page` adds, orders, titles and removes blocks and picks their fields. A form never offers `id`, `createdAt` or `updatedAt`; the other blocks may show them. Pages are stored in the `visualBuilderPages` collection, which the plugin's migration creates.
 
@@ -117,6 +118,8 @@ A page whose table loses a field keeps working with the fields left; a form that
 ### Kanban
 
 A kanban block shows the page table's records as cards, in a column per choice of a choice field (`groupBy`, required, such as Status) in the order of its choices, and a column «No value» while some records hold none. A card shows the block's fields, the first as its title; the column header shows the colour `colors` gives the choice and how many records it holds, and each column shows its first 20 cards. A search above the board narrows every column, and the block's `filter` and `opens` work as on a table block, a card selecting the record for a details block or opening the record's page. Someone who may change a record moves its card by dragging it onto another column, or with the card's «Move to» list, which keyboards and phones reach; both offer only the choices the field's states allow (`transitions`), never the «No value» column, so a card cannot be emptied by mistake, and a final state's card does not move. The move is a records API change of that one field, so the server checks the states and the grants again and the table's rules run. The export to code shows a kanban block as a table block (`kanbanAsTable`).
+
+A calendar block shows the page table's records on a month calendar, whole weeks from Sunday, each on the day of a date or date and time field (`dateField`, required, such as Due on) in the viewer's time zone, named by the block's first other field and, for a date and time, with its time. Arrows move to the previous and next month and «Today» back to the current one; the block lists the records of the days shown, by date, at most 100 of them, and says how many more the month holds so the block can be narrowed with its `filter`, which works as on a table block, as does `opens`. Someone who may change a record moves it by dragging it onto another day, which keeps the time of a date and time; someone who may add records adds one on a day with its «+», in the record form with the day already filled in. Each change goes through the records API, so the grants are checked again and the table's rules run. The export to code shows a calendar block as a table block (`calendarAsTable`).
 
 ### Groups, totals and row colours
 
