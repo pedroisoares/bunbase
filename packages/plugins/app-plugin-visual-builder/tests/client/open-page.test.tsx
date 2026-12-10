@@ -300,6 +300,53 @@ describe('editing a builder page in place', () => {
     );
   });
 
+  it('asks for the kind of chart when a chart block is added', async () => {
+    await renderPage(view({ create: true, update: true, delete: true }), {
+      builder: true,
+      route: '/pages/loanDesk?design=1',
+    });
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: 'Add a block here' }))[0]!,
+    );
+    fireEvent.click(
+      within(
+        screen.getByRole('group', { name: 'Choose the kind of block' }),
+      ).getByRole('button', { name: 'Chart' }),
+    );
+    const kinds = screen.getByRole('group', {
+      name: 'Choose the kind of chart',
+    });
+    // Every kind of chart is offered; the ones this table has no field for are disabled, with the reason.
+    expect(within(kinds).getAllByRole('button')).toHaveLength(15);
+    const scatter = within(kinds).getByRole('button', { name: 'Scatter' });
+    expect(scatter).toBeDisabled();
+    expect(scatter).toHaveAttribute(
+      'title',
+      'This table has no field this chart can use.',
+    );
+    // Back returns to the kinds of block.
+    fireEvent.click(
+      within(kinds).getByRole('button', { name: 'Back to the kinds of block' }),
+    );
+    fireEvent.click(
+      within(
+        screen.getByRole('group', { name: 'Choose the kind of block' }),
+      ).getByRole('button', { name: 'Chart' }),
+    );
+    fireEvent.click(
+      within(
+        screen.getByRole('group', { name: 'Choose the kind of chart' }),
+      ).getByRole('button', { name: 'Gauge' }),
+    );
+    expect(
+      screen.getByRole('group', { name: 'Block 1: Chart' }),
+    ).toBeInTheDocument();
+    const panel = screen.getByRole('complementary', { name: 'Block settings' });
+    expect(
+      within(panel).getByRole('combobox', { name: 'Show as' }),
+    ).toHaveValue('gauge');
+  });
+
   it('shows the fields a details block shows on the newest record while it is built', async () => {
     await renderPage(view({ create: true, update: true, delete: true }), {
       builder: true,

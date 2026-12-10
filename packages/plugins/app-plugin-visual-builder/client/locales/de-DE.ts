@@ -911,6 +911,8 @@ const deDE: VisualBuilderResource = {
     hint: 'Was Sie sehen, sehen die Nutzer nach dem Speichern.',
     addHere: 'Hier einen Block hinzufügen',
     chooseKind: 'Blockart wählen',
+    chooseChart: 'Diagrammart wählen',
+    backToKinds: 'Zurück zu den Blockarten',
     full: 'Eine Seite hat höchstens 10 Blöcke.',
     configure: 'Block {{kind}} konfigurieren',
     configureShort: 'Konfigurieren',
@@ -1145,6 +1147,8 @@ const deDE: VisualBuilderResource = {
       scatter: 'Streuung',
     },
     groupBy: 'Gruppieren nach',
+    unavailable:
+      'Diese Tabelle hat kein Feld, das dieses Diagramm verwenden kann.',
     linkedGroup: 'Über {{link}}',
     unreadable: 'Kein Zugriff',
     bucket: 'Zeitraum',

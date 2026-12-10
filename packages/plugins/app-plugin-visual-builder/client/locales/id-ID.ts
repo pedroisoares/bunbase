@@ -897,6 +897,8 @@ const idID: VisualBuilderResource = {
     hint: 'Yang Anda lihat adalah yang akan dilihat orang setelah disimpan.',
     addHere: 'Tambahkan blok di sini',
     chooseKind: 'Pilih jenis blok',
+    chooseChart: 'Pilih jenis grafik',
+    backToKinds: 'Kembali ke jenis blok',
     full: 'Satu halaman berisi paling banyak 10 blok.',
     configure: 'Atur blok {{kind}}',
     configureShort: 'Atur',
@@ -1127,6 +1129,8 @@ const idID: VisualBuilderResource = {
       scatter: 'Sebar',
     },
     groupBy: 'Kelompokkan menurut',
+    unavailable:
+      'Tabel ini tidak memiliki field yang dapat dipakai grafik ini.',
     linkedGroup: 'Melalui {{link}}',
     unreadable: 'Tanpa akses',
     bucket: 'Periode',

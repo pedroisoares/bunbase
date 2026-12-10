@@ -22,6 +22,7 @@ import {
   pageTabs,
   recordPagePath,
   type BlockKind,
+  type ChartType,
   type OpenPageView,
   type PageBlock,
 } from '../../shared/pages.js';
@@ -45,10 +46,12 @@ import {
   moved,
   movedTab,
   newBlock,
+  newChart,
   newRelatedBlock,
   type IncomingLink,
 } from '../lib/page-draft.js';
 import { BlockSettings } from './block-settings.js';
+import { ChartTypePicker } from './chart-type-picker.js';
 import { PageBlocks } from './page-layout.js';
 import { Badge } from './ui/badge.js';
 import { Button } from './ui/button.js';
@@ -68,10 +71,13 @@ function InsertPoint(props: {
   readonly groupable: boolean;
   /** Whether the table has a date field a calendar block may place its records by. */
   readonly datable: boolean;
+  readonly table: TableView;
   readonly onOpen: (open: boolean) => void;
-  readonly onAdd: (kind: BlockKind) => void;
+  /** Adds a block of `kind`; a chart block comes with the kind of chart the person picked. */
+  readonly onAdd: (kind: BlockKind, chart?: ChartType) => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const [charting, setCharting] = useState(false);
   if (!props.open)
     return (
       <div className='flex justify-center'>
@@ -81,10 +87,31 @@ function InsertPoint(props: {
           className='text-muted-foreground'
           disabled={props.full}
           title={props.full ? t('designer.full') : undefined}
-          onClick={() => props.onOpen(true)}
+          onClick={() => {
+            setCharting(false);
+            props.onOpen(true);
+          }}
         >
           <Plus data-icon='inline-start' />
           {t('designer.addHere')}
+        </Button>
+      </div>
+    );
+  if (charting)
+    return (
+      <div className='flex flex-wrap items-center justify-center gap-2 rounded-lg border border-dashed p-2'>
+        <ChartTypePicker
+          table={props.table}
+          onPick={(type) => props.onAdd('chart', type)}
+          onBack={() => setCharting(false)}
+        />
+        <Button
+          size='icon-sm'
+          variant='ghost'
+          aria-label={t('actions.cancel')}
+          onClick={() => props.onOpen(false)}
+        >
+          <X />
         </Button>
       </div>
     );
@@ -113,7 +140,9 @@ function InsertPoint(props: {
                   ? t('blocks.noDateField')
                   : t(`blocks.hints.${kind}`)
           }
-          onClick={() => props.onAdd(kind)}
+          onClick={() =>
+            kind === 'chart' ? setCharting(true) : props.onAdd(kind)
+          }
         >
           <Plus data-icon='inline-start' />
           {t(`blocks.kinds.${kind}`)}
@@ -302,12 +331,19 @@ function Designer(props: {
   const [tab, setTab] = useState<string | undefined>(tabs[0]);
 
   /** Adds a block of `kind` at `at`, on `onTab` when it is added under a tab. */
-  const add = (at: number, kind: BlockKind, onTab?: string) => {
+  const add = (
+    at: number,
+    kind: BlockKind,
+    onTab?: string,
+    chart?: ChartType,
+  ) => {
     const [link] = links;
     const made =
       kind === 'related' && link
         ? newRelatedBlock(link)
-        : newBlock(kind, table);
+        : kind === 'chart' && chart
+          ? newChart(table, chart)
+          : newBlock(kind, table);
     const block = onTab === undefined ? made : { ...made, tab: onTab };
     setItems([
       ...items.slice(0, at),
@@ -328,8 +364,9 @@ function Designer(props: {
         links={links}
         groupable={groupFields(table).length > 0}
         datable={dateFields(table).length > 0}
+        table={table}
         onOpen={(open) => setInsertAt(open ? key : undefined)}
-        onAdd={(kind) => add(at, kind, onTab)}
+        onAdd={(kind, chart) => add(at, kind, onTab, chart)}
       />
     );
   };
