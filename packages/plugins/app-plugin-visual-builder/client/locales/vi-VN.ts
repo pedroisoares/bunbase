@@ -24,6 +24,9 @@ const viVN: VisualBuilderResource = {
     },
     externalTableActions: {
       read: 'Xem',
+      create: 'Tạo',
+      update: 'Sửa',
+      delete: 'Xóa',
     },
     externalFieldActions: {
       read: 'Xem',

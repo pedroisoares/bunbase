@@ -53,7 +53,11 @@ function holdsOf(holds: Holds, { resource, action }: Access): boolean {
 }
 
 /** The builder's routes on a test database, which is also the external connection `legacy`. */
-async function application(connection: DatabaseConnection, holds: () => Holds) {
+async function application(
+  connection: DatabaseConnection,
+  holds: () => Holds,
+  externalWrites: readonly string[] = [],
+) {
   const container = new ServiceContainer();
   container.singleton(authenticationToken, () => ({
     required:
@@ -109,7 +113,7 @@ async function application(connection: DatabaseConnection, holds: () => Holds) {
               },
             }
           : key === 'visualBuilder'
-            ? { externalConnections: ['legacy'] }
+            ? { externalConnections: ['legacy'], externalWrites }
             : undefined,
     },
   } as unknown as AppPluginApplication;
@@ -150,7 +154,7 @@ test('the external tables are chosen by «Manage tables» and read with a grant 
     '/visualBuilder/externalConnections',
   );
   expect(await connections.json()).toEqual({
-    data: [{ name: 'legacy', dialect: connection.dialect }],
+    data: [{ name: 'legacy', dialect: connection.dialect, writable: false }],
     meta: { total: 1 },
   });
 
@@ -254,4 +258,139 @@ test('the external tables are chosen by «Manage tables» and read with a grant 
     info: { title: 'Test', version: '1.0.0' },
   });
   expect(findApiDocumentSchemaProblems(document)).toEqual([]);
+});
+
+const send = (method: string, body: unknown) => ({
+  method,
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+test('the records of an external table are written only when allowed, granted and confirmed', async ({
+  connection,
+}) => {
+  const knex = await connection.client<Knex>();
+  await knex.schema.createTable('Fornecedores', (table) => {
+    table.increments('id').primary();
+    table.string('nome', 80).notNullable();
+  });
+  let holds: Holds = ['use', 'manage'];
+  const router = await application(connection, () => holds, ['legacy']);
+  const tables = (await (
+    await router.request('/visualBuilder/externalConnections/legacy/tables')
+  ).json()) as { data: { schema: string; tableName: string }[] };
+  const schema =
+    tables.data.find((table) => table.tableName === 'Fornecedores')?.schema ??
+    '';
+  await router.request(
+    '/visualBuilder/externalTables',
+    json({
+      connection: 'legacy',
+      tables: [{ schema, tableName: 'Fornecedores' }],
+    }),
+  );
+  const records = '/visualBuilder/externalData/legacyFornecedores/records';
+  const one = `${records}/${encodeURIComponent('[1]')}`;
+
+  holds = ['legacyFornecedores.read', 'legacyFornecedores.create'];
+  // A table nobody made writable answers that it cannot be written, whatever the grant.
+  const disabled = await router.request(
+    records,
+    json({ values: { nome: 'Acme' }, confirmed: true }),
+  );
+  expect(disabled.status).toBe(400);
+  expect(await disabled.json()).toMatchObject({
+    error: { reason: 'EXTERNAL_WRITES_DISABLED' },
+  });
+  expect(
+    (await (
+      await router.request('/visualBuilder/externalData/legacyFornecedores')
+    ).json()) as unknown,
+  ).toMatchObject({ data: { actions: [] } });
+
+  holds = ['use', 'manage'];
+  const patched = await router.request(
+    '/visualBuilder/externalTables/legacyFornecedores',
+    send('PATCH', { writable: true }),
+  );
+  expect(patched.status).toBe(200);
+  expect(await patched.json()).toMatchObject({ data: { writable: true } });
+
+  holds = ['legacyFornecedores.read', 'legacyFornecedores.create'];
+  expect(
+    await (
+      await router.request('/visualBuilder/externalData/legacyFornecedores')
+    ).json(),
+  ).toMatchObject({ data: { actions: ['create'] } });
+  // Without the person's confirmation nothing is written.
+  const unconfirmed = await router.request(
+    records,
+    json({ values: { nome: 'Acme' } }),
+  );
+  expect(unconfirmed.status).toBe(400);
+  expect(await unconfirmed.json()).toMatchObject({
+    error: { reason: 'CONFIRMATION_REQUIRED' },
+  });
+  expect(await knex('Fornecedores').select('nome')).toEqual([]);
+
+  const created = await router.request(
+    records,
+    json({ values: { nome: 'Acme' }, confirmed: true }),
+  );
+  expect(created.status).toBe(201);
+  expect(await created.json()).toEqual({
+    data: { key: '[1]', values: { id: 1, nome: 'Acme' } },
+  });
+  const invalidName = await router.request(
+    records,
+    json({ values: { nome: 'x'.repeat(81) }, confirmed: true }),
+  );
+  expect(invalidName.status).toBe(400);
+
+  // Changing and deleting need their own grants.
+  expect(
+    (
+      await router.request(
+        one,
+        send('PATCH', { values: { nome: 'Acme SA' }, confirmed: true }),
+      )
+    ).status,
+  ).toBe(403);
+  holds = [
+    'legacyFornecedores.read',
+    'legacyFornecedores.update',
+    'legacyFornecedores.delete',
+  ];
+  const updated = await router.request(
+    one,
+    send('PATCH', { values: { nome: 'Acme SA' }, confirmed: true }),
+  );
+  expect(await updated.json()).toEqual({
+    data: { key: '[1]', values: { id: 1, nome: 'Acme SA' } },
+  });
+  expect((await router.request(one, { method: 'DELETE' })).status).toBe(400);
+  expect(
+    (await router.request(`${one}?confirmed=true`, { method: 'DELETE' }))
+      .status,
+  ).toBe(204);
+  expect(await knex('Fornecedores').select('nome')).toEqual([]);
+
+  expect(
+    (
+      await router.request(
+        '/visualBuilder/externalTables/legacyFornecedores/changes',
+      )
+    ).status,
+  ).toBe(403);
+  holds = ['use', 'manage'];
+  const history = (await (
+    await router.request(
+      '/visualBuilder/externalTables/legacyFornecedores/changes',
+    )
+  ).json()) as { data: { action: string; actor?: string }[] };
+  expect(history.data.map(({ action, actor }) => ({ action, actor }))).toEqual([
+    { action: 'delete', actor: 'u-me' },
+    { action: 'update', actor: 'u-me' },
+    { action: 'create', actor: 'u-me' },
+  ]);
 });

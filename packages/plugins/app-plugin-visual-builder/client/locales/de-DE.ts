@@ -24,6 +24,9 @@ const deDE: VisualBuilderResource = {
     },
     externalTableActions: {
       read: 'Ansehen',
+      create: 'Erstellen',
+      update: 'Bearbeiten',
+      delete: 'Löschen',
     },
     externalFieldActions: {
       read: 'Ansehen',

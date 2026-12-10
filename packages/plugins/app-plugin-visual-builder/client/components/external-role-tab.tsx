@@ -6,7 +6,9 @@ import type { ReactElement } from 'react';
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
   EXTERNAL_FIELD_RESOURCE_TYPE,
+  EXTERNAL_TABLE_ACTIONS,
   EXTERNAL_TABLE_RESOURCE_TYPE,
+  type ExternalTableAction,
 } from '../../shared/external.js';
 import { useExternalTables } from '../external-api.js';
 import { externalErrorKey } from '../lib/external.js';
@@ -30,24 +32,51 @@ function readable(
   );
 }
 
+/** The actions the role holds on each external table, by its id. */
+type TableGrants = ReadonlyMap<string, ReadonlySet<ExternalTableAction>>;
+
+function tableGrantsOf(grants: readonly PermissionGrant[]): TableGrants {
+  const known = new Set<string>(EXTERNAL_TABLE_ACTIONS);
+  const result = new Map<string, Set<ExternalTableAction>>();
+  for (const grant of grants) {
+    if (grant.resource.type !== EXTERNAL_TABLE_RESOURCE_TYPE) continue;
+    const actions = result.get(grant.resource.id) ?? new Set();
+    for (const { action } of grant.actions)
+      if (known.has(action)) actions.add(action as ExternalTableAction);
+    if (actions.size) result.set(grant.resource.id, actions);
+  }
+  return result;
+}
+
+const byId = (left: string, right: string) =>
+  left === EVERY ? -1 : right === EVERY ? 1 : left.localeCompare(right);
+
 const grantsOf = (type: string, ids: ReadonlySet<string>): PermissionGrant[] =>
   [...ids]
-    .sort((left, right) =>
-      left === EVERY ? -1 : right === EVERY ? 1 : left.localeCompare(right),
-    )
+    .sort(byId)
     .map((id) => ({ resource: { type, id }, actions: [{ action: 'read' }] }));
+
+const tableGrantsList = (grants: TableGrants): PermissionGrant[] =>
+  [...grants.keys()].sort(byId).map((id) => ({
+    resource: { type: EXTERNAL_TABLE_RESOURCE_TYPE, id },
+    actions: EXTERNAL_TABLE_ACTIONS.filter((action) =>
+      grants.get(id)?.has(action),
+    ).map((action) => ({ action })),
+  }));
 
 /**
  * Roles and permissions › a role › External tables: which external tables the role may read, or every one, those
- * added later included; and which restricted columns it may see. Nothing is ever written to an external database, so
- * reading is the only action. The grants join the role's draft and are saved with it.
+ * added later included, and which it may also write; and which restricted columns it may see. Writing takes effect
+ * only on a table a manager made writable, of a connection the configuration lets the builder write, and always asks
+ * the person to confirm it. The grants join the role's draft and are saved with it.
  */
 export default function ExternalRoleTab(
   props: AuthorizationRoleTabProps,
 ): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const tables = useExternalTables();
-  const tableIds = readable(props.value, EXTERNAL_TABLE_RESOURCE_TYPE);
+  const tableGrants = tableGrantsOf(props.value);
+  const tableIds = new Set(tableGrants.keys());
   const fieldIds = readable(props.value, EXTERNAL_FIELD_RESOURCE_TYPE);
   const titles = new Map(
     (tables.data ?? []).map((table) => [table.name, table.title]),
@@ -83,10 +112,13 @@ export default function ExternalRoleTab(
     ...fieldTitles.keys(),
     ...[...fieldIds].filter((id) => tables.isSuccess && !fieldTitles.has(id)),
   ];
-  const change = (nextTables: Set<string>, nextFields: Set<string>) =>
+  const readOnly = new Map(
+    (tables.data ?? []).map((table) => [table.name, !!table.readOnlyReason]),
+  );
+  const change = (nextTables: TableGrants, nextFields: Set<string>) =>
     props.onChange(
       [
-        ...grantsOf(EXTERNAL_TABLE_RESOURCE_TYPE, nextTables),
+        ...tableGrantsList(nextTables),
         ...grantsOf(EXTERNAL_FIELD_RESOURCE_TYPE, nextFields),
       ],
       (resource) =>
@@ -94,6 +126,23 @@ export default function ExternalRoleTab(
           ? fieldLabel(resource.id)
           : label(resource.id),
     );
+  /** Writing needs reading: granting a write grants reading, and taking reading away takes the writes too. */
+  const toggleAction = (
+    id: string,
+    action: ExternalTableAction,
+    on: boolean,
+  ): TableGrants => {
+    const next = new Map(tableGrants);
+    const actions = new Set(next.get(id) ?? []);
+    if (on) {
+      actions.add(action);
+      actions.add('read');
+    } else if (action === 'read') actions.clear();
+    else actions.delete(action);
+    if (actions.size) next.set(id, actions);
+    else next.delete(id);
+    return next;
+  };
   const toggle = (ids: ReadonlySet<string>, id: string, on: boolean) => {
     const next = new Set(ids);
     if (on) next.add(id);
@@ -115,14 +164,19 @@ export default function ExternalRoleTab(
         <thead>
           <tr className='border-b text-left text-muted-foreground'>
             <th className='py-2 pr-3 font-medium'>{t('roleTab.table')}</th>
-            <th className='px-2 py-2 text-center font-medium'>
-              {t('access.externalTableActions.read')}
-            </th>
+            {EXTERNAL_TABLE_ACTIONS.map((action) => (
+              <th key={action} className='px-2 py-2 text-center font-medium'>
+                {t(`access.externalTableActions.${action}`)}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((id) => {
-            const inherited = id !== EVERY && tableIds.has(EVERY);
+            const holds = (action: ExternalTableAction) =>
+              tableGrants.get(id)?.has(action) ?? false;
+            const inherited = (action: ExternalTableAction) =>
+              id !== EVERY && (tableGrants.get(EVERY)?.has(action) ?? false);
             return (
               <tr key={id} className='border-b last:border-0'>
                 <td className='py-2 pr-3'>
@@ -133,21 +187,28 @@ export default function ExternalRoleTab(
                     </p>
                   ) : null}
                 </td>
-                <td className='px-2 py-2 text-center'>
-                  <input
-                    type='checkbox'
-                    className='size-4'
-                    aria-label={`${label(id)}: ${t('access.externalTableActions.read')}`}
-                    checked={tableIds.has(id) || inherited}
-                    disabled={!props.editable || inherited}
-                    onChange={(event) =>
-                      change(
-                        toggle(tableIds, id, event.target.checked),
-                        fieldIds,
-                      )
-                    }
-                  />
-                </td>
+                {EXTERNAL_TABLE_ACTIONS.map((action) => (
+                  <td key={action} className='px-2 py-2 text-center'>
+                    <input
+                      type='checkbox'
+                      className='size-4'
+                      aria-label={`${label(id)}: ${t(`access.externalTableActions.${action}`)}`}
+                      checked={holds(action) || inherited(action)}
+                      disabled={
+                        !props.editable ||
+                        inherited(action) ||
+                        // A view or a table without a primary key can never be written.
+                        (action !== 'read' && readOnly.get(id) === true)
+                      }
+                      onChange={(event) =>
+                        change(
+                          toggleAction(id, action, event.target.checked),
+                          fieldIds,
+                        )
+                      }
+                    />
+                  </td>
+                ))}
               </tr>
             );
           })}
@@ -181,7 +242,7 @@ export default function ExternalRoleTab(
                       disabled={!props.editable}
                       onChange={(event) =>
                         change(
-                          tableIds,
+                          tableGrants,
                           toggle(fieldIds, id, event.target.checked),
                         )
                       }

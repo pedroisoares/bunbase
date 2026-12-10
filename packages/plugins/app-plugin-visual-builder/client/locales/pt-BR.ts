@@ -24,6 +24,9 @@ const ptBR: VisualBuilderResource = {
     },
     externalTableActions: {
       read: 'Ver',
+      create: 'Criar',
+      update: 'Editar',
+      delete: 'Excluir',
     },
     externalFieldActions: {
       read: 'Ver',

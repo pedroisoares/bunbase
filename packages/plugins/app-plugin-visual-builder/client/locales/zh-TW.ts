@@ -23,6 +23,9 @@ const zhTW: VisualBuilderResource = {
     },
     externalTableActions: {
       read: '檢視',
+      create: '建立',
+      update: '編輯',
+      delete: '刪除',
     },
     externalFieldActions: {
       read: '檢視',

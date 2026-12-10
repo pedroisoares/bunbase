@@ -24,6 +24,9 @@ const frFR: VisualBuilderResource = {
     },
     externalTableActions: {
       read: 'Voir',
+      create: 'Créer',
+      update: 'Modifier',
+      delete: 'Supprimer',
     },
     externalFieldActions: {
       read: 'Voir',

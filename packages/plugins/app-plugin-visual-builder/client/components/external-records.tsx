@@ -1,5 +1,13 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useMemo, useState, type FormEvent, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
@@ -18,10 +26,15 @@ import {
   type ExternalDataTable,
 } from '../external-api.js';
 import { externalCell, externalErrorKey } from '../lib/external.js';
+import {
+  ExternalRecordDelete,
+  ExternalRecordForm,
+} from './external-record-write.js';
 import { Button } from './ui/button.js';
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from './ui/dialog.js';
@@ -70,6 +83,10 @@ function RecordDialog(props: {
   readonly record: ExternalRecord;
   readonly labels: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly title: string;
+  readonly canUpdate: boolean;
+  readonly canDelete: boolean;
+  readonly onEdit: () => void;
+  readonly onDelete: () => void;
   readonly onClose: () => void;
 }): ReactElement {
   const { t, i18n } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -98,14 +115,32 @@ function RecordDialog(props: {
             </div>
           ))}
         </dl>
+        {props.canUpdate || props.canDelete ? (
+          <DialogFooter>
+            {props.canDelete ? (
+              <Button variant='destructive' onClick={props.onDelete}>
+                <Trash2 data-icon='inline-start' />
+                {t('external.write.delete')}
+              </Button>
+            ) : null}
+            {props.canUpdate ? (
+              <Button onClick={props.onEdit}>
+                <Pencil data-icon='inline-start' />
+                {t('external.write.edit')}
+              </Button>
+            ) : null}
+          </DialogFooter>
+        ) : null}
       </DialogContent>
     </Dialog>
   );
 }
 
 /**
- * The records of an external table, read-only: a page at a time, ordered and filtered only by fields the database can
- * look up quickly, because the table may hold millions of records. A record opens with all its fields.
+ * The records of an external table: a page at a time, ordered and filtered only by fields the database can
+ * look up quickly, because the table may hold millions of records. A record opens with all its fields. Where the
+ * reader may write, records are created, edited and deleted through the critical action alert, which always asks
+ * them to confirm before the external database changes.
  */
 export function ExternalRecords(props: {
   readonly table: ExternalDataTable;
@@ -137,6 +172,12 @@ export function ExternalRecords(props: {
     value: string;
   }>({ field: filterFields[0]?.name ?? '', operator: 'eq', value: '' });
   const [open, setOpen] = useState<ExternalRecord>();
+  const [writing, setWriting] = useState<
+    | { readonly kind: 'create' }
+    | { readonly kind: 'update' | 'delete'; readonly record: ExternalRecord }
+  >();
+  const actions = new Set(table.actions);
+  const [done, setDone] = useState<string>();
 
   const cursor = cursors.at(-1);
   const records = useExternalRecords(table.name, {
@@ -170,7 +211,24 @@ export function ExternalRecords(props: {
 
   return (
     <div className='space-y-3'>
+      {done ? (
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t(done)}
+        </p>
+      ) : null}
       <div className='flex flex-wrap items-end gap-2'>
+        {actions.has('create') ? (
+          <Button
+            size='sm'
+            onClick={() => {
+              setDone(undefined);
+              setWriting({ kind: 'create' });
+            }}
+          >
+            <Plus data-icon='inline-start' />
+            {t('external.write.new')}
+          </Button>
+        ) : null}
         {sortFields.length ? (
           <label className='grid gap-1 text-sm'>
             {t('external.records.sort')}
@@ -396,7 +454,53 @@ export function ExternalRecords(props: {
           record={open}
           labels={records.data.labels}
           title={titleOf(open)}
+          canUpdate={actions.has('update')}
+          canDelete={actions.has('delete')}
+          onEdit={() => {
+            setDone(undefined);
+            setWriting({ kind: 'update', record: open });
+            setOpen(undefined);
+          }}
+          onDelete={() => {
+            setDone(undefined);
+            setWriting({ kind: 'delete', record: open });
+            setOpen(undefined);
+          }}
           onClose={() => setOpen(undefined)}
+        />
+      ) : null}
+
+      {writing?.kind === 'create' ? (
+        <ExternalRecordForm
+          table={table}
+          onDone={() => {
+            setWriting(undefined);
+            setDone('external.write.created');
+            restart();
+          }}
+          onClose={() => setWriting(undefined)}
+        />
+      ) : writing?.kind === 'update' ? (
+        <ExternalRecordForm
+          table={table}
+          record={writing.record}
+          recordTitle={titleOf(writing.record)}
+          onDone={() => {
+            setWriting(undefined);
+            setDone('external.write.updated');
+          }}
+          onClose={() => setWriting(undefined)}
+        />
+      ) : writing?.kind === 'delete' ? (
+        <ExternalRecordDelete
+          table={table}
+          record={writing.record}
+          recordTitle={titleOf(writing.record)}
+          onDone={() => {
+            setWriting(undefined);
+            setDone('external.write.deleted');
+          }}
+          onClose={() => setWriting(undefined)}
         />
       ) : null}
     </div>

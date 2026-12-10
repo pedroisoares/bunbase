@@ -570,9 +570,11 @@ export function mergeChoices(
     fields[name] = { ...fields[name], ...choice };
   const title = patch.title ?? kept.title;
   const description = patch.description ?? kept.description;
+  const writable = patch.writable ?? kept.writable;
   return {
     ...(title !== undefined ? { title } : {}),
     ...(description !== undefined ? { description } : {}),
+    ...(writable !== undefined ? { writable } : {}),
     ...(Object.keys(fields).length ? { fields } : {}),
   };
 }

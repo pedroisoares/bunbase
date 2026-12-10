@@ -24,6 +24,9 @@ const idID: VisualBuilderResource = {
     },
     externalTableActions: {
       read: 'Lihat',
+      create: 'Buat',
+      update: 'Ubah',
+      delete: 'Hapus',
     },
     externalFieldActions: {
       read: 'Lihat',

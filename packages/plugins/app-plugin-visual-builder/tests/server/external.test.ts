@@ -387,6 +387,7 @@ describe('inferring an external table from its schema', () => {
 function externalOf(
   connection: DatabaseConnection,
   allowed: readonly string[] = ['legacy'],
+  writable: readonly string[] = [],
 ) {
   return new VisualBuilderExternalTables(
     () => connection,
@@ -402,6 +403,7 @@ function externalOf(
         other: { dialect: connection.dialect, schemaManagement: 'external' },
       } as never,
       allowed,
+      writable,
     }),
   );
 }
@@ -441,8 +443,12 @@ describe('external tables', () => {
         name: 'legacy',
         dialect: connection.dialect,
         ...(connection.dialect === 'sqlite' ? {} : { databaseName: 'erp' }),
+        writable: false,
       },
     ]);
+    expect(
+      externalOf(connection, ['legacy'], ['legacy']).connections()[0]?.writable,
+    ).toBe(true);
     expect(externalOf(connection, ['main', 'missing']).connections()).toEqual(
       [],
     );
@@ -691,6 +697,188 @@ describe('external tables', () => {
     );
     // The external table itself is untouched.
     expect(await knex.schema.hasTable('Clientes')).toBe(true);
+  });
+
+  test('writes one record at a time, checked against the inferred rules, and keeps a history', async ({
+    connection,
+  }) => {
+    const knex = await legacySchema(connection);
+    const readOnly = externalOf(connection);
+    const schema =
+      (await readOnly.physicalTables('legacy')).tables[0]?.schema ?? '';
+    await readOnly.register('legacy', [
+      { schema, tableName: 'Clientes' },
+      { schema, tableName: 'pedidos' },
+    ]);
+    const everyone = { hidden: new Set<string>() };
+
+    // Writing is refused until the connection is listed and a manager makes the table writable.
+    expect(
+      await reason(
+        readOnly.create('legacyClientes', { Nome: 'Ana' }, everyone),
+      ),
+    ).toBe('EXTERNAL_WRITES_DISABLED');
+    expect(
+      await reason(readOnly.update('legacyClientes', { writable: true })),
+    ).toBe('EXTERNAL_WRITES_DISABLED');
+    const external = externalOf(connection, ['legacy'], ['legacy']);
+    expect(
+      await reason(
+        external.create('legacyClientes', { Nome: 'Ana' }, everyone),
+      ),
+    ).toBe('EXTERNAL_WRITES_DISABLED');
+    expect(
+      (await external.update('legacyClientes', { writable: true })).writable,
+    ).toBe(true);
+    await external.update('legacyPedidos', { writable: true });
+    // Another change to the table keeps it writable.
+    expect(
+      (await external.update('legacyClientes', { title: 'Clientes' })).writable,
+    ).toBe(true);
+
+    const ana = await external.create(
+      'legacyClientes',
+      { Nome: 'Ana', email: 'ana@example.com' },
+      everyone,
+      'user-1',
+    );
+    expect(ana).toMatchObject({
+      key: '[1]',
+      values: { ClienteID: 1, Nome: 'Ana', email: 'ana@example.com' },
+    });
+
+    // Every value is checked before the database sees it.
+    const invalidWrites: Record<string, unknown>[] = [
+      { email: 'bia@example.com' },
+      { Nome: 'x'.repeat(121) },
+      { Nome: 'Bia', ClienteID: 7 },
+      { Nome: 'Bia', nada: 1 },
+      { Nome: null },
+    ];
+    for (const values of invalidWrites)
+      expect(
+        await reason(
+          external.create('legacyClientes', values as never, everyone),
+        ),
+      ).toBe('INVALID_INPUT');
+    // A restricted column the writer may not read is one the table does not have, to them.
+    expect(
+      await reason(
+        external.create(
+          'legacyClientes',
+          { Nome: 'Bia', senha: 'x' },
+          { hidden: new Set(['senha']) },
+        ),
+      ),
+    ).toBe('INVALID_INPUT');
+    expect(
+      await reason(
+        external.create(
+          'legacyClientes',
+          { Nome: 'Bia', email: 'ana@example.com' },
+          everyone,
+        ),
+      ),
+    ).toBe('EXTERNAL_DUPLICATE');
+
+    const pedido = await external.create(
+      'legacyPedidos',
+      { cliente_id: 1, total: '10.50' },
+      everyone,
+      'user-1',
+    );
+    expect(pedido).toMatchObject({
+      key: '[1]',
+      values: { id: 1, cliente_id: 1, situacao: 'aberto' },
+    });
+    expect(Number(pedido.values.total)).toBe(10.5);
+    expect(
+      await reason(
+        external.create(
+          'legacyPedidos',
+          { cliente_id: 1, total: 'dez' },
+          everyone,
+        ),
+      ),
+    ).toBe('INVALID_INPUT');
+    if (connection.dialect !== 'sqlite')
+      expect(
+        await reason(
+          external.create(
+            'legacyPedidos',
+            { cliente_id: 999, total: 1 },
+            everyone,
+          ),
+        ),
+      ).toBe('EXTERNAL_REFERENCE');
+
+    const changed = await external.change(
+      'legacyPedidos',
+      '[1]',
+      { situacao: 'fechado', obs: 'Pago' },
+      everyone,
+      'user-2',
+    );
+    expect(changed.values).toMatchObject({ situacao: 'fechado', obs: 'Pago' });
+    expect(
+      await reason(
+        external.change('legacyPedidos', '[1]', { id: 5 }, everyone),
+      ),
+    ).toBe('INVALID_INPUT');
+    expect(
+      await reason(external.change('legacyPedidos', '[1]', {}, everyone)),
+    ).toBe('INVALID_INPUT');
+    expect(
+      await reason(
+        external.change('legacyPedidos', '[99]', { obs: 'x' }, everyone),
+      ),
+    ).toBe('RECORD_NOT_FOUND');
+
+    if (connection.dialect !== 'sqlite')
+      expect(
+        await reason(external.destroy('legacyClientes', '[1]', everyone)),
+      ).toBe('EXTERNAL_REFERENCE');
+    await external.destroy('legacyPedidos', '[1]', everyone, 'user-2');
+    expect(
+      await reason(external.record('legacyPedidos', '[1]', everyone)),
+    ).toBe('RECORD_NOT_FOUND');
+    expect(
+      await reason(external.destroy('legacyPedidos', '[1]', everyone)),
+    ).toBe('RECORD_NOT_FOUND');
+    expect(await knex('pedidos').count({ n: '*' })).toEqual([
+      { n: expect.anything() as unknown },
+    ]);
+
+    const history = await external.changes('legacyPedidos');
+    expect(
+      history.changes.map(({ action, key, actor }) => ({
+        action,
+        key,
+        actor,
+      })),
+    ).toEqual([
+      { action: 'delete', key: '[1]', actor: 'user-2' },
+      { action: 'update', key: '[1]', actor: 'user-2' },
+      { action: 'create', key: '[1]', actor: 'user-1' },
+    ]);
+    expect(history.changes[1]).toMatchObject({
+      before: { situacao: 'aberto', obs: null },
+      after: { situacao: 'fechado', obs: 'Pago' },
+    });
+    expect(history.changes[0]?.before).toMatchObject({
+      id: 1,
+      situacao: 'fechado',
+    });
+    const first = await external.changes('legacyPedidos', { pageSize: 2 });
+    expect(first.changes).toHaveLength(2);
+    expect(
+      (
+        await external.changes('legacyPedidos', {
+          pageSize: 2,
+          before: first.next ?? 0,
+        })
+      ).changes.map((change) => change.action),
+    ).toEqual(['create']);
   });
 });
 

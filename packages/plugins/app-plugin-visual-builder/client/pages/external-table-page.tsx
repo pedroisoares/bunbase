@@ -5,7 +5,10 @@ import { useState, type ReactElement } from 'react';
 import { useNavigate, useParams, useResolvedPath } from 'react-router';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import type { ExternalTableCheck } from '../../shared/external.js';
+import type {
+  ExternalFieldView,
+  ExternalTableCheck,
+} from '../../shared/external.js';
 import { useVisualBuilderMe } from '../api.js';
 import { ExternalFieldRules } from '../components/external-field-rules.js';
 import { ExternalDataRecords } from '../components/external-records.js';
@@ -20,8 +23,251 @@ import {
   DialogTitle,
 } from '../components/ui/dialog.js';
 import { Input } from '../components/ui/input.js';
-import { useExternalTable, useExternalTableAction } from '../external-api.js';
-import { externalErrorKey } from '../lib/external.js';
+import {
+  useExternalChanges,
+  useExternalConnections,
+  useExternalTable,
+  useExternalTableAction,
+} from '../external-api.js';
+import { externalCell, externalErrorKey } from '../lib/external.js';
+
+/**
+ * Whether the table's records may be written. Allowing it goes through a critical action alert: roles granted
+ * create, edit or delete then change another system's database directly.
+ */
+function WritingPanel(props: {
+  readonly table: ExternalTableCheck;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const action = useExternalTableAction();
+  const connections = useExternalConnections();
+  const [confirming, setConfirming] = useState(false);
+  const [understood, setUnderstood] = useState(false);
+  const { table } = props;
+  const connectionWritable =
+    connections.data?.find((connection) => connection.name === table.connection)
+      ?.writable === true;
+  const set = (writable: boolean) =>
+    action.mutate(
+      { type: 'update', table: table.name, patch: { writable } },
+      { onSuccess: () => setConfirming(false) },
+    );
+  return (
+    <div className='space-y-2 rounded-lg border p-3 text-sm'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <div className='min-w-0'>
+          <p className='font-medium'>{t('external.writing.title')}</p>
+          <p className='text-muted-foreground'>
+            {table.readOnlyReason
+              ? t(`external.readOnly.${table.readOnlyReason}`)
+              : connections.isSuccess && !connectionWritable
+                ? t('external.writing.connectionBlocked', {
+                    connection: table.connection,
+                  })
+                : t(
+                    table.writable
+                      ? 'external.writing.on'
+                      : 'external.writing.off',
+                  )}
+          </p>
+        </div>
+        {table.writable ? (
+          <Button
+            size='sm'
+            variant='outline'
+            disabled={action.isPending}
+            onClick={() => set(false)}
+          >
+            {t('external.writing.disable')}
+          </Button>
+        ) : (
+          <Button
+            size='sm'
+            variant='destructive'
+            disabled={
+              action.isPending || !!table.readOnlyReason || !connectionWritable
+            }
+            onClick={() => {
+              setUnderstood(false);
+              setConfirming(true);
+            }}
+          >
+            {t('external.writing.enable')}
+          </Button>
+        )}
+      </div>
+      {action.isError && !confirming ? (
+        <p role='alert' className='text-destructive'>
+          {t(externalErrorKey(action.error))}
+        </p>
+      ) : null}
+      {confirming ? (
+        <Dialog
+          open
+          onOpenChange={(open) =>
+            open || action.isPending ? undefined : setConfirming(false)
+          }
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className='flex items-center gap-2 text-destructive'>
+                <TriangleAlert aria-hidden className='size-5 shrink-0' />
+                {t('external.writing.confirmTitle', { title: table.title })}
+              </DialogTitle>
+              <DialogDescription>
+                {t('external.writing.confirmDescription')}
+              </DialogDescription>
+            </DialogHeader>
+            <div
+              role='alert'
+              className='rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive'
+            >
+              {t('external.write.critical.warning')}
+            </div>
+            <label className='flex items-start gap-2 text-sm font-medium'>
+              <input
+                type='checkbox'
+                className='mt-0.5 size-4'
+                checked={understood}
+                onChange={(event) => setUnderstood(event.target.checked)}
+              />
+              {t('external.write.critical.acknowledge')}
+            </label>
+            {action.isError ? (
+              <p role='alert' className='text-sm text-destructive'>
+                {t(externalErrorKey(action.error))}
+              </p>
+            ) : null}
+            <DialogFooter>
+              <Button
+                variant='outline'
+                disabled={action.isPending}
+                onClick={() => setConfirming(false)}
+              >
+                {t('external.write.cancel')}
+              </Button>
+              <Button
+                variant='destructive'
+                disabled={!understood || action.isPending}
+                onClick={() => set(true)}
+              >
+                {t('external.writing.enable')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}
+
+/** The table's history of writes, newest first: who created, changed or deleted which record, and the values. */
+function HistoryPanel(props: {
+  readonly table: ExternalTableCheck;
+}): ReactElement {
+  const { t, i18n } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const [pages, setPages] = useState<readonly number[]>([]);
+  const changes = useExternalChanges(props.table.name, pages.at(-1));
+  const fields = new Map<string, ExternalFieldView>(
+    props.table.fields.map((field) => [field.name, field]),
+  );
+  const words = { yes: t('external.yes'), no: t('external.no') };
+  const shown = (name: string, value: unknown) => {
+    const field = fields.get(name);
+    const text = field
+      ? externalCell(field, value as never, undefined, words, i18n.language)
+      : typeof value === 'string'
+        ? value
+        : (JSON.stringify(value) ?? '');
+    return text || t('external.write.empty');
+  };
+  if (changes.isError)
+    return (
+      <p role='alert' className='text-sm text-destructive'>
+        {t(externalErrorKey(changes.error))}
+      </p>
+    );
+  if (changes.isPending)
+    return (
+      <p role='status' className='text-sm text-muted-foreground'>
+        {t('page.loading')}
+      </p>
+    );
+  if (!changes.data.changes.length)
+    return (
+      <p className='py-6 text-center text-sm text-muted-foreground'>
+        {t('external.history.empty')}
+      </p>
+    );
+  return (
+    <div className='space-y-3'>
+      <ul className='divide-y text-sm'>
+        {changes.data.changes.map((change) => {
+          const names = [
+            ...new Set([
+              ...Object.keys(change.before ?? {}),
+              ...Object.keys(change.after ?? {}),
+            ]),
+          ];
+          return (
+            <li key={change.id} className='space-y-1 py-2'>
+              <p>
+                <span className='font-medium'>
+                  {t(`external.history.actions.${change.action}`, {
+                    key: change.key,
+                  })}
+                </span>
+                <span className='text-muted-foreground'>
+                  {' · '}
+                  {new Date(change.at).toLocaleString(i18n.language)}
+                  {change.actor
+                    ? ` · ${t('external.history.by', { actor: change.actor })}`
+                    : ''}
+                </span>
+              </p>
+              <ul className='text-xs text-muted-foreground'>
+                {names.map((name) => (
+                  <li key={name}>
+                    <span className='font-medium text-foreground'>
+                      {fields.get(name)?.title ?? name}
+                    </span>
+                    {': '}
+                    {change.action === 'create'
+                      ? shown(name, change.after?.[name])
+                      : change.action === 'delete'
+                        ? shown(name, change.before?.[name])
+                        : `${shown(name, change.before?.[name])} → ${shown(name, change.after?.[name])}`}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+      <div className='flex justify-end gap-2'>
+        <Button
+          size='sm'
+          variant='outline'
+          disabled={!pages.length}
+          onClick={() => setPages(pages.slice(0, -1))}
+        >
+          {t('external.records.previous')}
+        </Button>
+        <Button
+          size='sm'
+          variant='outline'
+          disabled={changes.data.next === undefined || changes.isFetching}
+          onClick={() => {
+            const next = changes.data.next;
+            if (next !== undefined) setPages([...pages, next]);
+          }}
+        >
+          {t('external.records.next')}
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 /** Confirms that the builder stops showing an external table, once its name is typed; the external database keeps it. */
 function RemoveDialog(props: {
@@ -234,8 +480,8 @@ function FieldsPanel(props: {
 
 /**
  * Visual builder › an external table: where its records come from, the rules inferred from its schema, whether the
- * schema still matches, and its records, read-only. With «Manage tables» a field is restricted or hidden, the schema
- * refreshed, and the table removed from the builder.
+ * schema still matches, and its records. With «Manage tables» a field is restricted or hidden, writing allowed after
+ * a critical action alert, the history of writes read, the schema refreshed, and the table removed from the builder.
  */
 export default function ExternalTablePage(): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -245,7 +491,7 @@ export default function ExternalTablePage(): ReactElement {
   const table = useExternalTable(name);
   const me = useVisualBuilderMe();
   const manage = me.data?.manageTables === true;
-  const [view, setView] = useState<'fields' | 'records'>('fields');
+  const [view, setView] = useState<'fields' | 'records' | 'history'>('fields');
   const [removing, setRemoving] = useState(false);
   usePageBreadcrumb([
     { label: t('page.title'), to: listPath },
@@ -274,7 +520,11 @@ export default function ExternalTablePage(): ReactElement {
         <div className='min-w-0'>
           <h1 className='flex flex-wrap items-center gap-2 font-heading text-2xl font-semibold tracking-[-0.035em]'>
             {data.title}
-            <Badge variant='outline'>{t('external.readOnlyBadge')}</Badge>
+            {data.writable ? (
+              <Badge variant='destructive'>{t('external.writableBadge')}</Badge>
+            ) : (
+              <Badge variant='outline'>{t('external.readOnlyBadge')}</Badge>
+            )}
           </h1>
           <p className='mt-1 text-sm text-muted-foreground'>
             <code className='text-xs'>{data.name}</code>
@@ -304,8 +554,13 @@ export default function ExternalTablePage(): ReactElement {
 
       <SchemaState table={data} manage={manage} />
 
+      {manage ? <WritingPanel table={data} /> : null}
+
       <div role='tablist' className='flex gap-1 border-b'>
-        {(['fields', 'records'] as const).map((tab) => (
+        {(manage
+          ? (['fields', 'records', 'history'] as const)
+          : (['fields', 'records'] as const)
+        ).map((tab) => (
           <button
             key={tab}
             type='button'
@@ -320,7 +575,9 @@ export default function ExternalTablePage(): ReactElement {
             }
             onClick={() => setView(tab)}
           >
-            {t(`table.tabs.${tab}`)}
+            {tab === 'history'
+              ? t('external.history.tab')
+              : t(`table.tabs.${tab}`)}
           </button>
         ))}
       </div>
@@ -333,6 +590,8 @@ export default function ExternalTablePage(): ReactElement {
       >
         {view === 'records' ? (
           <ExternalDataRecords name={data.name} />
+        ) : view === 'history' ? (
+          <HistoryPanel table={data} />
         ) : (
           <FieldsPanel table={data} manage={manage} />
         )}

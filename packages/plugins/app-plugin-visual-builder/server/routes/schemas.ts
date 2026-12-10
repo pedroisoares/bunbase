@@ -45,14 +45,19 @@ import { MAX_DEFAULT_TEXT, type FieldDefault } from '../../shared/defaults.js';
 import {
   EXTERNAL_FIELD_KINDS,
   EXTERNAL_OPERATORS,
+  EXTERNAL_WRITE_ACTIONS,
+  MAX_EXTERNAL_CHANGES_PAGE_SIZE,
   MAX_EXTERNAL_CONDITIONS,
   MAX_EXTERNAL_PAGE_SIZE,
   MAX_REGISTER_TABLES,
+  type ExternalChangeView,
   type ExternalCondition,
   type ExternalConnectionView,
+  type ExternalDataTableView,
   type ExternalFieldChoice,
   type ExternalFieldView,
   type ExternalRecord,
+  type ExternalRecordWrite,
   type ExternalTableCheck,
   type ExternalTableChoice,
   type ExternalTableDraft,
@@ -2492,7 +2497,7 @@ export const FieldRenameResultSchema: z.ZodType<FieldRenameResult> = z
   })
   .meta({ ref: 'VisualBuilderFieldRenameResult' });
 
-// External tables: tables of a database another system owns, read only.
+// External tables: tables of a database another system owns.
 
 const ExternalConnectionName = z
   .string()
@@ -2540,6 +2545,10 @@ export const ExternalConnectionSchema: z.ZodType<ExternalConnectionView> = z
     name: z.string(),
     dialect: z.string(),
     databaseName: z.string().optional(),
+    writable: z.boolean().meta({
+      description:
+        'Listed in `visualBuilder.externalWrites`, so its tables may be made writable.',
+    }),
   })
   .meta({ ref: 'VisualBuilderExternalConnection' });
 
@@ -2652,6 +2661,10 @@ export const ExternalTableDraftSchema: z.ZodType<ExternalTableDraft> = z
 const externalViewShape = {
   ...externalDraftShape,
   name: z.string(),
+  writable: z.boolean().meta({
+    description:
+      'A manager allowed writing its records; writing also needs its connection listed in `visualBuilder.externalWrites` and a role granted the action.',
+  }),
   createdAt: z.string(),
   updatedAt: z.string(),
 };
@@ -2710,6 +2723,10 @@ export const ExternalTablePatchSchema: z.ZodType<ExternalTablePatch> =
   z.strictObject({
     title: z.string().trim().min(1).max(200).optional(),
     description: z.string().max(1000).optional(),
+    writable: z.boolean().optional().meta({
+      description:
+        'Allows writing its records. Refused for a view, a table without a primary key, or a connection not listed in `visualBuilder.externalWrites`.',
+    }),
     fields: ExternalFieldChoices,
   });
 
@@ -2791,17 +2808,7 @@ export const ExternalRecordsMetaSchema: z.ZodType<{
   }),
 });
 
-export const ExternalDataTableSchema: z.ZodType<
-  Pick<
-    ExternalTableView,
-    | 'name'
-    | 'title'
-    | 'description'
-    | 'primaryKey'
-    | 'readOnlyReason'
-    | 'fields'
-  >
-> = z
+export const ExternalDataTableSchema: z.ZodType<ExternalDataTableView> = z
   .object({
     name: z.string(),
     title: z.string(),
@@ -2809,5 +2816,75 @@ export const ExternalDataTableSchema: z.ZodType<
     primaryKey: z.array(z.string()),
     readOnlyReason: z.enum(['view', 'noPrimaryKey']).optional(),
     fields: z.array(ExternalFieldSchema),
+    actions: z.array(z.enum(EXTERNAL_WRITE_ACTIONS)).meta({
+      description:
+        'The writes the caller may make now: the table and its connection allow writing, and their role grants these.',
+    }),
   })
   .meta({ ref: 'VisualBuilderExternalDataTable' });
+
+const ExternalValueSchema = z.union([
+  z.string().max(1_000_000),
+  z.number(),
+  z.boolean(),
+  z.null(),
+]);
+
+export const ExternalRecordWriteSchema: z.ZodType<ExternalRecordWrite> =
+  z.strictObject({
+    values: z.record(PhysicalName, ExternalValueSchema).meta({
+      description:
+        'The values by field name. A field the database fills is never written, nor the primary key of a record that exists.',
+    }),
+    confirmed: z.boolean().optional().meta({
+      description:
+        "Must be `true`: the person writing acknowledged that the write changes another system's database directly. Without it the write is refused with `CONFIRMATION_REQUIRED`.",
+    }),
+  });
+
+export const ExternalWriteConfirmQuery: z.ZodType<{ confirmed?: string }> =
+  z.strictObject({
+    confirmed: z.string().max(5).optional().meta({
+      description:
+        "Must be `true`: the person deleting acknowledged that it changes another system's database directly.",
+    }),
+  });
+
+export const ExternalChangesQuery: z.ZodType<
+  { pageSize: number; before?: number },
+  unknown
+> = z.strictObject({
+  pageSize: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_EXTERNAL_CHANGES_PAGE_SIZE)
+    .default(20),
+  before: z.coerce.number().int().min(1).optional().meta({
+    description: 'The `meta.next` of the page before, to read the next one.',
+  }),
+});
+
+export const ExternalChangeSchema: z.ZodType<ExternalChangeView> = z
+  .object({
+    id: z.number().int(),
+    table: z.string(),
+    action: z.enum(EXTERNAL_WRITE_ACTIONS),
+    key: z.string(),
+    before: z.record(z.string(), ExternalValueSchema).optional(),
+    after: z.record(z.string(), ExternalValueSchema).optional(),
+    actor: z
+      .string()
+      .optional()
+      .meta({ description: 'The user who wrote it.' }),
+    at: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderExternalChange' });
+
+export const ExternalChangesMetaSchema: z.ZodType<{ next?: number }> = z.object(
+  {
+    next: z.number().int().optional().meta({
+      description: 'Where the next page starts; absent on the last page.',
+    }),
+  },
+);

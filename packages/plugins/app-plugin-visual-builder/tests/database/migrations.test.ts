@@ -423,3 +423,26 @@ describeMigration('202612100100_visual_builder_create_external_tables', {
     await expectCollection('visualBuilderExternalTables').not.toExist();
   },
 });
+
+describeMigration('202612100200_visual_builder_create_external_changes', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderExternalChanges').toExist();
+    await expectCollection('visualBuilderExternalChanges').toHaveField(
+      'recordKey',
+      { type: 'string', nullable: false },
+    );
+    await expectCollection('visualBuilderExternalChanges').toHaveField(
+      'valuesBefore',
+      { type: 'json', nullable: true },
+    );
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderExternalChanges').not.toExist();
+  },
+});
