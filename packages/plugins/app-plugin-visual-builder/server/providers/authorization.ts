@@ -25,6 +25,12 @@ import {
   TABLE_ACTIONS,
   TABLE_RESOURCE_TYPE,
 } from '../../shared/data.js';
+import {
+  EXTERNAL_FIELD_ACTIONS,
+  EXTERNAL_FIELD_RESOURCE_TYPE,
+  EXTERNAL_TABLE_ACTIONS,
+  EXTERNAL_TABLE_RESOURCE_TYPE,
+} from '../../shared/external.js';
 
 export function registerVisualBuilderAccess(authz: AppAuthorization): void {
   authz.ui.sections.add({
@@ -60,6 +66,22 @@ export function registerVisualBuilderAccess(authz: AppAuthorization): void {
     actions: FIELD_ACTIONS.map((name) => ({
       name,
       title: accessText(`fieldActions.${name}`),
+    })),
+  });
+  // The records of the external tables, which are only read: a grant names one external table, or `*` for all.
+  authz.resourceTypes.add({
+    type: EXTERNAL_TABLE_RESOURCE_TYPE,
+    actions: EXTERNAL_TABLE_ACTIONS.map((name) => ({
+      name,
+      title: accessText(`externalTableActions.${name}`),
+    })),
+  });
+  // The restricted columns of the external tables, `{table}.{field}`.
+  authz.resourceTypes.add({
+    type: EXTERNAL_FIELD_RESOURCE_TYPE,
+    actions: EXTERNAL_FIELD_ACTIONS.map((name) => ({
+      name,
+      title: accessText(`externalFieldActions.${name}`),
     })),
   });
 }

@@ -28,11 +28,13 @@ describe('visual builder routes', () => {
   it('registers the builder page in System settings with its table and page editors, all behind «Visual builder · Use»', () => {
     const routes = pluginRoutes();
     expect(routes.map(({ name }) => name).sort()).toEqual([
+      'builderExternalTable',
       'builderPage',
       'builderPages',
       'builderPublicForm',
       'builderRecordPage',
       'visualBuilder',
+      'visualBuilderExternalTable',
       'visualBuilderPage',
       'visualBuilderTable',
     ]);
@@ -57,6 +59,14 @@ describe('visual builder routes', () => {
     expect(editor).toMatchObject({
       id: `${VISUAL_BUILDER_PACKAGE}:visualBuilderPage`,
       path: '/settings/visual-builder/pages/:page',
+      authz: BUILDER_USE,
+    });
+    expect(
+      routes.find(({ name }) => name === 'visualBuilderExternalTable'),
+    ).toMatchObject({
+      id: `${VISUAL_BUILDER_PACKAGE}:visualBuilderExternalTable`,
+      path: '/settings/visual-builder/external/:table',
+      presentation: { kind: 'child-page' },
       authz: BUILDER_USE,
     });
   });
@@ -87,6 +97,14 @@ describe('visual builder routes', () => {
     expect(recordPage).toMatchObject({
       id: `${VISUAL_BUILDER_PACKAGE}:builderRecordPage`,
       path: '/pages/:page/:record',
+      presentation: { kind: 'child-page' },
+      authz: index!.authz,
+    });
+    expect(
+      routes.find(({ name }) => name === 'builderExternalTable'),
+    ).toMatchObject({
+      id: `${VISUAL_BUILDER_PACKAGE}:builderExternalTable`,
+      path: '/pages/external/:table',
       presentation: { kind: 'child-page' },
       authz: index!.authz,
     });

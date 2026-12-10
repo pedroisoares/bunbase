@@ -400,3 +400,26 @@ describeMigration('202612010180_visual_builder_add_field_limits', {
     );
   },
 });
+
+describeMigration('202612100100_visual_builder_create_external_tables', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderExternalTables').toExist();
+    await expectCollection('visualBuilderExternalTables').toHaveField(
+      'definition',
+      { type: 'json', nullable: false },
+    );
+    await expectCollection('visualBuilderExternalTables').toHaveField(
+      'physicalTable',
+      { type: 'string', nullable: false },
+    );
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderExternalTables').not.toExist();
+  },
+});

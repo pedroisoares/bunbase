@@ -5,8 +5,15 @@ import { ServiceProvider } from '@nocobase/service-provider';
 
 import { VISUAL_BUILDER_PACKAGE } from '../shared/access.js';
 import { FIELD_RESOURCE_TYPE, TABLE_RESOURCE_TYPE } from '../shared/data.js';
+import {
+  EXTERNAL_FIELD_RESOURCE_TYPE,
+  EXTERNAL_TABLE_RESOURCE_TYPE,
+} from '../shared/external.js';
 
-/** Adds «Builder tables» to a role in Roles and permissions: what the role may do with each builder table's records. */
+/**
+ * Adds «Builder tables» and «External tables» to a role in Roles and permissions: what the role may do with each builder
+ * table's records, and which external tables it may read.
+ */
 export class VisualBuilderRoleTabProvider extends ServiceProvider<ClientApplication> {
   public readonly name: string = `${VISUAL_BUILDER_PACKAGE}/role-tab`;
 
@@ -20,6 +27,16 @@ export class VisualBuilderRoleTabProvider extends ServiceProvider<ClientApplicat
       order: 50,
       resourceTypes: [TABLE_RESOURCE_TYPE, FIELD_RESOURCE_TYPE],
       component: () => import('./components/role-tables-tab.js'),
+    });
+    this.app.container.resolve(authorizationSettingsToken).roleTabs.add({
+      key: 'visual-builder-external-tables',
+      title: { key: 'external.roleTab.title', ns: VISUAL_BUILDER_PACKAGE },
+      order: 51,
+      resourceTypes: [
+        EXTERNAL_TABLE_RESOURCE_TYPE,
+        EXTERNAL_FIELD_RESOURCE_TYPE,
+      ],
+      component: () => import('./components/external-role-tab.js'),
     });
     return Promise.resolve();
   }

@@ -323,3 +323,6 @@ logging:
 # the application runs with NODE_ENV=production: renaming a field of a system in use means migrating its data.
 # visualBuilder:
 #   allowFieldRename: true
+#   # The external connections the visual builder may read, read-only: each must be declared under
+#   # database.connections with schemaManagement: external. Use an account that may only SELECT.
+#   externalConnections: [legacy]

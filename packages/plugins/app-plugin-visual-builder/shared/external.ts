@@ -1,0 +1,319 @@
+/**
+ * External tables: tables of a database another system owns, which the visual builder reads through a connection the
+ * application's operator declared. The builder infers each table's fields and rules from its physical schema, keeps
+ * the result beside its own tables, and shows the records read only. It never changes the external database's
+ * structure, and in this version never writes its records either.
+ *
+ * A connection is offered only when it is configured with `schemaManagement: external` and is listed in
+ * `visualBuilder.externalConnections`, so an external database another plugin reads is never exposed by accident.
+ */
+import type { TextFormat } from './formats.js';
+
+/** The collection that keeps the registered external tables, on the application's default connection. */
+export const EXTERNAL_TABLES_COLLECTION = 'visualBuilderExternalTables';
+
+/** The authorization resource type of the external tables' records: a grant names one table, or `*` for all. */
+export const EXTERNAL_TABLE_RESOURCE_TYPE = 'visualBuilder.externalTable';
+
+/** What a role may do with an external table's records. Reading only, until writing is built. */
+export const EXTERNAL_TABLE_ACTIONS = ['read'] as const;
+
+export type ExternalTableAction = (typeof EXTERNAL_TABLE_ACTIONS)[number];
+
+/** The authorization resource type of the restricted columns of the external tables, `{table}.{field}`. */
+export const EXTERNAL_FIELD_RESOURCE_TYPE = 'visualBuilder.externalField';
+
+export const EXTERNAL_FIELD_ACTIONS = ['read'] as const;
+
+export type ExternalFieldAction = (typeof EXTERNAL_FIELD_ACTIONS)[number];
+
+/** The check for reading one external table's records. */
+export function externalTableAccess(table: string): {
+  readonly resource: {
+    readonly type: typeof EXTERNAL_TABLE_RESOURCE_TYPE;
+    readonly id: string;
+  };
+  readonly action: ExternalTableAction;
+} {
+  return {
+    resource: { type: EXTERNAL_TABLE_RESOURCE_TYPE, id: table },
+    action: 'read',
+  };
+}
+
+/** The check for reading one restricted column of an external table. */
+export function externalFieldAccess(
+  table: string,
+  field: string,
+): {
+  readonly resource: {
+    readonly type: typeof EXTERNAL_FIELD_RESOURCE_TYPE;
+    readonly id: string;
+  };
+  readonly action: ExternalFieldAction;
+} {
+  return {
+    resource: { type: EXTERNAL_FIELD_RESOURCE_TYPE, id: `${table}.${field}` },
+    action: 'read',
+  };
+}
+
+/** The most tables one request registers. */
+export const MAX_REGISTER_TABLES = 50;
+
+/** The most records one page of an external table lists. */
+export const MAX_EXTERNAL_PAGE_SIZE = 100;
+
+export const DEFAULT_EXTERNAL_PAGE_SIZE = 20;
+
+/** The most conditions one list applies. */
+export const MAX_EXTERNAL_CONDITIONS = 10;
+
+/** The most physical tables a connection lists for choosing; a larger database answers `truncated`. */
+export const MAX_PHYSICAL_TABLES = 5000;
+
+/** How long one read of an external database may take before it is cancelled, in milliseconds. */
+export const EXTERNAL_QUERY_TIMEOUT = 15_000;
+
+/**
+ * How the builder shows a column. `other` is a column it cannot show as a value (binary data, a type of the database
+ * it does not know), listed so nobody wonders where it went, but never read.
+ */
+export const EXTERNAL_FIELD_KINDS = [
+  'text',
+  'longText',
+  'integer',
+  'decimal',
+  'boolean',
+  'date',
+  'datetime',
+  'choice',
+  'json',
+  'other',
+] as const;
+
+export type ExternalFieldKind = (typeof EXTERNAL_FIELD_KINDS)[number];
+
+/** Something the schema suggests but does not guarantee; the person reviewing the table accepts or ignores it. */
+export type ExternalSuggestion =
+  | { readonly kind: 'format'; readonly format: TextFormat }
+  | { readonly kind: 'boolean' }
+  | { readonly kind: 'restricted' };
+
+/** Where a foreign key points. `table` names the registered external table it reaches, when there is one. */
+export interface ExternalLink {
+  readonly schema: string;
+  readonly tableName: string;
+  readonly column: string;
+  readonly table?: string;
+}
+
+/** A value a column takes when a record is created without one. */
+export interface ExternalDefault {
+  /** The value, when the database declares a literal. */
+  readonly value?: string | number | boolean;
+  /** The expression the database computes, such as `now()`, when it is not a literal. */
+  readonly expression?: string;
+}
+
+/** The limits a column's type or its checks put on its values. */
+export interface ExternalLimits {
+  /** The most characters of a text. */
+  readonly maxLength?: number;
+  readonly min?: number;
+  readonly max?: number;
+}
+
+/** One column of an external table, with the rules inferred from the schema and what the reviewer chose. */
+export interface ExternalFieldView {
+  /** The physical column name, which is also the field's name. */
+  readonly name: string;
+  readonly title: string;
+  readonly description?: string;
+  readonly kind: ExternalFieldKind;
+  /** The column's type as the database names it, such as `varchar(120)`. */
+  readonly nativeType: string;
+  /** A record must hold a value when it is created: the column takes no empty value and has no default. */
+  readonly required: boolean;
+  /** The column may hold no value. */
+  readonly nullable: boolean;
+  readonly unique: boolean;
+  /** Part of the primary key. */
+  readonly primaryKey: boolean;
+  /** The database fills it: an auto-increment, identity or generated column. */
+  readonly generated: boolean;
+  /** An index starts with it, so filtering and ordering by it stay fast. */
+  readonly indexed: boolean;
+  readonly defaultValue?: ExternalDefault;
+  readonly limits?: ExternalLimits;
+  /** The values a choice may take. */
+  readonly choices?: readonly string[];
+  /** A choice holds several values (MySQL `SET`). */
+  readonly multiple?: boolean;
+  readonly format?: TextFormat;
+  readonly link?: ExternalLink;
+  /** Only roles granted `read` on the column see it. */
+  readonly restricted: boolean;
+  /** Left out of every screen and every read. */
+  readonly hidden: boolean;
+  /** What the schema suggests that was not applied. */
+  readonly suggestions: readonly ExternalSuggestion[];
+}
+
+/** An aspect of the schema the database could not report completely, so its rules may be missing. */
+export type ExternalInspectionGap =
+  | 'primaryKey'
+  | 'uniqueConstraints'
+  | 'indexes'
+  | 'foreignKeys'
+  | 'checkConstraints'
+  | 'comments';
+
+/** Why a table can only be read, even once writing is built. */
+export type ExternalReadOnlyReason = 'view' | 'noPrimaryKey';
+
+/** A table as the inspection describes it, before or after it is registered. */
+export interface ExternalTableDraft {
+  readonly connection: string;
+  readonly schema: string;
+  readonly tableName: string;
+  readonly kind: 'table' | 'view';
+  readonly title: string;
+  readonly description?: string;
+  readonly primaryKey: readonly string[];
+  readonly readOnlyReason?: ExternalReadOnlyReason;
+  readonly fields: readonly ExternalFieldView[];
+  readonly gaps: readonly ExternalInspectionGap[];
+  /** A digest of the physical schema the fields were inferred from. */
+  readonly fingerprint: string;
+}
+
+/** A registered external table. */
+export interface ExternalTableView extends ExternalTableDraft {
+  /** Its name in the builder, which permissions and addresses use. */
+  readonly name: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** A registered table with whether its physical schema still matches the one it was registered with. */
+export interface ExternalTableCheck extends ExternalTableView {
+  /** `changed` when the schema differs, `missing` when the table is gone, `unreachable` when the database is. */
+  readonly schemaState: 'current' | 'changed' | 'missing' | 'unreachable';
+}
+
+/** A connection the builder may read. Only what helps choosing it: never its host, account or password. */
+export interface ExternalConnectionView {
+  readonly name: string;
+  readonly dialect: string;
+  readonly databaseName?: string;
+}
+
+/** A table or view of an external connection, offered for registering. */
+export interface PhysicalTableOption {
+  readonly schema: string;
+  readonly tableName: string;
+  readonly kind: 'table' | 'view';
+  readonly comment?: string;
+  /** The external table that already shows it. */
+  readonly registered?: string;
+}
+
+/** What the reviewer changed on one column before registering. */
+export interface ExternalFieldChoice {
+  readonly title?: string;
+  readonly description?: string;
+  readonly restricted?: boolean;
+  readonly hidden?: boolean;
+  /** Suggestions accepted: `format` applies the suggested format, `boolean` shows the column as yes or no. */
+  readonly accept?: readonly ('format' | 'boolean')[];
+}
+
+export interface ExternalTableChoice {
+  readonly schema: string;
+  readonly tableName: string;
+  readonly title?: string;
+  readonly description?: string;
+  readonly fields?: Readonly<Record<string, ExternalFieldChoice>>;
+}
+
+export interface RegisterExternalTables {
+  readonly connection: string;
+  readonly tables: readonly ExternalTableChoice[];
+}
+
+/** A change to a registered table: its title, description and its columns' titles and visibility. */
+export interface ExternalTablePatch {
+  readonly title?: string;
+  readonly description?: string;
+  readonly fields?: Readonly<Record<string, ExternalFieldChoice>>;
+}
+
+/** A value read from an external table: text, a number, yes or no, a date, an instant or nothing. */
+export type ExternalValue = string | number | boolean | null;
+
+/** A record of an external table: its key, which encodes its primary key, and its values by field name. */
+export interface ExternalRecord {
+  readonly key: string;
+  readonly values: Readonly<Record<string, ExternalValue>>;
+}
+
+export const EXTERNAL_OPERATORS = [
+  'eq',
+  'ne',
+  'lt',
+  'lte',
+  'gt',
+  'gte',
+  'startsWith',
+  'empty',
+  'notEmpty',
+] as const;
+
+export type ExternalOperator = (typeof EXTERNAL_OPERATORS)[number];
+
+export interface ExternalCondition {
+  readonly field: string;
+  readonly operator: ExternalOperator;
+  readonly value?: string | number | boolean;
+}
+
+export interface ExternalRecordQuery {
+  readonly pageSize?: number;
+  /** Where the page starts: the `nextCursor` of the page before. */
+  readonly cursor?: string;
+  readonly sort?: string;
+  readonly direction?: 'asc' | 'desc';
+  readonly conditions?: readonly ExternalCondition[];
+}
+
+export interface ExternalRecordPage {
+  readonly records: readonly ExternalRecord[];
+  readonly nextCursor?: string;
+  /** The names linked records go by, per link field and linked key, for the links the reader may read. */
+  readonly labels: Readonly<Record<string, Readonly<Record<string, string>>>>;
+}
+
+/**
+ * Whether a field may filter and order a list. On a table of millions of records a condition on a column no index
+ * starts with reads the whole table, so only the primary key and indexed columns may; ordering also needs a column
+ * that is never empty, so the next page starts exactly where the last one ended.
+ */
+export function filterable(field: ExternalFieldView): boolean {
+  return (
+    !field.hidden &&
+    (field.primaryKey || field.indexed) &&
+    field.kind !== 'json' &&
+    field.kind !== 'other' &&
+    field.kind !== 'longText'
+  );
+}
+
+export function sortable(field: ExternalFieldView): boolean {
+  return filterable(field) && (field.primaryKey || !field.nullable);
+}
+
+/** The key of a record: its primary key values, in order, as JSON. */
+export function recordKey(values: readonly ExternalValue[]): string {
+  return JSON.stringify(values);
+}

@@ -18,7 +18,7 @@ export const VISUAL_BUILDER_PATH = '/visual-builder';
 /**
  * System settings › Data › Visual builder, behind «Visual builder · Use», with a table opening over it at
  * `tables/:table`. Their route ids are `@nocobase/app-plugin-visual-builder:visualBuilder` and
- * `:visualBuilderTable`, so an application replaces a page with `routeComponentOverrides`.
+ * `:visualBuilderTable`, and an external table opens at `external/:table` (`:visualBuilderExternalTable`), so an application replaces a page with `routeComponentOverrides`.
  */
 export const visualBuilderRoute: AppClientRoutePageDefinition = {
   name: 'visualBuilder',
@@ -46,6 +46,12 @@ export const visualBuilderRoute: AppClientRoutePageDefinition = {
       presentation: { kind: 'child-page' },
       componentLoader: () => import('./pages/page-editor.js'),
     },
+    {
+      name: 'visualBuilderExternalTable',
+      path: 'external/:table',
+      presentation: { kind: 'child-page' },
+      componentLoader: () => import('./pages/external-table-page.js'),
+    },
   ],
 };
 
@@ -55,7 +61,8 @@ export { OPEN_PAGES_PATH };
  * «Pages» in the application's menu, behind the page grant `visual-builder-pages`: the builder's pages a person may
  * open, each at `pages/:page`, and on one record at `pages/:page/:record`. Which pages are listed, and what a person
  * may do on one, follows their grants on the page's table, so the grant opens the menu entry and nothing more. Route
- * ids `:builderPages`, `:builderPage` and `:builderRecordPage`.
+ * ids `:builderPages`, `:builderPage` and `:builderRecordPage`; an external table the person may read opens
+ * read-only at `external/:table`, route id `:builderExternalTable`.
  */
 export const builderPagesRoute: AppClientRoutePageDefinition = {
   name: 'builderPages',
@@ -66,6 +73,12 @@ export const builderPagesRoute: AppClientRoutePageDefinition = {
   breadcrumb: { title: 'nav.pages' },
   componentLoader: () => import('./pages/pages-index.js'),
   children: [
+    {
+      name: 'builderExternalTable',
+      path: 'external/:table',
+      presentation: { kind: 'child-page' },
+      componentLoader: () => import('./pages/external-data-page.js'),
+    },
     {
       name: 'builderPage',
       path: ':page',

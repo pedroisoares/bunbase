@@ -32,6 +32,7 @@ import {
 import { databaseManagerToken } from '@nocobase/db';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { every } from 'hono/combine';
 
 import {
   BUILDER_MANAGE,
@@ -75,6 +76,7 @@ import {
   type RecipientOptions,
 } from '../../shared/rules.js';
 import { generateExport } from '../export/generator.js';
+import { externalRoutes } from './external.js';
 import { visualBuilderServices } from '../services.js';
 import {
   RECIPIENT_SEARCH_LIMIT,
@@ -258,6 +260,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       publicForms,
       templates,
       webhooks,
+      external,
     } = visualBuilderServices(app);
     const importer = new VisualBuilderImport(tables, connection, () => ({
       search: async (text) =>
@@ -3013,6 +3016,19 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         });
         return context.json({ data });
       },
+    );
+
+    routes.route(
+      '/',
+      externalRoutes(external, {
+        signedIn: every(
+          authentication.required(),
+          authorization.middleware(),
+        ) as MiddlewareHandler<AuthorizationEnv>,
+        reader: every(...reader) as MiddlewareHandler<AuthorizationEnv>,
+        lister: every(...lister) as MiddlewareHandler<AuthorizationEnv>,
+        manager: every(...manager) as MiddlewareHandler<AuthorizationEnv>,
+      }),
     );
 
     router.route(`/${VISUAL_BUILDER_NAMESPACE}`, routes);

@@ -1,0 +1,309 @@
+import { useApiClient } from '@nocobase/app-client';
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseMutationResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
+
+import { VISUAL_BUILDER_NAMESPACE } from '../shared/access.js';
+import type {
+  ExternalCondition,
+  ExternalConnectionView,
+  ExternalRecord,
+  ExternalTableCheck,
+  ExternalTableChoice,
+  ExternalTableDraft,
+  ExternalTablePatch,
+  ExternalTableView,
+  PhysicalTableOption,
+} from '../shared/external.js';
+
+const base = VISUAL_BUILDER_NAMESPACE;
+const key = ['visualBuilder', 'external'] as const;
+
+const once = { retry: false, refetchOnWindowFocus: false } as const;
+
+/** What a reader sees of an external table: `GET /api/visualBuilder/externalData/{table}`. */
+export type ExternalDataTable = Pick<
+  ExternalTableView,
+  'name' | 'title' | 'description' | 'primaryKey' | 'readOnlyReason' | 'fields'
+>;
+
+/** Reads `GET /api/visualBuilder/externalConnections`. */
+export function useExternalConnections(): UseQueryResult<
+  readonly ExternalConnectionView[]
+> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key, 'connections'],
+    queryFn: async () =>
+      (
+        await api.request<{ data: ExternalConnectionView[] }>({
+          path: `${base}/externalConnections`,
+        })
+      ).data,
+    ...once,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/externalConnections/{connection}/tables`. */
+export function usePhysicalTables(
+  connection: string | undefined,
+): UseQueryResult<{
+  readonly tables: readonly PhysicalTableOption[];
+  readonly truncated: boolean;
+}> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key, 'physical', connection],
+    enabled: connection !== undefined,
+    queryFn: async () => {
+      const answer = await api.request<{
+        data: PhysicalTableOption[];
+        meta: { truncated: boolean };
+      }>({
+        path: `${base}/externalConnections/${encodeURIComponent(connection ?? '')}/tables`,
+      });
+      return { tables: answer.data, truncated: answer.meta.truncated };
+    },
+    ...once,
+  });
+}
+
+/** Reads what the builder infers of each of `tables`, as the inspections answer. */
+export function useInspections(
+  connection: string,
+  tables: readonly { readonly schema: string; readonly tableName: string }[],
+): UseQueryResult<ExternalTableDraft>[] {
+  const api = useApiClient();
+  return useQueries({
+    queries: tables.map((table) => ({
+      queryKey: [...key, 'inspect', connection, table.schema, table.tableName],
+      queryFn: async () =>
+        (
+          await api.request<{ data: ExternalTableDraft }>({
+            path: `${base}/externalConnections/${encodeURIComponent(connection)}/inspect`,
+            query: { schema: table.schema, table: table.tableName },
+          })
+        ).data,
+      ...once,
+    })),
+  });
+}
+
+/** Reads `GET /api/visualBuilder/externalTables`. */
+export function useExternalTables(): UseQueryResult<
+  readonly ExternalTableView[]
+> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key, 'tables'],
+    queryFn: async () =>
+      (
+        await api.request<{ data: ExternalTableView[] }>({
+          path: `${base}/externalTables`,
+        })
+      ).data,
+    ...once,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/externalTables/{table}`, with whether its schema still matches. */
+export function useExternalTable(
+  name: string,
+): UseQueryResult<ExternalTableCheck> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key, 'tables', name],
+    queryFn: async () =>
+      (
+        await api.request<{ data: ExternalTableCheck }>({
+          path: `${base}/externalTables/${encodeURIComponent(name)}`,
+        })
+      ).data,
+    ...once,
+  });
+}
+
+/** Adds tables of one connection: `POST /api/visualBuilder/externalTables`. */
+export function useRegisterExternalTables(): UseMutationResult<
+  readonly ExternalTableView[],
+  Error,
+  {
+    readonly connection: string;
+    readonly tables: readonly ExternalTableChoice[];
+  }
+> {
+  const api = useApiClient();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (json) =>
+      (
+        await api.request<{ data: ExternalTableView[] }>({
+          path: `${base}/externalTables`,
+          method: 'POST',
+          json,
+        })
+      ).data,
+    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
+export type ExternalTableAction =
+  | {
+      readonly type: 'update';
+      readonly table: string;
+      readonly patch: ExternalTablePatch;
+    }
+  | { readonly type: 'refresh'; readonly table: string }
+  | {
+      readonly type: 'remove';
+      readonly table: string;
+      readonly confirm: string;
+    };
+
+/** Changes, refreshes or removes an external table, refreshing what the pages show once it succeeds. */
+export function useExternalTableAction(): UseMutationResult<
+  unknown,
+  Error,
+  ExternalTableAction
+> {
+  const api = useApiClient();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (action) => {
+      const path = `${base}/externalTables/${encodeURIComponent(action.table)}`;
+      switch (action.type) {
+        case 'update':
+          return (
+            await api.request<{ data: unknown }>({
+              path,
+              method: 'PATCH',
+              json: action.patch,
+            })
+          ).data;
+        case 'refresh':
+          return (
+            await api.request<{ data: unknown }>({
+              path: `${path}/refresh`,
+              method: 'POST',
+            })
+          ).data;
+        case 'remove':
+          await api.request<unknown>({
+            path,
+            method: 'DELETE',
+            query: { confirm: action.confirm },
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/** Reads `GET /api/visualBuilder/externalData`: the external tables the signed-in person may read. */
+export function useExternalDataTables(): UseQueryResult<
+  readonly ExternalDataTable[]
+> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key, 'data'],
+    queryFn: async () =>
+      (
+        await api.request<{ data: ExternalDataTable[] }>({
+          path: `${base}/externalData`,
+        })
+      ).data,
+    ...once,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/externalData/{table}`. */
+export function useExternalDataTable(
+  name: string,
+): UseQueryResult<ExternalDataTable> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key, 'data', name],
+    queryFn: async () =>
+      (
+        await api.request<{ data: ExternalDataTable }>({
+          path: `${base}/externalData/${encodeURIComponent(name)}`,
+        })
+      ).data,
+    ...once,
+  });
+}
+
+export interface ExternalRecordsQuery {
+  readonly cursor?: string;
+  readonly sort?: {
+    readonly field: string;
+    readonly direction: 'asc' | 'desc';
+  };
+  readonly conditions?: readonly ExternalCondition[];
+  readonly pageSize?: number;
+}
+
+export interface ExternalRecordsPage {
+  readonly records: readonly ExternalRecord[];
+  readonly nextCursor?: string;
+  readonly labels: Readonly<Record<string, Readonly<Record<string, string>>>>;
+}
+
+/** Reads one page of `GET /api/visualBuilder/externalData/{table}/records`. */
+export function useExternalRecords(
+  name: string,
+  query: ExternalRecordsQuery,
+  enabled = true,
+): UseQueryResult<ExternalRecordsPage> {
+  const api = useApiClient();
+  const conditions = query.conditions?.length ? query.conditions : undefined;
+  return useQuery({
+    queryKey: [
+      ...key,
+      'records',
+      name,
+      query.cursor ?? null,
+      query.sort ?? null,
+      conditions ?? null,
+      query.pageSize ?? null,
+    ],
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const answer = await api.request<{
+        data: ExternalRecord[];
+        meta: {
+          nextCursor?: string;
+          labels: Record<string, Record<string, string>>;
+        };
+      }>({
+        path: `${base}/externalData/${encodeURIComponent(name)}/records`,
+        query: {
+          ...(query.pageSize ? { pageSize: String(query.pageSize) } : {}),
+          ...(query.cursor ? { cursor: query.cursor } : {}),
+          ...(query.sort
+            ? {
+                sort: `${query.sort.direction === 'desc' ? '-' : ''}${query.sort.field}`,
+              }
+            : {}),
+          ...(conditions ? { filter: JSON.stringify(conditions) } : {}),
+        },
+      });
+      return {
+        records: answer.data,
+        ...(answer.meta.nextCursor
+          ? { nextCursor: answer.meta.nextCursor }
+          : {}),
+        labels: answer.meta.labels,
+      };
+    },
+    ...once,
+  });
+}

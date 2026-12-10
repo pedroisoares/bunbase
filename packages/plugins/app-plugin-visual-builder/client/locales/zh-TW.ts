@@ -1,4 +1,5 @@
 import type { VisualBuilderResource } from './en-US.js';
+import { externalZhTW } from './external.js';
 
 const zhTW: VisualBuilderResource = {
   nav: {
@@ -19,6 +20,12 @@ const zhTW: VisualBuilderResource = {
     fieldActions: {
       read: '檢視',
       update: '編輯',
+    },
+    externalTableActions: {
+      read: '檢視',
+    },
+    externalFieldActions: {
+      read: '檢視',
     },
     section: '視覺化建構器',
     settings: {
@@ -1261,6 +1268,7 @@ const zhTW: VisualBuilderResource = {
     printTitle: '列印記錄 {{id}}',
     document: '文件',
   },
+  external: externalZhTW,
 };
 
 export default zhTW;

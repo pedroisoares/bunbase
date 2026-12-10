@@ -1,4 +1,5 @@
 import type { VisualBuilderResource } from './en-US.js';
+import { externalPtBR } from './external.js';
 
 const ptBR: VisualBuilderResource = {
   nav: {
@@ -20,6 +21,12 @@ const ptBR: VisualBuilderResource = {
     fieldActions: {
       read: 'Ver',
       update: 'Editar',
+    },
+    externalTableActions: {
+      read: 'Ver',
+    },
+    externalFieldActions: {
+      read: 'Ver',
     },
     section: 'Construtor visual',
     settings: {
@@ -1340,6 +1347,7 @@ const ptBR: VisualBuilderResource = {
     printTitle: 'Imprimir o registro {{id}}',
     document: 'Documento',
   },
+  external: externalPtBR,
 };
 
 export default ptBR;

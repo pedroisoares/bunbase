@@ -1,4 +1,5 @@
 import type { VisualBuilderResource } from './en-US.js';
+import { externalIdID } from './external.js';
 
 const idID: VisualBuilderResource = {
   nav: {
@@ -20,6 +21,12 @@ const idID: VisualBuilderResource = {
     fieldActions: {
       read: 'Lihat',
       update: 'Ubah',
+    },
+    externalTableActions: {
+      read: 'Lihat',
+    },
+    externalFieldActions: {
+      read: 'Lihat',
     },
     section: 'Pembangun visual',
     settings: {
@@ -1335,6 +1342,7 @@ const idID: VisualBuilderResource = {
     printTitle: 'Cetak catatan {{id}}',
     document: 'Dokumen',
   },
+  external: externalIdID,
 };
 
 export default idID;
