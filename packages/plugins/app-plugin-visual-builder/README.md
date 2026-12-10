@@ -111,6 +111,8 @@ A page shows one builder table to the people who use a system, through blocks sh
 
 A holder of `use` builds pages under System settings › Data › Visual builder: a new page starts on its table with a table block and a form block, and its editor at `visual-builder/pages/:page` adds, orders, titles and removes blocks and picks their fields. A form never offers `id`, `createdAt` or `updatedAt`; the other blocks may show them. Pages are stored in the `visualBuilderPages` collection, which the plugin's migration creates.
 
+**Preview on devices**, in the page editor and in the editing mode on the page, shows the page in a frame as wide as a phone (390 px), a tablet (768 px) or a computer (1280 px), so its blocks side by side, its form columns and the application's menu fold as they would on that screen. The frame loads the application itself, so it shows the page as saved, with the viewer's own grants; while the editor holds changes not saved yet, the preview says so, and **Reload** loads it again after saving.
+
 People open pages under **Pages** in the application's menu (`/pages`, and a page at `/pages/:page`), behind the page grant `visual-builder-pages` (Page access in the role editor; `PAGES_PAGE_ID` in `shared/pages.ts`). The grant only opens the menu entry: a page is listed, and opens, only for someone who may `read` its table, and its form, edit and delete follow the same grants on the table as the records API. A page grants nothing, so the IT team builds pages and the administrator decides who uses each table.
 
 ### Record pages, editing in place and buttons

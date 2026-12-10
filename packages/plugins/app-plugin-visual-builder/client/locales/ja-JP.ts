@@ -198,6 +198,21 @@ const jaJP: VisualBuilderResource = {
     idsRestarted: '次のレコードは ID 1 になります。',
     idsKept: 'ID は最後の値から続きます。',
   },
+  preview: {
+    open: 'デバイスでプレビュー',
+    title: '他のデバイスでプレビュー',
+    description: '保存済みのページを、選んだ画面と同じ幅の枠で表示します。',
+    unsaved:
+      '最後に保存したページを表示しています。編集中の変更を見るには保存してください。',
+    device: '画面',
+    devices: {
+      phone: 'スマートフォン',
+      tablet: 'タブレット',
+      desktop: 'パソコン',
+    },
+    reload: '再読み込み',
+    frame: '{{device}} でのページ',
+  },
   limits: {
     title: '範囲',
     minLength: '最小（文字数）',

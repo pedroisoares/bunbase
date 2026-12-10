@@ -199,6 +199,21 @@ const enUS = {
     idsRestarted: 'The next record gets id 1.',
     idsKept: 'The ids keep counting from the last one.',
   },
+  preview: {
+    open: 'Preview on devices',
+    title: 'Preview on devices',
+    description: 'The page as saved, in a frame as wide as the chosen screen.',
+    unsaved:
+      'Shows the page as last saved: save to see the changes you are making.',
+    device: 'Screen',
+    devices: {
+      phone: 'Phone',
+      tablet: 'Tablet',
+      desktop: 'Computer',
+    },
+    reload: 'Reload',
+    frame: 'The page on a {{device}}',
+  },
   limits: {
     title: 'Limits',
     minLength: 'At least (characters)',

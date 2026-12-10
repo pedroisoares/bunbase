@@ -205,6 +205,22 @@ const ptBR: VisualBuilderResource = {
     idsRestarted: 'O próximo registro terá o id 1.',
     idsKept: 'Os ids continuam a contagem do último.',
   },
+  preview: {
+    open: 'Ver no celular e tablet',
+    title: 'Ver em outros aparelhos',
+    description:
+      'A página como está salva, numa moldura da largura da tela escolhida.',
+    unsaved:
+      'Mostra a página como foi salva pela última vez: salve para ver as mudanças que você está fazendo.',
+    device: 'Tela',
+    devices: {
+      phone: 'Celular',
+      tablet: 'Tablet',
+      desktop: 'Computador',
+    },
+    reload: 'Recarregar',
+    frame: 'A página num {{device}}',
+  },
   limits: {
     title: 'Limites',
     minLength: 'No mínimo (caracteres)',

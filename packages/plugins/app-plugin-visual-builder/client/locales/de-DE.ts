@@ -202,6 +202,22 @@ const deDE: VisualBuilderResource = {
     idsRestarted: 'Der nächste Datensatz erhält die ID 1.',
     idsKept: 'Die IDs zählen ab der letzten weiter.',
   },
+  preview: {
+    open: 'Vorschau auf Geräten',
+    title: 'Vorschau auf anderen Geräten',
+    description:
+      'Die Seite wie gespeichert, in einem Rahmen so breit wie der gewählte Bildschirm.',
+    unsaved:
+      'Zeigt die zuletzt gespeicherte Seite: Speichern Sie, um Ihre aktuellen Änderungen zu sehen.',
+    device: 'Bildschirm',
+    devices: {
+      phone: 'Smartphone',
+      tablet: 'Tablet',
+      desktop: 'Computer',
+    },
+    reload: 'Neu laden',
+    frame: 'Die Seite auf {{device}}',
+  },
   limits: {
     title: 'Grenzen',
     minLength: 'Mindestens (Zeichen)',

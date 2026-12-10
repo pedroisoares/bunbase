@@ -199,6 +199,21 @@ const viVN: VisualBuilderResource = {
     idsRestarted: 'Bản ghi tiếp theo có id 1.',
     idsKept: 'Id đếm tiếp từ giá trị cuối cùng.',
   },
+  preview: {
+    open: 'Xem trên thiết bị',
+    title: 'Xem trên thiết bị khác',
+    description: 'Trang như đã lưu, trong khung rộng bằng màn hình đã chọn.',
+    unsaved:
+      'Hiển thị trang như lần lưu gần nhất: hãy lưu để thấy các thay đổi đang làm.',
+    device: 'Màn hình',
+    devices: {
+      phone: 'Điện thoại',
+      tablet: 'Máy tính bảng',
+      desktop: 'Máy tính',
+    },
+    reload: 'Tải lại',
+    frame: 'Trang trên {{device}}',
+  },
   limits: {
     title: 'Giới hạn',
     minLength: 'Ít nhất (ký tự)',

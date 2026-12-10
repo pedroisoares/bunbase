@@ -184,6 +184,20 @@ const zhTW: VisualBuilderResource = {
     idsRestarted: '下一筆記錄的 ID 為 1。',
     idsKept: 'ID 從最後一個繼續計數。',
   },
+  preview: {
+    open: '在裝置上預覽',
+    title: '在其他裝置上預覽',
+    description: '按已儲存的頁面顯示，框架寬度與所選螢幕相同。',
+    unsaved: '顯示上次儲存的頁面：儲存後才能看到正在進行的變更。',
+    device: '螢幕',
+    devices: {
+      phone: '手機',
+      tablet: '平板',
+      desktop: '電腦',
+    },
+    reload: '重新載入',
+    frame: '{{device}}上的頁面',
+  },
   limits: {
     title: '範圍',
     minLength: '至少（字元）',

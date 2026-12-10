@@ -203,6 +203,22 @@ const esES: VisualBuilderResource = {
     idsRestarted: 'El próximo registro tendrá el id 1.',
     idsKept: 'Los ids siguen contando desde el último.',
   },
+  preview: {
+    open: 'Ver en dispositivos',
+    title: 'Ver en otros dispositivos',
+    description:
+      'La página tal como está guardada, en un marco tan ancho como la pantalla elegida.',
+    unsaved:
+      'Muestra la página tal como se guardó por última vez: guarda para ver los cambios que estás haciendo.',
+    device: 'Pantalla',
+    devices: {
+      phone: 'Móvil',
+      tablet: 'Tableta',
+      desktop: 'Ordenador',
+    },
+    reload: 'Recargar',
+    frame: 'La página en {{device}}',
+  },
   limits: {
     title: 'Límites',
     minLength: 'Al menos (caracteres)',
