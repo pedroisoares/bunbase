@@ -4,7 +4,13 @@ import { useId, useState, type ReactElement } from 'react';
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import { dayIn } from '../../shared/defaults.js';
 import { LIMIT_TODAY, limitBreach } from '../../shared/limits.js';
-import { meetsFormat, type TextFormat } from '../../shared/formats.js';
+import {
+  canonicalFormat,
+  MASKED_FORMATS,
+  maskAsTyped,
+  meetsFormat,
+  type TextFormat,
+} from '../../shared/formats.js';
 import type {
   BuilderRecord,
   DataTableView,
@@ -215,6 +221,13 @@ function limitBounds(field: FieldView): {
   };
 }
 
+/** The hint a masked field shows while empty: the shape its value takes. */
+const FORMAT_PLACEHOLDERS: Partial<Record<TextFormat, string>> = {
+  cpf: '000.000.000-00',
+  cnpj: '00.000.000/0000-00',
+  cep: '00000-000',
+};
+
 /** The control for one field, by its kind, with its label and description. */
 export function FieldControl(props: {
   readonly field: FieldView;
@@ -351,7 +364,17 @@ export function FieldControl(props: {
           inputMode={
             field.format ? FORMAT_INPUT_MODES[field.format] : undefined
           }
-          onBlur={() => setLeft(true)}
+          placeholder={
+            field.format ? FORMAT_PLACEHOLDERS[field.format] : undefined
+          }
+          onBlur={() => {
+            setLeft(true);
+            // Leaving the field writes it the way it is stored, such as a telephone's area code in brackets.
+            if (field.format) {
+              const canonical = canonicalFormat(field.format, text);
+              if (canonical !== text) props.onChange(canonical);
+            }
+          }}
           step={
             field.kind === 'decimal'
               ? '0.01'
@@ -365,7 +388,13 @@ export function FieldControl(props: {
           min={bounds.min}
           max={bounds.max}
           value={text}
-          onChange={(event) => props.onChange(event.target.value)}
+          onChange={(event) =>
+            props.onChange(
+              field.format && MASKED_FORMATS.includes(field.format)
+                ? maskAsTyped(field.format, event.target.value)
+                : event.target.value,
+            )
+          }
         />
       );
   }
