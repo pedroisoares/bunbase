@@ -42,6 +42,7 @@ import {
 } from '../../shared/public-forms.js';
 import { MAX_DEFAULT_TEXT, type FieldDefault } from '../../shared/defaults.js';
 import { TEXT_FORMATS, type TextFormat } from '../../shared/formats.js';
+import type { FieldLimits } from '../../shared/limits.js';
 import {
   MAX_SEQUENCE_DIGITS,
   MAX_SEQUENCE_PREFIX,
@@ -372,6 +373,23 @@ export const TextFormatSchema: z.ZodType<TextFormat> = z
       'The format of a text field: `email`, `phone` (8 to 15 digits), `url` (http or https), `cpf`, `cnpj` (numeric or alphanumeric), `cpfCnpj` or `cep`.',
   });
 
+const LimitEnd = z.union([
+  z.number().finite(),
+  z.string().regex(/^(\d{4}-\d{2}-\d{2}|today)$/u),
+]);
+
+export const FieldLimitsSchema: z.ZodType<FieldLimits> = z
+  .strictObject({
+    min: LimitEnd.optional(),
+    max: LimitEnd.optional(),
+    timeZone: z.string().min(1).max(64).optional(),
+  })
+  .meta({
+    ref: 'VisualBuilderFieldLimits',
+    description:
+      "The range a field's values must stay in, either end optional: the fewest and most characters of a text or long text, the smallest and largest value of a number, or the earliest and latest day of a date (`YYYY-MM-DD`, or `today` read in `timeZone`). Empty values are not checked.",
+  });
+
 export const FieldDefaultSchema: z.ZodType<FieldDefault> = z
   .discriminatedUnion('kind', [
     z.strictObject({
@@ -424,6 +442,7 @@ export const FieldPatchSchema: z.ZodType<
     readonly transitions?: FieldTransitions | null;
     readonly requiredWhen?: FieldCondition | null;
     readonly format?: TextFormat | null;
+    readonly limits?: FieldLimits | null;
     readonly defaultValue?: FieldDefault | null;
     readonly sequence?: FieldSequence | null;
     readonly formula?: FieldFormula | null;
@@ -452,6 +471,10 @@ export const FieldPatchSchema: z.ZodType<
     format: TextFormatSchema.nullable().optional().meta({
       description:
         'Requires the values a text field is given to be written in a format; `null` accepts any text again. Values already stored are kept.',
+    }),
+    limits: FieldLimitsSchema.nullable().optional().meta({
+      description:
+        'Keeps the values a text, long text, number or date field is given within a range; `null` drops it. Values already stored are kept.',
     }),
     defaultValue: FieldDefaultSchema.nullable().optional().meta({
       description:
@@ -533,6 +556,10 @@ export const FieldViewSchema: z.ZodType<FieldView> = z
     format: TextFormatSchema.optional().meta({
       description:
         'Present on a text field whose values must be written in this format.',
+    }),
+    limits: FieldLimitsSchema.optional().meta({
+      description:
+        "The range the field's values must stay in; absent when any value of its kind is accepted.",
     }),
     defaultValue: FieldDefaultSchema.optional().meta({
       description:

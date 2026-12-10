@@ -54,6 +54,13 @@ import {
   DialogTitle,
 } from './ui/dialog.js';
 import { Input } from './ui/input.js';
+import { LimitsEditor } from './limits-editor.js';
+import {
+  limitsDraftOf,
+  limitsOf,
+  mayLimit,
+  sameLimits,
+} from '../lib/limits-draft.js';
 import { useChangedSince, useDiscardGuard } from '../lib/use-discard-guard.js';
 
 function ErrorLine(props: { readonly error: unknown }): ReactElement | null {
@@ -299,6 +306,15 @@ export function EditDialog(props: {
   );
   const defaultable =
     props.field !== undefined && mayHaveDefault(props.field) && !numbered;
+  const [limitsDraft, setLimitsDraft] = useState(() =>
+    props.field ? limitsDraftOf(props.field) : undefined,
+  );
+  const limitable =
+    props.field !== undefined && mayLimit(props.field) && !numbered;
+  const limits =
+    limitable && props.field && limitsDraft
+      ? limitsOf(props.field, limitsDraft)
+      : null;
   // The default is checked against the format chosen in this dialog.
   const fieldNow =
     props.field && props.field.kind === 'text'
@@ -331,7 +347,8 @@ export function EditDialog(props: {
     (!conditional || condition !== undefined) &&
     fieldDefault !== undefined &&
     sequence !== undefined &&
-    formula !== undefined;
+    formula !== undefined &&
+    limits !== undefined;
   const guard = useDiscardGuard(
     useChangedSince([
       title,
@@ -345,6 +362,7 @@ export function EditDialog(props: {
       sequenceDraft ?? null,
       formulaDraft ?? null,
       defaultDraft ?? null,
+      limitsDraft ?? null,
     ]),
     props.onClose,
   );
@@ -424,6 +442,14 @@ export function EditDialog(props: {
             value={formulaDraft}
             check={formulaCheck}
             onChange={setFormulaDraft}
+          />
+        ) : null}
+        {limitable && props.field && limitsDraft ? (
+          <LimitsEditor
+            field={props.field}
+            value={limitsDraft}
+            valid={limits !== undefined}
+            onChange={setLimitsDraft}
           />
         ) : null}
         {props.field?.kind === 'text' && !numbered ? (
@@ -534,6 +560,13 @@ export function EditDialog(props: {
                               !numbered &&
                               format !== (props.field.format ?? '')
                             ? { format: format || null }
+                            : {}),
+                        ...(numbered && props.field.limits
+                          ? { limits: null }
+                          : limitable &&
+                              limits !== undefined &&
+                              !sameLimits(limits, props.field.limits)
+                            ? { limits }
                             : {}),
                         ...(numbered && props.field.defaultValue
                           ? { defaultValue: null }

@@ -380,3 +380,23 @@ describeMigration('202612010170_visual_builder_create_webhooks', {
     await expectCollection('visualBuilderWebhooks').not.toExist();
   },
 });
+
+describeMigration('202612010180_visual_builder_add_field_limits', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderFieldBehaviours').toHaveField(
+      'limits',
+      { type: 'json', nullable: true },
+    );
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderFieldBehaviours').not.toHaveField(
+      'limits',
+    );
+  },
+});

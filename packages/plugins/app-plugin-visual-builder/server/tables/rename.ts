@@ -621,6 +621,7 @@ async function rewriteReferences(
         ? { ...requiredWhen, field: to }
         : (requiredWhen ?? null),
       format: row.format ?? null,
+      limits: json(row.limits) ?? null,
       defaultValue: json(row.defaultValue) ?? null,
       sequence: json(row.sequence) ?? null,
       formula: formula ? { ...formula, expression } : null,

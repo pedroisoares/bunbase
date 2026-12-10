@@ -214,6 +214,27 @@ const enUS = {
     reload: 'Reload',
     frame: 'The page on a {{device}}',
   },
+  limits: {
+    title: 'Limits',
+    minLength: 'At least (characters)',
+    maxLength: 'At most (characters)',
+    min: 'Minimum',
+    max: 'Maximum',
+    firstDay: 'Earliest day',
+    lastDay: 'Latest day',
+    today: 'Today',
+    hint: 'Checked whenever the field is written, in forms, the API and CSV import. Records saved earlier keep their values until then.',
+    invalid:
+      'Check the limits: each end must be a valid value, whole characters from 1 for a text, and the minimum no greater than the maximum.',
+    breach: {
+      tooShort: 'At least {{bound}} characters.',
+      tooLong: 'At most {{bound}} characters.',
+      below: 'Must be {{bound}} or more.',
+      above: 'Must be {{bound}} or less.',
+      before: 'Must be on {{bound}} or later.',
+      after: 'Must be on {{bound}} or earlier.',
+    },
+  },
   discard: {
     question: 'Discard the changes?',
     description:
@@ -287,6 +308,8 @@ const enUS = {
       'Give an administrator this code, which finds the cause in the server log: {{requestId}}.',
     noResponse: 'The server did not answer. Check your connection.',
     violations: {
+      limits:
+        'The limits do not fit the field: whole numbers of characters for a text, numbers for a number, days or today for a date, and the minimum no greater than the maximum. Numbered and calculated fields take none.',
       url: 'The address must start with https:// and reach the public internet: an address on the server itself, a cloud metadata address or a private network cannot receive webhooks unless the application allows it.',
       formula:
         'A formula must read fields this one can use, call known functions with the right values, and give what the field holds; it cannot read itself, and calculated fields cannot read each other in a circle. A required or unique field is not calculated.',
@@ -359,6 +382,7 @@ const enUS = {
     submitReplace_one: 'Empty and import {{count}} record',
     submitReplace_other: 'Empty and import {{count}} records',
     problems: {
+      limit: 'Outside the field’s limits.',
       userNotFound: 'No user has this name, user name or e-mail.',
       userAmbiguous:
         'More than one user has this name; use their user name or e-mail.',

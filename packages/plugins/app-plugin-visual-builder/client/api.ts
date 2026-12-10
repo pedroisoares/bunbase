@@ -57,6 +57,7 @@ import type {
 import type { ExportRequest, ExportResult } from '../shared/export.js';
 import type { FieldDefault } from '../shared/defaults.js';
 import type { TextFormat } from '../shared/formats.js';
+import type { FieldLimits } from '../shared/limits.js';
 import type { FieldFormula } from '../shared/formulas.js';
 import type { BlockTotals, RecordTotals } from '../shared/list-format.js';
 import type { FieldSequence } from '../shared/sequences.js';
@@ -183,6 +184,7 @@ export type TableAction =
         readonly transitions?: FieldTransitions | null;
         readonly requiredWhen?: FieldCondition | null;
         readonly format?: TextFormat | null;
+        readonly limits?: FieldLimits | null;
         readonly defaultValue?: FieldDefault | null;
         readonly sequence?: FieldSequence | null;
         readonly formula?: FieldFormula | null;
