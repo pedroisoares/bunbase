@@ -224,6 +224,13 @@ const esES: VisualBuilderResource = {
       after: 'Debe ser el {{bound}} o antes.',
     },
   },
+  discard: {
+    question: '¿Descartar los cambios?',
+    description:
+      'Lo que cambiaste en esta ventana no se ha guardado y se perderá.',
+    keepEditing: 'Seguir editando',
+    confirm: 'Descartar',
+  },
   actions: {
     cancel: 'Cancelar',
     save: 'Guardar',

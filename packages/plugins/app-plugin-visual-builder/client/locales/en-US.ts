@@ -220,6 +220,13 @@ const enUS = {
       after: 'Must be on {{bound}} or earlier.',
     },
   },
+  discard: {
+    question: 'Discard the changes?',
+    description:
+      'What you changed in this window has not been saved and will be lost.',
+    keepEditing: 'Keep editing',
+    confirm: 'Discard',
+  },
   actions: {
     cancel: 'Cancel',
     save: 'Save',

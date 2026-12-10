@@ -205,6 +205,12 @@ const zhCN: VisualBuilderResource = {
       after: '必须在 {{bound}} 或之前。',
     },
   },
+  discard: {
+    question: '放弃更改？',
+    description: '此窗口中的更改尚未保存，将会丢失。',
+    keepEditing: '继续编辑',
+    confirm: '放弃',
+  },
   actions: {
     cancel: '取消',
     save: '保存',

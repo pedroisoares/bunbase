@@ -223,6 +223,13 @@ const deDE: VisualBuilderResource = {
       after: 'Muss am {{bound}} oder früher sein.',
     },
   },
+  discard: {
+    question: 'Änderungen verwerfen?',
+    description:
+      'Was Sie in diesem Fenster geändert haben, wurde nicht gespeichert und geht verloren.',
+    keepEditing: 'Weiter bearbeiten',
+    confirm: 'Verwerfen',
+  },
   actions: {
     cancel: 'Abbrechen',
     save: 'Speichern',

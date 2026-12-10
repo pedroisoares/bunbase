@@ -226,6 +226,13 @@ const frFR: VisualBuilderResource = {
       after: 'Doit être le {{bound}} ou avant.',
     },
   },
+  discard: {
+    question: 'Abandonner les modifications ?',
+    description:
+      'Ce que vous avez modifié dans cette fenêtre n’a pas été enregistré et sera perdu.',
+    keepEditing: 'Continuer la modification',
+    confirm: 'Abandonner',
+  },
   actions: {
     cancel: 'Annuler',
     save: 'Enregistrer',

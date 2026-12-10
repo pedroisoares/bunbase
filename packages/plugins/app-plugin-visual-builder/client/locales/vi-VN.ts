@@ -220,6 +220,13 @@ const viVN: VisualBuilderResource = {
       after: 'Phải vào {{bound}} hoặc trước đó.',
     },
   },
+  discard: {
+    question: 'Bỏ các thay đổi?',
+    description:
+      'Những gì bạn đã thay đổi trong cửa sổ này chưa được lưu và sẽ bị mất.',
+    keepEditing: 'Tiếp tục chỉnh sửa',
+    confirm: 'Bỏ',
+  },
   actions: {
     cancel: 'Hủy',
     save: 'Lưu',

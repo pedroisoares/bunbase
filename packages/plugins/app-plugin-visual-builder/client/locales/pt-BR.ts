@@ -226,6 +226,13 @@ const ptBR: VisualBuilderResource = {
       after: 'Deve ser em {{bound}} ou antes.',
     },
   },
+  discard: {
+    question: 'Descartar as alterações?',
+    description:
+      'O que você alterou nesta janela ainda não foi salvo e será perdido.',
+    keepEditing: 'Continuar editando',
+    confirm: 'Descartar',
+  },
   actions: {
     cancel: 'Cancelar',
     save: 'Salvar',
