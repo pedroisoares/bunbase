@@ -63,6 +63,7 @@ const jaJP: VisualBuilderResource = {
     linksTo: '{{table}} へのリンク',
     tabs: {
       documents: 'ドキュメント',
+      webhooks: 'Webhook',
       forms: '公開フォーム',
       templates: 'テンプレート',
       fields: 'フィールド',
@@ -212,6 +213,8 @@ const jaJP: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       '他のテーブルのレコードがこのテーブルのレコードにリンクしています。先にそれらのテーブルを空にするか、それらのフィールドを空にしてください。',
     DOCUMENT_EXISTS: 'この名前のドキュメントは既にあります。',
+    WEBHOOK_EXISTS: 'この名前の Webhook はすでに存在します。',
+    WEBHOOK_NOT_FOUND: 'Webhook はもう存在しません。',
     DOCUMENT_NOT_FOUND: 'ドキュメントはもう存在しません。',
     FORM_EXISTS: 'この名前の公開フォームはすでに存在します。',
     FORM_NOT_FOUND: 'フォームは存在しないか、受付を終了しています。',
@@ -266,6 +269,7 @@ const jaJP: VisualBuilderResource = {
       '管理者にこのコードを伝えてください。サーバーログで原因を特定できます：{{requestId}}。',
     noResponse: 'サーバーが応答しませんでした。接続を確認してください。',
     violations: {
+      url: 'アドレスは https:// で始まり、公開インターネットに届く必要があります。サーバー自身、クラウドのメタデータ、プライベートネットワークのアドレスは、アプリケーションが許可しない限り Webhook を受け取れません。',
       formula:
         '数式は使える項目を読み、既知の関数を正しい値で呼び、項目が保持する型を返す必要があります。自分自身は読めず、計算項目同士の循環参照もできません。必須または一意の項目は計算できません。',
       sequence:
@@ -1186,6 +1190,39 @@ const jaJP: VisualBuilderResource = {
     fillIn: '強調表示されたフィールドを入力してください。',
     sending: '送信中…',
     send: '送信',
+  },
+  webhooks: {
+    title: 'Webhook',
+    new: '新しい Webhook',
+    description:
+      'このテーブルのレコードの変更を、自動化ツールやチャットチャンネルなどの別のシステムにすぐ送ります。各配信はレコード全体（制限付きフィールドを含む）を含む署名付きの JSON POST です。',
+    empty: 'Webhook はまだありません。',
+    off: 'オフ',
+    ping: '「{{title}}」にテストを送信',
+    history: '「{{title}}」の最近の配信',
+    edit: 'Webhook「{{title}}」を編集',
+    delete: 'Webhook「{{title}}」を削除',
+    delivered: '配信済み（{{status}}）',
+    unreached: '到達できず',
+    refused: '拒否（{{status}}）',
+    duration: '{{duration}} ms',
+    noDeliveries: 'まだ何も送信していません。',
+    safety:
+      '公開インターネット上の https アドレスだけを受け付け、配信のたびに再確認します。配信は最大 10 秒待ち、リダイレクトに従わず、再試行しません。',
+    url: 'アドレス',
+    sends: '送信するタイミング',
+    enabled: '変更を送信する',
+    secret: '署名キー',
+    copySecret: '署名キーをコピー',
+    rotate: '新しいキー',
+    signature:
+      '各配信にはヘッダー {{header}} が付きます: t={秒},v1={このキーによる「秒.本文」の HMAC-SHA256}。配信を信頼する前に、これと時刻を確認してください。',
+    events: {
+      created: 'レコード作成',
+      updated: 'レコード変更',
+      deleted: 'レコード削除',
+      ping: 'テスト',
+    },
   },
   documents: {
     title: 'ドキュメント',

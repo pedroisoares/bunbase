@@ -45,6 +45,8 @@ export function reasonKey(reason: string | undefined): string {
     case 'RULE_EXISTS':
     case 'DOCUMENT_EXISTS':
     case 'DOCUMENT_NOT_FOUND':
+    case 'WEBHOOK_EXISTS':
+    case 'WEBHOOK_NOT_FOUND':
     case 'FORM_EXISTS':
     case 'FORM_NOT_FOUND':
     case 'CHALLENGE_FAILED':
@@ -95,6 +97,7 @@ const VIOLATION_KEYS: Readonly<Record<string, string>> = {
   defaultValue: 'errors.violations.defaultValue',
   sequence: 'errors.violations.sequence',
   formula: 'errors.violations.formula',
+  url: 'errors.violations.url',
 };
 
 /**

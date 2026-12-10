@@ -64,6 +64,7 @@ const ptBR: VisualBuilderResource = {
     linksTo: 'Liga com {{table}}',
     tabs: {
       documents: 'Documentos',
+      webhooks: 'Webhooks',
       forms: 'Formulários públicos',
       templates: 'Modelos',
       fields: 'Campos',
@@ -219,6 +220,8 @@ const ptBR: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       'Registros de outras tabelas estão ligados aos registros desta. Zere antes essas tabelas, ou limpe esses campos nos registros delas.',
     DOCUMENT_EXISTS: 'Já existe um documento com este nome.',
+    WEBHOOK_EXISTS: 'Já existe um webhook com este nome.',
+    WEBHOOK_NOT_FOUND: 'O webhook não existe mais.',
     DOCUMENT_NOT_FOUND: 'O documento não existe mais.',
     FORM_EXISTS: 'Já existe um formulário público com este nome.',
     FORM_NOT_FOUND: 'O formulário não existe mais ou está fechado.',
@@ -272,6 +275,7 @@ const ptBR: VisualBuilderResource = {
       'Passe a um administrador este código, que acha a causa no log do servidor: {{requestId}}.',
     noResponse: 'O servidor não respondeu. Verifique a conexão.',
     violations: {
+      url: 'O endereço precisa começar com https:// e chegar à internet pública: um endereço do próprio servidor, de metadados de nuvem ou de rede privada não recebe webhooks, a menos que a aplicação permita.',
       formula:
         'Uma fórmula deve ler campos que este pode usar, chamar funções conhecidas com os valores certos e resultar no que o campo guarda; ela não pode ler o próprio campo, e campos calculados não podem ler uns aos outros em círculo. Um campo obrigatório ou único não é calculado.',
       sequence:
@@ -1196,6 +1200,39 @@ const ptBR: VisualBuilderResource = {
     fillIn: 'Preencha os campos destacados.',
     sending: 'Enviando…',
     send: 'Enviar',
+  },
+  webhooks: {
+    title: 'Webhooks',
+    new: 'Novo webhook',
+    description:
+      'Envie as alterações dos registros desta tabela para outro sistema assim que acontecem, como uma ferramenta de automação ou um canal de chat. Cada entrega é um POST JSON assinado com o registro inteiro, inclusive campos restritos.',
+    empty: 'Nenhum webhook ainda.',
+    off: 'Desligado',
+    ping: 'Enviar um teste para «{{title}}»',
+    history: 'Últimas entregas de «{{title}}»',
+    edit: 'Editar webhook «{{title}}»',
+    delete: 'Excluir webhook «{{title}}»',
+    delivered: 'Entregue ({{status}})',
+    unreached: 'Não alcançado',
+    refused: 'Recusado ({{status}})',
+    duration: '{{duration}} ms',
+    noDeliveries: 'Nada enviado ainda.',
+    safety:
+      'Só são aceitos endereços https na internet pública, conferidos de novo a cada entrega. Uma entrega espera no máximo 10 segundos, não segue redirecionamentos e não é repetida.',
+    url: 'Endereço',
+    sends: 'Enviar quando',
+    enabled: 'Enviar alterações',
+    secret: 'Chave de assinatura',
+    copySecret: 'Copiar a chave de assinatura',
+    rotate: 'Nova chave',
+    signature:
+      'Cada entrega leva o cabeçalho {{header}}: t={segundos},v1={HMAC-SHA256 de «segundos.corpo» com esta chave}. Confira-o, e a hora, antes de confiar numa entrega.',
+    events: {
+      created: 'Registro criado',
+      updated: 'Registro alterado',
+      deleted: 'Registro excluído',
+      ping: 'Teste',
+    },
   },
   documents: {
     title: 'Documentos',

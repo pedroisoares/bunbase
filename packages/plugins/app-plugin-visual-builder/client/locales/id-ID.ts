@@ -64,6 +64,7 @@ const idID: VisualBuilderResource = {
     linksTo: 'Tertaut ke {{table}}',
     tabs: {
       documents: 'Dokumen',
+      webhooks: 'Webhook',
       forms: 'Formulir publik',
       templates: 'Templat',
       fields: 'Kolom',
@@ -214,6 +215,8 @@ const idID: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       'Catatan dari tabel lain tertaut ke catatan tabel ini. Kosongkan dulu tabel tersebut, atau hapus isi bidang itu di catatannya.',
     DOCUMENT_EXISTS: 'Sudah ada dokumen dengan nama ini.',
+    WEBHOOK_EXISTS: 'Webhook dengan nama ini sudah ada.',
+    WEBHOOK_NOT_FOUND: 'Webhook sudah tidak ada.',
     DOCUMENT_NOT_FOUND: 'Dokumen sudah tidak ada.',
     FORM_EXISTS: 'Formulir publik dengan nama ini sudah ada.',
     FORM_NOT_FOUND: 'Formulir sudah tidak ada atau ditutup.',
@@ -268,6 +271,7 @@ const idID: VisualBuilderResource = {
       'Berikan kode ini kepada administrator untuk menemukan penyebabnya di log server: {{requestId}}.',
     noResponse: 'Server tidak menjawab. Periksa koneksi Anda.',
     violations: {
+      url: 'Alamat harus diawali https:// dan menjangkau internet publik: alamat server itu sendiri, alamat metadata cloud, atau jaringan privat tidak dapat menerima webhook kecuali aplikasi mengizinkannya.',
       formula:
         'Rumus harus membaca field yang dapat dipakai, memanggil fungsi yang dikenal dengan nilai yang benar, dan menghasilkan tipe field; rumus tidak dapat membaca dirinya sendiri, dan field terhitung tidak boleh saling membaca melingkar. Field wajib atau unik tidak dihitung.',
       sequence:
@@ -1191,6 +1195,39 @@ const idID: VisualBuilderResource = {
     fillIn: 'Isi kolom yang ditandai.',
     sending: 'Mengirim…',
     send: 'Kirim',
+  },
+  webhooks: {
+    title: 'Webhook',
+    new: 'Webhook baru',
+    description:
+      'Kirim perubahan catatan tabel ini ke sistem lain saat terjadi, seperti alat otomasi atau kanal obrolan. Setiap pengiriman adalah POST JSON bertanda tangan berisi seluruh catatan, termasuk kolom yang dibatasi.',
+    empty: 'Belum ada webhook.',
+    off: 'Nonaktif',
+    ping: 'Kirim uji ke «{{title}}»',
+    history: 'Pengiriman terakhir «{{title}}»',
+    edit: 'Ubah webhook «{{title}}»',
+    delete: 'Hapus webhook «{{title}}»',
+    delivered: 'Terkirim ({{status}})',
+    unreached: 'Tidak terjangkau',
+    refused: 'Ditolak ({{status}})',
+    duration: '{{duration}} md',
+    noDeliveries: 'Belum ada yang dikirim.',
+    safety:
+      'Hanya alamat https di internet publik yang diterima, diperiksa lagi pada setiap pengiriman. Pengiriman menunggu paling lama 10 detik, tidak mengikuti pengalihan, dan tidak diulang.',
+    url: 'Alamat',
+    sends: 'Kirim saat',
+    enabled: 'Kirim perubahan',
+    secret: 'Kunci tanda tangan',
+    copySecret: 'Salin kunci tanda tangan',
+    rotate: 'Kunci baru',
+    signature:
+      'Setiap pengiriman membawa header {{header}}: t={detik},v1={HMAC-SHA256 dari «detik.isi» dengan kunci ini}. Periksa header ini, dan waktunya, sebelum memercayai pengiriman.',
+    events: {
+      created: 'Catatan dibuat',
+      updated: 'Catatan diubah',
+      deleted: 'Catatan dihapus',
+      ping: 'Uji',
+    },
   },
   documents: {
     title: 'Dokumen',

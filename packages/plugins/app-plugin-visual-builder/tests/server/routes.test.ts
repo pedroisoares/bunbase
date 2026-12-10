@@ -343,6 +343,14 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderDeletePublicForm',
       'visualBuilderOpenPublicForm',
       'visualBuilderSubmitPublicForm',
+      'visualBuilderListWebhooks',
+      'visualBuilderCreateWebhook',
+      'visualBuilderGetWebhook',
+      'visualBuilderUpdateWebhook',
+      'visualBuilderDeleteWebhook',
+      'visualBuilderPingWebhook',
+      'visualBuilderRotateWebhookSecret',
+      'visualBuilderListWebhookDeliveries',
       'visualBuilderListRecipients',
       'visualBuilderExportCode',
     ]);
@@ -2162,5 +2170,81 @@ describe('/api/visualBuilder/templates', () => {
     expect(
       (await router.request('/visualBuilder/templates/weekLoan')).status,
     ).toBe(404);
+  });
+});
+
+describe('/api/visualBuilder/webhooks', () => {
+  test('lets only a holder of «Manage tables» keep webhooks, and refuses an address inside the server’s network', async ({
+    connection,
+  }) => {
+    let identity: Identity = {
+      signedIn: true,
+      holds: ['use', 'manage', '*.create'],
+    };
+    const { router } = await application(() => identity, connection);
+    await router.request('/visualBuilder/tables', json(loans));
+    const hook = {
+      name: 'toChat',
+      title: 'Para o chat',
+      table: 'loanRequests',
+      events: ['created'],
+      url: 'https://93.184.216.34/in',
+      // Switched off, so creating a record below sends nothing out of the test.
+      enabled: false,
+    };
+    for (const url of [
+      'https://127.0.0.1/in',
+      'https://[::1]/in',
+      'https://169.254.169.254/latest/meta-data',
+      'https://10.0.0.5/in',
+      'http://93.184.216.34/in',
+    ]) {
+      const refused = await router.request(
+        '/visualBuilder/webhooks',
+        json({ ...hook, url }),
+      );
+      expect({ url, status: refused.status }).toEqual({ url, status: 400 });
+      expect(await refused.json()).toMatchObject({
+        error: { fieldViolations: [{ field: 'url' }] },
+      });
+    }
+    const created = await router.request('/visualBuilder/webhooks', json(hook));
+    expect(created.status).toBe(201);
+    expect(await created.json()).toMatchObject({ data: hook });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/data/loanRequests/records',
+          json({ values: { borrower: 'Ana' } }),
+        )
+      ).status,
+    ).toBe(201);
+    expect(
+      await (
+        await router.request('/visualBuilder/webhooks/toChat/deliveries')
+      ).json(),
+    ).toEqual({ data: [], meta: { total: 0 } });
+    expect(
+      (
+        await router.request(
+          '/visualBuilder/webhooks/toChat',
+          json({ url: 'https://192.168.0.1/' }, 'PATCH'),
+        )
+      ).status,
+    ).toBe(400);
+
+    identity = { signedIn: true, holds: ['use'] };
+    expect((await router.request('/visualBuilder/webhooks')).status).toBe(403);
+    identity = { signedIn: false };
+    expect((await router.request('/visualBuilder/webhooks')).status).toBe(401);
+
+    identity = { signedIn: true, holds: ['use', 'manage'] };
+    expect(
+      (
+        await router.request('/visualBuilder/webhooks/toChat', {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
   });
 });

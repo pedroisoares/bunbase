@@ -42,6 +42,12 @@ import type {
 } from '../shared/documents.js';
 import type { CommentView } from '../shared/comments.js';
 import type {
+  WebhookDelivery,
+  WebhookInput,
+  WebhookPatch,
+  WebhookView,
+} from '../shared/webhooks.js';
+import type {
   FormSubmission,
   OpenPublicForm,
   PublicFormInput,
@@ -1545,5 +1551,122 @@ export function useSubmitPublicForm(
           json: submission,
         })
       ).data,
+  });
+}
+
+const webhooksKey = ['visualBuilder', 'webhooks'];
+
+/** Reads `GET /api/visualBuilder/webhooks?table=`: the webhooks of a table. */
+export function useWebhooks(
+  table: string,
+): UseQueryResult<readonly WebhookView[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...webhooksKey, table],
+    queryFn: async () =>
+      (
+        await api.request<{ data: WebhookView[] }>({
+          path: `${base}/webhooks`,
+          query: { table },
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Reads `GET /api/visualBuilder/webhooks/{webhook}/deliveries`: its last deliveries, the latest first. */
+export function useWebhookDeliveries(
+  name: string,
+  enabled: boolean,
+): UseQueryResult<readonly WebhookDelivery[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...webhooksKey, 'deliveries', name],
+    enabled,
+    queryFn: async () =>
+      (
+        await api.request<{ data: WebhookDelivery[] }>({
+          path: `${base}/webhooks/${encodeURIComponent(name)}/deliveries`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type WebhookAction =
+  | { readonly type: 'create'; readonly webhook: WebhookInput }
+  | {
+      readonly type: 'update';
+      readonly name: string;
+      readonly patch: WebhookPatch;
+    }
+  | { readonly type: 'rotateSecret'; readonly name: string }
+  | { readonly type: 'delete'; readonly name: string };
+
+/** Creates, changes, gives a new key to or deletes a webhook, then reads the webhooks again. */
+export function useWebhookAction(): UseMutationResult<
+  WebhookView | undefined,
+  Error,
+  WebhookAction
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: WebhookAction) => {
+      switch (action.type) {
+        case 'create':
+          return (
+            await api.request<{ data: WebhookView }>({
+              path: `${base}/webhooks`,
+              method: 'POST',
+              json: action.webhook,
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: WebhookView }>({
+              path: `${base}/webhooks/${encodeURIComponent(action.name)}`,
+              method: 'PATCH',
+              json: action.patch,
+            })
+          ).data;
+        case 'rotateSecret':
+          return (
+            await api.request<{ data: WebhookView }>({
+              path: `${base}/webhooks/${encodeURIComponent(action.name)}/rotateSecret`,
+              method: 'POST',
+            })
+          ).data;
+        case 'delete':
+          await api.request({
+            path: `${base}/webhooks/${encodeURIComponent(action.name)}`,
+            method: 'DELETE',
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: webhooksKey }),
+  });
+}
+
+/** Sends `POST /api/visualBuilder/webhooks/{webhook}/ping` and answers how the delivery went. */
+export function usePingWebhook(): UseMutationResult<
+  WebhookDelivery,
+  Error,
+  string
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) =>
+      (
+        await api.request<{ data: WebhookDelivery }>({
+          path: `${base}/webhooks/${encodeURIComponent(name)}/ping`,
+          method: 'POST',
+        })
+      ).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: webhooksKey }),
   });
 }

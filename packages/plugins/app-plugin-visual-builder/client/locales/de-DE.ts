@@ -64,6 +64,7 @@ const deDE: VisualBuilderResource = {
     linksTo: 'Verknüpft mit {{table}}',
     tabs: {
       documents: 'Dokumente',
+      webhooks: 'Webhooks',
       forms: 'Öffentliche Formulare',
       templates: 'Vorlagen',
       fields: 'Felder',
@@ -216,6 +217,8 @@ const deDE: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       'Datensätze anderer Tabellen verweisen auf die Datensätze dieser Tabelle. Leeren Sie zuerst diese Tabellen oder leeren Sie diese Felder in deren Datensätzen.',
     DOCUMENT_EXISTS: 'Es gibt bereits ein Dokument mit diesem Namen.',
+    WEBHOOK_EXISTS: 'Ein Webhook mit diesem Namen existiert bereits.',
+    WEBHOOK_NOT_FOUND: 'Der Webhook existiert nicht mehr.',
     DOCUMENT_NOT_FOUND: 'Das Dokument existiert nicht mehr.',
     FORM_EXISTS:
       'Ein öffentliches Formular mit diesem Namen existiert bereits.',
@@ -274,6 +277,7 @@ const deDE: VisualBuilderResource = {
       'Geben Sie einem Administrator diesen Code, mit dem er die Ursache im Serverprotokoll findet: {{requestId}}.',
     noResponse: 'Der Server hat nicht geantwortet. Prüfen Sie die Verbindung.',
     violations: {
+      url: 'Die Adresse muss mit https:// beginnen und das öffentliche Internet erreichen: Eine Adresse des Servers selbst, eine Cloud-Metadatenadresse oder ein privates Netz empfängt keine Webhooks, außer die Anwendung erlaubt es.',
       formula:
         'Eine Formel muss verwendbare Felder lesen, bekannte Funktionen mit passenden Werten aufrufen und ergeben, was das Feld enthält; sie kann sich nicht selbst lesen, und berechnete Felder können sich nicht im Kreis lesen. Ein Pflicht- oder eindeutiges Feld wird nicht berechnet.',
       sequence:
@@ -1208,6 +1212,39 @@ const deDE: VisualBuilderResource = {
     fillIn: 'Füllen Sie die markierten Felder aus.',
     sending: 'Wird gesendet…',
     send: 'Senden',
+  },
+  webhooks: {
+    title: 'Webhooks',
+    new: 'Neuer Webhook',
+    description:
+      'Senden Sie die Änderungen an den Datensätzen dieser Tabelle sofort an ein anderes System, etwa ein Automatisierungswerkzeug oder einen Chatkanal. Jede Zustellung ist ein signierter JSON-POST mit dem ganzen Datensatz, eingeschränkte Felder eingeschlossen.',
+    empty: 'Noch keine Webhooks.',
+    off: 'Aus',
+    ping: 'Test an „{{title}}“ senden',
+    history: 'Letzte Zustellungen von „{{title}}“',
+    edit: 'Webhook „{{title}}“ bearbeiten',
+    delete: 'Webhook „{{title}}“ löschen',
+    delivered: 'Zugestellt ({{status}})',
+    unreached: 'Nicht erreicht',
+    refused: 'Abgelehnt ({{status}})',
+    duration: '{{duration}} ms',
+    noDeliveries: 'Noch nichts gesendet.',
+    safety:
+      'Nur https-Adressen im öffentlichen Internet werden angenommen und bei jeder Zustellung erneut geprüft. Eine Zustellung wartet höchstens 10 Sekunden, folgt keiner Weiterleitung und wird nicht wiederholt.',
+    url: 'Adresse',
+    sends: 'Senden bei',
+    enabled: 'Änderungen senden',
+    secret: 'Signaturschlüssel',
+    copySecret: 'Signaturschlüssel kopieren',
+    rotate: 'Neuer Schlüssel',
+    signature:
+      'Jede Zustellung trägt den Header {{header}}: t={Sekunden},v1={HMAC-SHA256 von „Sekunden.Inhalt“ mit diesem Schlüssel}. Prüfen Sie ihn und die Zeit, bevor Sie einer Zustellung vertrauen.',
+    events: {
+      created: 'Datensatz angelegt',
+      updated: 'Datensatz geändert',
+      deleted: 'Datensatz gelöscht',
+      ping: 'Test',
+    },
   },
   documents: {
     title: 'Dokumente',

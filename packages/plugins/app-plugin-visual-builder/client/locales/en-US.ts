@@ -63,6 +63,7 @@ const enUS = {
     linksTo: 'Links to {{table}}',
     tabs: {
       documents: 'Documents',
+      webhooks: 'Webhooks',
       forms: 'Public forms',
       templates: 'Templates',
       fields: 'Fields',
@@ -213,6 +214,8 @@ const enUS = {
     TABLE_RECORDS_LINKED:
       'Records of other tables link to the records of this table. Empty those tables first, or clear those fields in their records.',
     DOCUMENT_EXISTS: 'A document with this name already exists.',
+    WEBHOOK_EXISTS: 'A webhook with this name already exists.',
+    WEBHOOK_NOT_FOUND: 'The webhook no longer exists.',
     DOCUMENT_NOT_FOUND: 'The document no longer exists.',
     FORM_EXISTS: 'A public form with this name already exists.',
     FORM_NOT_FOUND: 'The form no longer exists or is closed.',
@@ -262,6 +265,7 @@ const enUS = {
       'Give an administrator this code, which finds the cause in the server log: {{requestId}}.',
     noResponse: 'The server did not answer. Check your connection.',
     violations: {
+      url: 'The address must start with https:// and reach the public internet: an address on the server itself, a cloud metadata address or a private network cannot receive webhooks unless the application allows it.',
       formula:
         'A formula must read fields this one can use, call known functions with the right values, and give what the field holds; it cannot read itself, and calculated fields cannot read each other in a circle. A required or unique field is not calculated.',
       sequence:
@@ -1181,6 +1185,39 @@ const enUS = {
     fillIn: 'Fill in the highlighted fields.',
     sending: 'Sending…',
     send: 'Send',
+  },
+  webhooks: {
+    title: 'Webhooks',
+    new: 'New webhook',
+    description:
+      'Send this table’s record changes to another system as they happen, such as an automation tool or a chat channel. Each delivery is a signed JSON POST with the whole record, restricted fields included.',
+    empty: 'No webhooks yet.',
+    off: 'Off',
+    ping: 'Send a test to «{{title}}»',
+    history: 'Last deliveries of «{{title}}»',
+    edit: 'Edit webhook «{{title}}»',
+    delete: 'Delete webhook «{{title}}»',
+    delivered: 'Delivered ({{status}})',
+    unreached: 'Not reached',
+    refused: 'Refused ({{status}})',
+    duration: '{{duration}} ms',
+    noDeliveries: 'Nothing sent yet.',
+    safety:
+      'Only https addresses on the public internet are accepted, checked again on every delivery. A delivery waits 10 seconds at most, follows no redirect and is not retried.',
+    url: 'Address',
+    sends: 'Send when',
+    enabled: 'Send changes',
+    secret: 'Signing key',
+    copySecret: 'Copy the signing key',
+    rotate: 'New key',
+    signature:
+      'Each delivery carries the header {{header}}: t={seconds},v1={HMAC-SHA256 of «seconds.body» with this key}. Check it, and the time, before trusting a delivery.',
+    events: {
+      created: 'Record created',
+      updated: 'Record changed',
+      deleted: 'Record deleted',
+      ping: 'Test',
+    },
   },
   documents: {
     title: 'Documents',
