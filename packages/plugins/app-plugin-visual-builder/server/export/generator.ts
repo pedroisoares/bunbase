@@ -714,6 +714,8 @@ function describeWarning(warning: ExportWarning): string {
       return `The page "${warning.page}" lists related records in ${warning.blocks} block(s), which are not exported. Add them to the page with the table block and a filter on the link.`;
     case 'chartsLeftOut':
       return `The page "${warning.page}" shows ${warning.blocks} chart block(s), which the exported page leaves out. Work their totals out in the page component to show them.`;
+    case 'calendarAsTable':
+      return `The page "${warning.page}" shows its records on a calendar in ${warning.blocks} block(s), exported as table blocks. Place the records by their date in the page component to show them on a calendar.`;
     case 'kanbanAsTable':
       return `The page "${warning.page}" shows its records as a kanban in ${warning.blocks} block(s), exported as table blocks. Group the records by their choice field in the page component to show them as a kanban.`;
     case 'listFormatLeftOut':
@@ -954,6 +956,13 @@ export function generateExport(source: ExportInput): ExportResult {
         page: page.title,
         blocks: charts.length,
       });
+    const calendars = page.blocks.filter((block) => block.kind === 'calendar');
+    if (calendars.length)
+      warnings.push({
+        code: 'calendarAsTable',
+        page: page.title,
+        blocks: calendars.length,
+      });
     const formatted = page.blocks.filter(
       (block) =>
         block.kind === 'table' &&
@@ -996,7 +1005,10 @@ export function generateExport(source: ExportInput): ExportResult {
         });
       return [
         {
-          kind: block.kind === 'kanban' ? ('table' as const) : block.kind,
+          kind:
+            block.kind === 'kanban' || block.kind === 'calendar'
+              ? ('table' as const)
+              : block.kind,
           ...(block.title ? { title: block.title } : {}),
           fields,
         },

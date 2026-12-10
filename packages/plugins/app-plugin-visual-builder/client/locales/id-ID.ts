@@ -64,6 +64,7 @@ const idID: VisualBuilderResource = {
     linksTo: 'Tertaut ke {{table}}',
     tabs: {
       documents: 'Dokumen',
+      templates: 'Templat',
       fields: 'Kolom',
       records: 'Catatan',
     },
@@ -150,7 +151,7 @@ const idID: VisualBuilderResource = {
     save: 'Ganti nama',
     done: 'Kolom ini sekarang bernama {{name}}.',
     updated:
-      'Ikut diperbarui: {{pages}} halaman, {{rules}} aturan, {{documents}} dokumen, {{behaviours}} pengaturan kolom, {{history}} entri riwayat, dan {{files}} berkas.',
+      'Ikut diperbarui: {{pages}} halaman, {{rules}} aturan, {{documents}} dokumen, {{templates}} templat, {{behaviours}} pengaturan kolom, {{history}} entri riwayat, dan {{files}} berkas.',
     notUpdated: 'Masih memakai nama lama, ubah secara manual:',
     leftovers: {
       restrictedGrants: 'Izin peran pada kolom terbatas ini: berikan lagi.',
@@ -203,6 +204,10 @@ const idID: VisualBuilderResource = {
     close: 'Tutup',
   },
   errors: {
+    TEMPLATE_EXISTS: 'Templat dengan nama ini sudah ada.',
+    TEMPLATE_NOT_FOUND: 'Templat sudah tidak ada.',
+    BATCH_UNIQUE_FIELD:
+      'Kolom unik tidak dapat memiliki nilai yang sama di beberapa catatan.',
     FIELD_IN_FORMULA:
       'Field terhitung lain membaca field ini: ubah rumusnya terlebih dahulu.',
     TABLE_RECORDS_LINKED:
@@ -690,6 +695,11 @@ const idID: VisualBuilderResource = {
     groupRowsHint:
       'Catatan ditampilkan dalam satu kelompok per pilihan, masing-masing dengan jumlah dan totalnya.',
     noGroups: 'Tanpa kelompok',
+    noDateField:
+      'Tabel belum memiliki kolom tanggal untuk menempatkan catatan.',
+    dateField: 'Hari menurut',
+    dateFieldHint:
+      'Kolom tanggal, atau tanggal dan waktu: setiap catatan tampil pada harinya, dan memindahkannya ke hari lain mengubahnya (tanggal dan waktu mempertahankan jamnya).',
     noChoiceField: 'Tabel belum memiliki field pilihan untuk dikelompokkan.',
     groupBy: 'Kolom menurut',
     groupByHint:
@@ -762,6 +772,7 @@ const idID: VisualBuilderResource = {
     counts: 'Tampilkan jumlah data tiap tampilan',
     kinds: {
       chart: 'Grafik',
+      calendar: 'Kalender',
       kanban: 'Kanban',
       related: 'Catatan tertaut',
       table: 'Tabel',
@@ -771,6 +782,8 @@ const idID: VisualBuilderResource = {
     hints: {
       chart:
         'Total catatan, sebagai satu angka atau satu batang per pilihan; grafik berdampingan membentuk dasbor',
+      calendar:
+        'Catatan pada kalender bulanan menurut tanggal; seret catatan ke hari lain untuk mengubahnya',
       kanban:
         'Record sebagai kartu, satu kolom per pilihan; seret kartu untuk mengubahnya',
       related:
@@ -970,6 +983,8 @@ const idID: VisualBuilderResource = {
       'Field terhitung di «{{table}}» ({{fields}}) diekspor beserta nilainya, tetapi kode yang dihasilkan tidak menghitungnya.',
     chartsLeftOut:
       'Halaman {{page}} menampilkan {{blocks}} blok grafik, yang tidak disertakan di halaman ekspor.',
+    calendarAsTable:
+      'Halaman {{page}} menampilkan {{blocks}} blok kalender, diekspor sebagai blok tabel.',
     kanbanAsTable:
       'Halaman {{page}} menampilkan {{blocks}} blok kanban, diekspor sebagai blok tabel.',
     usersAsText:
@@ -1049,6 +1064,18 @@ const idID: VisualBuilderResource = {
       count: 'Catatan dengan {{field}}',
     },
   },
+  calendar: {
+    noField:
+      'Kalender ini menempatkan catatan menurut kolom yang tidak dapat Anda lihat, atau yang sudah tidak ada.',
+    previous: 'Bulan sebelumnya',
+    next: 'Bulan berikutnya',
+    today: 'Hari ini',
+    add: 'Tambah catatan pada {{day}}',
+    more_one:
+      '{{count}} catatan lagi bulan ini tidak ditampilkan; persempit blok dengan kondisi.',
+    more_other:
+      '{{count}} catatan lagi bulan ini tidak ditampilkan; persempit blok dengan kondisi.',
+  },
   kanban: {
     noField:
       'Kanban ini mengelompokkan menurut field yang tidak dapat Anda lihat atau sudah tidak ada.',
@@ -1057,6 +1084,42 @@ const idID: VisualBuilderResource = {
     more_other: '{{count}} kartu lagi',
     moveTo: 'Pindahkan record {{id}} ke',
     moveToPlaceholder: 'Pindahkan ke…',
+  },
+  templates: {
+    title: 'Templat catatan',
+    new: 'Templat baru',
+    description:
+      'Nilai awal untuk catatan baru di tabel ini, seperti tiket berulang atau pesanan standar. Siapa pun yang boleh membuat catatan memilihnya di formulir catatan baru; templat hanya mengisi kolom yang boleh diubah orang itu, dan catatan diperiksa seperti biasa saat disimpan.',
+    empty: 'Belum ada templat.',
+    edit: 'Edit templat «{{title}}»',
+    delete: 'Hapus templat «{{title}}»',
+    fieldsHint:
+      'Centang kolom yang diisi templat. Berkas serta kolom bernomor, terhitung, atau unik tidak dapat menjadi bagian templat.',
+    fill: 'Isi «{{field}}»',
+    startFrom: 'Mulai dari templat',
+    none: 'Tanpa templat',
+  },
+  batch: {
+    select: 'Pilih catatan {{id}}',
+    selectPage: 'Pilih semua catatan di halaman ini',
+    selected_one: '{{count}} dipilih',
+    selected_other: '{{count}} dipilih',
+    edit: 'Edit yang dipilih',
+    clear: 'Hapus pilihan',
+    title_one: 'Edit {{count}} catatan',
+    title_other: 'Edit {{count}} catatan',
+    description:
+      'Centang kolom yang akan diubah lalu isi; kolom lain tetap seperti di tiap catatan. Setiap catatan diubah seolah diedit sendiri, dengan riwayat dan aturannya.',
+    change: 'Ubah «{{field}}»',
+    chooseField: 'Centang setidaknya satu kolom untuk diubah.',
+    noFields:
+      'Tidak ada kolom yang dapat diubah di beberapa catatan sekaligus.',
+    apply_one: 'Terapkan ke {{count}} catatan',
+    apply_other: 'Terapkan ke {{count}} catatan',
+    updated_one: '{{count}} catatan diubah.',
+    updated_other: '{{count}} catatan diubah.',
+    failed_one: '{{count}} catatan tidak diubah:',
+    failed_other: '{{count}} catatan tidak diubah:',
   },
   trash: {
     button: 'Tempat sampah',

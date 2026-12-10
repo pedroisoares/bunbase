@@ -63,6 +63,7 @@ const jaJP: VisualBuilderResource = {
     linksTo: '{{table}} へのリンク',
     tabs: {
       documents: 'ドキュメント',
+      templates: 'テンプレート',
       fields: 'フィールド',
       records: 'レコード',
     },
@@ -148,7 +149,7 @@ const jaJP: VisualBuilderResource = {
     save: '名前を変更',
     done: 'フィールド名は {{name}} になりました。',
     updated:
-      '同時に更新: ページ {{pages}} 件、ルール {{rules}} 件、ドキュメント {{documents}} 件、フィールド設定 {{behaviours}} 件、履歴 {{history}} 件、ファイル {{files}} 件。',
+      '同時に更新: ページ {{pages}} 件、ルール {{rules}} 件、ドキュメント {{documents}} 件、テンプレート {{templates}} 件、フィールド設定 {{behaviours}} 件、履歴 {{history}} 件、ファイル {{files}} 件。',
     notUpdated: 'まだ古い名前を使っているため、手動で変更してください:',
     leftovers: {
       restrictedGrants:
@@ -201,6 +202,10 @@ const jaJP: VisualBuilderResource = {
     close: '閉じる',
   },
   errors: {
+    TEMPLATE_EXISTS: 'この名前のテンプレートは既にあります。',
+    TEMPLATE_NOT_FOUND: 'テンプレートはもう存在しません。',
+    BATCH_UNIQUE_FIELD:
+      '一意のフィールドは複数のレコードで同じ値にできません。',
     FIELD_IN_FORMULA:
       'ほかの計算項目がこの項目を読んでいます。先にそれらの数式を変更してください。',
     TABLE_RECORDS_LINKED:
@@ -685,6 +690,11 @@ const jaJP: VisualBuilderResource = {
     groupRowsHint:
       'レコードを選択肢ごとのグループで表示し、それぞれの件数と合計を示します。',
     noGroups: 'グループなし',
+    noDateField:
+      'このテーブルにはまだレコードを配置できる日付フィールドがありません。',
+    dateField: '日付の基準',
+    dateFieldHint:
+      '日付または日時のフィールドです。各レコードはその日に表示され、別の日に移動すると変更されます（日時は時刻を保ちます）。',
     noChoiceField: 'このテーブルにはまだグループ化できる選択項目がありません。',
     groupBy: '列の基準',
     groupByHint:
@@ -757,6 +767,7 @@ const jaJP: VisualBuilderResource = {
     counts: '各ビューのレコード数を表示',
     kinds: {
       chart: 'グラフ',
+      calendar: 'カレンダー',
       kanban: 'カンバン',
       related: '関連レコード',
       table: 'テーブル',
@@ -766,6 +777,8 @@ const jaJP: VisualBuilderResource = {
     hints: {
       chart:
         'レコードの集計を 1 つの数値または選択肢ごとの棒で表示します。グラフを並べるとダッシュボードになります',
+      calendar:
+        '日付でレコードを月間カレンダーに表示します。別の日にドラッグすると変更できます',
       kanban:
         '選択肢ごとの列にレコードをカードで表示。カードをドラッグして変更',
       related:
@@ -965,6 +978,8 @@ const jaJP: VisualBuilderResource = {
       '«{{table}}» の計算項目（{{fields}}）は値とともにエクスポートされますが、生成されたコードは計算しません。',
     chartsLeftOut:
       'ページ {{page}} のグラフブロック {{blocks}} 件はエクスポートしたページには含まれません。',
+    calendarAsTable:
+      'ページ {{page}} のカレンダーブロック {{blocks}} 件はテーブルブロックとしてエクスポートされます。',
     kanbanAsTable:
       'ページ {{page}} のカンバンブロック {{blocks}} 個は、テーブルブロックとしてエクスポートされます。',
     usersAsText:
@@ -1044,6 +1059,18 @@ const jaJP: VisualBuilderResource = {
       count: '{{field}} のあるレコード',
     },
   },
+  calendar: {
+    noField:
+      'このカレンダーは、表示できないフィールドか、もう存在しないフィールドでレコードを配置しています。',
+    previous: '前の月',
+    next: '次の月',
+    today: '今日',
+    add: '{{day}} にレコードを追加',
+    more_one:
+      '今月のレコードがあと {{count}} 件表示されていません。条件でブロックを絞り込んでください。',
+    more_other:
+      '今月のレコードがあと {{count}} 件表示されていません。条件でブロックを絞り込んでください。',
+  },
   kanban: {
     noField:
       'このカンバンは、表示できないか存在しなくなった項目でグループ化しています。',
@@ -1052,6 +1079,41 @@ const jaJP: VisualBuilderResource = {
     more_other: 'ほかに {{count}} 枚',
     moveTo: 'レコード {{id}} の移動先',
     moveToPlaceholder: '移動先…',
+  },
+  templates: {
+    title: 'レコードテンプレート',
+    new: '新しいテンプレート',
+    description:
+      'このテーブルの新しいレコードの初期値です（定期的なチケットや標準的な注文など）。レコードを作成できる人が新規レコードのフォームで選びます。その人が変更できるフィールドだけが入力され、保存時には通常どおり検証されます。',
+    empty: 'テンプレートはまだありません。',
+    edit: 'テンプレート「{{title}}」を編集',
+    delete: 'テンプレート「{{title}}」を削除',
+    fieldsHint:
+      'テンプレートが入力するフィールドにチェックを入れてください。ファイル、採番・計算・一意のフィールドはテンプレートに含められません。',
+    fill: '「{{field}}」を入力',
+    startFrom: 'テンプレートから始める',
+    none: 'テンプレートなし',
+  },
+  batch: {
+    select: 'レコード {{id}} を選択',
+    selectPage: 'このページのすべてのレコードを選択',
+    selected_one: '{{count}} 件選択中',
+    selected_other: '{{count}} 件選択中',
+    edit: '選択したレコードを編集',
+    clear: '選択を解除',
+    title_one: '{{count}} 件のレコードを編集',
+    title_other: '{{count}} 件のレコードを編集',
+    description:
+      '変更するフィールドにチェックを入れて入力してください。その他のフィールドは各レコードのままです。各レコードは単独で編集したときと同様に、履歴とルールとともに変更されます。',
+    change: '「{{field}}」を変更',
+    chooseField: '変更するフィールドを少なくとも 1 つ選んでください。',
+    noFields: '複数のレコードで同時に変更できるフィールドはありません。',
+    apply_one: '{{count}} 件に適用',
+    apply_other: '{{count}} 件に適用',
+    updated_one: '{{count}} 件のレコードを変更しました。',
+    updated_other: '{{count}} 件のレコードを変更しました。',
+    failed_one: '{{count}} 件のレコードは変更されませんでした:',
+    failed_other: '{{count}} 件のレコードは変更されませんでした:',
   },
   trash: {
     button: 'ごみ箱',

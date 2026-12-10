@@ -30,7 +30,9 @@ import {
   type FieldFormula,
 } from '../../shared/formulas.js';
 import {
+  MAX_BATCH_UPDATE,
   MAX_LINK_OPTIONS,
+  type BatchUpdateResult,
   MAX_RECORDS_PAGE_SIZE,
   type BuilderRecord,
   type DataTableView,
@@ -68,6 +70,12 @@ import {
   type DocumentPatch,
   type DocumentView,
 } from '../../shared/documents.js';
+import {
+  isTemplateName,
+  type TemplateInput,
+  type TemplatePatch,
+  type TemplateView,
+} from '../../shared/templates.js';
 import {
   FIELD_KINDS,
   MAX_CHOICES,
@@ -565,6 +573,52 @@ export const RecordValuesSchema: z.ZodType<{ values: RecordValues }> = z
     }),
   })
   .meta({ ref: 'VisualBuilderRecordValues' });
+
+export const BatchUpdateRequestSchema: z.ZodType<{
+  ids: number[];
+  values: RecordValues;
+}> = z
+  .strictObject({
+    ids: z
+      .array(z.number().int().positive())
+      .min(1)
+      .max(MAX_BATCH_UPDATE)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: 'Each record is named once.',
+      })
+      .meta({ description: 'The ids of the records to change.' }),
+    values: z
+      .record(z.string(), RecordValueSchema)
+      .refine((values) => Object.keys(values).length > 0, {
+        message: 'Name at least one field.',
+      })
+      .meta({
+        description:
+          'The values every record takes, by field name; the other fields stay as they are.',
+      }),
+  })
+  .meta({ ref: 'VisualBuilderBatchUpdateRequest' });
+
+export const BatchUpdateResultSchema: z.ZodType<BatchUpdateResult> = z
+  .object({
+    updated: z
+      .array(z.number().int())
+      .meta({ description: 'The records changed.' }),
+    failed: z
+      .array(
+        z.object({
+          id: z.number().int(),
+          reason: z.string(),
+          message: z.string(),
+          fields: z.array(z.string()).optional(),
+        }),
+      )
+      .meta({
+        description:
+          'The records not changed, with the reason their own update would have answered.',
+      }),
+  })
+  .meta({ ref: 'VisualBuilderBatchUpdateResult' });
 
 export const BuilderRecordSchema: z.ZodType<BuilderRecord> = z
   .object({
@@ -1098,7 +1152,7 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
   .strictObject({
     kind: z.enum(BLOCK_KINDS).meta({
       description:
-        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block, `related` lists the records of `table` whose link field `via` links to that record, `kanban` shows the records as cards in a column per choice of the choice field `groupBy`, and moving a card changes that field, and `chart` shows the `chart.total` of its one field, as one number or a bar per choice of `groupBy`.',
+        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block, `related` lists the records of `table` whose link field `via` links to that record, `kanban` shows the records as cards in a column per choice of the choice field `groupBy`, and moving a card changes that field, `calendar` shows the records on a month calendar on the day of the date field `dateField`, and moving a record to another day changes that field, and `chart` shows the `chart.total` of its one field, as one number or a bar per choice of `groupBy`.',
     }),
     title: Title.optional(),
     table: TableName.optional().meta({
@@ -1122,6 +1176,10 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
         description:
           'For a chart block, required there: the total of its one field it shows (`count` of `id` counts the records), as one `number` or as `bars`, one per choice of the choice field `groupBy`.',
       }),
+    dateField: FieldName.optional().meta({
+      description:
+        'For a calendar block, the date, or date and time, field that places each record on a day; required there.',
+    }),
     totals: z.record(BlockFieldName, z.enum(TOTAL_KINDS)).optional().meta({
       description:
         'For a table block, by field, the total under its column over every record the list holds: `sum`, `avg`, `min` or `max` of a number, `min` or `max` of a date, or `count`, how many records hold a value.',
@@ -1677,6 +1735,11 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             blocks: z.number().int(),
           }),
           z.object({
+            code: z.literal('calendarAsTable'),
+            page: z.string(),
+            blocks: z.number().int(),
+          }),
+          z.object({
             code: z.literal('listFormatLeftOut'),
             page: z.string(),
             blocks: z.number().int(),
@@ -1725,7 +1788,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the kanban blocks it exports as table blocks (`kanbanAsTable`), the chart blocks it leaves out (`chartsLeftOut`), the groups, totals and row colours of its table blocks (`listFormatLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the kanban blocks it exports as table blocks (`kanbanAsTable`), the calendar blocks it exports as table blocks (`calendarAsTable`), the chart blocks it leaves out (`chartsLeftOut`), the groups, totals and row colours of its table blocks (`listFormatLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });
@@ -1920,6 +1983,61 @@ export const DocumentsQuery: z.ZodType<{ table?: string }> = z.strictObject({
   }),
 });
 
+const TemplateName = z
+  .string()
+  .refine(isTemplateName, {
+    message:
+      'A template name is camel case: letters and digits, starting with a lower case letter, at most 40 characters.',
+  })
+  .meta({
+    description:
+      'The template name, in camel case, such as `standardOrder`; it does not change.',
+  });
+
+const TemplateValues = z.record(z.string(), RecordValueSchema).meta({
+  description:
+    'The values a new record starts with, by field name: fields people fill in, but not files, numbered, calculated or unique fields.',
+});
+
+export const TemplateInputSchema: z.ZodType<TemplateInput> = z
+  .strictObject({
+    name: TemplateName,
+    title: Title,
+    table: TableName,
+    values: TemplateValues,
+  })
+  .meta({ ref: 'VisualBuilderTemplateInput' });
+
+export const TemplatePatchSchema: z.ZodType<TemplatePatch> = z
+  .strictObject({
+    title: Title.optional(),
+    values: TemplateValues.optional(),
+  })
+  .meta({ ref: 'VisualBuilderTemplatePatch' });
+
+export const TemplateViewSchema: z.ZodType<TemplateView> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    table: z.string().meta({
+      description: 'The builder table whose new records it fills in.',
+    }),
+    values: z.record(z.string(), RecordValueSchema),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .meta({ ref: 'VisualBuilderTemplate' });
+
+export const TemplateParams: z.ZodType<{ template: string }> = z.strictObject({
+  template: TemplateName,
+});
+
+export const TemplatesQuery: z.ZodType<{ table?: string }> = z.strictObject({
+  table: TableName.optional().meta({
+    description: 'Only the templates of this table.',
+  }),
+});
+
 export const FieldRenameRequest: z.ZodType<{ name: string }> = z.strictObject({
   name: FieldName.meta({
     description: 'The field’s new name, in camel case, such as `item`.',
@@ -1934,6 +2052,7 @@ export const FieldRenameResultSchema: z.ZodType<FieldRenameResult> = z
         pages: z.number().int(),
         rules: z.number().int(),
         documents: z.number().int(),
+        templates: z.number().int(),
         behaviours: z.number().int(),
         history: z.number().int(),
         files: z.number().int(),

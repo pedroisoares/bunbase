@@ -63,6 +63,7 @@ const enUS = {
     linksTo: 'Links to {{table}}',
     tabs: {
       documents: 'Documents',
+      templates: 'Templates',
       fields: 'Fields',
       records: 'Records',
     },
@@ -149,7 +150,7 @@ const enUS = {
     save: 'Rename',
     done: 'The field is now called {{name}}.',
     updated:
-      'Also updated: {{pages}} pages, {{rules}} rules, {{documents}} documents, {{behaviours}} field settings, {{history}} history entries and {{files}} files.',
+      'Also updated: {{pages}} pages, {{rules}} rules, {{documents}} documents, {{templates}} templates, {{behaviours}} field settings, {{history}} history entries and {{files}} files.',
     notUpdated: 'Still uses the old name, change it by hand:',
     leftovers: {
       restrictedGrants:
@@ -202,6 +203,10 @@ const enUS = {
     close: 'Close',
   },
   errors: {
+    TEMPLATE_EXISTS: 'A template with this name already exists.',
+    TEMPLATE_NOT_FOUND: 'The template no longer exists.',
+    BATCH_UNIQUE_FIELD:
+      'A unique field cannot take the same value in several records.',
     FIELD_IN_FORMULA:
       'Other calculated fields read this field: change their formulas first.',
     TABLE_RECORDS_LINKED:
@@ -684,6 +689,10 @@ const enUS = {
     groupRowsHint:
       'The records are listed in a group per choice, each with how many it holds and its totals.',
     noGroups: 'No groups',
+    noDateField: 'The table has no date field to place records by yet.',
+    dateField: 'Days by',
+    dateFieldHint:
+      'A date, or date and time, field: each record shows on its day, and moving it to another day changes it (a date and time keeps its time).',
     noChoiceField: 'The table has no choice field to group by yet.',
     groupBy: 'Columns by',
     groupByHint:
@@ -756,6 +765,7 @@ const enUS = {
     counts: 'Show how many records each view holds',
     kinds: {
       chart: 'Chart',
+      calendar: 'Calendar',
       kanban: 'Kanban',
       related: 'Related records',
       table: 'Table',
@@ -765,6 +775,8 @@ const enUS = {
     hints: {
       chart:
         'A total of the records, as one number or a bar per choice; charts side by side make a dashboard',
+      calendar:
+        'The records on a month calendar by a date; drag a record to another day to change it',
       kanban:
         'The records as cards in a column per choice; drag a card to change it',
       related:
@@ -963,6 +975,8 @@ const enUS = {
       'The calculated fields of «{{table}}» ({{fields}}) are exported with their values but are not worked out by the generated code.',
     chartsLeftOut:
       'The page {{page}} shows {{blocks}} chart block(s), which the exported page leaves out.',
+    calendarAsTable:
+      'The page {{page}} shows {{blocks}} calendar block(s), exported as table blocks.',
     kanbanAsTable:
       'The page {{page}} shows {{blocks}} kanban block(s), exported as table blocks.',
     usersAsText:
@@ -1042,6 +1056,18 @@ const enUS = {
       count: 'Records with {{field}}',
     },
   },
+  calendar: {
+    noField:
+      'This calendar places its records by a field you cannot see, or one that no longer exists.',
+    previous: 'Previous month',
+    next: 'Next month',
+    today: 'Today',
+    add: 'Add a record on {{day}}',
+    more_one:
+      '{{count}} more record this month is not shown; narrow the block with conditions.',
+    more_other:
+      '{{count}} more records this month are not shown; narrow the block with conditions.',
+  },
   kanban: {
     noField:
       'This kanban groups by a field you cannot see, or one that no longer exists.',
@@ -1050,6 +1076,41 @@ const enUS = {
     more_other: '{{count}} more cards',
     moveTo: 'Move record {{id}} to',
     moveToPlaceholder: 'Move to…',
+  },
+  templates: {
+    title: 'Record templates',
+    new: 'New template',
+    description:
+      'Values a new record of this table may start from, such as a recurring ticket or a standard order. Whoever may create records chooses one in the new record form; it fills in only the fields they may change, and the record is checked as usual when saved.',
+    empty: 'No templates yet.',
+    edit: 'Edit template «{{title}}»',
+    delete: 'Delete template «{{title}}»',
+    fieldsHint:
+      'Tick the fields the template fills in. Files, numbered, calculated and unique fields cannot be part of a template.',
+    fill: 'Fill in «{{field}}»',
+    startFrom: 'Start from template',
+    none: 'No template',
+  },
+  batch: {
+    select: 'Select record {{id}}',
+    selectPage: 'Select every record on this page',
+    selected_one: '{{count}} selected',
+    selected_other: '{{count}} selected',
+    edit: 'Edit selected',
+    clear: 'Clear selection',
+    title_one: 'Edit {{count}} record',
+    title_other: 'Edit {{count}} records',
+    description:
+      'Tick the fields to change and fill them in; the other fields stay as each record has them. Each record is changed as if it were edited alone, with its history and rules.',
+    change: 'Change «{{field}}»',
+    chooseField: 'Tick at least one field to change.',
+    noFields: 'None of the fields can be changed in several records at once.',
+    apply_one: 'Apply to {{count}} record',
+    apply_other: 'Apply to {{count}} records',
+    updated_one: '{{count}} record changed.',
+    updated_other: '{{count}} records changed.',
+    failed_one: '{{count}} record was not changed:',
+    failed_other: '{{count}} records were not changed:',
   },
   trash: {
     button: 'Trash',

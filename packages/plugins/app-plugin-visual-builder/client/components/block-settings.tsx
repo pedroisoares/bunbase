@@ -23,6 +23,7 @@ import { totalKindsOf, type TotalKind } from '../../shared/list-format.js';
 import type { FieldView, TableView } from '../../shared/tables.js';
 import {
   blockFieldOptions,
+  dateFields,
   groupFields,
   moved,
   relinkedBlock,
@@ -306,6 +307,27 @@ export function BlockSettings(props: {
           </select>
           <span className='text-xs text-muted-foreground'>
             {t('blocks.groupByHint')}
+          </span>
+        </label>
+      ) : null}
+      {block.kind === 'calendar' && table ? (
+        <label className='grid gap-1 text-sm'>
+          {t('blocks.dateField')}
+          <select
+            className={SELECT_CLASS}
+            value={block.dateField ?? ''}
+            onChange={(event) =>
+              props.onChange({ ...block, dateField: event.target.value })
+            }
+          >
+            {dateFields(table).map((field) => (
+              <option key={field.name} value={field.name}>
+                {field.title}
+              </option>
+            ))}
+          </select>
+          <span className='text-xs text-muted-foreground'>
+            {t('blocks.dateFieldHint')}
           </span>
         </label>
       ) : null}

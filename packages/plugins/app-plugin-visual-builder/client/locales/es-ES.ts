@@ -63,6 +63,7 @@ const esES: VisualBuilderResource = {
     linksTo: 'Vincula con {{table}}',
     tabs: {
       documents: 'Documentos',
+      templates: 'Plantillas',
       fields: 'Campos',
       records: 'Registros',
     },
@@ -149,7 +150,7 @@ const esES: VisualBuilderResource = {
     save: 'Renombrar',
     done: 'El campo ahora se llama {{name}}.',
     updated:
-      'También actualizados: {{pages}} páginas, {{rules}} reglas, {{documents}} documentos, {{behaviours}} ajustes de campo, {{history}} entradas de historial y {{files}} archivos.',
+      'También actualizados: {{pages}} páginas, {{rules}} reglas, {{documents}} documentos, {{templates}} plantillas, {{behaviours}} ajustes de campo, {{history}} entradas de historial y {{files}} archivos.',
     notUpdated: 'Sigue usando el nombre anterior, cámbielo a mano:',
     leftovers: {
       restrictedGrants:
@@ -206,6 +207,10 @@ const esES: VisualBuilderResource = {
     close: 'Cerrar',
   },
   errors: {
+    TEMPLATE_EXISTS: 'Ya existe una plantilla con este nombre.',
+    TEMPLATE_NOT_FOUND: 'La plantilla ya no existe.',
+    BATCH_UNIQUE_FIELD:
+      'Un campo único no puede tomar el mismo valor en varios registros.',
     FIELD_IN_FORMULA:
       'Otros campos calculados leen este campo: cambia primero sus fórmulas.',
     TABLE_RECORDS_LINKED:
@@ -692,6 +697,11 @@ const esES: VisualBuilderResource = {
     groupRowsHint:
       'Los registros aparecen en un grupo por opción, cada uno con cuántos tiene y sus totales.',
     noGroups: 'Sin grupos',
+    noDateField:
+      'La tabla aún no tiene un campo de fecha para colocar los registros.',
+    dateField: 'Días por',
+    dateFieldHint:
+      'Un campo de fecha, o fecha y hora: cada registro aparece en su día, y moverlo a otro día lo cambia (fecha y hora conserva la hora).',
     noChoiceField: 'La tabla aún no tiene un campo de opción para agrupar.',
     groupBy: 'Columnas por',
     groupByHint:
@@ -765,6 +775,7 @@ const esES: VisualBuilderResource = {
     counts: 'Mostrar cuántos registros tiene cada vista',
     kinds: {
       chart: 'Gráfico',
+      calendar: 'Calendario',
       kanban: 'Kanban',
       related: 'Registros vinculados',
       table: 'Tabla',
@@ -774,6 +785,8 @@ const esES: VisualBuilderResource = {
     hints: {
       chart:
         'Un total de los registros, como un número o una barra por opción; los gráficos juntos forman un panel',
+      calendar:
+        'Los registros en un calendario mensual por una fecha; arrastra un registro a otro día para cambiarlo',
       kanban:
         'Los registros como tarjetas en una columna por opción; arrastra una tarjeta para cambiarla',
       related:
@@ -975,6 +988,8 @@ const esES: VisualBuilderResource = {
       'Los campos calculados de «{{table}}» ({{fields}}) se exportan con sus valores, pero el código generado no los calcula.',
     chartsLeftOut:
       'La página {{page}} muestra {{blocks}} bloque(s) de gráfico, que la página exportada deja fuera.',
+    calendarAsTable:
+      'La página {{page}} muestra {{blocks}} bloque(s) de calendario, exportado(s) como bloques de tabla.',
     kanbanAsTable:
       'La página {{page}} muestra {{blocks}} bloque(s) kanban, exportados como bloques de tabla.',
     usersAsText:
@@ -1054,6 +1069,18 @@ const esES: VisualBuilderResource = {
       count: 'Registros con {{field}}',
     },
   },
+  calendar: {
+    noField:
+      'Este calendario coloca sus registros por un campo que no puedes ver, o que ya no existe.',
+    previous: 'Mes anterior',
+    next: 'Mes siguiente',
+    today: 'Hoy',
+    add: 'Añadir un registro el {{day}}',
+    more_one:
+      '{{count}} registro más de este mes no se muestra; acota el bloque con condiciones.',
+    more_other:
+      '{{count}} registros más de este mes no se muestran; acota el bloque con condiciones.',
+  },
   kanban: {
     noField:
       'Este kanban agrupa por un campo que no puedes ver o que ya no existe.',
@@ -1062,6 +1089,41 @@ const esES: VisualBuilderResource = {
     more_other: '{{count}} tarjetas más',
     moveTo: 'Mover el registro {{id}} a',
     moveToPlaceholder: 'Mover a…',
+  },
+  templates: {
+    title: 'Plantillas de registro',
+    new: 'Nueva plantilla',
+    description:
+      'Valores con los que puede empezar un nuevo registro de esta tabla, como un ticket recurrente o un pedido estándar. Quien puede crear registros elige una en el formulario de nuevo registro; rellena solo los campos que puede cambiar, y el registro se valida como siempre al guardar.',
+    empty: 'Aún no hay plantillas.',
+    edit: 'Editar la plantilla «{{title}}»',
+    delete: 'Eliminar la plantilla «{{title}}»',
+    fieldsHint:
+      'Marca los campos que rellena la plantilla. Los archivos y los campos numerados, calculados o únicos no pueden formar parte de una plantilla.',
+    fill: 'Rellenar «{{field}}»',
+    startFrom: 'Empezar desde una plantilla',
+    none: 'Sin plantilla',
+  },
+  batch: {
+    select: 'Seleccionar el registro {{id}}',
+    selectPage: 'Seleccionar todos los registros de esta página',
+    selected_one: '{{count}} seleccionado',
+    selected_other: '{{count}} seleccionados',
+    edit: 'Editar seleccionados',
+    clear: 'Borrar selección',
+    title_one: 'Editar {{count}} registro',
+    title_other: 'Editar {{count}} registros',
+    description:
+      'Marca los campos que quieres cambiar y rellénalos; los demás quedan como los tiene cada registro. Cada registro se cambia como si se editara solo, con su historial y sus reglas.',
+    change: 'Cambiar «{{field}}»',
+    chooseField: 'Marca al menos un campo para cambiar.',
+    noFields: 'Ningún campo puede cambiarse en varios registros a la vez.',
+    apply_one: 'Aplicar a {{count}} registro',
+    apply_other: 'Aplicar a {{count}} registros',
+    updated_one: '{{count}} registro cambiado.',
+    updated_other: '{{count}} registros cambiados.',
+    failed_one: '{{count}} registro no se cambió:',
+    failed_other: '{{count}} registros no se cambiaron:',
   },
   trash: {
     button: 'Papelera',

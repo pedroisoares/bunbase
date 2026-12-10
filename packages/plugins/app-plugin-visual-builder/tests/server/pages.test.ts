@@ -346,7 +346,7 @@ test('keeps record pages, editing in place, read-only fields, buttons and the wi
     ),
   ).toEqual([
     'INVALID_INPUT',
-    'blocks.2.opens: Only a table or kanban block opens a page on a record.',
+    'blocks.2.opens: Only a table, kanban or calendar block opens a page on a record.',
     'blocks.2.editInPlace: Only a details block changes the record it shows.',
     'blocks.2.buttons: Only a details block changes the record it shows.',
     'blocks.3.readOnly: The block does not show "notes".',
@@ -415,6 +415,54 @@ test('a renamed field stays the one a kanban block groups by', () => {
   ).toEqual([
     { kind: 'kanban', groupBy: 'stage', fields: ['borrower', 'stage'] },
   ]);
+});
+
+test('keeps a calendar block placed by a date field, and refuses one placed by anything else', async ({
+  connection,
+}) => {
+  const { tables, pages } = await setup(connection);
+  await tables.apply({
+    type: 'addField',
+    table: 'loanRequests',
+    field: { name: 'dueOn', kind: 'date', title: 'Devolução' },
+  });
+  const calendar = {
+    kind: 'calendar' as const,
+    dateField: 'dueOn',
+    fields: ['borrower'],
+    filter: [{ field: 'borrower', op: 'notEmpty' as const }],
+  };
+  const created = await pages.create({
+    name: 'agenda',
+    title: 'Agenda',
+    table: 'loanRequests',
+    blocks: [calendar],
+  });
+  expect(created.blocks[0]).toEqual(calendar);
+
+  expect(
+    await refusal(
+      pages.update('agenda', {
+        blocks: [
+          { kind: 'calendar', fields: ['borrower'] },
+          { kind: 'calendar', dateField: 'borrower', fields: ['borrower'] },
+          { kind: 'table', dateField: 'dueOn', fields: ['borrower'] },
+        ],
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'blocks.0.dateField: A calendar block places its records by a date or date and time field; the table has no such field "".',
+    'blocks.1.dateField: A calendar block places its records by a date or date and time field; the table has no such field "borrower".',
+    'blocks.2.dateField: Only a calendar block places its records by a date.',
+  ]);
+  expect(
+    renamePageBlocks('loanRequests', [calendar], {
+      table: 'loanRequests',
+      from: 'dueOn',
+      to: 'returnOn',
+    })[0],
+  ).toMatchObject({ dateField: 'returnOn' });
 });
 
 test('keeps a chart block of a total of one field, and refuses one that does not fit', async ({

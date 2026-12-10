@@ -7,6 +7,7 @@ import type {
   BuilderRecord,
   DataTableView,
   RecordLabels,
+  RecordValues,
 } from '../../shared/data.js';
 import {
   USER_ME,
@@ -20,11 +21,13 @@ import {
   useRecordAction,
   useRecordFiles,
   useRecordLabels,
+  useTableTemplates,
 } from '../api.js';
 import { errorKey, violatedFields } from '../lib/names.js';
 import {
   chosenFields,
   fieldsNow,
+  inputOf,
   inputsOf,
   recordValuesOf,
   type InputValue,
@@ -356,6 +359,8 @@ export function RecordDialog(props: {
   readonly fields?: readonly string[];
   /** Values a new record starts with and that the form does not show, such as the link a related block adds by. */
   readonly preset?: Readonly<Record<string, number>>;
+  /** Values a new record starts with that the form shows and the person may change, such as the day a calendar adds on. */
+  readonly initial?: RecordValues;
   /** Fields shown that are not changed here, such as those a details block keeps from being changed. */
   readonly readOnly?: readonly string[];
   readonly onClose: () => void;
@@ -393,10 +398,30 @@ export function RecordDialog(props: {
     allFields.some((field) => field.kind === 'attachment'),
   );
   const [queued, setQueued] = useState<QueuedFiles>({});
-  const [inputs, setInputs] = useState(() => inputsOf(allFields, props.record));
+  const [inputs, setInputs] = useState(() =>
+    inputsOf(allFields, props.record, props.initial),
+  );
   const fields = fieldsNow(allFields, inputs, props.record);
   const [touched, setTouched] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // A new record may start from one of the table's templates, which whoever may create records lists.
+  const mayCreate =
+    (props.table as Partial<DataTableView>).permissions?.create ?? false;
+  const templates = useTableTemplates(
+    props.table.name,
+    recordId === undefined && mayCreate,
+  );
+  const [template, setTemplate] = useState('');
+  const applyTemplate = (name: string) => {
+    setTemplate(name);
+    const chosen = templates.data?.find((item) => item.name === name);
+    if (!chosen) return;
+    const filled = { ...inputs };
+    for (const field of allFields)
+      if (!field.readOnly && field.name in chosen.values)
+        filled[field.name] = inputOf(field, chosen.values[field.name]);
+    setInputs(filled);
+  };
   // A field the caller may read but not change is shown, and never sent.
   const { values, invalid } = recordValuesOf(
     fields.filter((field) => !field.readOnly),
@@ -443,6 +468,23 @@ export function RecordDialog(props: {
               : t('records.newTitle', { table: props.table.title })}
           </DialogTitle>
         </DialogHeader>
+        {recordId === undefined && templates.data?.length ? (
+          <label className='grid gap-1 text-sm'>
+            {t('templates.startFrom')}
+            <select
+              className={`h-8 ${CONTROL_CLASS}`}
+              value={template}
+              onChange={(event) => applyTemplate(event.target.value)}
+            >
+              <option value=''>{t('templates.none')}</option>
+              {templates.data.map((item) => (
+                <option key={item.name} value={item.name}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <div className='grid gap-3'>
           {fields.map((field) =>
             field.kind === 'attachment' ? (

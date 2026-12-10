@@ -62,6 +62,7 @@ const zhCN: VisualBuilderResource = {
     linksTo: '关联到 {{table}}',
     tabs: {
       documents: '文档',
+      templates: '模板',
       fields: '字段',
       records: '记录',
     },
@@ -140,7 +141,7 @@ const zhCN: VisualBuilderResource = {
     save: '重命名',
     done: '字段现在名为 {{name}}。',
     updated:
-      '同时更新：{{pages}} 个页面、{{rules}} 条规则、{{documents}} 个文档、{{behaviours}} 项字段设置、{{history}} 条历史记录和 {{files}} 个文件。',
+      '同时更新：{{pages}} 个页面、{{rules}} 条规则、{{documents}} 个文档、{{templates}} 个模板、{{behaviours}} 项字段设置、{{history}} 条历史记录和 {{files}} 个文件。',
     notUpdated: '以下仍使用旧名称，请手动修改：',
     leftovers: {
       restrictedGrants: '各角色对此受限字段的权限：请重新授予。',
@@ -187,6 +188,9 @@ const zhCN: VisualBuilderResource = {
     close: '关闭',
   },
   errors: {
+    TEMPLATE_EXISTS: '已存在同名模板。',
+    TEMPLATE_NOT_FOUND: '该模板已不存在。',
+    BATCH_UNIQUE_FIELD: '唯一字段不能在多条记录中取相同的值。',
     FIELD_IN_FORMULA: '其他计算字段读取此字段：请先修改它们的公式。',
     TABLE_RECORDS_LINKED:
       '其他表的记录链接到此表的记录。请先清空这些表，或清除其记录中的这些字段。',
@@ -639,6 +643,10 @@ const zhCN: VisualBuilderResource = {
     groupRows: '行分组依据',
     groupRowsHint: '按每个选项分组列出记录，每组显示数量和合计。',
     noGroups: '不分组',
+    noDateField: '该表还没有可用于放置记录的日期字段。',
+    dateField: '日期依据',
+    dateFieldHint:
+      '日期或日期时间字段：每条记录显示在其所在的日期，移到另一天即会更改它（日期时间保留时刻）。',
     noChoiceField: '该表还没有可用于分组的选项字段。',
     groupBy: '分列依据',
     groupByHint:
@@ -710,6 +718,7 @@ const zhCN: VisualBuilderResource = {
     counts: '显示每个视图的记录数',
     kinds: {
       chart: '图表',
+      calendar: '日历',
       kanban: '看板',
       related: '关联记录',
       table: '表格',
@@ -718,6 +727,7 @@ const zhCN: VisualBuilderResource = {
     },
     hints: {
       chart: '记录的汇总，显示为一个数字或每个选项一根柱；并排的图表组成仪表盘',
+      calendar: '按日期在月历上显示记录；将记录拖到另一天即可更改',
       kanban: '按选项分列以卡片显示记录；拖动卡片即可更改',
       related: '列出另一张表中关联到所选记录的记录',
       table: '列出记录，可选中一行',
@@ -913,6 +923,7 @@ const zhCN: VisualBuilderResource = {
       '«{{table}}» 的计算字段（{{fields}}）会连同其值导出，但生成的代码不会计算它们。',
     chartsLeftOut:
       '页面 {{page}} 的 {{blocks}} 个图表区块不会出现在导出的页面中。',
+    calendarAsTable: '页面 {{page}} 的 {{blocks}} 个日历区块将导出为表格区块。',
     kanbanAsTable: '页面 {{page}} 有 {{blocks}} 个看板块，导出为表格块。',
     usersAsText:
       '«{{table}}» 的用户字段（{{fields}}）变为保存用户 ID 的文本；生成的代码不校验用户，也不通知用户。',
@@ -986,6 +997,15 @@ const zhCN: VisualBuilderResource = {
       count: '有 {{field}} 的记录',
     },
   },
+  calendar: {
+    noField: '此日历按你看不到或已不存在的字段放置记录。',
+    previous: '上个月',
+    next: '下个月',
+    today: '今天',
+    add: '在 {{day}} 添加记录',
+    more_one: '本月还有 {{count}} 条记录未显示；请用条件缩小区块范围。',
+    more_other: '本月还有 {{count}} 条记录未显示；请用条件缩小区块范围。',
+  },
   kanban: {
     noField: '此看板按一个你看不到或已不存在的字段分组。',
     noValue: '无值',
@@ -993,6 +1013,41 @@ const zhCN: VisualBuilderResource = {
     more_other: '还有 {{count}} 张卡片',
     moveTo: '将记录 {{id}} 移到',
     moveToPlaceholder: '移到…',
+  },
+  templates: {
+    title: '记录模板',
+    new: '新建模板',
+    description:
+      '本表新记录可以使用的初始值，例如周期性工单或标准订单。能创建记录的人在新建记录表单中选择模板；模板只填写其可修改的字段，保存时照常校验。',
+    empty: '还没有模板。',
+    edit: '编辑模板“{{title}}”',
+    delete: '删除模板“{{title}}”',
+    fieldsHint:
+      '勾选模板要填写的字段。文件以及编号、计算或唯一字段不能放入模板。',
+    fill: '填写“{{field}}”',
+    startFrom: '从模板开始',
+    none: '不使用模板',
+  },
+  batch: {
+    select: '选择记录 {{id}}',
+    selectPage: '选择本页所有记录',
+    selected_one: '已选择 {{count}} 条',
+    selected_other: '已选择 {{count}} 条',
+    edit: '编辑所选记录',
+    clear: '清除选择',
+    title_one: '编辑 {{count}} 条记录',
+    title_other: '编辑 {{count}} 条记录',
+    description:
+      '勾选要修改的字段并填写；其他字段保持各条记录原有的值。每条记录都像单独编辑一样被修改，并保留其历史、触发其规则。',
+    change: '修改“{{field}}”',
+    chooseField: '请至少勾选一个要修改的字段。',
+    noFields: '没有可以同时在多条记录中修改的字段。',
+    apply_one: '应用到 {{count}} 条记录',
+    apply_other: '应用到 {{count}} 条记录',
+    updated_one: '已修改 {{count}} 条记录。',
+    updated_other: '已修改 {{count}} 条记录。',
+    failed_one: '{{count}} 条记录未修改：',
+    failed_other: '{{count}} 条记录未修改：',
   },
   trash: {
     button: '回收站',

@@ -18,6 +18,8 @@
  * | `chart`   | A figure over the records: one total (`number`), or a bar per choice of a choice field  |
  * |           | (`bars`, by `groupBy`); the total is of the block's one field, `count` of `id` counting |
  * |           | the records. A page of charts is a dashboard                                           |
+ * | `calendar`| The records on a month calendar, each on the day of a date field (`dateField`); a      |
+ * |           | record is dragged to another day to change it, and a day adds a record on that day     |
  *
  * The blocks flow through a row of twelve columns: a block takes its `width` of them (all twelve when it names none),
  * so blocks whose widths add up to twelve or less sit side by side, and on a narrow screen every block takes the whole
@@ -60,6 +62,7 @@ export const BLOCK_KINDS = [
   'related',
   'kanban',
   'chart',
+  'calendar',
 ] as const;
 
 export type BlockKind = (typeof BLOCK_KINDS)[number];
@@ -86,7 +89,13 @@ export const COLOR_KINDS: readonly BlockKind[] = [
 ];
 
 /** The block kinds that list the page table's records: they take a `filter`, and may open a page on a record. */
-export const LIST_KINDS: readonly BlockKind[] = ['table', 'kanban'];
+export const LIST_KINDS: readonly BlockKind[] = ['table', 'kanban', 'calendar'];
+
+/** The field kinds a calendar block places its records by. */
+export const CALENDAR_FIELD_KINDS = ['date', 'datetime'] as const;
+
+/** The most records a calendar block shows on one month; it says how many more the month holds. */
+export const CALENDAR_MONTH_SIZE = 100;
 
 /** The block kinds that narrow the records they show by fixed conditions (`filter`). */
 export const FILTER_KINDS: readonly BlockKind[] = [...LIST_KINDS, 'chart'];
@@ -169,6 +178,8 @@ export interface PageBlock {
   readonly groupBy?: string;
   /** For a `chart` block: how it shows the total of its one field. */
   readonly chart?: BlockChart;
+  /** For a `calendar` block: the date, or date and time, field that places each record on a day. */
+  readonly dateField?: string;
   /** For a `table` block: by field, the total shown under its column, over every record the list holds. */
   readonly totals?: BlockTotals;
   /** For a `table` block: the colour of the rows whose record meets conditions; the first that matches wins. */

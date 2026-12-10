@@ -63,6 +63,7 @@ const viVN: VisualBuilderResource = {
     linksTo: 'Liên kết đến {{table}}',
     tabs: {
       documents: 'Tài liệu',
+      templates: 'Mẫu',
       fields: 'Trường',
       records: 'Bản ghi',
     },
@@ -149,7 +150,7 @@ const viVN: VisualBuilderResource = {
     save: 'Đổi tên',
     done: 'Trường giờ có tên {{name}}.',
     updated:
-      'Cũng đã cập nhật: {{pages}} trang, {{rules}} quy tắc, {{documents}} tài liệu, {{behaviours}} thiết lập trường, {{history}} mục lịch sử và {{files}} tệp.',
+      'Cũng đã cập nhật: {{pages}} trang, {{rules}} quy tắc, {{documents}} tài liệu, {{templates}} mẫu, {{behaviours}} thiết lập trường, {{history}} mục lịch sử và {{files}} tệp.',
     notUpdated: 'Vẫn dùng tên cũ, cần sửa tay:',
     leftovers: {
       restrictedGrants:
@@ -202,6 +203,10 @@ const viVN: VisualBuilderResource = {
     close: 'Đóng',
   },
   errors: {
+    TEMPLATE_EXISTS: 'Đã có mẫu với tên này.',
+    TEMPLATE_NOT_FOUND: 'Mẫu không còn tồn tại.',
+    BATCH_UNIQUE_FIELD:
+      'Trường duy nhất không thể có cùng một giá trị ở nhiều bản ghi.',
     FIELD_IN_FORMULA:
       'Các trường tính toán khác đang đọc trường này: hãy sửa công thức của chúng trước.',
     TABLE_RECORDS_LINKED:
@@ -683,6 +688,10 @@ const viVN: VisualBuilderResource = {
     groupRowsHint:
       'Các bản ghi được liệt kê theo nhóm cho mỗi lựa chọn, kèm số lượng và tổng.',
     noGroups: 'Không nhóm',
+    noDateField: 'Bảng chưa có trường ngày để đặt bản ghi.',
+    dateField: 'Ngày theo',
+    dateFieldHint:
+      'Một trường ngày, hoặc ngày và giờ: mỗi bản ghi hiện vào ngày của nó, và chuyển nó sang ngày khác sẽ đổi nó (ngày và giờ giữ nguyên giờ).',
     noChoiceField: 'Bảng chưa có trường lựa chọn để nhóm.',
     groupBy: 'Cột theo',
     groupByHint:
@@ -755,6 +764,7 @@ const viVN: VisualBuilderResource = {
     counts: 'Hiện số bản ghi của mỗi chế độ xem',
     kinds: {
       chart: 'Biểu đồ',
+      calendar: 'Lịch',
       kanban: 'Kanban',
       related: 'Bản ghi liên kết',
       table: 'Bảng',
@@ -764,6 +774,8 @@ const viVN: VisualBuilderResource = {
     hints: {
       chart:
         'Tổng của các bản ghi, dưới dạng một con số hoặc một thanh cho mỗi lựa chọn; các biểu đồ cạnh nhau tạo thành bảng điều khiển',
+      calendar:
+        'Các bản ghi trên lịch tháng theo một ngày; kéo bản ghi sang ngày khác để đổi',
       kanban: 'Các bản ghi dạng thẻ, mỗi lựa chọn một cột; kéo thẻ để thay đổi',
       related: 'Liệt kê các bản ghi của bảng khác liên kết đến bản ghi đã chọn',
       table: 'Liệt kê bản ghi; có thể chọn một dòng',
@@ -960,6 +972,8 @@ const viVN: VisualBuilderResource = {
       'Các trường tính toán của «{{table}}» ({{fields}}) được xuất kèm giá trị nhưng mã được tạo không tính chúng.',
     chartsLeftOut:
       'Trang {{page}} có {{blocks}} khối biểu đồ, trang xuất ra sẽ bỏ qua.',
+    calendarAsTable:
+      'Trang {{page}} có {{blocks}} khối lịch, được xuất thành khối bảng.',
     kanbanAsTable:
       'Trang {{page}} có {{blocks}} khối kanban, được xuất thành khối bảng.',
     usersAsText:
@@ -1039,6 +1053,18 @@ const viVN: VisualBuilderResource = {
       count: 'Bản ghi có {{field}}',
     },
   },
+  calendar: {
+    noField:
+      'Lịch này đặt bản ghi theo một trường bạn không xem được, hoặc không còn tồn tại.',
+    previous: 'Tháng trước',
+    next: 'Tháng sau',
+    today: 'Hôm nay',
+    add: 'Thêm bản ghi vào {{day}}',
+    more_one:
+      'Còn {{count}} bản ghi của tháng này không được hiển thị; hãy thu hẹp khối bằng điều kiện.',
+    more_other:
+      'Còn {{count}} bản ghi của tháng này không được hiển thị; hãy thu hẹp khối bằng điều kiện.',
+  },
   kanban: {
     noField:
       'Kanban này nhóm theo một trường bạn không xem được hoặc không còn tồn tại.',
@@ -1047,6 +1073,41 @@ const viVN: VisualBuilderResource = {
     more_other: 'Thêm {{count}} thẻ',
     moveTo: 'Chuyển bản ghi {{id}} sang',
     moveToPlaceholder: 'Chuyển sang…',
+  },
+  templates: {
+    title: 'Mẫu bản ghi',
+    new: 'Mẫu mới',
+    description:
+      'Các giá trị mà một bản ghi mới của bảng này có thể bắt đầu, như phiếu định kỳ hay đơn hàng chuẩn. Ai được tạo bản ghi sẽ chọn mẫu trong biểu mẫu bản ghi mới; mẫu chỉ điền các trường người đó được đổi, và bản ghi được kiểm tra như thường khi lưu.',
+    empty: 'Chưa có mẫu nào.',
+    edit: 'Sửa mẫu «{{title}}»',
+    delete: 'Xóa mẫu «{{title}}»',
+    fieldsHint:
+      'Đánh dấu các trường mà mẫu điền vào. Tệp và các trường đánh số, tính toán hoặc duy nhất không thể nằm trong mẫu.',
+    fill: 'Điền «{{field}}»',
+    startFrom: 'Bắt đầu từ mẫu',
+    none: 'Không dùng mẫu',
+  },
+  batch: {
+    select: 'Chọn bản ghi {{id}}',
+    selectPage: 'Chọn mọi bản ghi trên trang này',
+    selected_one: 'Đã chọn {{count}}',
+    selected_other: 'Đã chọn {{count}}',
+    edit: 'Sửa mục đã chọn',
+    clear: 'Bỏ chọn',
+    title_one: 'Sửa {{count}} bản ghi',
+    title_other: 'Sửa {{count}} bản ghi',
+    description:
+      'Đánh dấu các trường cần đổi và điền vào; các trường khác giữ nguyên như ở mỗi bản ghi. Mỗi bản ghi được đổi như khi sửa riêng, với lịch sử và quy tắc của nó.',
+    change: 'Đổi «{{field}}»',
+    chooseField: 'Đánh dấu ít nhất một trường cần đổi.',
+    noFields: 'Không trường nào có thể đổi cho nhiều bản ghi cùng lúc.',
+    apply_one: 'Áp dụng cho {{count}} bản ghi',
+    apply_other: 'Áp dụng cho {{count}} bản ghi',
+    updated_one: 'Đã đổi {{count}} bản ghi.',
+    updated_other: 'Đã đổi {{count}} bản ghi.',
+    failed_one: '{{count}} bản ghi không được đổi:',
+    failed_other: '{{count}} bản ghi không được đổi:',
   },
   trash: {
     button: 'Thùng rác',

@@ -3,6 +3,7 @@ import { defaultValueAt } from '../../shared/defaults.js';
 import {
   choicesFrom,
   meetsCondition,
+  writtenByBuilder,
   type FieldView,
   type TableView,
 } from '../../shared/tables.js';
@@ -97,10 +98,11 @@ export function recordValuesOf(
   return { values, invalid };
 }
 
-/** The form's starting values: the record's, or each field's default for a new record. */
+/** The form's starting values: the record's, or for a new record `initial`'s and each other field's default. */
 export function inputsOf(
   fields: readonly FieldView[],
   record?: BuilderRecord,
+  initial?: Readonly<Record<string, RecordValue>>,
 ): Record<string, InputValue> {
   // A new record starts with each field's default, so the person sees and may change it before saving.
   const now = new Date();
@@ -111,9 +113,11 @@ export function inputsOf(
         field,
         record
           ? record[field.name]
-          : field.defaultValue
-            ? defaultValueAt(field.defaultValue, now)
-            : undefined,
+          : initial && field.name in initial
+            ? initial[field.name]
+            : field.defaultValue
+              ? defaultValueAt(field.defaultValue, now)
+              : undefined,
       ),
     ]),
   );
@@ -157,4 +161,21 @@ export function fieldsNow(
       ? { required: true }
       : {}),
   }));
+}
+
+/**
+ * The fields a batch edit may give several records at once: those the person may change, but not the ones the
+ * builder writes (numbered and calculated), files, or, for more than one record, a unique field, which only one record
+ * could hold.
+ */
+export function batchFields(
+  fields: readonly FieldView[],
+  count: number,
+): FieldView[] {
+  return valueFields(fields).filter(
+    (field) =>
+      !field.readOnly &&
+      !writtenByBuilder(field) &&
+      !(count > 1 && field.unique),
+  );
 }

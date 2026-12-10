@@ -62,6 +62,7 @@ const zhTW: VisualBuilderResource = {
     linksTo: '關聯到 {{table}}',
     tabs: {
       documents: '文件',
+      templates: '範本',
       fields: '欄位',
       records: '記錄',
     },
@@ -140,7 +141,7 @@ const zhTW: VisualBuilderResource = {
     save: '重新命名',
     done: '欄位現在名為 {{name}}。',
     updated:
-      '同時更新：{{pages}} 個頁面、{{rules}} 條規則、{{documents}} 份文件、{{behaviours}} 項欄位設定、{{history}} 筆歷史記錄和 {{files}} 個檔案。',
+      '同時更新：{{pages}} 個頁面、{{rules}} 條規則、{{documents}} 份文件、{{templates}} 個範本、{{behaviours}} 項欄位設定、{{history}} 筆歷史記錄和 {{files}} 個檔案。',
     notUpdated: '以下仍使用舊名稱，請手動修改：',
     leftovers: {
       restrictedGrants: '各角色對此受限欄位的權限：請重新授予。',
@@ -187,6 +188,9 @@ const zhTW: VisualBuilderResource = {
     close: '關閉',
   },
   errors: {
+    TEMPLATE_EXISTS: '已存在同名範本。',
+    TEMPLATE_NOT_FOUND: '該範本已不存在。',
+    BATCH_UNIQUE_FIELD: '唯一欄位不能在多筆記錄中取相同的值。',
     FIELD_IN_FORMULA: '其他計算欄位讀取此欄位：請先修改它們的公式。',
     TABLE_RECORDS_LINKED:
       '其他資料表的記錄連結到此資料表的記錄。請先清空這些資料表，或清除其記錄中的這些欄位。',
@@ -639,6 +643,10 @@ const zhTW: VisualBuilderResource = {
     groupRows: '列分組依據',
     groupRowsHint: '依每個選項分組列出記錄，每組顯示數量與合計。',
     noGroups: '不分組',
+    noDateField: '該表還沒有可用於放置記錄的日期欄位。',
+    dateField: '日期依據',
+    dateFieldHint:
+      '日期或日期時間欄位：每筆記錄顯示在其所在的日期，移到另一天即會更改它（日期時間保留時刻）。',
     noChoiceField: '此表格還沒有可用於分組的選項欄位。',
     groupBy: '分欄依據',
     groupByHint:
@@ -711,6 +719,7 @@ const zhTW: VisualBuilderResource = {
     counts: '顯示每個檢視的記錄數',
     kinds: {
       chart: '圖表',
+      calendar: '行事曆',
       kanban: '看板',
       related: '關聯記錄',
       table: '表格',
@@ -720,6 +729,7 @@ const zhTW: VisualBuilderResource = {
     hints: {
       chart:
         '記錄的彙總，顯示為一個數字或每個選項一根長條；並排的圖表組成儀表板',
+      calendar: '依日期在月曆上顯示記錄；將記錄拖到另一天即可更改',
       kanban: '依選項分欄以卡片顯示記錄；拖曳卡片即可變更',
       related: '列出另一張表中關聯到所選記錄的記錄',
       table: '列出記錄，可選取一列',
@@ -915,6 +925,8 @@ const zhTW: VisualBuilderResource = {
       '«{{table}}» 的計算欄位（{{fields}}）會連同其值匯出，但產生的程式碼不會計算它們。',
     chartsLeftOut:
       '頁面 {{page}} 的 {{blocks}} 個圖表區塊不會出現在匯出的頁面中。',
+    calendarAsTable:
+      '頁面 {{page}} 的 {{blocks}} 個行事曆區塊將匯出為表格區塊。',
     kanbanAsTable: '頁面 {{page}} 有 {{blocks}} 個看板區塊，匯出為表格區塊。',
     usersAsText:
       '«{{table}}» 的使用者欄位（{{fields}}）變為保存使用者 ID 的文字；產生的程式碼不檢查使用者，也不通知使用者。',
@@ -989,6 +1001,15 @@ const zhTW: VisualBuilderResource = {
       count: '有 {{field}} 的記錄',
     },
   },
+  calendar: {
+    noField: '此行事曆依你看不到或已不存在的欄位放置記錄。',
+    previous: '上個月',
+    next: '下個月',
+    today: '今天',
+    add: '在 {{day}} 新增記錄',
+    more_one: '本月還有 {{count}} 筆記錄未顯示；請用條件縮小區塊範圍。',
+    more_other: '本月還有 {{count}} 筆記錄未顯示；請用條件縮小區塊範圍。',
+  },
   kanban: {
     noField: '此看板依一個你看不到或已不存在的欄位分組。',
     noValue: '無值',
@@ -996,6 +1017,41 @@ const zhTW: VisualBuilderResource = {
     more_other: '還有 {{count}} 張卡片',
     moveTo: '將記錄 {{id}} 移到',
     moveToPlaceholder: '移到…',
+  },
+  templates: {
+    title: '記錄範本',
+    new: '新增範本',
+    description:
+      '本表新記錄可以使用的初始值，例如週期性工單或標準訂單。能建立記錄的人在新增記錄表單中選擇範本；範本只填寫其可修改的欄位，儲存時照常驗證。',
+    empty: '還沒有範本。',
+    edit: '編輯範本「{{title}}」',
+    delete: '刪除範本「{{title}}」',
+    fieldsHint:
+      '勾選範本要填寫的欄位。檔案以及編號、計算或唯一欄位不能放入範本。',
+    fill: '填寫「{{field}}」',
+    startFrom: '從範本開始',
+    none: '不使用範本',
+  },
+  batch: {
+    select: '選擇記錄 {{id}}',
+    selectPage: '選擇本頁所有記錄',
+    selected_one: '已選擇 {{count}} 筆',
+    selected_other: '已選擇 {{count}} 筆',
+    edit: '編輯所選記錄',
+    clear: '清除選擇',
+    title_one: '編輯 {{count}} 筆記錄',
+    title_other: '編輯 {{count}} 筆記錄',
+    description:
+      '勾選要修改的欄位並填寫；其他欄位保持各筆記錄原有的值。每筆記錄都像單獨編輯一樣被修改，並保留其歷史、觸發其規則。',
+    change: '修改「{{field}}」',
+    chooseField: '請至少勾選一個要修改的欄位。',
+    noFields: '沒有可以同時在多筆記錄中修改的欄位。',
+    apply_one: '套用到 {{count}} 筆記錄',
+    apply_other: '套用到 {{count}} 筆記錄',
+    updated_one: '已修改 {{count}} 筆記錄。',
+    updated_other: '已修改 {{count}} 筆記錄。',
+    failed_one: '{{count}} 筆記錄未修改：',
+    failed_other: '{{count}} 筆記錄未修改：',
   },
   trash: {
     button: '資源回收筒',

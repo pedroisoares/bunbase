@@ -64,6 +64,7 @@ const deDE: VisualBuilderResource = {
     linksTo: 'Verknüpft mit {{table}}',
     tabs: {
       documents: 'Dokumente',
+      templates: 'Vorlagen',
       fields: 'Felder',
       records: 'Datensätze',
     },
@@ -151,7 +152,7 @@ const deDE: VisualBuilderResource = {
     save: 'Umbenennen',
     done: 'Das Feld heißt jetzt {{name}}.',
     updated:
-      'Ebenfalls aktualisiert: {{pages}} Seiten, {{rules}} Regeln, {{documents}} Dokumente, {{behaviours}} Feldeinstellungen, {{history}} Verlaufseinträge und {{files}} Dateien.',
+      'Ebenfalls aktualisiert: {{pages}} Seiten, {{rules}} Regeln, {{documents}} Dokumente, {{templates}} Vorlagen, {{behaviours}} Feldeinstellungen, {{history}} Verlaufseinträge und {{files}} Dateien.',
     notUpdated: 'Verwendet noch den alten Namen, von Hand ändern:',
     leftovers: {
       restrictedGrants:
@@ -205,6 +206,10 @@ const deDE: VisualBuilderResource = {
     close: 'Schließen',
   },
   errors: {
+    TEMPLATE_EXISTS: 'Eine Vorlage mit diesem Namen gibt es bereits.',
+    TEMPLATE_NOT_FOUND: 'Die Vorlage gibt es nicht mehr.',
+    BATCH_UNIQUE_FIELD:
+      'Ein eindeutiges Feld kann nicht in mehreren Datensätzen denselben Wert haben.',
     FIELD_IN_FORMULA:
       'Andere berechnete Felder lesen dieses Feld: ändern Sie zuerst deren Formeln.',
     TABLE_RECORDS_LINKED:
@@ -700,6 +705,11 @@ const deDE: VisualBuilderResource = {
     groupRowsHint:
       'Die Datensätze werden in einer Gruppe je Auswahl aufgeführt, jeweils mit Anzahl und Summen.',
     noGroups: 'Keine Gruppen',
+    noDateField:
+      'Die Tabelle hat noch kein Datumsfeld, nach dem Datensätze angeordnet werden können.',
+    dateField: 'Tage nach',
+    dateFieldHint:
+      'Ein Datums- oder Datums-/Uhrzeitfeld: Jeder Datensatz erscheint an seinem Tag, und ihn auf einen anderen Tag zu ziehen, ändert ihn (Datum und Uhrzeit behält die Uhrzeit).',
     noChoiceField: 'Die Tabelle hat noch kein Auswahlfeld zum Gruppieren.',
     groupBy: 'Spalten nach',
     groupByHint:
@@ -773,6 +783,7 @@ const deDE: VisualBuilderResource = {
     counts: 'Anzahl der Datensätze je Ansicht anzeigen',
     kinds: {
       chart: 'Diagramm',
+      calendar: 'Kalender',
       kanban: 'Kanban',
       related: 'Verknüpfte Datensätze',
       table: 'Tabelle',
@@ -782,6 +793,8 @@ const deDE: VisualBuilderResource = {
     hints: {
       chart:
         'Eine Summe der Datensätze, als eine Zahl oder ein Balken je Auswahl; Diagramme nebeneinander ergeben ein Dashboard',
+      calendar:
+        'Die Datensätze in einem Monatskalender nach einem Datum; ziehen Sie einen Datensatz auf einen anderen Tag, um ihn zu ändern',
       kanban:
         'Die Datensätze als Karten in einer Spalte je Auswahl; ziehen Sie eine Karte, um sie zu ändern',
       related:
@@ -984,6 +997,8 @@ const deDE: VisualBuilderResource = {
       'Die berechneten Felder von «{{table}}» ({{fields}}) werden mit ihren Werten exportiert, aber vom erzeugten Code nicht berechnet.',
     chartsLeftOut:
       'Die Seite {{page}} zeigt {{blocks}} Diagrammblock/-blöcke, die die exportierte Seite auslässt.',
+    calendarAsTable:
+      'Die Seite {{page}} zeigt {{blocks}} Kalenderblock/-blöcke, als Tabellenblöcke exportiert.',
     kanbanAsTable:
       'Die Seite {{page}} zeigt {{blocks}} Kanban-Block/Blöcke, exportiert als Tabellenblöcke.',
     usersAsText:
@@ -1064,6 +1079,18 @@ const deDE: VisualBuilderResource = {
       count: 'Datensätze mit {{field}}',
     },
   },
+  calendar: {
+    noField:
+      'Dieser Kalender ordnet nach einem Feld an, das Sie nicht sehen können oder das es nicht mehr gibt.',
+    previous: 'Vorheriger Monat',
+    next: 'Nächster Monat',
+    today: 'Heute',
+    add: 'Datensatz am {{day}} hinzufügen',
+    more_one:
+      '{{count}} weiterer Datensatz dieses Monats wird nicht angezeigt; grenzen Sie den Block mit Bedingungen ein.',
+    more_other:
+      '{{count}} weitere Datensätze dieses Monats werden nicht angezeigt; grenzen Sie den Block mit Bedingungen ein.',
+  },
   kanban: {
     noField:
       'Dieses Kanban gruppiert nach einem Feld, das Sie nicht sehen können oder das nicht mehr existiert.',
@@ -1072,6 +1099,42 @@ const deDE: VisualBuilderResource = {
     more_other: '{{count}} weitere Karten',
     moveTo: 'Datensatz {{id}} verschieben nach',
     moveToPlaceholder: 'Verschieben nach…',
+  },
+  templates: {
+    title: 'Datensatzvorlagen',
+    new: 'Neue Vorlage',
+    description:
+      'Werte, mit denen ein neuer Datensatz dieser Tabelle beginnen kann, etwa ein wiederkehrendes Ticket oder eine Standardbestellung. Wer Datensätze anlegen darf, wählt eine im Formular; sie füllt nur die Felder aus, die die Person ändern darf, und der Datensatz wird beim Speichern wie üblich geprüft.',
+    empty: 'Noch keine Vorlagen.',
+    edit: 'Vorlage «{{title}}» bearbeiten',
+    delete: 'Vorlage «{{title}}» löschen',
+    fieldsHint:
+      'Haken Sie die Felder an, die die Vorlage ausfüllt. Dateien sowie nummerierte, berechnete und eindeutige Felder können nicht Teil einer Vorlage sein.',
+    fill: '«{{field}}» ausfüllen',
+    startFrom: 'Mit einer Vorlage beginnen',
+    none: 'Keine Vorlage',
+  },
+  batch: {
+    select: 'Datensatz {{id}} auswählen',
+    selectPage: 'Alle Datensätze dieser Seite auswählen',
+    selected_one: '{{count}} ausgewählt',
+    selected_other: '{{count}} ausgewählt',
+    edit: 'Auswahl bearbeiten',
+    clear: 'Auswahl aufheben',
+    title_one: '{{count}} Datensatz bearbeiten',
+    title_other: '{{count}} Datensätze bearbeiten',
+    description:
+      'Haken Sie die zu ändernden Felder an und füllen Sie sie aus; die übrigen bleiben, wie jeder Datensatz sie hat. Jeder Datensatz wird geändert, als würde er allein bearbeitet, mit seinem Verlauf und seinen Regeln.',
+    change: '«{{field}}» ändern',
+    chooseField: 'Haken Sie mindestens ein Feld an.',
+    noFields:
+      'Keines der Felder kann in mehreren Datensätzen zugleich geändert werden.',
+    apply_one: 'Auf {{count}} Datensatz anwenden',
+    apply_other: 'Auf {{count}} Datensätze anwenden',
+    updated_one: '{{count}} Datensatz geändert.',
+    updated_other: '{{count}} Datensätze geändert.',
+    failed_one: '{{count}} Datensatz wurde nicht geändert:',
+    failed_other: '{{count}} Datensätze wurden nicht geändert:',
   },
   trash: {
     button: 'Papierkorb',

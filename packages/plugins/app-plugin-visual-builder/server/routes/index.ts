@@ -43,12 +43,14 @@ import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_ROWS,
   MAX_LINK_OPTIONS,
+  MAX_BATCH_UPDATE,
   MAX_CHANGES_PAGE_SIZE,
   MAX_TRASH_ENTRIES,
   MAX_TRASH_PAGE_SIZE,
   OWN_ACTIONS,
   fieldAccess,
   tableAccess,
+  type BatchUpdateFailure,
   type BuilderRecord,
   type DataTableView,
   type RecordAction,
@@ -84,6 +86,7 @@ import {
   csvLines,
 } from '../tables/csv-export.js';
 import { VisualBuilderImport } from '../tables/import.js';
+import { currentValues } from '../templates/service.js';
 import {
   fieldRenameEnabled,
   renameField,
@@ -91,12 +94,19 @@ import {
 } from '../tables/rename.js';
 import { visibleTable, type RecordAccess } from '../tables/records.js';
 import {
+  BatchUpdateRequestSchema,
+  BatchUpdateResultSchema,
   BuilderRecordSchema,
   ChangePreviewSchema,
   ChangesMetaSchema,
   ChangesQuery,
   TrashEntrySchema,
   TrashQuery,
+  TemplateInputSchema,
+  TemplateParams,
+  TemplatePatchSchema,
+  TemplateViewSchema,
+  TemplatesQuery,
   DocumentInputSchema,
   DocumentParams,
   DocumentPatchSchema,
@@ -218,8 +228,16 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     const authorization = container.resolve(authorizationToken);
     const connection = () =>
       container.resolve(databaseManagerToken).connection();
-    const { tables, records, pages, rules, runner, documents, comments } =
-      visualBuilderServices(app);
+    const {
+      tables,
+      records,
+      pages,
+      rules,
+      runner,
+      documents,
+      comments,
+      templates,
+    } = visualBuilderServices(app);
     const importer = new VisualBuilderImport(tables, connection, () => ({
       search: async (text) =>
         (await directory().searchUsers(text)).map(({ id, title, detail }) => ({
@@ -692,6 +710,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         );
         await files.removeAll(table);
         await documents.deleteTable(table);
+        await templates.deleteTable(table);
         return context.body(null, 204);
       },
     );
@@ -1232,6 +1251,79 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         });
         if (data.deleted) await files.removeAll(table);
         return context.json({ data });
+      },
+    );
+
+    routes.post(
+      '/data/:table/records/batchUpdate',
+      ...data('update'),
+      describeRoute({
+        tags,
+        summary: 'Update several records of a builder table at once',
+        operationId: 'visualBuilderBatchUpdateRecords',
+        description: `Gives up to ${MAX_BATCH_UPDATE} records the same values, one record after another, each as \`PATCH /data/{table}/records/{id}\` would: its history is kept and its rules fire. A record that cannot be changed, such as one the caller may not change or whose values no longer fit, is listed in \`failed\` and the others are still changed. A unique field cannot be given to more than one record (400, \`BATCH_UNIQUE_FIELD\`). ${dataNote('update')}`,
+        responses: {
+          200: dataResponse(BatchUpdateResultSchema),
+          ...apiErrorResponses,
+          400: apiErrorResponse(400),
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      apiValidator('json', BatchUpdateRequestSchema),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const { ids, values } = context.req.valid('json');
+        const authz = context.get('authz');
+        const user = userOf(authz);
+        const definition = await tables.get(table);
+        const unique = definition.fields.filter(
+          (field) => field.unique && field.name in values,
+        );
+        // Every record but the first would refuse the value another record already holds.
+        if (ids.length > 1 && unique.length)
+          throw new ApiError({
+            status: 'INVALID_ARGUMENT',
+            reason: 'BATCH_UNIQUE_FIELD',
+            domain: VISUAL_BUILDER_NAMESPACE,
+            message:
+              'A unique field cannot take the same value in several records.',
+            fieldViolations: unique.map((field) => ({
+              field: `values.${field.name}`,
+              description: `"${field.name}" is unique.`,
+            })),
+          });
+        const read = await accessOf(authz, table, 'read');
+        const update = await accessOf(authz, table, 'update');
+        const updated: number[] = [];
+        const failed: BatchUpdateFailure[] = [];
+        for (const id of ids) {
+          try {
+            // A record the caller cannot read is not found, whatever they may change.
+            await records.get(table, id, read);
+            const before = await records.get(table, id);
+            const after = await records.update(table, id, values, {
+              access: update,
+              ...(user === undefined ? {} : { actor: user }),
+            });
+            await fire(authz, { table, event: 'updated', before, after });
+            updated.push(id);
+          } catch (error: unknown) {
+            if (!(error instanceof ApiError)) throw error;
+            const fields = (error.fieldViolations ?? []).flatMap(({ field }) =>
+              field.startsWith('values.')
+                ? [field.slice('values.'.length)]
+                : [],
+            );
+            failed.push({
+              id,
+              reason: error.reason,
+              message: error.message,
+              ...(fields.length ? { fields } : {}),
+            });
+          }
+        }
+        return context.json({ data: { updated, failed } });
       },
     );
 
@@ -2115,6 +2207,147 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         const { table } = context.req.valid('param');
         await tables.get(table);
         const data = await documents.list(table);
+        return context.json({ data, meta: { total: data.length } });
+      },
+    );
+
+    routes.get(
+      '/templates',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'List the builder record templates',
+        operationId: 'visualBuilderListTemplates',
+        description: `Lists the record templates, by title, or those of one table. ${USE_NOTE}`,
+        responses: {
+          200: listResponse(TemplateViewSchema, TablesMetaSchema),
+          ...apiErrorResponses,
+        },
+      }),
+      apiValidator('query', TemplatesQuery),
+      async (context) => {
+        const data = await templates.list(context.req.valid('query').table);
+        return context.json({ data, meta: { total: data.length } });
+      },
+    );
+
+    routes.post(
+      '/templates',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Create a builder record template',
+        operationId: 'visualBuilderCreateTemplate',
+        description: `Creates a template whose values a new record of a builder table starts with; each value is checked against its field. A template grants nothing: whoever may create records of the table may start one from it, and is offered only the values of the fields they may change. ${USE_NOTE}`,
+        responses: {
+          201: dataResponse(TemplateViewSchema),
+          ...apiErrorResponses,
+          409: apiErrorResponse(409),
+        },
+      }),
+      apiValidator('json', TemplateInputSchema),
+      async (context) =>
+        context.json(
+          { data: await templates.create(context.req.valid('json')) },
+          201,
+        ),
+    );
+
+    routes.get(
+      '/templates/:template',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Read a builder record template',
+        operationId: 'visualBuilderGetTemplate',
+        description: `Reads a record template. ${USE_NOTE}`,
+        responses: {
+          200: dataResponse(TemplateViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TemplateParams),
+      async (context) =>
+        context.json({
+          data: await templates.get(context.req.valid('param').template),
+        }),
+    );
+
+    routes.patch(
+      '/templates/:template',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Update a builder record template',
+        operationId: 'visualBuilderUpdateTemplate',
+        description: `Changes a template's title or values; the values are checked against its table. ${USE_NOTE}`,
+        responses: {
+          200: dataResponse(TemplateViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TemplateParams),
+      apiValidator('json', TemplatePatchSchema),
+      async (context) =>
+        context.json({
+          data: await templates.update(
+            context.req.valid('param').template,
+            context.req.valid('json'),
+          ),
+        }),
+    );
+
+    routes.delete(
+      '/templates/:template',
+      ...reader,
+      describeRoute({
+        tags,
+        summary: 'Delete a builder record template',
+        operationId: 'visualBuilderDeleteTemplate',
+        description: `Deletes a record template; the records started from it stay as they are. ${USE_NOTE}`,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TemplateParams),
+      async (context) => {
+        await templates.delete(context.req.valid('param').template);
+        return context.body(null, 204);
+      },
+    );
+
+    routes.get(
+      '/data/:table/templates',
+      ...data('create'),
+      describeRoute({
+        tags,
+        summary: 'List the templates a new record of a table may start from',
+        operationId: 'visualBuilderListTableTemplates',
+        description: `Lists, by title, the templates of a builder table, each with the values that still fit the table and that the caller may give a new record; a template left with no such value is not listed. ${dataNote('create')}`,
+        responses: {
+          200: listResponse(TemplateViewSchema, TablesMetaSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', TableParams),
+      async (context) => {
+        const { table } = context.req.valid('param');
+        const definition = await tables.get(table);
+        const access = await accessOf(context.get('authz'), table, 'create');
+        const data = (await templates.list(table)).flatMap((template) => {
+          const values = Object.fromEntries(
+            Object.entries(currentValues(definition, template.values)).filter(
+              ([name]) =>
+                !access.hidden?.has(name) && !access.readOnly?.has(name),
+            ),
+          );
+          return Object.keys(values).length ? [{ ...template, values }] : [];
+        });
         return context.json({ data, meta: { total: data.length } });
       },
     );

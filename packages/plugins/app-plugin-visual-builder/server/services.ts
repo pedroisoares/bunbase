@@ -27,6 +27,7 @@ import {
   type RecordAutomation,
 } from './tables/records.js';
 import { VisualBuilderTables } from './tables/service.js';
+import { VisualBuilderTemplates } from './templates/service.js';
 import {
   VisualBuilderComments,
   type MentionNotifier,
@@ -40,6 +41,7 @@ export interface VisualBuilderServices {
   readonly runner: VisualBuilderRuleRunner;
   readonly documents: VisualBuilderDocuments;
   readonly comments: VisualBuilderComments;
+  readonly templates: VisualBuilderTemplates;
 }
 
 /** The channel types that deliver e-mail. */
@@ -147,7 +149,9 @@ export function visualBuilderServices(
       };
     },
   );
+  const templates = new VisualBuilderTemplates(tables, connection);
   const services = {
+    templates,
     tables,
     records,
     pages,

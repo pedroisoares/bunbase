@@ -64,6 +64,7 @@ const frFR: VisualBuilderResource = {
     linksTo: 'Lié à {{table}}',
     tabs: {
       documents: 'Documents',
+      templates: 'Modèles',
       fields: 'Champs',
       records: 'Enregistrements',
     },
@@ -151,7 +152,7 @@ const frFR: VisualBuilderResource = {
     save: 'Renommer',
     done: 'Le champ s’appelle désormais {{name}}.',
     updated:
-      'Également mis à jour : {{pages}} pages, {{rules}} règles, {{documents}} documents, {{behaviours}} réglages de champ, {{history}} entrées d’historique et {{files}} fichiers.',
+      'Également mis à jour : {{pages}} pages, {{rules}} règles, {{documents}} documents, {{templates}} modèles, {{behaviours}} réglages de champ, {{history}} entrées d’historique et {{files}} fichiers.',
     notUpdated: 'Utilise encore l’ancien nom, à modifier à la main :',
     leftovers: {
       restrictedGrants:
@@ -208,6 +209,10 @@ const frFR: VisualBuilderResource = {
     close: 'Fermer',
   },
   errors: {
+    TEMPLATE_EXISTS: 'Un modèle porte déjà ce nom.',
+    TEMPLATE_NOT_FOUND: "Le modèle n'existe plus.",
+    BATCH_UNIQUE_FIELD:
+      'Un champ unique ne peut pas prendre la même valeur dans plusieurs enregistrements.',
     FIELD_IN_FORMULA:
       'D’autres champs calculés lisent ce champ : modifiez d’abord leurs formules.',
     TABLE_RECORDS_LINKED:
@@ -705,6 +710,11 @@ const frFR: VisualBuilderResource = {
     groupRowsHint:
       'Les enregistrements sont listés dans un groupe par choix, chacun avec son nombre et ses totaux.',
     noGroups: 'Aucun groupe',
+    noDateField:
+      "La table n'a pas encore de champ date pour placer les enregistrements.",
+    dateField: 'Jours selon',
+    dateFieldHint:
+      "Un champ date, ou date et heure : chaque enregistrement s'affiche à son jour, et le déplacer vers un autre jour le modifie (une date et heure garde son heure).",
     noChoiceField: 'La table n’a pas encore de champ de choix pour regrouper.',
     groupBy: 'Colonnes par',
     groupByHint:
@@ -778,6 +788,7 @@ const frFR: VisualBuilderResource = {
     counts: 'Afficher le nombre d’enregistrements de chaque vue',
     kinds: {
       chart: 'Graphique',
+      calendar: 'Calendrier',
       kanban: 'Kanban',
       related: 'Enregistrements liés',
       table: 'Table',
@@ -787,6 +798,8 @@ const frFR: VisualBuilderResource = {
     hints: {
       chart:
         'Un total des enregistrements, en un nombre ou une barre par choix ; des graphiques côte à côte forment un tableau de bord',
+      calendar:
+        'Les enregistrements sur un calendrier mensuel selon une date ; glissez un enregistrement vers un autre jour pour le modifier',
       kanban:
         'Les enregistrements en cartes, une colonne par choix ; glissez une carte pour la changer',
       related:
@@ -989,6 +1002,8 @@ const frFR: VisualBuilderResource = {
       'Les champs calculés de «{{table}}» ({{fields}}) sont exportés avec leurs valeurs, mais le code généré ne les calcule pas.',
     chartsLeftOut:
       'La page {{page}} affiche {{blocks}} bloc(s) graphique, que la page exportée laisse de côté.',
+    calendarAsTable:
+      'La page {{page}} affiche {{blocks}} bloc(s) calendrier, exporté(s) comme blocs tableau.',
     kanbanAsTable:
       'La page {{page}} affiche {{blocks}} bloc(s) kanban, exportés en blocs de table.',
     usersAsText:
@@ -1069,6 +1084,18 @@ const frFR: VisualBuilderResource = {
       count: 'Enregistrements avec {{field}}',
     },
   },
+  calendar: {
+    noField:
+      "Ce calendrier place ses enregistrements selon un champ que vous ne voyez pas, ou qui n'existe plus.",
+    previous: 'Mois précédent',
+    next: 'Mois suivant',
+    today: "Aujourd'hui",
+    add: 'Ajouter un enregistrement le {{day}}',
+    more_one:
+      "{{count}} enregistrement de plus ce mois-ci n'est pas affiché ; restreignez le bloc par des conditions.",
+    more_other:
+      '{{count}} enregistrements de plus ce mois-ci ne sont pas affichés ; restreignez le bloc par des conditions.',
+  },
   kanban: {
     noField:
       'Ce kanban regroupe par un champ que vous ne pouvez pas voir ou qui n’existe plus.',
@@ -1077,6 +1104,42 @@ const frFR: VisualBuilderResource = {
     more_other: '{{count}} cartes de plus',
     moveTo: 'Déplacer l’enregistrement {{id}} vers',
     moveToPlaceholder: 'Déplacer vers…',
+  },
+  templates: {
+    title: "Modèles d'enregistrement",
+    new: 'Nouveau modèle',
+    description:
+      "Valeurs avec lesquelles un nouvel enregistrement de cette table peut commencer, comme un ticket récurrent ou une commande type. Qui peut créer des enregistrements en choisit un dans le formulaire ; il ne remplit que les champs que la personne peut modifier, et l'enregistrement est vérifié comme d'habitude.",
+    empty: 'Aucun modèle pour le moment.',
+    edit: 'Modifier le modèle « {{title}} »',
+    delete: 'Supprimer le modèle « {{title}} »',
+    fieldsHint:
+      "Cochez les champs que le modèle remplit. Les fichiers et les champs numérotés, calculés ou uniques ne peuvent pas faire partie d'un modèle.",
+    fill: 'Remplir « {{field}} »',
+    startFrom: "Partir d'un modèle",
+    none: 'Aucun modèle',
+  },
+  batch: {
+    select: "Sélectionner l'enregistrement {{id}}",
+    selectPage: 'Sélectionner tous les enregistrements de cette page',
+    selected_one: '{{count}} sélectionné',
+    selected_other: '{{count}} sélectionnés',
+    edit: 'Modifier la sélection',
+    clear: 'Effacer la sélection',
+    title_one: 'Modifier {{count}} enregistrement',
+    title_other: 'Modifier {{count}} enregistrements',
+    description:
+      "Cochez les champs à modifier et remplissez-les ; les autres restent tels que chaque enregistrement les a. Chaque enregistrement est modifié comme s'il l'était seul, avec son historique et ses règles.",
+    change: 'Modifier « {{field}} »',
+    chooseField: 'Cochez au moins un champ à modifier.',
+    noFields:
+      'Aucun champ ne peut être modifié dans plusieurs enregistrements à la fois.',
+    apply_one: 'Appliquer à {{count}} enregistrement',
+    apply_other: 'Appliquer à {{count}} enregistrements',
+    updated_one: '{{count}} enregistrement modifié.',
+    updated_other: '{{count}} enregistrements modifiés.',
+    failed_one: "{{count}} enregistrement n'a pas été modifié :",
+    failed_other: "{{count}} enregistrements n'ont pas été modifiés :",
   },
   trash: {
     button: 'Corbeille',

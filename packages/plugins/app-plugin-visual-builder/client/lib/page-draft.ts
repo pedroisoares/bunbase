@@ -23,9 +23,17 @@ export function groupFields(table: TableView): FieldView[] {
   return table.fields.filter((field) => field.kind === 'choice');
 }
 
+/** The date, and date and time, fields of `table` a calendar block may place its records by. */
+export function dateFields(table: TableView): FieldView[] {
+  return table.fields.filter(
+    (field) => field.kind === 'date' || field.kind === 'datetime',
+  );
+}
+
 /**
  * A new block of `kind` on `table`: every field it may show but the id and creation time. A kanban block groups by the
- * table's first choice field and shows on its cards the first three other fields.
+ * table's first choice field and shows on its cards the first three other fields; a calendar block places its records
+ * by the table's first date field and names each by the first other field.
  */
 export function newBlock(kind: BlockKind, table: TableView): PageBlock {
   // A chart starts by counting the records, in a bar per choice of the first choice field when the table has one.
@@ -36,6 +44,17 @@ export function newBlock(kind: BlockKind, table: TableView): PageBlock {
       fields: ['id'],
       chart: { type: group ? 'bars' : 'number', total: 'count' },
       ...(group ? { groupBy: group.name } : {}),
+    };
+  }
+  if (kind === 'calendar') {
+    const [date] = dateFields(table);
+    return {
+      kind,
+      ...(date ? { dateField: date.name } : {}),
+      fields: blockFieldOptions(kind, table)
+        .filter((field) => field.kind !== 'system' && field.name !== date?.name)
+        .slice(0, 1)
+        .map((field) => field.name),
     };
   }
   if (kind === 'kanban') {
