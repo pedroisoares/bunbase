@@ -255,6 +255,19 @@ Each value is checked against the rules inferred from the schema before the data
 
 Every write is kept, after it commits, in the `visualBuilderExternalChanges` collection on the application's own connection, which the migration `202612100200_visual_builder_create_external_changes` creates: the table, the record's key, the action, who made it, when, and the values before and after (for a delete, every value the person could read). The table's page shows it in its «History» tab to holders of `manage`.
 
+### Connections registered on screen
+
+A holder of `use` and `manage` can also register connections from the builder's page, in «External connections», without editing the configuration: a name, a title, MySQL, PostgreSQL or SQL Server, the server, port, database, user and password, SSL (or, for SQL Server, encryption and whether to trust the server's certificate), and whether writing is allowed. Allowing writing goes through the same critical action alert as a table, and takes the place of `visualBuilder.externalWrites` for that connection; each table still has to be made writable on its own. «Test connection» opens a connection from what the form holds, lists one table and closes it, saving nothing; registering, and any change to where a connection points or how it signs in, runs the same test first and is refused with `EXTERNAL_SOURCE_UNREACHABLE`, with what the database said, when it does not answer within 10 seconds. The connections of the configuration file are listed beside them, read only, and their names cannot be reused (`EXTERNAL_SOURCE_EXISTS`).
+
+Registering on screen is off until the configuration lists the servers such a connection may reach, so a manager cannot point the application at any address its network sees. `visualBuilder.externalHosts` takes exact names or addresses, `*.domain` for any of its subdomains, or `*` for any server; a name is compared as written, never resolved. A server not listed is refused with `EXTERNAL_HOST_NOT_ALLOWED` (403). The application secrets must be configured too, since the password is sealed with them before it is stored and is never answered by the API; leaving it empty when editing keeps the saved one.
+
+```yaml
+visualBuilder:
+  externalHosts: [db1.erp.internal, '*.crm.internal']
+```
+
+The connections live in the `visualBuilderExternalSources` collection on the application's own connection, which the migration `202612100300_visual_builder_create_external_sources` creates, with who registered and last changed each one. At most 50 can be registered. Each server process opens a connection when it first needs it and notices a change made by another one within 3 seconds. A connection is removed only once no external table uses it (`EXTERNAL_SOURCE_IN_USE`), with its name typed as `confirm`; the external database is not touched.
+
 ### External blocks
 
 A page shows an external table with an «External table» block, added in the page editor or the page's editing mode once the builder reads one: the records of the external table, read only, a page at a time, with the columns chosen, in their order. With `via`, a column the database can look records up by (its primary key or one an index starts with), and `match`, a field of the page's table, `id` included, the block lists only the external records whose column equals that field on the record the page shows, so a customer's page lists that customer's orders in the ERP. The block reads its table with the person's own grants: a person who may not read the external table does not see the block, and restricted columns they may not read are left out. Renaming the page table's field renames the block's `match`; the external columns keep the names their database gives them. Export to code leaves external blocks out (`externalLeftOut`), because the generated code reads no external database.

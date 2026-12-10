@@ -7,7 +7,11 @@ import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
 import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
-import { databaseManagerToken } from '@nocobase/db';
+import { secretsServiceToken } from '@nocobase/app-server/secrets';
+import {
+  databaseManagerToken,
+  type DatabaseDriverRegistration,
+} from '@nocobase/db';
 
 import { MENTION_KIND } from '../shared/comments.js';
 import { ASSIGNMENT_KIND, RULE_KIND } from '../shared/rules.js';
@@ -17,6 +21,11 @@ import {
   VisualBuilderExternalTables,
   type ExternalTablesConfig,
 } from './external/service.js';
+import { createExternalSourceConnector } from './external/connector.js';
+import {
+  EXTERNAL_SOURCE_SECRET_PURPOSE,
+  VisualBuilderExternalSources,
+} from './external/sources.js';
 import { VisualBuilderPages } from './pages/service.js';
 import type { VisualBuilderConfig } from './tables/rename.js';
 import { VisualBuilderWebhooks } from './webhooks/service.js';
@@ -52,6 +61,7 @@ export interface VisualBuilderServices {
   readonly publicForms: VisualBuilderPublicForms;
   readonly templates: VisualBuilderTemplates;
   readonly external: VisualBuilderExternalTables;
+  readonly sources: VisualBuilderExternalSources;
 }
 
 /** The channel types that deliver e-mail. */
@@ -172,9 +182,49 @@ export function visualBuilderServices(
     () => app.config.get<VisualBuilderConfig>('visualBuilder')?.webhooks ?? {},
   );
   const templates = new VisualBuilderTemplates(tables, connection);
+  const builderConfig = () =>
+    app.config.get<VisualBuilderConfig>('visualBuilder');
+  const configured = () =>
+    app.config.get<ExternalTablesConfig['connections']>(
+      'database.connections',
+    ) ?? {};
+  const sources = new VisualBuilderExternalSources(
+    connection,
+    () => {
+      if (!container.has(secretsServiceToken)) return undefined;
+      const secrets = container.resolve(secretsServiceToken);
+      return {
+        get ready() {
+          return secrets.ready;
+        },
+        seal: (plaintext, aad) =>
+          secrets.seal(plaintext, {
+            purpose: EXTERNAL_SOURCE_SECRET_PURPOSE,
+            aad,
+          }),
+        open: (sealed, aad) =>
+          secrets.open(sealed, {
+            purpose: EXTERNAL_SOURCE_SECRET_PURPOSE,
+            aad,
+          }),
+      };
+    },
+    () => ({
+      hosts: builderConfig()?.externalHosts ?? [],
+      reserved: Object.keys(configured()),
+    }),
+    createExternalSourceConnector(() =>
+      app.config.get<Record<string, DatabaseDriverRegistration>>(
+        'database.drivers',
+      ),
+    ),
+  );
   const external = new VisualBuilderExternalTables(
     connection,
-    (name) => container.resolve(databaseManagerToken).connection(name),
+    (name) =>
+      Object.hasOwn(configured(), name)
+        ? container.resolve(databaseManagerToken).connection(name)
+        : sources.connection(name),
     (): ExternalTablesConfig => ({
       connections:
         app.config.get<ExternalTablesConfig['connections']>(
@@ -186,10 +236,14 @@ export function visualBuilderServices(
       writable:
         app.config.get<VisualBuilderConfig>('visualBuilder')?.externalWrites ??
         [],
+      sources: sources.sources(),
     }),
+    undefined,
+    () => sources.refresh(),
   );
   const services = {
     external,
+    sources,
     templates,
     tables,
     records,

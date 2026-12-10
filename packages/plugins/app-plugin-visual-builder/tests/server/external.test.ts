@@ -444,6 +444,7 @@ describe('external tables', () => {
         dialect: connection.dialect,
         ...(connection.dialect === 'sqlite' ? {} : { databaseName: 'erp' }),
         writable: false,
+        origin: 'config',
       },
     ]);
     expect(

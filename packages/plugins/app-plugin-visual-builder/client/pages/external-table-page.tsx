@@ -44,9 +44,10 @@ function WritingPanel(props: {
   const [confirming, setConfirming] = useState(false);
   const [understood, setUnderstood] = useState(false);
   const { table } = props;
-  const connectionWritable =
-    connections.data?.find((connection) => connection.name === table.connection)
-      ?.writable === true;
+  const connection = connections.data?.find(
+    (candidate) => candidate.name === table.connection,
+  );
+  const connectionWritable = connection?.writable === true;
   const set = (writable: boolean) =>
     action.mutate(
       { type: 'update', table: table.name, patch: { writable } },
@@ -61,9 +62,12 @@ function WritingPanel(props: {
             {table.readOnlyReason
               ? t(`external.readOnly.${table.readOnlyReason}`)
               : connections.isSuccess && !connectionWritable
-                ? t('external.writing.connectionBlocked', {
-                    connection: table.connection,
-                  })
+                ? t(
+                    connection?.origin === 'screen'
+                      ? 'external.writing.sourceBlocked'
+                      : 'external.writing.connectionBlocked',
+                    { connection: table.connection },
+                  )
                 : t(
                     table.writable
                       ? 'external.writing.on'
