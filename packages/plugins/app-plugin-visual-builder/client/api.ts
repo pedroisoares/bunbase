@@ -340,6 +340,7 @@ export function useRecords(
   page: number,
   enabled = true,
   query: RecordQuery = {},
+  pageSize: number = RECORDS_PAGE_SIZE,
 ): UseQueryResult<RecordsPage> {
   const api = useApiClient();
   const conditions = query.conditions?.length ? query.conditions : undefined;
@@ -352,6 +353,7 @@ export function useRecords(
       conditions ?? null,
       search ?? null,
       query.sort ?? null,
+      pageSize,
     ],
     enabled,
     placeholderData: keepPreviousData,
@@ -363,7 +365,7 @@ export function useRecords(
         path: `${base}/data/${encodeURIComponent(name)}/records`,
         query: {
           page: String(page),
-          pageSize: String(RECORDS_PAGE_SIZE),
+          pageSize: String(pageSize),
           ...(conditions ? { filter: JSON.stringify(conditions) } : {}),
           ...(search ? { search } : {}),
           ...(query.sort

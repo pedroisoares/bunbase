@@ -693,6 +693,10 @@ const enUS = {
     groupRowsHint:
       'The records are listed in a group per choice, each with how many it holds and its totals.',
     noGroups: 'No groups',
+    noDateField: 'The table has no date field to place records by yet.',
+    dateField: 'Days by',
+    dateFieldHint:
+      'A date, or date and time, field: each record shows on its day, and moving it to another day changes it (a date and time keeps its time).',
     noChoiceField: 'The table has no choice field to group by yet.',
     groupBy: 'Columns by',
     groupByHint:
@@ -764,6 +768,7 @@ const enUS = {
     },
     counts: 'Show how many records each view holds',
     kinds: {
+      calendar: 'Calendar',
       kanban: 'Kanban',
       related: 'Related records',
       table: 'Table',
@@ -771,6 +776,8 @@ const enUS = {
       details: 'Details',
     },
     hints: {
+      calendar:
+        'The records on a month calendar by a date; drag a record to another day to change it',
       kanban:
         'The records as cards in a column per choice; drag a card to change it',
       related:
@@ -967,6 +974,8 @@ const enUS = {
       'The page {{page}} groups its records, shows totals or colours rows in {{blocks}} table block(s); the exported pages list the records without them.',
     formulasLeftOut:
       'The calculated fields of «{{table}}» ({{fields}}) are exported with their values but are not worked out by the generated code.',
+    calendarAsTable:
+      'The page {{page}} shows {{blocks}} calendar block(s), exported as table blocks.',
     kanbanAsTable:
       'The page {{page}} shows {{blocks}} kanban block(s), exported as table blocks.',
     usersAsText:
@@ -1026,6 +1035,18 @@ const enUS = {
     mentionChoose: '— Choose whom to mention —',
     mentionNone: '— Nobody found who reads this table —',
     mentionUnavailable: '— People cannot be listed —',
+  },
+  calendar: {
+    noField:
+      'This calendar places its records by a field you cannot see, or one that no longer exists.',
+    previous: 'Previous month',
+    next: 'Next month',
+    today: 'Today',
+    add: 'Add a record on {{day}}',
+    more_one:
+      '{{count}} more record this month is not shown; narrow the block with conditions.',
+    more_other:
+      '{{count}} more records this month are not shown; narrow the block with conditions.',
   },
   kanban: {
     noField:

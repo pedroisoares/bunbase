@@ -699,6 +699,11 @@ const idID: VisualBuilderResource = {
     groupRowsHint:
       'Catatan ditampilkan dalam satu kelompok per pilihan, masing-masing dengan jumlah dan totalnya.',
     noGroups: 'Tanpa kelompok',
+    noDateField:
+      'Tabel belum memiliki kolom tanggal untuk menempatkan catatan.',
+    dateField: 'Hari menurut',
+    dateFieldHint:
+      'Kolom tanggal, atau tanggal dan waktu: setiap catatan tampil pada harinya, dan memindahkannya ke hari lain mengubahnya (tanggal dan waktu mempertahankan jamnya).',
     noChoiceField: 'Tabel belum memiliki field pilihan untuk dikelompokkan.',
     groupBy: 'Kolom menurut',
     groupByHint:
@@ -770,6 +775,7 @@ const idID: VisualBuilderResource = {
     },
     counts: 'Tampilkan jumlah data tiap tampilan',
     kinds: {
+      calendar: 'Kalender',
       kanban: 'Kanban',
       related: 'Catatan tertaut',
       table: 'Tabel',
@@ -777,6 +783,8 @@ const idID: VisualBuilderResource = {
       details: 'Detail',
     },
     hints: {
+      calendar:
+        'Catatan pada kalender bulanan menurut tanggal; seret catatan ke hari lain untuk mengubahnya',
       kanban:
         'Record sebagai kartu, satu kolom per pilihan; seret kartu untuk mengubahnya',
       related:
@@ -974,6 +982,8 @@ const idID: VisualBuilderResource = {
       'Halaman {{page}} mengelompokkan catatan, menampilkan total, atau mewarnai baris di {{blocks}} blok tabel; halaman yang diekspor menampilkan catatan tanpa itu.',
     formulasLeftOut:
       'Field terhitung di «{{table}}» ({{fields}}) diekspor beserta nilainya, tetapi kode yang dihasilkan tidak menghitungnya.',
+    calendarAsTable:
+      'Halaman {{page}} menampilkan {{blocks}} blok kalender, diekspor sebagai blok tabel.',
     kanbanAsTable:
       'Halaman {{page}} menampilkan {{blocks}} blok kanban, diekspor sebagai blok tabel.',
     usersAsText:
@@ -1033,6 +1043,18 @@ const idID: VisualBuilderResource = {
     mentionChoose: '— Pilih siapa yang disebut —',
     mentionNone: '— Tidak ada yang dapat membaca tabel ini —',
     mentionUnavailable: '— Orang tidak dapat ditampilkan —',
+  },
+  calendar: {
+    noField:
+      'Kalender ini menempatkan catatan menurut kolom yang tidak dapat Anda lihat, atau yang sudah tidak ada.',
+    previous: 'Bulan sebelumnya',
+    next: 'Bulan berikutnya',
+    today: 'Hari ini',
+    add: 'Tambah catatan pada {{day}}',
+    more_one:
+      '{{count}} catatan lagi bulan ini tidak ditampilkan; persempit blok dengan kondisi.',
+    more_other:
+      '{{count}} catatan lagi bulan ini tidak ditampilkan; persempit blok dengan kondisi.',
   },
   kanban: {
     noField:

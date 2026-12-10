@@ -52,6 +52,12 @@ export type ExportWarning =
       readonly page: string;
       readonly blocks: number;
     }
+  /** The calendar blocks of a page, which the exported pages show as table blocks. */
+  | {
+      readonly code: 'calendarAsTable';
+      readonly page: string;
+      readonly blocks: number;
+    }
   /** The table blocks of a page with groups, totals or row colours, which the exported pages show as plain lists. */
   | {
       readonly code: 'listFormatLeftOut';

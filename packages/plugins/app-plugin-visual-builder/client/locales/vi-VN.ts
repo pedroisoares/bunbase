@@ -692,6 +692,10 @@ const viVN: VisualBuilderResource = {
     groupRowsHint:
       'Các bản ghi được liệt kê theo nhóm cho mỗi lựa chọn, kèm số lượng và tổng.',
     noGroups: 'Không nhóm',
+    noDateField: 'Bảng chưa có trường ngày để đặt bản ghi.',
+    dateField: 'Ngày theo',
+    dateFieldHint:
+      'Một trường ngày, hoặc ngày và giờ: mỗi bản ghi hiện vào ngày của nó, và chuyển nó sang ngày khác sẽ đổi nó (ngày và giờ giữ nguyên giờ).',
     noChoiceField: 'Bảng chưa có trường lựa chọn để nhóm.',
     groupBy: 'Cột theo',
     groupByHint:
@@ -763,6 +767,7 @@ const viVN: VisualBuilderResource = {
     },
     counts: 'Hiện số bản ghi của mỗi chế độ xem',
     kinds: {
+      calendar: 'Lịch',
       kanban: 'Kanban',
       related: 'Bản ghi liên kết',
       table: 'Bảng',
@@ -770,6 +775,8 @@ const viVN: VisualBuilderResource = {
       details: 'Chi tiết',
     },
     hints: {
+      calendar:
+        'Các bản ghi trên lịch tháng theo một ngày; kéo bản ghi sang ngày khác để đổi',
       kanban: 'Các bản ghi dạng thẻ, mỗi lựa chọn một cột; kéo thẻ để thay đổi',
       related: 'Liệt kê các bản ghi của bảng khác liên kết đến bản ghi đã chọn',
       table: 'Liệt kê bản ghi; có thể chọn một dòng',
@@ -964,6 +971,8 @@ const viVN: VisualBuilderResource = {
       'Trang {{page}} nhóm bản ghi, hiển thị tổng hoặc tô màu hàng trong {{blocks}} khối bảng; các trang được xuất liệt kê bản ghi mà không có những điều đó.',
     formulasLeftOut:
       'Các trường tính toán của «{{table}}» ({{fields}}) được xuất kèm giá trị nhưng mã được tạo không tính chúng.',
+    calendarAsTable:
+      'Trang {{page}} có {{blocks}} khối lịch, được xuất thành khối bảng.',
     kanbanAsTable:
       'Trang {{page}} có {{blocks}} khối kanban, được xuất thành khối bảng.',
     usersAsText:
@@ -1023,6 +1032,18 @@ const viVN: VisualBuilderResource = {
     mentionChoose: '— Chọn người để nhắc đến —',
     mentionNone: '— Không tìm thấy ai được xem bảng này —',
     mentionUnavailable: '— Không thể liệt kê người —',
+  },
+  calendar: {
+    noField:
+      'Lịch này đặt bản ghi theo một trường bạn không xem được, hoặc không còn tồn tại.',
+    previous: 'Tháng trước',
+    next: 'Tháng sau',
+    today: 'Hôm nay',
+    add: 'Thêm bản ghi vào {{day}}',
+    more_one:
+      'Còn {{count}} bản ghi của tháng này không được hiển thị; hãy thu hẹp khối bằng điều kiện.',
+    more_other:
+      'Còn {{count}} bản ghi của tháng này không được hiển thị; hãy thu hẹp khối bằng điều kiện.',
   },
   kanban: {
     noField:

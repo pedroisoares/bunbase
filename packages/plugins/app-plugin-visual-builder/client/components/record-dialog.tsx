@@ -7,6 +7,7 @@ import type {
   BuilderRecord,
   DataTableView,
   RecordLabels,
+  RecordValues,
 } from '../../shared/data.js';
 import {
   USER_ME,
@@ -358,6 +359,8 @@ export function RecordDialog(props: {
   readonly fields?: readonly string[];
   /** Values a new record starts with and that the form does not show, such as the link a related block adds by. */
   readonly preset?: Readonly<Record<string, number>>;
+  /** Values a new record starts with that the form shows and the person may change, such as the day a calendar adds on. */
+  readonly initial?: RecordValues;
   /** Fields shown that are not changed here, such as those a details block keeps from being changed. */
   readonly readOnly?: readonly string[];
   readonly onClose: () => void;
@@ -395,7 +398,9 @@ export function RecordDialog(props: {
     allFields.some((field) => field.kind === 'attachment'),
   );
   const [queued, setQueued] = useState<QueuedFiles>({});
-  const [inputs, setInputs] = useState(() => inputsOf(allFields, props.record));
+  const [inputs, setInputs] = useState(() =>
+    inputsOf(allFields, props.record, props.initial),
+  );
   const fields = fieldsNow(allFields, inputs, props.record);
   const [touched, setTouched] = useState(false);
   const [uploading, setUploading] = useState(false);
