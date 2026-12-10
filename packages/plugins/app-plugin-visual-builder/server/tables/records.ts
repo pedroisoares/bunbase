@@ -18,7 +18,11 @@ import type {
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import { defaultValueAt } from '../../shared/defaults.js';
-import { formatProblem, meetsFormat } from '../../shared/formats.js';
+import {
+  canonicalFormat,
+  formatProblem,
+  meetsFormat,
+} from '../../shared/formats.js';
 import {
   totalKey,
   totalKindsOf,
@@ -486,6 +490,27 @@ export function calculated(
     : computed;
 }
 
+/**
+ * `values` with each text of a field that has a format written the one way the format is stored (`canonicalFormat`),
+ * so that `123.456.789-09` and `12345678909` are the same CPF to a unique field. Values that do not fit are left for
+ * the checks to refuse.
+ */
+export function withCanonicalFormats(
+  table: TableView,
+  values: RecordValues,
+): RecordValues {
+  let out: Record<string, RecordValue> | undefined;
+  for (const field of table.fields) {
+    const value = values[field.name];
+    if (!field.format || typeof value !== 'string') continue;
+    const canonical = canonicalFormat(field.format, value);
+    if (canonical === value) continue;
+    out ??= { ...values };
+    out[field.name] = canonical;
+  }
+  return out ?? values;
+}
+
 /** `values` with the default of each field it does not name, as a record created at `at` starts. */
 export function withDefaults(
   table: TableView,
@@ -926,10 +951,11 @@ export class VisualBuilderRecords {
       table,
       'created',
       undefined,
-      withDefaults(table, input, at),
+      withDefaults(table, withCanonicalFormats(table, input), at),
       options.automate,
     );
-    const values = { ...automated, ...calculated(table, automated) };
+    const canonical = withCanonicalFormats(table, automated);
+    const values = { ...canonical, ...calculated(table, canonical) };
     const data = this.checked(table, values, 'create');
     await this.checkReferences(table, values);
     // Numbers are taken once the record is known to be valid, so that a refused record uses none.
@@ -982,12 +1008,13 @@ export class VisualBuilderRecords {
       table,
       'updated',
       before,
-      input,
+      withCanonicalFormats(table, input),
       options.automate,
     );
+    const canonical = withCanonicalFormats(table, automated);
     const values = {
-      ...automated,
-      ...calculated(table, automated, before),
+      ...canonical,
+      ...calculated(table, canonical, before),
     };
     const data = this.checked(table, values, 'update', before);
     await this.checkReferences(table, values, id);
