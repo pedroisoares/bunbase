@@ -65,6 +65,7 @@ const ptBR: VisualBuilderResource = {
     tabs: {
       documents: 'Documentos',
       webhooks: 'Webhooks',
+      forms: 'Formulários públicos',
       templates: 'Modelos',
       fields: 'Campos',
       records: 'Registros',
@@ -153,7 +154,7 @@ const ptBR: VisualBuilderResource = {
     save: 'Renomear',
     done: 'O campo agora se chama {{name}}.',
     updated:
-      'Também atualizados: {{pages}} páginas, {{rules}} regras, {{documents}} documentos, {{templates}} modelos, {{behaviours}} configurações de campo, {{history}} itens de histórico e {{files}} arquivos.',
+      'Também atualizados: {{pages}} páginas, {{rules}} regras, {{documents}} documentos, {{forms}} formulários públicos, {{templates}} modelos, {{behaviours}} configurações de campo, {{history}} itens de histórico e {{files}} arquivos.',
     notUpdated: 'Ainda usa o nome antigo, ajuste à mão:',
     leftovers: {
       restrictedGrants:
@@ -219,9 +220,15 @@ const ptBR: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       'Registros de outras tabelas estão ligados aos registros desta. Zere antes essas tabelas, ou limpe esses campos nos registros delas.',
     DOCUMENT_EXISTS: 'Já existe um documento com este nome.',
-    DOCUMENT_NOT_FOUND: 'O documento não existe mais.',
     WEBHOOK_EXISTS: 'Já existe um webhook com este nome.',
     WEBHOOK_NOT_FOUND: 'O webhook não existe mais.',
+    DOCUMENT_NOT_FOUND: 'O documento não existe mais.',
+    FORM_EXISTS: 'Já existe um formulário público com este nome.',
+    FORM_NOT_FOUND: 'O formulário não existe mais ou está fechado.',
+    CHALLENGE_FAILED: 'Não foi possível verificar o formulário. Envie de novo.',
+    TOO_MANY_SUBMISSIONS:
+      'Este formulário recebeu envios demais. Tente mais tarde.',
+    SUBMISSION_TOO_LARGE: 'O formulário é grande demais para enviar.',
     NOT_RECORD_OWNER: 'Você só pode alterar os registros que criou.',
     FIELD_NOT_CHANGEABLE: 'Você não pode alterar este campo.',
     FILE_TOO_LARGE: 'O arquivo é maior do que o armazenamento permite.',
@@ -1001,6 +1008,8 @@ const ptBR: VisualBuilderResource = {
       'Os campos de usuário de «{{table}}» ({{fields}}) viram texto simples com o id do usuário; o código gerado não confere o usuário nem o avisa.',
     documentsLeftOut:
       '{{documents}} documento(s) para imprimir destas tabelas não são exportados.',
+    publicFormsLeftOut:
+      '{{forms}} formulário(s) público(s) destas tabelas não são exportados.',
     restrictedLeftOut:
       'Alguns campos de «{{table}}» ({{fields}}) são restritos; o código gerado deixa quem lê a tabela vê-los e não guarda histórico.',
     behavioursLeftOut:
@@ -1156,6 +1165,41 @@ const ptBR: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Mostrar mais {{count}} alteração',
     more_other: 'Mostrar mais {{count}} alterações',
+  },
+  publicForms: {
+    title: 'Formulários públicos',
+    new: 'Novo formulário público',
+    description:
+      'Formulários que qualquer pessoa preenche sem entrar, como um pedido de suporte ou uma inscrição, e que adicionam um registro a esta tabela. Compartilhe o endereço; o visitante vê só o formulário, nunca os registros.',
+    empty: 'Nenhum formulário público ainda.',
+    off: 'Fechado',
+    usage_one:
+      '{{count}} envio no último dia · no máximo {{daily}} por dia e {{hourly}} por hora de um mesmo remetente',
+    usage_other:
+      '{{count}} envios no último dia · no máximo {{daily}} por dia e {{hourly}} por hora de um mesmo remetente',
+    copy: 'Copiar o endereço de «{{title}}»',
+    openForm: 'Abrir «{{title}}»',
+    edit: 'Editar formulário público «{{title}}»',
+    delete: 'Excluir formulário público «{{title}}»',
+    guards:
+      'O navegador resolve um desafio curto antes de enviar, no lugar de um captcha, e o formulário recusa remetentes acima dos limites.',
+    intro: 'Texto acima dos campos',
+    fields: 'Campos a preencher',
+    unreachable:
+      'Nenhum formulário público pode adicionar registros a esta tabela: ela exige campos que um visitante não preenche ({{fields}}). Dê a eles um valor padrão ou torne-os opcionais.',
+    required: 'obrigatório',
+    fieldsHint:
+      'Um visitante só preenche campos de texto, número, sim/não, data e escolha que não sejam restritos. Os campos obrigatórios entram sempre.',
+    message: 'Mensagem após o envio',
+    thanks: 'Obrigado! Recebemos o seu envio.',
+    hourly: 'Envios por hora de um mesmo remetente',
+    daily: 'Envios por dia no total',
+    enabled: 'Aceitar envios',
+    closed: 'Este formulário não está disponível.',
+    loading: 'Carregando o formulário…',
+    fillIn: 'Preencha os campos destacados.',
+    sending: 'Enviando…',
+    send: 'Enviar',
   },
   webhooks: {
     title: 'Webhooks',

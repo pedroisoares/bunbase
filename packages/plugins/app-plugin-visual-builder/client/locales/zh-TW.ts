@@ -63,6 +63,7 @@ const zhTW: VisualBuilderResource = {
     tabs: {
       documents: '文件',
       webhooks: 'Webhook',
+      forms: '公開表單',
       templates: '範本',
       fields: '欄位',
       records: '記錄',
@@ -142,7 +143,7 @@ const zhTW: VisualBuilderResource = {
     save: '重新命名',
     done: '欄位現在名為 {{name}}。',
     updated:
-      '同時更新：{{pages}} 個頁面、{{rules}} 條規則、{{documents}} 份文件、{{templates}} 個範本、{{behaviours}} 項欄位設定、{{history}} 筆歷史記錄和 {{files}} 個檔案。',
+      '同時更新：{{pages}} 個頁面、{{rules}} 條規則、{{documents}} 份文件、{{forms}} 份公開表單、{{templates}} 個範本、{{behaviours}} 項欄位設定、{{history}} 筆歷史記錄和 {{files}} 個檔案。',
     notUpdated: '以下仍使用舊名稱，請手動修改：',
     leftovers: {
       restrictedGrants: '各角色對此受限欄位的權限：請重新授予。',
@@ -196,9 +197,14 @@ const zhTW: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       '其他資料表的記錄連結到此資料表的記錄。請先清空這些資料表，或清除其記錄中的這些欄位。',
     DOCUMENT_EXISTS: '已存在同名文件。',
-    DOCUMENT_NOT_FOUND: '文件已不存在。',
     WEBHOOK_EXISTS: '已有同名的 Webhook。',
     WEBHOOK_NOT_FOUND: 'Webhook 已不存在。',
+    DOCUMENT_NOT_FOUND: '文件已不存在。',
+    FORM_EXISTS: '已有同名的公開表單。',
+    FORM_NOT_FOUND: '表單已不存在或已關閉。',
+    CHALLENGE_FAILED: '無法驗證表單，請重新送出。',
+    TOO_MANY_SUBMISSIONS: '此表單收到的送出次數過多，請稍後再試。',
+    SUBMISSION_TOO_LARGE: '表單內容過大，無法送出。',
     NOT_RECORD_OWNER: '你只能修改自己建立的記錄。',
     FIELD_NOT_CHANGEABLE: '你不能修改此欄位。',
     FILE_TOO_LARGE: '檔案超出儲存空間允許的大小。',
@@ -935,6 +941,7 @@ const zhTW: VisualBuilderResource = {
     usersAsText:
       '«{{table}}» 的使用者欄位（{{fields}}）變為保存使用者 ID 的文字；產生的程式碼不檢查使用者，也不通知使用者。',
     documentsLeftOut: '這些資料表的 {{documents}} 份列印文件不會匯出。',
+    publicFormsLeftOut: '這些資料表的 {{forms}} 份公開表單不會匯出。',
     restrictedLeftOut:
       '「{{table}}」的部分欄位（{{fields}}）受限；產生的程式碼會讓所有能讀取該資料表的人看到它們，且不保留歷史。',
     behavioursLeftOut:
@@ -1082,6 +1089,41 @@ const zhTW: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: '再顯示 {{count}} 筆變更',
     more_other: '再顯示 {{count}} 筆變更',
+  },
+  publicForms: {
+    title: '公開表單',
+    new: '新增公開表單',
+    description:
+      '任何人不需登入即可填寫的表單，例如支援請求或報名，每次送出都會在此資料表新增一筆記錄。分享其網址即可；訪客只看得到表單，看不到任何記錄。',
+    empty: '尚無公開表單。',
+    off: '已關閉',
+    usage_one:
+      '最近一天收到 {{count}} 次送出 · 每天最多 {{daily}} 次，同一送出者每小時最多 {{hourly}} 次',
+    usage_other:
+      '最近一天收到 {{count}} 次送出 · 每天最多 {{daily}} 次，同一送出者每小時最多 {{hourly}} 次',
+    copy: '複製「{{title}}」的網址',
+    openForm: '開啟「{{title}}」',
+    edit: '編輯公開表單「{{title}}」',
+    delete: '刪除公開表單「{{title}}」',
+    guards:
+      '送出前瀏覽器會完成一個簡短的驗證運算以取代驗證碼，超出限制的送出者會被拒絕。',
+    intro: '欄位上方的文字',
+    fields: '要填寫的欄位',
+    unreachable:
+      '沒有公開表單能在此資料表新增記錄：它要求訪客無法填寫的欄位（{{fields}}）。請為它們設定預設值或改為選填。',
+    required: '必填',
+    fieldsHint:
+      '訪客只能填寫未受限的文字、數字、是/否、日期和選項欄位。必填欄位一律包含在內。',
+    message: '送出後的訊息',
+    thanks: '謝謝！我們已收到你的送出內容。',
+    hourly: '同一送出者每小時的送出次數',
+    daily: '每天的送出總數',
+    enabled: '接受送出',
+    closed: '此表單無法使用。',
+    loading: '正在載入表單…',
+    fillIn: '請填寫標示的欄位。',
+    sending: '正在送出…',
+    send: '送出',
   },
   webhooks: {
     title: 'Webhook',

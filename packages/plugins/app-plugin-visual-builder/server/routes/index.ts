@@ -24,6 +24,7 @@ import {
   defineApiRoutes,
   describeRoute,
   emptyResponse,
+  getClientAddress,
   listResponse,
   type AppApiRouteContribution,
   type AppRouteContribution,
@@ -60,8 +61,9 @@ import {
   type RecordReach,
   type TrashEntry,
 } from '../../shared/data.js';
-import type { OpenPageView } from '../../shared/pages.js';
 import { KEPT_DELIVERIES } from '../../shared/webhooks.js';
+import type { OpenPageView } from '../../shared/pages.js';
+import { MAX_SUBMISSION_BYTES } from '../../shared/public-forms.js';
 import { USER_ME } from '../../shared/tables.js';
 import {
   MAX_COMMENTS_PAGE_SIZE,
@@ -169,14 +171,22 @@ import {
   TableParams,
   TablePatchSchema,
   TableSummarySchema,
-  TableViewSchema,
-  TablesMetaSchema,
   WebhookDeliverySchema,
   WebhookInputSchema,
   WebhookParams,
   WebhookPatchSchema,
   WebhookViewSchema,
   WebhooksQuery,
+  TableViewSchema,
+  TablesMetaSchema,
+  FormSubmissionSchema,
+  FormSubmittedSchema,
+  OpenPublicFormSchema,
+  PublicFormInputSchema,
+  PublicFormParams,
+  PublicFormPatchSchema,
+  PublicFormViewSchema,
+  PublicFormsQuery,
 } from './schemas.js';
 
 const tags = ['VisualBuilder'];
@@ -243,8 +253,9 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       runner,
       documents,
       comments,
-      webhooks,
+      publicForms,
       templates,
+      webhooks,
     } = visualBuilderServices(app);
     const importer = new VisualBuilderImport(tables, connection, () => ({
       search: async (text) =>
@@ -291,11 +302,11 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       );
     /** Fires the table's rules and webhooks for a change already saved; a failure is logged, never answered. */
     const fire = async (
-      authz: AuthorizationEnv['Variables']['authz'],
+      authz: AuthorizationEnv['Variables']['authz'] | undefined,
       change: Omit<RecordChange, 'table' | 'actor'> & { table: string },
     ): Promise<void> => {
       try {
-        const principal = authz.identity.principal;
+        const principal = authz?.identity.principal;
         await runner.fire(
           {
             ...change,
@@ -731,6 +742,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         await files.removeAll(table);
         await documents.deleteTable(table);
         await webhooks.deleteTable(table);
+        await publicForms.deleteTable(table);
         await templates.deleteTable(table);
         return context.body(null, 204);
       },
@@ -2517,6 +2529,184 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
     );
 
     routes.get(
+      '/publicForms',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'List the public forms',
+        operationId: 'visualBuilderListPublicForms',
+        description: `Lists the forms anyone may fill in without signing in, by title, or those of one table, each with how many submissions it took in the last day. ${MANAGE_NOTE}`,
+        responses: {
+          200: listResponse(PublicFormViewSchema, TablesMetaSchema),
+          ...apiErrorResponses,
+        },
+      }),
+      apiValidator('query', PublicFormsQuery),
+      async (context) => {
+        const data = await publicForms.list(context.req.valid('query').table);
+        return context.json({ data, meta: { total: data.length } });
+      },
+    );
+
+    routes.post(
+      '/publicForms',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Create a public form',
+        operationId: 'visualBuilderCreatePublicForm',
+        description: `Creates a form anyone may fill in without signing in, at \`/forms/{name}\`, that adds a record to a builder table. It offers only fields a stranger may fill in and must offer every required field; each address may send it \`hourlyLimit\` times an hour, and it takes \`dailyLimit\` submissions a day in all. ${MANAGE_NOTE}`,
+        responses: {
+          201: dataResponse(PublicFormViewSchema),
+          ...writeErrors,
+          409: apiErrorResponse(409),
+        },
+      }),
+      apiValidator('json', PublicFormInputSchema),
+      async (context) =>
+        context.json(
+          { data: await publicForms.create(context.req.valid('json')) },
+          201,
+        ),
+    );
+
+    routes.get(
+      '/publicForms/:form',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Read a public form',
+        operationId: 'visualBuilderGetPublicForm',
+        description: `Reads a public form. ${MANAGE_NOTE}`,
+        responses: {
+          200: dataResponse(PublicFormViewSchema),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', PublicFormParams),
+      async (context) =>
+        context.json({
+          data: await publicForms.get(context.req.valid('param').form),
+        }),
+    );
+
+    routes.patch(
+      '/publicForms/:form',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Update a public form',
+        operationId: 'visualBuilderUpdatePublicForm',
+        description: `Changes a public form, switches it on or off, or changes its limits; its fields are checked against its table. ${MANAGE_NOTE}`,
+        responses: { 200: dataResponse(PublicFormViewSchema), ...writeErrors },
+      }),
+      apiValidator('param', PublicFormParams),
+      apiValidator('json', PublicFormPatchSchema),
+      async (context) =>
+        context.json({
+          data: await publicForms.update(
+            context.req.valid('param').form,
+            context.req.valid('json'),
+          ),
+        }),
+    );
+
+    routes.delete(
+      '/publicForms/:form',
+      ...manager,
+      describeRoute({
+        tags,
+        summary: 'Delete a public form',
+        operationId: 'visualBuilderDeletePublicForm',
+        description: `Deletes a public form; its address stops answering. The records it added stay. ${MANAGE_NOTE}`,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', PublicFormParams),
+      async (context) => {
+        await publicForms.delete(context.req.valid('param').form);
+        return context.body(null, 204);
+      },
+    );
+
+    routes.get(
+      '/forms/:form',
+      describeRoute({
+        tags,
+        summary: 'Open a public form',
+        operationId: 'visualBuilderOpenPublicForm',
+        description:
+          'Answers a public form as a visitor sees it, with no credential: its title, its description, its fields and a fresh challenge the submission answers. Nothing of the table or its records. A form switched off is not found.',
+        security: [],
+        responses: {
+          200: dataResponse(OpenPublicFormSchema),
+          404: apiErrorResponse(404),
+          500: apiErrorResponse(500),
+        },
+      }),
+      apiValidator('param', PublicFormParams),
+      async (context) => {
+        context.header('Cache-Control', 'no-store');
+        return context.json({
+          data: await publicForms.open(context.req.valid('param').form),
+        });
+      },
+    );
+
+    routes.post(
+      '/forms/:form/submit',
+      describeRoute({
+        tags,
+        summary: 'Send a public form',
+        operationId: 'visualBuilderSubmitPublicForm',
+        description:
+          "Adds a record through a public form, with no credential. The submission answers the challenge the form handed out, once and before it expires (400, `CHALLENGE_FAILED`), and is refused when its address sent the form `hourlyLimit` times in the last hour or the form took `dailyLimit` submissions in the last day (429, `TOO_MANY_SUBMISSIONS`). Answers the form's message, never the record.",
+        security: [],
+        responses: {
+          201: dataResponse(FormSubmittedSchema),
+          400: apiErrorResponse(400),
+          404: apiErrorResponse(404),
+          413: apiErrorResponse(413),
+          429: apiErrorResponse(429),
+          500: apiErrorResponse(500),
+        },
+      }),
+      bodyLimit({
+        maxSize: MAX_SUBMISSION_BYTES,
+        onError: () => {
+          throw new ApiError({
+            status: 'INVALID_ARGUMENT',
+            reason: 'SUBMISSION_TOO_LARGE',
+            domain: VISUAL_BUILDER_NAMESPACE,
+            httpStatus: 413,
+            message: 'The submission is too large.',
+          });
+        },
+      }),
+      apiValidator('param', PublicFormParams),
+      apiValidator('json', FormSubmissionSchema),
+      async (context) => {
+        const { record, table, message } = await publicForms.submit(
+          context.req.valid('param').form,
+          context.req.valid('json'),
+          authentication.clientAddress(
+            context.req.raw,
+            getClientAddress(context),
+          ),
+        );
+        await fire(undefined, { table, event: 'created', after: record });
+        return context.json(
+          { data: message === undefined ? {} : { message } },
+          201,
+        );
+      },
+    );
+
+    routes.get(
       '/webhooks',
       ...manager,
       describeRoute({
@@ -2745,6 +2935,9 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
             .length,
           documents: (await documents.list()).filter((document) =>
             names.has(document.table),
+          ).length,
+          publicForms: (await publicForms.list()).filter((form) =>
+            names.has(form.table),
           ).length,
           now: new Date(),
         });

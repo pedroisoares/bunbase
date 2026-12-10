@@ -65,6 +65,7 @@ const idID: VisualBuilderResource = {
     tabs: {
       documents: 'Dokumen',
       webhooks: 'Webhook',
+      forms: 'Formulir publik',
       templates: 'Templat',
       fields: 'Kolom',
       records: 'Catatan',
@@ -152,7 +153,7 @@ const idID: VisualBuilderResource = {
     save: 'Ganti nama',
     done: 'Kolom ini sekarang bernama {{name}}.',
     updated:
-      'Ikut diperbarui: {{pages}} halaman, {{rules}} aturan, {{documents}} dokumen, {{templates}} templat, {{behaviours}} pengaturan kolom, {{history}} entri riwayat, dan {{files}} berkas.',
+      'Ikut diperbarui: {{pages}} halaman, {{rules}} aturan, {{documents}} dokumen, {{forms}} formulir publik, {{templates}} templat, {{behaviours}} pengaturan kolom, {{history}} entri riwayat, dan {{files}} berkas.',
     notUpdated: 'Masih memakai nama lama, ubah secara manual:',
     leftovers: {
       restrictedGrants: 'Izin peran pada kolom terbatas ini: berikan lagi.',
@@ -214,9 +215,15 @@ const idID: VisualBuilderResource = {
     TABLE_RECORDS_LINKED:
       'Catatan dari tabel lain tertaut ke catatan tabel ini. Kosongkan dulu tabel tersebut, atau hapus isi bidang itu di catatannya.',
     DOCUMENT_EXISTS: 'Sudah ada dokumen dengan nama ini.',
-    DOCUMENT_NOT_FOUND: 'Dokumen sudah tidak ada.',
     WEBHOOK_EXISTS: 'Webhook dengan nama ini sudah ada.',
     WEBHOOK_NOT_FOUND: 'Webhook sudah tidak ada.',
+    DOCUMENT_NOT_FOUND: 'Dokumen sudah tidak ada.',
+    FORM_EXISTS: 'Formulir publik dengan nama ini sudah ada.',
+    FORM_NOT_FOUND: 'Formulir sudah tidak ada atau ditutup.',
+    CHALLENGE_FAILED: 'Formulir tidak dapat diverifikasi. Kirim lagi.',
+    TOO_MANY_SUBMISSIONS:
+      'Formulir ini menerima terlalu banyak kiriman. Coba lagi nanti.',
+    SUBMISSION_TOO_LARGE: 'Formulir terlalu besar untuk dikirim.',
     NOT_RECORD_OWNER: 'Anda hanya boleh mengubah catatan yang Anda buat.',
     FIELD_NOT_CHANGEABLE: 'Anda tidak boleh mengubah bidang ini.',
     FILE_TOO_LARGE: 'Berkas lebih besar dari yang diizinkan penyimpanan.',
@@ -995,6 +1002,8 @@ const idID: VisualBuilderResource = {
       'Field pengguna di «{{table}}» ({{fields}}) menjadi teks berisi id pengguna; kode yang dihasilkan tidak memeriksa pengguna dan tidak memberi tahu mereka.',
     documentsLeftOut:
       '{{documents}} dokumen cetak dari tabel ini tidak diekspor.',
+    publicFormsLeftOut:
+      '{{forms}} formulir publik dari tabel ini tidak diekspor.',
     restrictedLeftOut:
       'Beberapa bidang «{{table}}» ({{fields}}) terbatas; kode yang dihasilkan menampilkannya kepada siapa pun yang membaca tabel dan tidak menyimpan riwayat.',
     behavioursLeftOut:
@@ -1151,6 +1160,41 @@ const idID: VisualBuilderResource = {
     fromTo: '{{from}} → {{to}}',
     more_one: 'Tampilkan {{count}} perubahan lagi',
     more_other: 'Tampilkan {{count}} perubahan lagi',
+  },
+  publicForms: {
+    title: 'Formulir publik',
+    new: 'Formulir publik baru',
+    description:
+      'Formulir yang dapat diisi siapa saja tanpa masuk, seperti permintaan dukungan atau pendaftaran, yang masing-masing menambahkan catatan ke tabel ini. Bagikan alamatnya; pengunjung hanya melihat formulir, tidak pernah catatannya.',
+    empty: 'Belum ada formulir publik.',
+    off: 'Ditutup',
+    usage_one:
+      '{{count}} kiriman dalam sehari terakhir · paling banyak {{daily}} sehari dan {{hourly}} per jam dari satu pengirim',
+    usage_other:
+      '{{count}} kiriman dalam sehari terakhir · paling banyak {{daily}} sehari dan {{hourly}} per jam dari satu pengirim',
+    copy: 'Salin alamat «{{title}}»',
+    openForm: 'Buka «{{title}}»',
+    edit: 'Ubah formulir publik «{{title}}»',
+    delete: 'Hapus formulir publik «{{title}}»',
+    guards:
+      'Peramban menyelesaikan tantangan singkat sebelum mengirim, sebagai pengganti captcha, dan formulir menolak pengirim yang melebihi batasnya.',
+    intro: 'Teks di atas kolom',
+    fields: 'Kolom yang diisi',
+    unreachable:
+      'Tidak ada formulir publik yang dapat menambahkan catatan ke tabel ini: tabel mewajibkan kolom yang tidak dapat diisi pengunjung ({{fields}}). Beri nilai bawaan atau jadikan opsional.',
+    required: 'wajib',
+    fieldsHint:
+      'Pengunjung hanya mengisi kolom teks, angka, ya/tidak, tanggal, dan pilihan yang tidak dibatasi. Kolom wajib selalu disertakan.',
+    message: 'Pesan setelah mengirim',
+    thanks: 'Terima kasih! Kiriman Anda sudah kami terima.',
+    hourly: 'Kiriman per jam dari satu pengirim',
+    daily: 'Kiriman per hari secara keseluruhan',
+    enabled: 'Terima kiriman',
+    closed: 'Formulir ini tidak tersedia.',
+    loading: 'Memuat formulir…',
+    fillIn: 'Isi kolom yang ditandai.',
+    sending: 'Mengirim…',
+    send: 'Kirim',
   },
   webhooks: {
     title: 'Webhook',

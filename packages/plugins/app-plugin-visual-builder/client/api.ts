@@ -47,6 +47,13 @@ import type {
   WebhookPatch,
   WebhookView,
 } from '../shared/webhooks.js';
+import type {
+  FormSubmission,
+  OpenPublicForm,
+  PublicFormInput,
+  PublicFormPatch,
+  PublicFormView,
+} from '../shared/public-forms.js';
 import type { ExportRequest, ExportResult } from '../shared/export.js';
 import type { FieldDefault } from '../shared/defaults.js';
 import type { TextFormat } from '../shared/formats.js';
@@ -1438,6 +1445,112 @@ export function useTemplateAction(): UseMutationResult<
       }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: templatesKey }),
+  });
+}
+
+const publicFormsKey = ['visualBuilder', 'publicForms'];
+
+/** Reads `GET /api/visualBuilder/publicForms?table=`: the public forms of a table. */
+export function usePublicForms(
+  table: string,
+): UseQueryResult<readonly PublicFormView[]> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...publicFormsKey, table],
+    queryFn: async () =>
+      (
+        await api.request<{ data: PublicFormView[] }>({
+          path: `${base}/publicForms`,
+          query: { table },
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type PublicFormAction =
+  | { readonly type: 'create'; readonly form: PublicFormInput }
+  | {
+      readonly type: 'update';
+      readonly name: string;
+      readonly patch: PublicFormPatch;
+    }
+  | { readonly type: 'delete'; readonly name: string };
+
+/** Creates, changes or deletes a public form, then reads the forms again. */
+export function usePublicFormAction(): UseMutationResult<
+  PublicFormView | undefined,
+  Error,
+  PublicFormAction
+> {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: PublicFormAction) => {
+      switch (action.type) {
+        case 'create':
+          return (
+            await api.request<{ data: PublicFormView }>({
+              path: `${base}/publicForms`,
+              method: 'POST',
+              json: action.form,
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: PublicFormView }>({
+              path: `${base}/publicForms/${encodeURIComponent(action.name)}`,
+              method: 'PATCH',
+              json: action.patch,
+            })
+          ).data;
+        case 'delete':
+          await api.request({
+            path: `${base}/publicForms/${encodeURIComponent(action.name)}`,
+            method: 'DELETE',
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: publicFormsKey }),
+  });
+}
+
+/** Reads `GET /api/visualBuilder/forms/{form}`: a public form as a visitor sees it, with a fresh challenge. */
+export function useOpenPublicForm(
+  name: string,
+): UseQueryResult<OpenPublicForm> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: ['visualBuilder', 'forms', name],
+    queryFn: async () =>
+      (
+        await api.request<{ data: OpenPublicForm }>({
+          path: `${base}/forms/${encodeURIComponent(name)}`,
+        })
+      ).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  });
+}
+
+/** Sends `POST /api/visualBuilder/forms/{form}/submit`, and answers the form's message. */
+export function useSubmitPublicForm(
+  name: string,
+): UseMutationResult<{ readonly message?: string }, Error, FormSubmission> {
+  const api = useApiClient();
+  return useMutation({
+    mutationFn: async (submission: FormSubmission) =>
+      (
+        await api.request<{ data: { message?: string } }>({
+          path: `${base}/forms/${encodeURIComponent(name)}/submit`,
+          method: 'POST',
+          json: submission,
+        })
+      ).data,
   });
 }
 

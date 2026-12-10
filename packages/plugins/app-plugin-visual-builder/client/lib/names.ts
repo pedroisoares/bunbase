@@ -47,6 +47,11 @@ export function reasonKey(reason: string | undefined): string {
     case 'DOCUMENT_NOT_FOUND':
     case 'WEBHOOK_EXISTS':
     case 'WEBHOOK_NOT_FOUND':
+    case 'FORM_EXISTS':
+    case 'FORM_NOT_FOUND':
+    case 'CHALLENGE_FAILED':
+    case 'TOO_MANY_SUBMISSIONS':
+    case 'SUBMISSION_TOO_LARGE':
     case 'RULE_NOT_FOUND':
     case 'TABLE_LINKED':
     case 'RECORD_LINKED':
