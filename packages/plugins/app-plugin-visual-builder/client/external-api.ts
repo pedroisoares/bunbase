@@ -1,4 +1,4 @@
-import { useApiClient } from '@nocobase/app-client';
+import { ApiClientError, useApiClient } from '@nocobase/app-client';
 import {
   keepPreviousData,
   useMutation,
@@ -318,8 +318,14 @@ export type ExternalRecordWriteAction =
       readonly kind: 'update';
       readonly key: string;
       readonly values: Readonly<Record<string, ExternalValue>>;
+      /** The version of the record the person saw, so a change made since is not overwritten. */
+      readonly version?: string;
     }
-  | { readonly kind: 'delete'; readonly key: string };
+  | {
+      readonly kind: 'delete';
+      readonly key: string;
+      readonly version?: string;
+    };
 
 /**
  * Writes `POST`, `PATCH` or `DELETE /api/visualBuilder/externalData/{table}/records[/{key}]`. Call it only once the
@@ -351,20 +357,33 @@ export function useExternalRecordWrite(
             await api.request<{ data: ExternalRecord }>({
               path: `${records}/${encodeURIComponent(action.key)}`,
               method: 'PATCH',
-              json: { values: action.values, confirmed: true },
+              json: {
+                values: action.values,
+                ...(action.version ? { version: action.version } : {}),
+                confirmed: true,
+              },
             })
           ).data;
         case 'delete':
           await api.request<unknown>({
             path: `${records}/${encodeURIComponent(action.key)}`,
             method: 'DELETE',
-            query: { confirmed: 'true' },
+            query: {
+              confirmed: 'true',
+              ...(action.version ? { version: action.version } : {}),
+            },
           });
           return undefined;
       }
     },
     onSuccess: () =>
       client.invalidateQueries({ queryKey: [...key, 'records', name] }),
+    // A record that changed since it was read is shown again as it is now.
+    onError: (error) =>
+      error instanceof ApiClientError &&
+      error.reason === 'EXTERNAL_RECORD_CHANGED'
+        ? client.invalidateQueries({ queryKey: [...key, 'records', name] })
+        : undefined,
   });
 }
 

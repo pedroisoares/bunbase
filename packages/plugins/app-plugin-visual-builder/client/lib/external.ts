@@ -23,6 +23,7 @@ const EXTERNAL_REASONS = new Set([
   'EXTERNAL_REFERENCE',
   'EXTERNAL_WRITE_REJECTED',
   'EXTERNAL_WRITE_ABORTED',
+  'EXTERNAL_RECORD_CHANGED',
 ]);
 
 /** The translation key of the message for a failed request about an external table. */

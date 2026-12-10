@@ -834,6 +834,51 @@ describe('external tables', () => {
       ),
     ).toBe('RECORD_NOT_FOUND');
 
+    // A change made since the record was read, here by the external system itself, is never overwritten.
+    const seen = await external.record('legacyPedidos', '[1]', everyone);
+    expect(seen.version).toEqual(expect.any(String));
+    await knex('pedidos').where({ id: 1 }).update({ obs: 'Pago no caixa' });
+    expect(
+      await reason(
+        external.change(
+          'legacyPedidos',
+          '[1]',
+          { obs: 'Estornado' },
+          everyone,
+          'user-2',
+          seen.version,
+        ),
+      ),
+    ).toBe('EXTERNAL_RECORD_CHANGED');
+    expect(
+      await reason(
+        external.destroy(
+          'legacyPedidos',
+          '[1]',
+          everyone,
+          'user-2',
+          seen.version,
+        ),
+      ),
+    ).toBe('EXTERNAL_RECORD_CHANGED');
+    const fresh = await external.record('legacyPedidos', '[1]', everyone);
+    expect(fresh.values.obs).toBe('Pago no caixa');
+    expect(fresh.version).not.toBe(seen.version);
+    // The version a reader sees is the same in a list and in one record.
+    expect(
+      (await external.records('legacyPedidos', {}, everyone)).records[0]
+        ?.version,
+    ).toBe(fresh.version);
+    const rewritten = await external.change(
+      'legacyPedidos',
+      '[1]',
+      { obs: 'Pago' },
+      everyone,
+      'user-2',
+      fresh.version,
+    );
+    expect(rewritten.values.obs).toBe('Pago');
+
     if (connection.dialect !== 'sqlite')
       expect(
         await reason(external.destroy('legacyClientes', '[1]', everyone)),
@@ -859,9 +904,14 @@ describe('external tables', () => {
     ).toEqual([
       { action: 'delete', key: '[1]', actor: 'user-2' },
       { action: 'update', key: '[1]', actor: 'user-2' },
+      { action: 'update', key: '[1]', actor: 'user-2' },
       { action: 'create', key: '[1]', actor: 'user-1' },
     ]);
     expect(history.changes[1]).toMatchObject({
+      before: { obs: 'Pago no caixa' },
+      after: { obs: 'Pago' },
+    });
+    expect(history.changes[2]).toMatchObject({
       before: { situacao: 'aberto', obs: null },
       after: { situacao: 'fechado', obs: 'Pago' },
     });
@@ -878,7 +928,7 @@ describe('external tables', () => {
           before: first.next ?? 0,
         })
       ).changes.map((change) => change.action),
-    ).toEqual(['create']);
+    ).toEqual(['update', 'create']);
   });
 });
 

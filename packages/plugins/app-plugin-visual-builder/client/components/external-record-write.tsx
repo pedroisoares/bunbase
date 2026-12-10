@@ -360,7 +360,12 @@ export function ExternalRecordForm(props: {
     );
     write.mutate(
       record
-        ? { kind: 'update', key: record.key, values }
+        ? {
+            kind: 'update',
+            key: record.key,
+            values,
+            ...(record.version ? { version: record.version } : {}),
+          }
         : { kind: 'create', values },
       {
         onSuccess: (written) => {
@@ -477,7 +482,11 @@ export function ExternalRecordDelete(props: {
       error={write.error ?? undefined}
       onConfirm={() =>
         write.mutate(
-          { kind: 'delete', key: props.record.key },
+          {
+            kind: 'delete',
+            key: props.record.key,
+            ...(props.record.version ? { version: props.record.version } : {}),
+          },
           { onSuccess: props.onDone },
         )
       }

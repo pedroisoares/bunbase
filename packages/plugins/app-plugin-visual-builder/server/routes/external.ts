@@ -536,7 +536,7 @@ export function externalRoutes(
       tags,
       summary: 'Update a record of an external table',
       operationId: 'visualBuilderUpdateExternalRecord',
-      description: `Changes the fields sent on one record of the external database, found by its key, each value checked as on create; its primary key never changes. Answers the record as the database keeps it. ${writeNote('update')}`,
+      description: `Changes the fields sent on one record of the external database, found by its key, each value checked as on create; its primary key never changes. With \`version\`, the record read is locked and the change refused with \`EXTERNAL_RECORD_CHANGED\` (409) when it changed since. Answers the record as the database keeps it. ${writeNote('update')}`,
       responses: {
         200: dataResponse(ExternalRecordSchema),
         ...apiErrorResponses,
@@ -562,6 +562,7 @@ export function externalRoutes(
           body.values,
           access,
           actorOf(authz),
+          body.version,
         ),
       });
     },
@@ -574,12 +575,13 @@ export function externalRoutes(
       tags,
       summary: 'Delete a record of an external table',
       operationId: 'visualBuilderDeleteExternalRecord',
-      description: `Deletes one record of the external database, found by its key, with \`confirmed=true\`. A record other records link to is refused with \`EXTERNAL_REFERENCE\`. ${writeNote('delete')}`,
+      description: `Deletes one record of the external database, found by its key, with \`confirmed=true\`; with \`version\`, refused with \`EXTERNAL_RECORD_CHANGED\` (409) when the record changed since it was read. A record other records link to is refused with \`EXTERNAL_REFERENCE\`. ${writeNote('delete')}`,
       responses: {
         204: emptyResponse(),
         ...apiErrorResponses,
         400: apiErrorResponse(400),
         404: apiErrorResponse(404),
+        409: apiErrorResponse(409),
         503: apiErrorResponse(503),
         504: apiErrorResponse(504),
       },
@@ -590,9 +592,9 @@ export function externalRoutes(
       const authz = context.get('authz');
       const { table, key } = context.req.valid('param');
       const { access } = await writeAccessOf(authz, table, 'delete');
-      if (context.req.valid('query').confirmed !== 'true')
-        throw confirmationRequired();
-      await external.destroy(table, key, access, actorOf(authz));
+      const query = context.req.valid('query');
+      if (query.confirmed !== 'true') throw confirmationRequired();
+      await external.destroy(table, key, access, actorOf(authz), query.version);
       return context.body(null, 204);
     },
   );

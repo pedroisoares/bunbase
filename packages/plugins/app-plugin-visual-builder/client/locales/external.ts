@@ -250,6 +250,8 @@ export const externalEnUS = {
     EXTERNAL_WRITE_REJECTED: 'The external database refused the values.',
     EXTERNAL_WRITE_ABORTED:
       'The write would have changed more than one record, so nothing was changed.',
+    EXTERNAL_RECORD_CHANGED:
+      'The record changed since you opened it, in the external system or by someone else. Nothing was saved: open it again to see its current values.',
     INVALID_CURSOR: 'The list changed. Start again from the first page.',
   },
 };
@@ -514,6 +516,8 @@ export const externalPtBR: ExternalLocale = {
     EXTERNAL_WRITE_REJECTED: 'O banco externo recusou os valores.',
     EXTERNAL_WRITE_ABORTED:
       'A gravação alteraria mais de um registro, então nada foi alterado.',
+    EXTERNAL_RECORD_CHANGED:
+      'O registro mudou desde que você o abriu, no sistema externo ou por outra pessoa. Nada foi salvo: abra-o de novo para ver os valores atuais.',
     INVALID_CURSOR: 'A lista mudou. Comece de novo pela primeira página.',
   },
 };
@@ -773,6 +777,8 @@ export const externalEsES: ExternalLocale = {
     EXTERNAL_WRITE_REJECTED: 'La base externa rechazó los valores.',
     EXTERNAL_WRITE_ABORTED:
       'La escritura habría cambiado más de un registro, así que no se cambió nada.',
+    EXTERNAL_RECORD_CHANGED:
+      'El registro cambió desde que lo abriste, en el sistema externo o por otra persona. No se guardó nada: ábrelo de nuevo para ver sus valores actuales.',
     INVALID_CURSOR: 'La lista cambió. Empiece de nuevo por la primera página.',
   },
 };
@@ -1034,6 +1040,8 @@ export const externalFrFR: ExternalLocale = {
     EXTERNAL_WRITE_REJECTED: 'La base externe a refusé les valeurs.',
     EXTERNAL_WRITE_ABORTED:
       'L’écriture aurait modifié plus d’un enregistrement : rien n’a été modifié.',
+    EXTERNAL_RECORD_CHANGED:
+      'L’enregistrement a changé depuis que vous l’avez ouvert, dans le système externe ou par quelqu’un d’autre. Rien n’a été enregistré : rouvrez-le pour voir ses valeurs actuelles.',
     INVALID_CURSOR: 'La liste a changé. Recommencez à la première page.',
   },
 };
@@ -1289,6 +1297,8 @@ export const externalDeDE: ExternalLocale = {
     EXTERNAL_WRITE_REJECTED: 'Die externe Datenbank hat die Werte abgelehnt.',
     EXTERNAL_WRITE_ABORTED:
       'Der Schreibvorgang hätte mehr als einen Datensatz geändert, daher wurde nichts geändert.',
+    EXTERNAL_RECORD_CHANGED:
+      'Der Datensatz hat sich geändert, seit Sie ihn geöffnet haben, im externen System oder durch jemand anderen. Nichts wurde gespeichert: Öffnen Sie ihn erneut, um die aktuellen Werte zu sehen.',
     INVALID_CURSOR:
       'Die Liste hat sich geändert. Beginnen Sie wieder auf der ersten Seite.',
   },
@@ -1526,6 +1536,8 @@ export const externalZhCN: ExternalLocale = {
     EXTERNAL_REFERENCE: '该记录关联了不存在的记录，或有其他记录关联到它。',
     EXTERNAL_WRITE_REJECTED: '外部数据库拒绝了这些值。',
     EXTERNAL_WRITE_ABORTED: '此写入会修改多条记录，因此未做任何修改。',
+    EXTERNAL_RECORD_CHANGED:
+      '自您打开以来，该记录已在外部系统中或被其他人修改。未保存任何内容：请重新打开以查看当前值。',
     INVALID_CURSOR: '列表已变化。请从第一页重新开始。',
   },
 };
@@ -1762,6 +1774,8 @@ export const externalZhTW: ExternalLocale = {
     EXTERNAL_REFERENCE: '該記錄連結到不存在的記錄，或有其他記錄連結到它。',
     EXTERNAL_WRITE_REJECTED: '外部資料庫拒絕了這些值。',
     EXTERNAL_WRITE_ABORTED: '此寫入會修改多筆記錄，因此未做任何修改。',
+    EXTERNAL_RECORD_CHANGED:
+      '自您開啟以來，該記錄已在外部系統中或被其他人修改。未儲存任何內容：請重新開啟以查看目前的值。',
     INVALID_CURSOR: '清單已變更。請從第一頁重新開始。',
   },
 };
@@ -2012,6 +2026,8 @@ export const externalJaJP: ExternalLocale = {
     EXTERNAL_WRITE_REJECTED: '外部データベースが値を拒否しました。',
     EXTERNAL_WRITE_ABORTED:
       'この書き込みは複数のレコードを変更するため、何も変更しませんでした。',
+    EXTERNAL_RECORD_CHANGED:
+      '開いた後に、外部システムまたは他の人によってレコードが変更されました。何も保存していません。もう一度開いて現在の値を確認してください。',
     INVALID_CURSOR: '一覧が変わりました。最初のページからやり直してください。',
   },
 };
@@ -2262,6 +2278,8 @@ export const externalViVN: ExternalLocale = {
     EXTERNAL_WRITE_REJECTED: 'Cơ sở dữ liệu ngoài đã từ chối các giá trị.',
     EXTERNAL_WRITE_ABORTED:
       'Lần ghi này sẽ thay đổi nhiều hơn một bản ghi, nên không có gì được thay đổi.',
+    EXTERNAL_RECORD_CHANGED:
+      'Bản ghi đã thay đổi kể từ khi bạn mở, trong hệ thống ngoài hoặc bởi người khác. Chưa có gì được lưu: hãy mở lại để xem giá trị hiện tại.',
     INVALID_CURSOR: 'Danh sách đã thay đổi. Hãy bắt đầu lại từ trang đầu.',
   },
 };
@@ -2515,6 +2533,8 @@ export const externalIdID: ExternalLocale = {
       'Basis data eksternal menolak nilai-nilai tersebut.',
     EXTERNAL_WRITE_ABORTED:
       'Penulisan ini akan mengubah lebih dari satu rekaman, jadi tidak ada yang diubah.',
+    EXTERNAL_RECORD_CHANGED:
+      'Rekaman berubah sejak Anda membukanya, di sistem eksternal atau oleh orang lain. Tidak ada yang disimpan: buka lagi untuk melihat nilai terkininya.',
     INVALID_CURSOR: 'Daftar berubah. Mulai lagi dari halaman pertama.',
   },
 };

@@ -295,6 +295,11 @@ export type ExternalValue = string | number | boolean | null;
 export interface ExternalRecord {
   readonly key: string;
   readonly values: Readonly<Record<string, ExternalValue>>;
+  /**
+   * A digest of the values the reader saw. A write sends it back, and is refused when the record changed since, in
+   * the external system or by someone else, so nobody overwrites a change they never saw. Absent without a primary key.
+   */
+  readonly version?: string;
 }
 
 export const EXTERNAL_OPERATORS = [
@@ -378,6 +383,8 @@ export function updatable(field: ExternalFieldView): boolean {
 export interface ExternalRecordWrite {
   readonly values: Readonly<Record<string, ExternalValue>>;
   readonly confirmed?: boolean;
+  /** The `version` of the record as the writer saw it, for a change: refused when the record changed since. */
+  readonly version?: string;
 }
 
 /** One write to an external table, as its history keeps it. */
