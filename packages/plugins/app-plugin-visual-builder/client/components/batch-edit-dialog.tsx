@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog.js';
+import { useDiscardGuard } from '../lib/use-discard-guard.js';
 
 /**
  * Gives the chosen records the same values: the person ticks the fields to change and fills them in, the others stay
@@ -57,6 +58,9 @@ export function BatchEditDialog(props: {
     setChosen(next);
   };
 
+  // Fields ticked to change are not lost to a stray click outside the dialog; once applied, nothing is left to lose.
+  const guard = useDiscardGuard(!result && chosen.size > 0, props.onClose);
+
   const submit = () => {
     setTouched(true);
     if (invalid.length || !changing.length) return;
@@ -73,7 +77,10 @@ export function BatchEditDialog(props: {
   };
 
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+    <Dialog
+      open
+      onOpenChange={(open) => (open ? undefined : guard.requestClose())}
+    >
       <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-xl'>
         <DialogHeader>
           <DialogTitle>
@@ -158,8 +165,9 @@ export function BatchEditDialog(props: {
             {t(errorKey(batch.error))}
           </p>
         ) : null}
+        {guard.prompt}
         <DialogFooter>
-          <Button variant='outline' onClick={props.onClose}>
+          <Button variant='outline' onClick={guard.requestClose}>
             {result ? t('actions.close') : t('actions.cancel')}
           </Button>
           {result ? null : (

@@ -200,6 +200,12 @@ const idID: VisualBuilderResource = {
     idsRestarted: 'Catatan berikutnya mendapat id 1.',
     idsKept: 'Id melanjutkan dari yang terakhir.',
   },
+  discard: {
+    question: 'Buang perubahan?',
+    description: 'Perubahan di jendela ini belum disimpan dan akan hilang.',
+    keepEditing: 'Lanjutkan mengedit',
+    confirm: 'Buang',
+  },
   actions: {
     cancel: 'Batal',
     save: 'Simpan',

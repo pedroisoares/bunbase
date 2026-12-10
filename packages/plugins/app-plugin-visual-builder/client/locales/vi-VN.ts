@@ -199,6 +199,13 @@ const viVN: VisualBuilderResource = {
     idsRestarted: 'Bản ghi tiếp theo có id 1.',
     idsKept: 'Id đếm tiếp từ giá trị cuối cùng.',
   },
+  discard: {
+    question: 'Bỏ các thay đổi?',
+    description:
+      'Những gì bạn đã thay đổi trong cửa sổ này chưa được lưu và sẽ bị mất.',
+    keepEditing: 'Tiếp tục chỉnh sửa',
+    confirm: 'Bỏ',
+  },
   actions: {
     cancel: 'Hủy',
     save: 'Lưu',

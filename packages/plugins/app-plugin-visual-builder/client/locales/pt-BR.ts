@@ -205,6 +205,13 @@ const ptBR: VisualBuilderResource = {
     idsRestarted: 'O próximo registro terá o id 1.',
     idsKept: 'Os ids continuam a contagem do último.',
   },
+  discard: {
+    question: 'Descartar as alterações?',
+    description:
+      'O que você alterou nesta janela ainda não foi salvo e será perdido.',
+    keepEditing: 'Continuar editando',
+    confirm: 'Descartar',
+  },
   actions: {
     cancel: 'Cancelar',
     save: 'Salvar',

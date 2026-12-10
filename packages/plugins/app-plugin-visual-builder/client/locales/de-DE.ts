@@ -202,6 +202,13 @@ const deDE: VisualBuilderResource = {
     idsRestarted: 'Der nächste Datensatz erhält die ID 1.',
     idsKept: 'Die IDs zählen ab der letzten weiter.',
   },
+  discard: {
+    question: 'Änderungen verwerfen?',
+    description:
+      'Was Sie in diesem Fenster geändert haben, wurde nicht gespeichert und geht verloren.',
+    keepEditing: 'Weiter bearbeiten',
+    confirm: 'Verwerfen',
+  },
   actions: {
     cancel: 'Abbrechen',
     save: 'Speichern',

@@ -198,6 +198,12 @@ const jaJP: VisualBuilderResource = {
     idsRestarted: '次のレコードは ID 1 になります。',
     idsKept: 'ID は最後の値から続きます。',
   },
+  discard: {
+    question: '変更を破棄しますか？',
+    description: 'このウィンドウでの変更は保存されておらず、失われます。',
+    keepEditing: '編集を続ける',
+    confirm: '破棄',
+  },
   actions: {
     cancel: 'キャンセル',
     save: '保存',

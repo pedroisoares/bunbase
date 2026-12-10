@@ -199,6 +199,13 @@ const enUS = {
     idsRestarted: 'The next record gets id 1.',
     idsKept: 'The ids keep counting from the last one.',
   },
+  discard: {
+    question: 'Discard the changes?',
+    description:
+      'What you changed in this window has not been saved and will be lost.',
+    keepEditing: 'Keep editing',
+    confirm: 'Discard',
+  },
   actions: {
     cancel: 'Cancel',
     save: 'Save',

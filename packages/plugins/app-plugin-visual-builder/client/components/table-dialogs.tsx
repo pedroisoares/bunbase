@@ -54,6 +54,7 @@ import {
   DialogTitle,
 } from './ui/dialog.js';
 import { Input } from './ui/input.js';
+import { useChangedSince, useDiscardGuard } from '../lib/use-discard-guard.js';
 
 function ErrorLine(props: { readonly error: unknown }): ReactElement | null {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -87,9 +88,16 @@ export function CreateTableDialog(props: {
     isTableName(name) &&
     fields.every(isFieldReady) &&
     new Set(names).size === names.length;
+  const guard = useDiscardGuard(
+    useChangedSince([title, name, description, fields]),
+    props.onClose,
+  );
 
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+    <Dialog
+      open
+      onOpenChange={(open) => (open ? undefined : guard.requestClose())}
+    >
       <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-2xl'>
         <DialogHeader>
           <DialogTitle>{t('create.title')}</DialogTitle>
@@ -164,8 +172,9 @@ export function CreateTableDialog(props: {
           </Button>
         </div>
         <ErrorLine error={action.error} />
+        {guard.prompt}
         <DialogFooter>
-          <Button variant='outline' onClick={props.onClose}>
+          <Button variant='outline' onClick={guard.requestClose}>
             {t('actions.cancel')}
           </Button>
           <Button
@@ -323,9 +332,28 @@ export function EditDialog(props: {
     fieldDefault !== undefined &&
     sequence !== undefined &&
     formula !== undefined;
+  const guard = useDiscardGuard(
+    useChangedSince([
+      title,
+      description,
+      choices,
+      indexed,
+      restricted,
+      format,
+      transitions ?? null,
+      requiredWhen,
+      sequenceDraft ?? null,
+      formulaDraft ?? null,
+      defaultDraft ?? null,
+    ]),
+    props.onClose,
+  );
 
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())}>
+    <Dialog
+      open
+      onOpenChange={(open) => (open ? undefined : guard.requestClose())}
+    >
       <DialogContent className='max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl'>
         <DialogHeader>
           <DialogTitle>{t('edit.title', { title: subject.title })}</DialogTitle>
@@ -457,8 +485,9 @@ export function EditDialog(props: {
           </label>
         ) : null}
         <ErrorLine error={action.error} />
+        {guard.prompt}
         <DialogFooter>
-          <Button variant='outline' onClick={props.onClose}>
+          <Button variant='outline' onClick={guard.requestClose}>
             {t('actions.cancel')}
           </Button>
           <Button
