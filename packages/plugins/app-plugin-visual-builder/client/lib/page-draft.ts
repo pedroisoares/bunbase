@@ -384,6 +384,9 @@ export function blockProblems(
 ): number[] {
   return blocks.flatMap((block, index) =>
     block.fields.length === 0 ||
+    (block.kind === 'external' &&
+      (block.table === undefined ||
+        (block.via !== undefined && block.match === undefined))) ||
     (block.buttons ?? []).some((button) => !button.title.trim()) ||
     (block.kind === 'form' &&
       table.fields.some(

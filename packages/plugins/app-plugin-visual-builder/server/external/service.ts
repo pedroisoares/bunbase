@@ -45,7 +45,9 @@ import {
   choiceProblems,
   inferTable,
   mergeChoices,
+  typeNameOf,
   type ChoiceProblem,
+  type EnumTypes,
 } from './infer.js';
 
 const domain = VISUAL_BUILDER_NAMESPACE;
@@ -78,7 +80,13 @@ interface QueryBuilder extends PromiseLike<Record<string, unknown>[]> {
   timeout(milliseconds: number, options?: { cancel?: boolean }): QueryBuilder;
 }
 
-type Client = (table: string) => QueryBuilder;
+type Client = ((table: string) => QueryBuilder) & {
+  raw<T>(sql: string, bindings: readonly unknown[]): PromiseLike<T>;
+};
+
+/** A native type holding a UUID, which compares only with a well-formed one. */
+const UUID_TYPE = /^(uuid|uniqueidentifier)$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The dialects whose Knex client can cancel a query that runs past its timeout. */
 const CANCELLABLE = new Set(['mysql', 'postgres']);
@@ -237,8 +245,17 @@ function bindValue(field: ExternalFieldView, value: unknown): unknown {
           },
         ]);
       return textOf(value);
-    default:
-      return textOf(value);
+    default: {
+      const text = textOf(value);
+      if (UUID_TYPE.test(field.nativeType) && !UUID.test(text))
+        throw invalid([
+          {
+            field: field.name,
+            description: `"${field.title}" holds UUIDs such as 123e4567-e89b-12d3-a456-426614174000.`,
+          },
+        ]);
+      return text;
+    }
   }
 }
 
@@ -407,7 +424,14 @@ export class VisualBuilderExternalTables {
         domain,
         message: `The database of "${connection}" has no table "${tableName}".`,
       });
-    return this.linked(inferTable(connection, physical), await this.list());
+    return this.linked(
+      inferTable(
+        connection,
+        physical,
+        await this.enumTypes(connection, physical),
+      ),
+      await this.list(),
+    );
   }
 
   /** Every registered table, by title. */
@@ -567,7 +591,11 @@ export class VisualBuilderExternalTables {
         domain,
         message: `The database of "${before.connection}" no longer has the table "${before.tableName}".`,
       });
-    const inferred = inferTable(before.connection, physical);
+    const inferred = inferTable(
+      before.connection,
+      physical,
+      await this.enumTypes(before.connection, physical),
+    );
     const names = new Set(inferred.fields.map((field) => field.name));
     const kept = json<ExternalTablePatch>(row.choices);
     const choices: ExternalTablePatch = {
@@ -683,7 +711,7 @@ export class VisualBuilderExternalTables {
     const client = await this.client(table.connection);
     const dialect = this.external(table.connection).dialect;
     let builder = this.from(client, table).select(selected);
-    builder = this.where(builder, query.conditions ?? [], byName);
+    builder = this.where(builder, query.conditions ?? [], byName, dialect);
     if (keyed && cursor?.after) {
       const after = cursor.after;
       if (after.length !== order.length)
@@ -896,6 +924,7 @@ export class VisualBuilderExternalTables {
     builder: QueryBuilder,
     conditions: readonly ExternalCondition[],
     fields: ReadonlyMap<string, ExternalFieldView>,
+    dialect: string,
   ): QueryBuilder {
     let next = builder;
     for (const [index, condition] of conditions.entries()) {
@@ -916,7 +945,11 @@ export class VisualBuilderExternalTables {
           next = next.whereNotNull(column);
           break;
         case 'startsWith': {
-          if (field.kind !== 'text' && field.kind !== 'choice')
+          if (
+            field.kind !== 'text' &&
+            field.kind !== 'choice' &&
+            field.kind !== 'longText'
+          )
             throw invalid([
               {
                 field: `conditions.${String(index)}.operator`,
@@ -925,7 +958,9 @@ export class VisualBuilderExternalTables {
             ]);
           const text = String(condition.value ?? '');
           const pattern = `${text.replace(/[!%_[]/g, (char) => `${LIKE_ESCAPE}${char}`)}%`;
-          next = next.whereRaw(`?? LIKE ? ESCAPE '${LIKE_ESCAPE}'`, [
+          // PostgreSQL compares a UUID or an enumerated type with a pattern only once it is text.
+          const subject = dialect === 'postgres' ? 'CAST(?? AS text)' : '??';
+          next = next.whereRaw(`${subject} LIKE ? ESCAPE '${LIKE_ESCAPE}'`, [
             column,
             pattern,
           ]);
@@ -1016,6 +1051,49 @@ export class VisualBuilderExternalTables {
       return this.external(name);
     } catch (error) {
       throw unavailable(name, error);
+    }
+  }
+
+  /**
+   * The labels of the PostgreSQL enumerated types the columns of `physical` use; the schema inspector reports such a
+   * column by its type's name only. Every other database writes an enumeration into the column's type, or has none.
+   */
+  private async enumTypes(
+    connection: string,
+    physical: PhysicalCollectionSchema,
+  ): Promise<EnumTypes> {
+    if (this.external(connection).dialect !== 'postgres') return new Map();
+    const names = [
+      ...new Set(
+        physical.columns
+          .filter((column) => column.dataType === 'native')
+          .map((column) => typeNameOf(column.nativeType)),
+      ),
+    ];
+    if (!names.length) return new Map();
+    const client = await this.client(connection);
+    try {
+      const answer = await client.raw<{
+        rows: { schema: string; name: string; label: string }[];
+      }>(
+        `SELECT n.nspname AS schema, t.typname AS name, e.enumlabel AS label FROM pg_catalog.pg_type t JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace JOIN pg_catalog.pg_enum e ON e.enumtypid = t.oid WHERE t.typname = ANY(?) ORDER BY n.nspname, t.typname, e.enumsortorder`,
+        [names],
+      );
+      // A type of the table's own schema wins over a same-named type of another schema.
+      const bySchema = new Map<string, Map<string, string[]>>();
+      for (const row of answer.rows) {
+        const types = bySchema.get(row.name) ?? new Map<string, string[]>();
+        types.set(row.schema, [...(types.get(row.schema) ?? []), row.label]);
+        bySchema.set(row.name, types);
+      }
+      const types = new Map<string, readonly string[]>();
+      for (const [name, schemas] of bySchema) {
+        const labels = schemas.get(physical.schema) ?? [...schemas.values()][0];
+        if (labels) types.set(name, labels);
+      }
+      return types;
+    } catch (error) {
+      throw unavailable(connection, error);
     }
   }
 

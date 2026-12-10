@@ -202,6 +202,12 @@ export interface ExternalTableCheck extends ExternalTableView {
   readonly schemaState: 'current' | 'changed' | 'missing' | 'unreachable';
 }
 
+/** What a reader sees of an external table: its fields, those they may not see left out. */
+export type ExternalDataTableView = Pick<
+  ExternalTableView,
+  'name' | 'title' | 'description' | 'primaryKey' | 'readOnlyReason' | 'fields'
+>;
+
 /** A connection the builder may read. Only what helps choosing it: never its host, account or password. */
 export interface ExternalConnectionView {
   readonly name: string;
@@ -305,7 +311,8 @@ export function filterable(field: ExternalFieldView): boolean {
     (field.primaryKey || field.indexed) &&
     field.kind !== 'json' &&
     field.kind !== 'other' &&
-    field.kind !== 'longText'
+    // A long text is compared slowly, unless it is the primary key, as an unbounded `text` key is in PostgreSQL and SQLite.
+    (field.kind !== 'longText' || field.primaryKey)
   );
 }
 

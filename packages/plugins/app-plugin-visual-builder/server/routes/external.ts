@@ -24,6 +24,7 @@ import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
   externalFieldAccess,
   externalTableAccess,
+  type ExternalDataTableView,
   type ExternalTableView,
 } from '../../shared/external.js';
 import type {
@@ -458,7 +459,7 @@ function dataTable(
   external: VisualBuilderExternalTables,
   table: ExternalTableView,
   access: ExternalReadAccess,
-) {
+): ExternalDataTableView {
   return {
     name: table.name,
     title: table.title,
@@ -467,4 +468,26 @@ function dataTable(
     ...(table.readOnlyReason ? { readOnlyReason: table.readOnlyReason } : {}),
     fields: external.readable(table, access),
   };
+}
+
+/** What the caller sees of external table `name`: undefined when they may not read it, or it is not registered. */
+export async function externalDataView(
+  authz: Authz,
+  external: VisualBuilderExternalTables,
+  name: string,
+): Promise<ExternalDataTableView | undefined> {
+  if (!(await authz.can(externalTableAccess(name)))) return undefined;
+  let table: ExternalTableView;
+  try {
+    table = await external.get(name);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.reason === 'EXTERNAL_TABLE_NOT_FOUND'
+    )
+      return undefined;
+    throw error;
+  }
+  const access = await readAccess(authz, table);
+  return access ? dataTable(external, table, access) : undefined;
 }

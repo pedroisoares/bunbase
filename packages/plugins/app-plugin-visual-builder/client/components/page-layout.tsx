@@ -23,6 +23,7 @@ import {
   TableBlock,
 } from './page-blocks.js';
 import { ChartBlock } from './chart-block.js';
+import { ExternalBlock } from './external-block.js';
 import { CalendarBlock } from './calendar-block.js';
 import { KanbanBlock } from './kanban-block.js';
 
@@ -119,7 +120,10 @@ export function PageBlocks(props: {
   const { table, related } = props.view;
   const [chosen, setChosen] = useState<number>();
   const wantsRecord = props.blocks.some(
-    (block) => block.kind === 'details' || block.kind === 'related',
+    (block) =>
+      block.kind === 'details' ||
+      block.kind === 'related' ||
+      (block.kind === 'external' && block.via !== undefined),
   );
   const sampling =
     props.preview === true &&
@@ -233,6 +237,16 @@ export function PageBlocks(props: {
           return <UnsavedRelatedBlock key={block.table} {...shown} />;
         return <LinkedBlock other={other} {...shown} preview={props.preview} />;
       }
+      case 'external':
+        return (
+          <ExternalBlock
+            block={block}
+            tables={props.view.external ?? []}
+            pageTable={table.name}
+            {...(selected !== undefined ? { selected } : {})}
+            {...(props.preview ? { preview: true } : {})}
+          />
+        );
     }
   };
   const grid = (on: (block: PageBlock) => boolean) => {

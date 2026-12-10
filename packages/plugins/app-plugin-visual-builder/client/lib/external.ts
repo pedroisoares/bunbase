@@ -2,8 +2,10 @@ import { ApiClientError } from '@nocobase/app-client';
 
 import type {
   ExternalFieldView,
+  ExternalTableView,
   ExternalValue,
 } from '../../shared/external.js';
+import type { PageBlock } from '../../shared/pages.js';
 import { errorKey } from './names.js';
 
 const EXTERNAL_REASONS = new Set([
@@ -42,4 +44,24 @@ export function externalCell(
     return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale);
   }
   return String(value);
+}
+
+/** The columns of an external table a block may show: those its readers may be shown. */
+export function externalBlockColumns(
+  table: Pick<ExternalTableView, 'fields'>,
+): ExternalFieldView[] {
+  return table.fields.filter(
+    (field) => !field.hidden && field.kind !== 'other',
+  );
+}
+
+/** A new external block that lists `table`: its first eight columns. */
+export function newExternalBlock(table: ExternalTableView): PageBlock {
+  return {
+    kind: 'external',
+    table: table.name,
+    fields: externalBlockColumns(table)
+      .slice(0, 8)
+      .map((field) => field.name),
+  };
 }

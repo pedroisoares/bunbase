@@ -849,6 +849,7 @@ const deDE: VisualBuilderResource = {
     },
     counts: 'Anzahl der Datensätze je Ansicht anzeigen',
     kinds: {
+      external: 'Externe Tabelle',
       chart: 'Diagramm',
       calendar: 'Kalender',
       kanban: 'Kanban',
@@ -858,6 +859,8 @@ const deDE: VisualBuilderResource = {
       details: 'Details',
     },
     hints: {
+      external:
+        'Die Datensätze einer Tabelle einer anderen Datenbank, nur lesend; wahlweise die zum Datensatz der Seite',
       chart:
         'Eine Summe der Datensätze, als eine Zahl oder ein Balken je Auswahl; Diagramme nebeneinander ergeben ein Dashboard',
       calendar:

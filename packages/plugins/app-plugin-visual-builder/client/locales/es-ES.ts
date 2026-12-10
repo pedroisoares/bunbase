@@ -839,6 +839,7 @@ const esES: VisualBuilderResource = {
     },
     counts: 'Mostrar cuántos registros tiene cada vista',
     kinds: {
+      external: 'Tabla externa',
       chart: 'Gráfico',
       calendar: 'Calendario',
       kanban: 'Kanban',
@@ -848,6 +849,8 @@ const esES: VisualBuilderResource = {
       details: 'Detalles',
     },
     hints: {
+      external:
+        'Los registros de una tabla de otra base de datos, solo lectura; opcionalmente los del registro que muestra la página',
       chart:
         'Un total de los registros, como un número o una barra por opción; los gráficos juntos forman un panel',
       calendar:

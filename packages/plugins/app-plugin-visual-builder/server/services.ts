@@ -95,7 +95,9 @@ export function visualBuilderServices(
           }
         : undefined,
   );
-  const pages = new VisualBuilderPages(tables, connection);
+  const pages = new VisualBuilderPages(tables, connection, () =>
+    external.list(),
+  );
   const directory = () =>
     createRecipientDirectory(
       container.resolve(authorizationToken),

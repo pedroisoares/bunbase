@@ -12,6 +12,8 @@ import plugin from '../../client/plugin.js';
 import { ExternalAddDialog } from '../../client/components/external-add-dialog.js';
 import { ExternalRecords } from '../../client/components/external-records.js';
 import ExternalRoleTab from '../../client/components/external-role-tab.js';
+import { BlockSettings } from '../../client/components/block-settings.js';
+import type { TableView } from '../../shared/tables.js';
 import type { ExternalDataTable } from '../../client/external-api.js';
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import type {
@@ -295,5 +297,74 @@ describe('the External tables tab of a role', () => {
     });
     expect(inherited).toBeChecked();
     expect(inherited).toBeDisabled();
+  });
+});
+
+describe('the settings of an external block', () => {
+  it('chooses the columns, and the column that equals a field of the record the page shows', async () => {
+    const onChange = vi.fn();
+    const table: ExternalTableView = {
+      name: 'legacyClientes',
+      connection: 'legacy',
+      schema: 'erp',
+      tableName: 'Clientes',
+      kind: 'table',
+      title: 'Clientes',
+      primaryKey: ['id'],
+      fields: [
+        idField,
+        field('codigo', 'Código', { indexed: true }),
+        field('obs', 'Observações'),
+      ],
+      gaps: [],
+      fingerprint: 'f',
+      createdAt: '',
+      updatedAt: '',
+    };
+    const page = {
+      name: 'customers',
+      title: 'Customers',
+      fields: [
+        { name: 'id', kind: 'system', title: 'ID', required: true },
+        { name: 'code', kind: 'text', title: 'Code', required: true },
+      ],
+    } as unknown as TableView;
+    const block = {
+      kind: 'external' as const,
+      table: 'legacyClientes',
+      fields: ['id'],
+    };
+    await render(
+      <BlockSettings
+        table={page}
+        links={[]}
+        block={block}
+        invalid={false}
+        onChange={onChange}
+      />,
+      () => ({ data: [table] }),
+    );
+
+    const via = await screen.findByRole('combobox', {
+      name: 'List only the records whose',
+    });
+    // Only the primary key and indexed columns can look records up.
+    expect(
+      within(via)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Every record', 'Id', 'Código']);
+    fireEvent.change(via, { target: { value: 'codigo' } });
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...block,
+      via: 'codigo',
+      match: 'id',
+    });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Observações' }));
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...block,
+      fields: ['id', 'obs'],
+    });
   });
 });

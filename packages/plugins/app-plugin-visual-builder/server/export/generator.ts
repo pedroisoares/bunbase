@@ -714,6 +714,8 @@ function describeWarning(warning: ExportWarning): string {
       return `The page "${warning.page}" shows fields its table no longer has (${warning.fields.join(', ')}); they are left out.`;
     case 'relatedLeftOut':
       return `The page "${warning.page}" lists related records in ${warning.blocks} block(s), which are not exported. Add them to the page with the table block and a filter on the link.`;
+    case 'externalLeftOut':
+      return `The page "${warning.page}" shows the records of external tables in ${warning.blocks} block(s), which are not exported: the generated code reads no external database. Read them from a route that opens the connection read only.`;
     case 'chartsLeftOut':
       return `The page "${warning.page}" shows ${warning.blocks} chart block(s), which the exported page leaves out. Work their totals out in the page component to show them.`;
     case 'calendarAsTable':
@@ -948,6 +950,15 @@ export function generateExport(source: ExportInput): ExportResult {
         page: page.title,
         blocks: related.length,
       });
+    const externalBlocks = page.blocks.filter(
+      (block) => block.kind === 'external',
+    );
+    if (externalBlocks.length)
+      warnings.push({
+        code: 'externalLeftOut',
+        page: page.title,
+        blocks: externalBlocks.length,
+      });
     const kanbans = page.blocks.filter((block) => block.kind === 'kanban');
     if (kanbans.length)
       warnings.push({
@@ -998,7 +1009,12 @@ export function generateExport(source: ExportInput): ExportResult {
         titles: views.map((view) => view.title),
       });
     const blocks = page.blocks.flatMap((block) => {
-      if (block.kind === 'related' || block.kind === 'chart') return [];
+      if (
+        block.kind === 'related' ||
+        block.kind === 'chart' ||
+        block.kind === 'external'
+      )
+        return [];
       const shown = block.fields.filter(
         (field) => !hidden.has(`${page.table}.${field}`),
       );

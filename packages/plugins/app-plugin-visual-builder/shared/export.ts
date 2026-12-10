@@ -48,6 +48,12 @@ export type ExportWarning =
       readonly page: string;
       readonly blocks: number;
     }
+  /** The external blocks of a page, which the exported pages do not have: the generated code reads no external database. */
+  | {
+      readonly code: 'externalLeftOut';
+      readonly page: string;
+      readonly blocks: number;
+    }
   /** The kanban blocks of a page, which the exported pages show as table blocks. */
   | {
       readonly code: 'kanbanAsTable';

@@ -841,6 +841,7 @@ const ptBR: VisualBuilderResource = {
     },
     counts: 'Mostrar quantos registros cada visão tem',
     kinds: {
+      external: 'Tabela externa',
       chart: 'Gráfico',
       calendar: 'Calendário',
       kanban: 'Kanban',
@@ -850,6 +851,8 @@ const ptBR: VisualBuilderResource = {
       details: 'Detalhes',
     },
     hints: {
+      external:
+        'Os registros de uma tabela de outro banco, só leitura; opcionalmente os do registro que a página mostra',
       chart:
         'Um total dos registros, como um número ou uma barra por opção; gráficos lado a lado formam um painel',
       calendar:

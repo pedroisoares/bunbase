@@ -1282,15 +1282,20 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
   .strictObject({
     kind: z.enum(BLOCK_KINDS).meta({
       description:
-        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block, `related` lists the records of `table` whose link field `via` links to that record, `kanban` shows the records as cards in a column per choice of the choice field `groupBy`, and moving a card changes that field, `calendar` shows the records on a month calendar on the day of the date field `dateField`, and moving a record to another day changes that field, and `chart` shows the `chart.total` of its one field, as a KPI card, a dial, or a chart with a mark per group of `groupBy` (see `chart`).',
+        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block, `related` lists the records of `table` whose link field `via` links to that record, `kanban` shows the records as cards in a column per choice of the choice field `groupBy`, and moving a card changes that field, `calendar` shows the records on a month calendar on the day of the date field `dateField`, and moving a record to another day changes that field, `chart` shows the `chart.total` of its one field, as a KPI card, a dial, or a chart with a mark per group of `groupBy` (see `chart`), and `external` lists, read-only, the records of the external table `table`, those whose field `via` equals the field `match` of the record the page shows when it has `via`.',
     }),
     title: Title.optional(),
     table: TableName.optional().meta({
-      description: 'For a related block, the table whose records it lists.',
-    }),
-    via: FieldName.optional().meta({
       description:
-        "For a related block, the link field of `table` that links to the page's table.",
+        'For a related block, the table whose records it lists; for an external block, the external table.',
+    }),
+    via: z.string().min(1).max(128).optional().meta({
+      description:
+        "For a related block, the link field of `table` that links to the page's table, in camel case. For an external block, the column of the external table that equals `match` on the record the page shows.",
+    }),
+    match: AnyFieldName.optional().meta({
+      description:
+        "For an external block with `via`: the field of the page's table, `id` included, whose value on the record the page shows the external records' `via` equals.",
     }),
     groupBy: ChartGroupName.optional().meta({
       description:
@@ -1343,11 +1348,15 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
         description: `For a table block, the colour of the rows whose record meets every condition of \`when\`, the first that matches winning. A date or a date and time may be compared with \`${TODAY}\`, the day the list is looked at in the viewer's time zone, such as a deadline before today.`,
       }),
     fields: z
-      .array(BlockFieldName)
+      .array(z.string().min(1).max(128))
       .min(1)
       .max(MAX_BLOCK_FIELDS)
       .refine((fields) => new Set(fields).size === fields.length, {
         message: 'A block shows each field once.',
+      })
+      .meta({
+        description:
+          "The fields the block shows, in order, by name: of the page's table, of a related block's `table`, or the columns of an external block's external table.",
       }),
     views: z.array(SavedViewSchema).max(MAX_VIEWS).optional().meta({
       description:
@@ -1409,6 +1418,24 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
         'For a details block, buttons that each set fields of the record shown.',
     }),
   })
+  .superRefine((block, context) => {
+    // An external table's columns keep the names its database gives them; every other block names builder fields.
+    if (block.kind === 'external') return;
+    for (const [index, name] of block.fields.entries())
+      if (!NAME_PATTERN.test(name))
+        context.addIssue({
+          code: 'custom',
+          path: ['fields', index],
+          message: 'A field name is camel case: letters and digits.',
+        });
+    if (block.via !== undefined && !isFieldName(block.via))
+      context.addIssue({
+        code: 'custom',
+        path: ['via'],
+        message:
+          'A field name is camel case: letters and digits, starting with a lower case letter, at most 40 characters, and not id, createdAt or updatedAt.',
+      });
+  })
   .meta({ ref: 'VisualBuilderPageBlock' });
 
 const Blocks = z
@@ -1468,6 +1495,13 @@ export const OpenPageViewSchema: z.ZodType<OpenPageView> = z
       description:
         "The tables the page's related blocks list that the caller may read.",
     }),
+    external: z
+      .array(z.lazy(() => ExternalDataTableSchema))
+      .optional()
+      .meta({
+        description:
+          "The external tables the page's external blocks show that the caller may read, with the columns they may see.",
+      }),
   })
   .meta({
     ref: 'VisualBuilderOpenPage',
@@ -1867,6 +1901,11 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             blocks: z.number().int(),
           }),
           z.object({
+            code: z.literal('externalLeftOut'),
+            page: z.string(),
+            blocks: z.number().int(),
+          }),
+          z.object({
             code: z.literal('kanbanAsTable'),
             page: z.string(),
             blocks: z.number().int(),
@@ -1934,7 +1973,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the kanban blocks it exports as table blocks (`kanbanAsTable`), the calendar blocks it exports as table blocks (`calendarAsTable`), the chart blocks it leaves out (`chartsLeftOut`), the groups, totals and row colours of its table blocks (`listFormatLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), its external blocks (`externalLeftOut`), the kanban blocks it exports as table blocks (`kanbanAsTable`), the calendar blocks it exports as table blocks (`calendarAsTable`), the chart blocks it leaves out (`chartsLeftOut`), the groups, totals and row colours of its table blocks (`listFormatLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });
