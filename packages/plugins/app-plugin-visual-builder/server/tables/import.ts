@@ -14,7 +14,7 @@ import type {
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import { defaultValueAt } from '../../shared/defaults.js';
-import { meetsFormat } from '../../shared/formats.js';
+import { canonicalFormat, meetsFormat } from '../../shared/formats.js';
 import { withFormulas } from '../../shared/formulas.js';
 import { takeSequenceValues } from './sequences.js';
 
@@ -529,12 +529,15 @@ export class VisualBuilderImport {
           });
           return;
         }
+        // A formatted value is stored the one way its format is written, so the file cannot repeat it in another way.
+        const value =
+          field.format && typeof cell.value === 'string'
+            ? canonicalFormat(field.format, cell.value)
+            : cell.value;
         if (field.unique) {
           const values = seen.get(field.name) ?? new Map<string, number>();
           seen.set(field.name, values);
-          const key = String(
-            cell.value instanceof Date ? cell.value.getTime() : cell.value,
-          );
+          const key = String(value instanceof Date ? value.getTime() : value);
           if (values.has(key)) {
             problem({
               row: line,
@@ -547,7 +550,7 @@ export class VisualBuilderImport {
           values.set(key, line);
         }
         record[field.kind === 'link' ? linkColumnOf(field.name) : field.name] =
-          cell.value;
+          value;
       });
       // A field the row leaves empty, or the file has no column for, takes its default as a record created now.
       for (const field of table.fields)

@@ -7,7 +7,11 @@ import { describe, expect, it } from 'vitest';
 import { VisualBuilderImport } from '../../server/tables/import.js';
 import { VisualBuilderRecords } from '../../server/tables/records.js';
 import { VisualBuilderTables } from '../../server/tables/service.js';
-import { meetsFormat } from '../../shared/formats.js';
+import {
+  canonicalFormat,
+  maskAsTyped,
+  meetsFormat,
+} from '../../shared/formats.js';
 
 describe('meetsFormat', () => {
   it('reads e-mail addresses, telephones and web addresses', () => {
@@ -44,6 +48,59 @@ describe('meetsFormat', () => {
     expect(meetsFormat('cep', '70040-010')).toBe(true);
     expect(meetsFormat('cep', '70040010')).toBe(true);
     expect(meetsFormat('cep', '7004-010')).toBe(false);
+  });
+});
+
+describe('maskAsTyped', () => {
+  it('puts in the marks of a CPF, CNPJ and CEP as they are typed, and drops what cannot belong', () => {
+    expect(maskAsTyped('cpf', '529')).toBe('529');
+    expect(maskAsTyped('cpf', '5299')).toBe('529.9');
+    expect(maskAsTyped('cpf', '529.982.')).toBe('529.982');
+    expect(maskAsTyped('cpf', '52998224725999')).toBe('529.982.247-25');
+    expect(maskAsTyped('cpf', 'abc529x98')).toBe('529.98');
+    expect(maskAsTyped('cnpj', '11222333000181')).toBe('11.222.333/0001-81');
+    expect(maskAsTyped('cnpj', '12abc34501de35')).toBe('12.ABC.345/01DE-35');
+    // The check digits are digits only.
+    expect(maskAsTyped('cnpj', '12ABC34501DEX3')).toBe('12.ABC.345/01DE-3');
+    expect(maskAsTyped('cpfCnpj', '52998224725')).toBe('529.982.247-25');
+    expect(maskAsTyped('cpfCnpj', '112223330001')).toBe('11.222.333/0001');
+    expect(maskAsTyped('cpfCnpj', '12A')).toBe('12.A');
+    expect(maskAsTyped('cep', '70040010')).toBe('70040-010');
+    expect(maskAsTyped('phone', '61999998888')).toBe('61999998888');
+    expect(maskAsTyped('email', 'Ana@X.com')).toBe('Ana@X.com');
+  });
+});
+
+describe('canonicalFormat', () => {
+  it('writes a valid value the one way its format is stored', () => {
+    expect(canonicalFormat('cpf', ' 52998224725 ')).toBe('529.982.247-25');
+    expect(canonicalFormat('cnpj', '12abc34501de35')).toBe(
+      '12.ABC.345/01DE-35',
+    );
+    expect(canonicalFormat('cpfCnpj', '11222333000181')).toBe(
+      '11.222.333/0001-81',
+    );
+    expect(canonicalFormat('cpfCnpj', '529.982.24725')).toBe('529.982.247-25');
+    expect(canonicalFormat('cep', '70040010')).toBe('70040-010');
+    expect(canonicalFormat('phone', '61 99999.8888')).toBe('(61) 99999-8888');
+    expect(canonicalFormat('phone', '6133334444')).toBe('(61) 3333-4444');
+    expect(canonicalFormat('phone', '+55 61 3333-4444')).toBe(
+      '+55 61 3333-4444',
+    );
+    // Not a Brazilian number with its area code: kept as written.
+    expect(canonicalFormat('phone', '3333-4444')).toBe('3333-4444');
+    expect(canonicalFormat('phone', '1 555 123 4567')).toBe('1 555 123 4567');
+    expect(canonicalFormat('email', ' Ana@Empresa.GOV.br')).toBe(
+      'ana@empresa.gov.br',
+    );
+    expect(canonicalFormat('url', ' https://x.local/A ')).toBe(
+      'https://x.local/A',
+    );
+  });
+
+  it('leaves a value that does not fit as it came', () => {
+    expect(canonicalFormat('cpf', '529.982.247-24 ')).toBe('529.982.247-24 ');
+    expect(canonicalFormat('email', 'Ana@empresa')).toBe('Ana@empresa');
   });
 });
 
@@ -136,4 +193,52 @@ test('a text field refuses values written outside its format, on save and on imp
     cleared.fields.find(({ name }) => name === 'email')?.format,
   ).toBeUndefined();
   await records.update('requesters', old.id, { email: 'ainda sem e-mail' });
+});
+
+test('a formatted value is stored one way, so a unique field and the import see the same value written differently', async ({
+  connection,
+}) => {
+  const tables = new VisualBuilderTables(() => connection);
+  const records = new VisualBuilderRecords(tables, () => connection);
+  const importer = new VisualBuilderImport(tables, () => connection);
+  await tables.apply({
+    type: 'createTable',
+    name: 'people',
+    title: 'Pessoas',
+    fields: [
+      { name: 'name', kind: 'text', title: 'Nome', required: true },
+      { name: 'cpf', kind: 'text', title: 'CPF', unique: true },
+      { name: 'email', kind: 'text', title: 'E-mail' },
+    ],
+  });
+  await tables.updateField('people', 'cpf', { format: 'cpf' });
+  await tables.updateField('people', 'email', { format: 'email' });
+
+  const ana = await records.create('people', {
+    name: 'Ana',
+    cpf: '52998224725',
+    email: 'Ana@Empresa.com',
+  });
+  expect(ana).toMatchObject({
+    cpf: '529.982.247-25',
+    email: 'ana@empresa.com',
+  });
+  expect(
+    await failure(
+      records.create('people', { name: 'Outra Ana', cpf: '529.982.247-25' }),
+    ),
+  ).not.toEqual([]);
+  const changed = await records.update('people', ana.id, {
+    email: ' ANA@empresa.com ',
+  });
+  expect(changed.email).toBe('ana@empresa.com');
+
+  const result = await importer.run('people', {
+    csv: 'Nome;CPF\nBia;111.444.777-35\nBia de novo;11144477735\nAna de novo;529.982.24725',
+    dryRun: true,
+  });
+  expect(result.problems).toEqual([
+    { row: 3, field: 'cpf', code: 'repeatedInFile', value: '11144477735' },
+    { row: 4, field: 'cpf', code: 'alreadyExists', value: '529.982.247-25' },
+  ]);
 });
