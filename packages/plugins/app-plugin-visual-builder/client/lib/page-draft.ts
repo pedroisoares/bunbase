@@ -216,6 +216,11 @@ export function dateFields(table: TableView): FieldView[] {
  * table's first choice field and shows on its cards the first three other fields; a calendar block places its records
  * by the table's first date field and names each by the first other field.
  */
+/** A new chart block that starts as a chart of `type`, for when the person picks the kind of chart as they add it. */
+export function newChart(table: TableView, type: ChartType): PageBlock {
+  return retypeChart(newBlock('chart', table), table, type);
+}
+
 export function newBlock(kind: BlockKind, table: TableView): PageBlock {
   // A chart starts by counting the records, in a bar per choice of the first choice field when the table has one.
   if (kind === 'chart') {

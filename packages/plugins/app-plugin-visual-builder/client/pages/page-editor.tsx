@@ -31,6 +31,7 @@ import { OPEN_PAGES_PATH } from '../routes.js';
 import { DevicePreviewButton } from '../components/device-preview.js';
 import { DeletePageDialog } from '../components/page-dialogs.js';
 import { BlockSettings } from '../components/block-settings.js';
+import { ChartTypePicker } from '../components/chart-type-picker.js';
 import { Badge } from '../components/ui/badge.js';
 import { buttonVariants } from '../components/ui/button-variants.js';
 import { Button } from '../components/ui/button.js';
@@ -44,6 +45,7 @@ import {
   incomingLinks,
   moved,
   newBlock,
+  newChart,
   newRelatedBlock,
   type IncomingLink,
 } from '../lib/page-draft.js';
@@ -156,6 +158,7 @@ function Editor(props: {
     })),
   );
   const [nextId, setNextId] = useState(page.blocks.length);
+  const [charting, setCharting] = useState(false);
   const blocks = items.map((item) => item.block);
   const [saved, setSaved] = useState(false);
   // Whether the form holds changes not saved yet, which a preview of the saved page does not show.
@@ -275,42 +278,61 @@ function Editor(props: {
           <span className='text-sm text-muted-foreground'>
             {t('blocks.add')}
           </span>
-          {BLOCK_KINDS.map((kind) => (
-            <Button
-              key={kind}
-              variant='outline'
-              size='sm'
-              disabled={
-                blocks.length >= MAX_BLOCKS ||
-                (kind === 'related' && links.length === 0) ||
-                (kind === 'kanban' && groupFields(table).length === 0)
-              }
-              title={
-                kind === 'related' && links.length === 0
-                  ? t('blocks.noLinks')
-                  : kind === 'kanban' && groupFields(table).length === 0
-                    ? t('blocks.noChoiceField')
-                    : undefined
-              }
-              onClick={() => {
-                const [link] = links;
+          {charting ? (
+            <ChartTypePicker
+              table={table}
+              onPick={(type) => {
                 change([
                   ...items,
-                  {
-                    id: nextId,
-                    block:
-                      kind === 'related' && link
-                        ? newRelatedBlock(link)
-                        : newBlock(kind, table),
-                  },
+                  { id: nextId, block: newChart(table, type) },
                 ]);
                 setNextId(nextId + 1);
+                setCharting(false);
               }}
-            >
-              <Plus data-icon='inline-start' />
-              {t(`blocks.kinds.${kind}`)}
-            </Button>
-          ))}
+              onBack={() => setCharting(false)}
+            />
+          ) : (
+            BLOCK_KINDS.map((kind) => (
+              <Button
+                key={kind}
+                variant='outline'
+                size='sm'
+                disabled={
+                  blocks.length >= MAX_BLOCKS ||
+                  (kind === 'related' && links.length === 0) ||
+                  (kind === 'kanban' && groupFields(table).length === 0)
+                }
+                title={
+                  kind === 'related' && links.length === 0
+                    ? t('blocks.noLinks')
+                    : kind === 'kanban' && groupFields(table).length === 0
+                      ? t('blocks.noChoiceField')
+                      : undefined
+                }
+                onClick={() => {
+                  if (kind === 'chart') {
+                    setCharting(true);
+                    return;
+                  }
+                  const [link] = links;
+                  change([
+                    ...items,
+                    {
+                      id: nextId,
+                      block:
+                        kind === 'related' && link
+                          ? newRelatedBlock(link)
+                          : newBlock(kind, table),
+                    },
+                  ]);
+                  setNextId(nextId + 1);
+                }}
+              >
+                <Plus data-icon='inline-start' />
+                {t(`blocks.kinds.${kind}`)}
+              </Button>
+            ))
+          )}
         </div>
       </section>
 
