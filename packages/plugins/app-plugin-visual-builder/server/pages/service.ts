@@ -31,7 +31,7 @@ import {
 } from '../../shared/list-format.js';
 import {
   chartFitsTotal,
-  isChartGroup,
+  resolveChartGroup,
   isChartSeries,
   isTimeField,
 } from '../../shared/charts.js';
@@ -225,7 +225,7 @@ export function blockViolations(
           description: `A kanban block groups its cards by a choice field; the table has no choice field "${block.groupBy ?? ''}".`,
         });
     } else if (block.kind === 'chart') {
-      violations.push(...chartViolations(table, block, index));
+      violations.push(...chartViolations(table, block, index, others));
     } else if (block.groupBy !== undefined) {
       const group = table.fields.find((field) => field.name === block.groupBy);
       if (block.kind !== 'table')
@@ -289,6 +289,7 @@ function chartViolations(
   table: TableView,
   block: PageBlock,
   index: number,
+  others: ReadonlyMap<string, TableView>,
 ): Violation[] {
   const violations: Violation[] = [];
   const at = `blocks.${index}`;
@@ -336,14 +337,19 @@ function chartViolations(
         description: `A chart of ${chart.type} cannot show the ${chart.total} of "${field.name}": its parts add up to a whole, so it takes a sum or a count, and only a KPI card or a table shows a date.`,
       });
   }
-  const group = find(block.groupBy);
+  const group =
+    block.groupBy === undefined
+      ? undefined
+      : resolveChartGroup(table, block.groupBy, (name) => others.get(name));
   if (chartHasGroups(chart.type)) {
-    if (!group || !isChartGroup(group))
+    if (typeof group !== 'object')
       violations.push({
         field: `${at}.groupBy`,
-        description: `A chart of ${chart.type} has a group per value of a choice, yes or no, or date field; the table has no such field "${block.groupBy ?? ''}".`,
+        description:
+          group ??
+          `A chart of ${chart.type} groups its records by a choice, yes or no, date, link or user field, or by a field of a linked table.`,
       });
-    else if (chart.bucket !== undefined && !isTimeField(group))
+    else if (chart.bucket !== undefined && !isTimeField(group.field))
       violations.push({
         field: `${at}.chart.bucket`,
         description:
@@ -369,7 +375,11 @@ function chartViolations(
         field: `${at}.chart.seriesBy`,
         description: `A chart of ${chart.type} does not split its groups.`,
       });
-    else if (!series || !isChartSeries(series) || series.name === block.groupBy)
+    else if (
+      !series ||
+      !isChartSeries(series) ||
+      series.name === block.groupBy?.split('.')[0]
+    )
       violations.push({
         field: `${at}.chart.seriesBy`,
         description: `A chart splits its groups by a choice or yes or no field other than its groups'; the table has no such field "${chart.seriesBy}".`,
@@ -526,10 +536,20 @@ export class VisualBuilderPages {
       throw error;
     });
     const others = new Map<string, TableView>();
-    for (const block of blocks)
-      if (block.kind === 'related' && block.table && !others.has(block.table))
+    // A chart grouped by a field of a linked table is checked against that table.
+    const wanted = blocks.flatMap((block) => {
+      if (block.kind === 'related' && block.table) return [block.table];
+      const [link, inner] = block.groupBy?.split('.') ?? [];
+      const target =
+        block.kind === 'chart' && inner !== undefined
+          ? table.fields.find((field) => field.name === link)?.target
+          : undefined;
+      return target ? [target] : [];
+    });
+    for (const other of wanted)
+      if (!others.has(other))
         try {
-          others.set(block.table, await this.tables.get(block.table));
+          others.set(other, await this.tables.get(other));
         } catch (error) {
           if (!(
             error instanceof ApiError && error.reason === 'TABLE_NOT_FOUND'

@@ -194,6 +194,8 @@ export interface RecordTotals {
     readonly count: number;
     readonly totals: Readonly<Record<string, number | string | null>>;
   }[];
+  /** For groups of linked records or users, the name of each, by the group's value. */
+  readonly labels?: Readonly<Record<string, string>>;
 }
 
 /** How the totals of a list are split: the field of each group and, for a date, its period; and a second field. */

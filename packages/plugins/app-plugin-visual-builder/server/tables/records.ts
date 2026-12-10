@@ -26,11 +26,12 @@ import {
 } from '../../shared/formats.js';
 import {
   bucketKey,
-  isChartGroup,
   isChartSeries,
   isInstantField,
   isTimeField,
   isTimeZone,
+  resolveChartGroup,
+  UNREADABLE_GROUP,
   type ChartPoints,
 } from '../../shared/charts.js';
 import {
@@ -464,6 +465,9 @@ export interface PeopleLookup {
 /** How many records a recalculation reads at a time. */
 const RECALCULATE_BATCH = 500;
 
+/** How many linked records a chart grouped through a link reads at a time. */
+const LINKED_BATCH = 500;
+
 /** A value given for a numbered or calculated field, which only the builder writes. */
 export function numberedViolations(
   table: TableView,
@@ -876,6 +880,9 @@ export class VisualBuilderRecords {
     groupBy: string | undefined,
     access: RecordAccess = {},
     grouping: TotalsGrouping = {},
+    /** What the caller may read of another table, for a group by a link: nothing without it. */
+    reach: (table: string) => Promise<RecordAccess | undefined> = () =>
+      Promise.resolve(undefined),
   ): Promise<RecordTotals> {
     const table = visibleTable(await this.tables.get(name), access);
     await this.tables.ensureOwnerColumn(name);
@@ -891,12 +898,28 @@ export class VisualBuilderRecords {
             : `The table has no field "${field}".`,
         });
     }
-    const group = groupBy === undefined ? undefined : fields.get(groupBy);
-    if (groupBy !== undefined && (!group || !isChartGroup(group)))
-      violations.push({
-        field: 'groupBy',
-        description: `The table has no choice, yes or no, or date field "${groupBy}".`,
-      });
+    // A group through a link reads the linked table as the caller may: their own records only at the own level, and
+    // never a restricted field they hold no grant on, which is refused like one that does not exist.
+    const linkName = groupBy?.split('.')[0];
+    const linkField = linkName === undefined ? undefined : fields.get(linkName);
+    const targetAccess =
+      linkField?.kind === 'link' && linkField.target
+        ? await reach(linkField.target)
+        : undefined;
+    const targetView =
+      linkField?.target && targetAccess
+        ? visibleTable(await this.tables.get(linkField.target), targetAccess)
+        : undefined;
+    const resolved =
+      groupBy === undefined
+        ? undefined
+        : resolveChartGroup(table, groupBy, (name) =>
+            name === linkField?.target ? targetView : undefined,
+          );
+    if (typeof resolved === 'string')
+      violations.push({ field: 'groupBy', description: resolved });
+    const chartGroup = typeof resolved === 'object' ? resolved : undefined;
+    const group = chartGroup?.field;
     const { seriesBy } = grouping;
     const series = seriesBy === undefined ? undefined : fields.get(seriesBy);
     if (seriesBy !== undefined && (!series || !isChartSeries(series)))
@@ -906,7 +929,7 @@ export class VisualBuilderRecords {
       });
     else if (
       seriesBy !== undefined &&
-      (groupBy === undefined || seriesBy === groupBy)
+      (groupBy === undefined || seriesBy === groupBy.split('.')[0])
     )
       violations.push({
         field: 'seriesBy',
@@ -939,11 +962,15 @@ export class VisualBuilderRecords {
             filter: (builder: FilterBuilder) =>
               builder.and(where(builder)) as never,
           };
-    // Each total under a key of letters only, which any database takes as a column alias. A group by a period gathers
-    // several rows of the database, so an average is worked out again from its sum and how many hold a value.
+    // Each total under a key of letters only, which any database takes as a column alias. A group by a period, or
+    // through a link, gathers several rows of the database, so an average is worked out again from its sum and how
+    // many hold a value.
     const aliases = totals.map((_, index) => `t${String(index)}`);
     const period =
       group && isTimeField(group) ? (grouping.bucket ?? 'month') : undefined;
+    const throughLink =
+      chartGroup?.link !== undefined || chartGroup?.field.kind === 'link';
+    const gathering = period !== undefined || throughLink;
     const selection = (
       aggregate: AggregateBuilder<Record<string, unknown>>,
     ) => {
@@ -953,7 +980,7 @@ export class VisualBuilderRecords {
       totals.forEach(([field, kind], index) => {
         const column = columnOf(fields.get(field)!);
         selected[aliases[index]] = aggregate[kind](column) as never;
-        if (period && kind === 'avg') {
+        if (gathering && kind === 'avg') {
           selected[`s${String(index)}`] = aggregate.sum(column) as never;
           selected[`c${String(index)}`] = aggregate.count(column);
         }
@@ -974,18 +1001,41 @@ export class VisualBuilderRecords {
       ...(filter as object),
       aggregate: selection,
     });
-    if (!group) return read(all);
-    const by = series ? [group.name, series.name] : [group.name];
+    if (!chartGroup || !group) return read(all);
+    const column = columnOf(
+      chartGroup.link ? (chartGroup.link as FieldView) : group,
+    );
+    const by = series ? [column, series.name] : [column];
     const rows = (await repository.groupBy({
       ...(filter as object),
       by,
       aggregate: selection as never,
     } as never)) as readonly Record<string, unknown>[];
+    // The linked records the groups name, as the caller may read them; the others count together, unnamed.
+    const linked = throughLink
+      ? await this.linkedRows(
+          targetView,
+          targetAccess,
+          rows.map((row) => row[column]),
+        )
+      : new Map<number, Record<string, unknown>>();
+    const labels: Record<string, string> = {};
     const valueOf = (field: FieldView, value: unknown): string | null =>
       period && field === group
         ? bucketKey(value, period, isInstantField(field), timeZone)
         : groupValue(field, value);
-    // The rows of one group and series, gathered: one each, but for the days, instants or months of one period.
+    const groupOf = (value: unknown): string | null => {
+      if (!throughLink) return valueOf(group, value);
+      if (value === null || value === undefined) return null;
+      const row = linked.get(Number(value));
+      if (!row || !targetView) return UNREADABLE_GROUP;
+      if (chartGroup.link) return valueOf(group, row[columnOf(group)]);
+      const id = String(Number(value));
+      labels[id] = labelOf(targetView, row);
+      return id;
+    };
+    // The rows of one group and series, gathered: one each, but for the days, instants or months of one period, and
+    // the linked records of one value.
     const gathered = new Map<
       string,
       {
@@ -995,7 +1045,7 @@ export class VisualBuilderRecords {
       }
     >();
     for (const row of rows) {
-      const value = valueOf(group, row[group.name]);
+      const value = groupOf(row[column]);
       const split = series ? valueOf(series, row[series.name]) : undefined;
       const key = JSON.stringify([value, split ?? null]);
       const found = gathered.get(key);
@@ -1013,7 +1063,45 @@ export class VisualBuilderRecords {
         ...item,
         ...read(parts.length === 1 ? parts[0] : gather(parts, totals, aliases)),
       })),
+      ...(Object.keys(labels).length ? { labels } : {}),
     };
+  }
+
+  /** The records of `table` with the ids `ids` that the caller may read, by id: none without `access`. */
+  private async linkedRows(
+    table: TableView | undefined,
+    access: RecordAccess | undefined,
+    ids: readonly unknown[],
+  ): Promise<Map<number, Record<string, unknown>>> {
+    const found = new Map<number, Record<string, unknown>>();
+    if (!table || !access) return found;
+    const wanted = [
+      ...new Set(
+        ids.flatMap((id) =>
+          id === null || id === undefined || !Number.isFinite(Number(id))
+            ? []
+            : [Number(id)],
+        ),
+      ),
+    ];
+    if (!wanted.length) return found;
+    const owner = access.owner;
+    if (owner !== undefined) await this.tables.ensureOwnerColumn(table.name);
+    const repository = this.connection().repository(table.collection);
+    for (let start = 0; start < wanted.length; start += LINKED_BATCH) {
+      const batch = wanted.slice(start, start + LINKED_BATCH);
+      const rows = await repository.findMany({
+        filter: (filter) =>
+          filter.and([
+            filter.or(batch.map((id) => filter.number('id').eq(id))),
+            ...(owner === undefined
+              ? []
+              : [filter.string(OWNER_COLUMN).eq(owner)]),
+          ]),
+      });
+      for (const row of rows) found.set(Number(row.id), row);
+    }
+    return found;
   }
 
   /**

@@ -1134,6 +1134,8 @@ const ptBR: VisualBuilderResource = {
       scatter: 'Dispersão',
     },
     groupBy: 'Agrupar por',
+    linkedGroup: 'Por meio de {{link}}',
+    unreadable: 'Sem acesso',
     bucket: 'Período',
     buckets: {
       day: 'Dia',

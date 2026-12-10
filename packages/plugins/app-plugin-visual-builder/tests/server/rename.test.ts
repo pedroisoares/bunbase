@@ -192,6 +192,32 @@ describe('the rewriters', () => {
     });
   });
 
+  it('renames the field a chart groups by, on its table or through a link to it', () => {
+    const chart = (groupBy: string) => ({
+      kind: 'chart' as const,
+      fields: ['id'],
+      groupBy,
+      chart: { type: 'bars' as const, total: 'count' as const },
+    });
+    // `chamados` links to `reparos` through `reparo`; `reparos` itself names its link `equipamento`.
+    expect(
+      renamePageBlocks(
+        'chamados',
+        [chart('reparo.equipamento'), chart('reparo.defeito')],
+        rename,
+        links,
+      ).map((block) => block.groupBy),
+    ).toEqual(['reparo.item', 'reparo.defeito']);
+    expect(
+      renamePageBlocks(
+        'reparos',
+        [chart('equipamento.tipo'), chart('equipamento')],
+        rename,
+        links,
+      ).map((block) => block.groupBy),
+    ).toEqual(['item.tipo', 'item']);
+  });
+
   it('renames a rule’s condition, message and actions, and the fields it writes on the table', () => {
     expect(
       renameRule(

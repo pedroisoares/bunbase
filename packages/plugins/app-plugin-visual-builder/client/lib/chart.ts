@@ -3,7 +3,11 @@
  * that split them, and the ECharts option that draws them. Everything here is pure, so the figures are tested without
  * a browser and the component only hands the option to ECharts.
  */
-import { bucketRun, isTimeField } from '../../shared/charts.js';
+import {
+  UNREADABLE_GROUP,
+  bucketRun,
+  isTimeField,
+} from '../../shared/charts.js';
 export {
   ADDITIVE_CHART_TYPES,
   TEXT_CHART_TYPES,
@@ -20,6 +24,9 @@ export const OTHER = '\u0000other';
 /** The most slices of a pie or rectangles of a treemap, «Other» included, and the most series a chart shows. */
 export const MAX_SLICES = 8;
 export const MAX_SERIES = 5;
+
+/** The most groups a chart ranks by their totals shows, «Other» included: the people or linked records it groups by. */
+export const MAX_RANKED = 20;
 
 /** The total `key` of every record a chart's block holds, or `null` when no record holds a value. */
 export function chartValue(
@@ -50,7 +57,9 @@ export function orderedValues(
   present: readonly (string | null)[],
   bucket: DateBucket = 'month',
 ): (string | null)[] {
-  const held = present.filter((value): value is string => value !== null);
+  const held = present.filter(
+    (value): value is string => value !== null && value !== UNREADABLE_GROUP,
+  );
   const values: (string | null)[] =
     field.kind === 'choice'
       ? [
@@ -62,6 +71,7 @@ export function orderedValues(
         : isTimeField(field)
           ? bucketRun(held, bucket)
           : [...new Set(held)];
+  if (present.includes(UNREADABLE_GROUP)) values.push(UNREADABLE_GROUP);
   if (present.includes(null)) values.push(null);
   return values;
 }
@@ -80,6 +90,7 @@ export function chartData(
   group: Pick<FieldView, 'kind' | 'name' | 'choices'>,
   bucket?: DateBucket,
   series?: Pick<FieldView, 'kind' | 'name' | 'choices'>,
+  ranked = false,
 ): ChartData {
   const counting = key.startsWith('count.');
   const rows = totals.groups ?? [];
@@ -100,13 +111,51 @@ export function chartData(
       row.totals[key],
     ]),
   );
-  return {
+  const data = {
     categories,
     series: keys.map((split) => ({
       key: split,
       values: categories.map((value) =>
         numberOf(byKey.get(JSON.stringify([value, split ?? null])), counting),
       ),
+    })),
+  };
+  return ranked ? rank(data, counting || key.startsWith('sum.')) : data;
+}
+
+/**
+ * The groups of `data` from the largest total to the smallest, at most `MAX_RANKED`, the rest added up as «Other» when
+ * the total adds up and left out when it does not: the people or linked records a chart groups by have no order.
+ */
+export function rank(data: ChartData, additive: boolean): ChartData {
+  const totalAt = (index: number) =>
+    data.series.reduce((sum, item) => sum + (item.values[index] ?? 0), 0);
+  const order = data.categories
+    .map((_, index) => index)
+    .sort((a, b) => totalAt(b) - totalAt(a));
+  if (order.length <= MAX_RANKED)
+    return {
+      categories: order.map((index) => data.categories[index] ?? null),
+      series: data.series.map((item) => ({
+        ...item,
+        values: order.map((index) => item.values[index] ?? null),
+      })),
+    };
+  const kept = order.slice(0, additive ? MAX_RANKED - 1 : MAX_RANKED);
+  const rest = order.slice(kept.length);
+  return {
+    categories: [
+      ...kept.map((index) => data.categories[index] ?? null),
+      ...(additive ? [OTHER] : []),
+    ],
+    series: data.series.map((item) => ({
+      ...item,
+      values: [
+        ...kept.map((index) => item.values[index] ?? null),
+        ...(additive
+          ? [rest.reduce((sum, index) => sum + (item.values[index] ?? 0), 0)]
+          : []),
+      ],
     })),
   };
 }
@@ -324,7 +373,7 @@ export function chartOption(input: ChartOptionInput): Option {
     input.label(key, 'group'),
   );
   const named = input.data.series.length > 1;
-  const top = named ? 36 : 12;
+  const top = named ? 36 : 24;
   const grid = { left: 8, right: 16, top, bottom: 8, containLabel: true };
   switch (type) {
     case 'bars':
@@ -333,10 +382,24 @@ export function chartOption(input: ChartOptionInput): Option {
     case 'area': {
       const upright = type !== 'bars';
       const stacked = named && input.additive && type !== 'line';
+      // Upright columns name every group, slanted when they are many, as long as the names still fit.
+      const slanted =
+        type === 'columns' && categories.length > 6 && categories.length <= 24;
       const category = {
         type: 'category',
         data: categories,
         ...axisStyle(palette),
+        ...(slanted
+          ? {
+              axisLabel: {
+                color: palette.mutedText,
+                interval: 0,
+                rotate: 30,
+                width: 96,
+                overflow: 'truncate',
+              },
+            }
+          : {}),
         splitLine: { show: false },
         ...(type === 'bars' ? { inverse: true } : {}),
         ...(type === 'line' || type === 'area'
@@ -429,7 +492,7 @@ export function chartOption(input: ChartOptionInput): Option {
           name: input.label(slice.key, 'group'),
           value: slice.value,
           itemStyle: { color },
-          label: { color: inkOn(color) },
+          label: { color: inkOn(color), fontWeight: 600 },
         };
       });
       if (type === 'treemap')
@@ -500,12 +563,15 @@ export function chartOption(input: ChartOptionInput): Option {
             radius: type === 'donut' ? ['42%', '64%'] : [0, '64%'],
             center: ['50%', '42%'],
             itemStyle: { borderColor: palette.surface, borderWidth: 2 },
+            // The share of each slice inside it, in the ink that reads on its colour; a thin slice shows none.
             label: {
               show: type === 'pie',
-              color: palette.text,
-              formatter: '{d}%',
+              position: 'inside',
+              formatter: (params: { percent: number }) =>
+                `${String(Math.round(params.percent))}%`,
             },
-            labelLine: { show: type === 'pie' },
+            minShowLabelAngle: 18,
+            labelLine: { show: false },
           },
         ],
       };

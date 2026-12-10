@@ -1145,6 +1145,8 @@ const deDE: VisualBuilderResource = {
       scatter: 'Streuung',
     },
     groupBy: 'Gruppieren nach',
+    linkedGroup: 'Über {{link}}',
+    unreadable: 'Kein Zugriff',
     bucket: 'Zeitraum',
     buckets: {
       day: 'Tag',

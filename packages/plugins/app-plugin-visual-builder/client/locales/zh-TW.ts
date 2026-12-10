@@ -1060,6 +1060,8 @@ const zhTW: VisualBuilderResource = {
       scatter: '散佈圖',
     },
     groupBy: '分組依據',
+    linkedGroup: '透過 {{link}}',
+    unreadable: '無權存取',
     bucket: '期間',
     buckets: {
       day: '日',

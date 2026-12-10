@@ -1009,7 +1009,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         tags,
         summary: 'Work out the totals of the records of a builder table',
         operationId: 'visualBuilderRecordTotals',
-        description: `How many records meet the conditions of \`filter\` and contain \`search\`, as the list holds them for the caller, and the totals \`totals\` asks for over all of them, worked out by the database; with \`groupBy\`, a choice, yes or no, or date field, also for each of its values, a date by the period \`bucket\` in \`timeZone\`, and with \`seriesBy\` for each value of both. A field the caller may not read is refused like one that does not exist. ${dataNote('read')}`,
+        description: `How many records meet the conditions of \`filter\` and contain \`search\`, as the list holds them for the caller, and the totals \`totals\` asks for over all of them, worked out by the database; with \`groupBy\`, a choice, yes or no, date, link or user field, or a field of a linked table (\`link.field\`) the caller may read, also for each of its values, named in \`labels\` for linked records and users, a date by the period \`bucket\` in \`timeZone\`, and with \`seriesBy\` for each value of both. A field the caller may not read is refused like one that does not exist. ${dataNote('read')}`,
         responses: {
           200: dataResponse(RecordTotalsSchema),
           ...apiErrorResponses,
@@ -1025,22 +1025,47 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         const authz = context.get('authz');
         const conditions =
           filter === undefined ? undefined : await withMe(authz, table, filter);
+        const result = await records.totals(
+          table,
+          {
+            ...(conditions === undefined ? {} : { conditions }),
+            ...(search === undefined ? {} : { search }),
+          },
+          totals ?? [],
+          groupBy,
+          await accessOf(authz, table, 'read'),
+          {
+            ...(bucket === undefined ? {} : { bucket }),
+            ...(seriesBy === undefined ? {} : { seriesBy }),
+            ...(timeZone === undefined ? {} : { timeZone }),
+          },
+          async (target) =>
+            (await reachOf(authz, target, 'read'))
+              ? accessOf(authz, target, 'read')
+              : undefined,
+        );
+        // The groups of a user field are named as the people list names them.
+        const grouped = (await tables.get(table)).fields.find(
+          (field) => field.name === groupBy,
+        );
+        const people =
+          grouped?.kind === 'user'
+            ? (result.groups ?? []).flatMap(({ value }) =>
+                value === null ? [] : [value],
+              )
+            : [];
+        if (!people.length) return context.json({ data: result });
+        const named = await directory().users([...new Set(people)]);
         return context.json({
-          data: await records.totals(
-            table,
-            {
-              ...(conditions === undefined ? {} : { conditions }),
-              ...(search === undefined ? {} : { search }),
-            },
-            totals ?? [],
-            groupBy,
-            await accessOf(authz, table, 'read'),
-            {
-              ...(bucket === undefined ? {} : { bucket }),
-              ...(seriesBy === undefined ? {} : { seriesBy }),
-              ...(timeZone === undefined ? {} : { timeZone }),
-            },
-          ),
+          data: {
+            ...result,
+            labels: Object.fromEntries(
+              named.map(({ id, title, detail }) => [
+                id,
+                typeof title === 'string' ? title : (detail ?? id),
+              ]),
+            ),
+          },
         });
       },
     );

@@ -541,7 +541,7 @@ test('keeps a chart block of a total of one field, and refuses one that does not
     'blocks.0.chart: A chart block needs a chart.',
     'blocks.1.chart.total: "borrower" has no sum total.',
     'blocks.2.fields: A chart block works out the total of one field.',
-    'blocks.2.groupBy: A chart of bars has a group per value of a choice, yes or no, or date field; the table has no such field "borrower".',
+    'blocks.2.groupBy: The table has no choice, yes or no, date, link or user field "borrower".',
     'blocks.3.groupBy: A chart of number has no groups.',
     'blocks.4.chart: Only a chart block shows a chart.',
   ]);
@@ -671,5 +671,52 @@ test('keeps the charts of a dashboard, each with what its type takes, and refuse
     'blocks.4.chart.seriesBy: A chart of pie does not split its groups.',
     'blocks.5.chart.seriesBy: A chart splits its groups by a choice or yes or no field other than its groups\'; the table has no such field "status".',
     'blocks.5.chart.goal: A chart of bars has no goal.',
+  ]);
+});
+
+test('keeps a chart grouped by a field of a linked table, and refuses one the link does not reach', async ({
+  connection,
+}) => {
+  const { tables, pages } = await setup(connection);
+  await tables.apply({
+    type: 'createTable',
+    name: 'places',
+    title: 'Locais',
+    fields: [
+      { name: 'name', kind: 'text', title: 'Nome', required: true },
+      { name: 'city', kind: 'choice', title: 'Cidade', choices: ['Recife'] },
+    ],
+  });
+  await tables.apply({
+    type: 'addField',
+    table: 'loanRequests',
+    field: { name: 'place', kind: 'link', title: 'Local', target: 'places' },
+  });
+  const chart = (groupBy: string) => ({
+    kind: 'chart' as const,
+    fields: ['id'],
+    groupBy,
+    chart: { type: 'pie' as const, total: 'count' as const },
+  });
+  const created = await pages.create({
+    name: 'dashboard',
+    title: 'Painel',
+    table: 'loanRequests',
+    blocks: [chart('place.city'), chart('place')],
+  });
+  expect(created.blocks.map((block) => block.groupBy)).toEqual([
+    'place.city',
+    'place',
+  ]);
+  expect(
+    await refusal(
+      pages.update('dashboard', {
+        blocks: [chart('place.name'), chart('borrower.city')],
+      }),
+    ),
+  ).toEqual([
+    'INVALID_INPUT',
+    'blocks.0.groupBy: The linked table "places" has no choice, yes or no, or date field "name".',
+    'blocks.1.groupBy: The table has no link field "borrower" to group by a field of the table it links to.',
   ]);
 });

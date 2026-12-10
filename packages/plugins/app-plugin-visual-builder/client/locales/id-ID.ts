@@ -1127,6 +1127,8 @@ const idID: VisualBuilderResource = {
       scatter: 'Sebar',
     },
     groupBy: 'Kelompokkan menurut',
+    linkedGroup: 'Melalui {{link}}',
+    unreadable: 'Tanpa akses',
     bucket: 'Periode',
     buckets: {
       day: 'Hari',
