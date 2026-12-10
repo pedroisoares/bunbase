@@ -19,6 +19,7 @@ import type {
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import { defaultValueAt } from '../../shared/defaults.js';
 import { formatProblem, meetsFormat } from '../../shared/formats.js';
+import { limitProblem } from '../../shared/limits.js';
 import {
   totalKey,
   totalKindsOf,
@@ -513,6 +514,7 @@ export function behaviourViolations(
   before: BuilderRecord | undefined,
   values: RecordValues,
   after: Readonly<Record<string, RecordValue>>,
+  at: Date = new Date(),
 ): Violation[] {
   const violations: Violation[] = [];
   for (const field of table.fields) {
@@ -542,6 +544,15 @@ export function behaviourViolations(
         field: field.name,
         description: formatProblem(field.format),
       });
+    if (field.limits && field.name in values) {
+      const problem = limitProblem(
+        field.kind,
+        field.limits,
+        after[field.name],
+        at,
+      );
+      if (problem) violations.push({ field: field.name, description: problem });
+    }
     if (
       field.requiredWhen &&
       meetsCondition(after, field.requiredWhen) &&

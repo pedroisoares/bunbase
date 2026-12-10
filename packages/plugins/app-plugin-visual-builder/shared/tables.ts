@@ -9,6 +9,7 @@ import type { FieldDefault } from './defaults.js';
 import type { FieldFormula } from './formulas.js';
 import type { FieldSequence } from './sequences.js';
 import type { TextFormat } from './formats.js';
+import type { FieldLimits } from './limits.js';
 
 /** The length of the column of a `user` field, which tells it from a text field. */
 export const USER_COLUMN_LENGTH = 64;
@@ -216,6 +217,8 @@ export interface FieldView {
   readonly requiredWhen?: FieldCondition;
   /** For a text field, the format its values must be written in (`TEXT_FORMATS`); absent when any text is accepted. */
   readonly format?: TextFormat;
+  /** For a text, long text, number or date field, the range its values must stay in (`FieldLimits`). */
+  readonly limits?: FieldLimits;
   /** The value a new record starts with when it is created without one (`FieldDefault`); absent when it starts empty. */
   readonly defaultValue?: FieldDefault;
   /** For a unique text field, the numbering the builder gives each new record (`FieldSequence`); nobody writes it. */
@@ -262,6 +265,7 @@ export interface FieldBehaviour {
   readonly transitions?: FieldTransitions;
   readonly requiredWhen?: FieldCondition;
   readonly format?: TextFormat;
+  readonly limits?: FieldLimits;
   readonly defaultValue?: FieldDefault;
   readonly sequence?: FieldSequence;
   readonly formula?: FieldFormula;

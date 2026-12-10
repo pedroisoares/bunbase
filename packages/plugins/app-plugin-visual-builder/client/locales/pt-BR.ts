@@ -203,6 +203,27 @@ const ptBR: VisualBuilderResource = {
     idsRestarted: 'O próximo registro terá o id 1.',
     idsKept: 'Os ids continuam a contagem do último.',
   },
+  limits: {
+    title: 'Limites',
+    minLength: 'No mínimo (caracteres)',
+    maxLength: 'No máximo (caracteres)',
+    min: 'Mínimo',
+    max: 'Máximo',
+    firstDay: 'Data mais antiga',
+    lastDay: 'Data mais recente',
+    today: 'Hoje',
+    hint: 'Verificado sempre que o campo é gravado, nos formulários, na API e na importação CSV. Registros salvos antes mantêm seus valores até lá.',
+    invalid:
+      'Confira os limites: cada ponta precisa ser um valor válido, caracteres inteiros a partir de 1 para texto, e o mínimo não pode passar do máximo.',
+    breach: {
+      tooShort: 'No mínimo {{bound}} caracteres.',
+      tooLong: 'No máximo {{bound}} caracteres.',
+      below: 'Deve ser {{bound}} ou mais.',
+      above: 'Deve ser {{bound}} ou menos.',
+      before: 'Deve ser em {{bound}} ou depois.',
+      after: 'Deve ser em {{bound}} ou antes.',
+    },
+  },
   actions: {
     cancel: 'Cancelar',
     save: 'Salvar',
@@ -265,6 +286,8 @@ const ptBR: VisualBuilderResource = {
       'Passe a um administrador este código, que acha a causa no log do servidor: {{requestId}}.',
     noResponse: 'O servidor não respondeu. Verifique a conexão.',
     violations: {
+      limits:
+        'Os limites não servem para o campo: números inteiros de caracteres para texto, números para número, datas ou hoje para data, e o mínimo não pode passar do máximo. Campos numerados e calculados não têm limites.',
       formula:
         'Uma fórmula deve ler campos que este pode usar, chamar funções conhecidas com os valores certos e resultar no que o campo guarda; ela não pode ler o próprio campo, e campos calculados não podem ler uns aos outros em círculo. Um campo obrigatório ou único não é calculado.',
       sequence:
@@ -337,6 +360,7 @@ const ptBR: VisualBuilderResource = {
     submitReplace_other: 'Zerar e importar {{count}} registros',
     submitReplace_many: 'Zerar e importar {{count}} registros',
     problems: {
+      limit: 'Fora dos limites do campo.',
       userNotFound: 'Nenhum usuário tem este nome, usuário ou e-mail.',
       userAmbiguous:
         'Mais de um usuário tem este nome; use o usuário ou o e-mail.',

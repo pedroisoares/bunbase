@@ -15,6 +15,7 @@ import type {
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import { defaultValueAt } from '../../shared/defaults.js';
 import { meetsFormat } from '../../shared/formats.js';
+import { limitProblem } from '../../shared/limits.js';
 import { withFormulas } from '../../shared/formulas.js';
 import { takeSequenceValues } from './sequences.js';
 
@@ -525,6 +526,18 @@ export class VisualBuilderImport {
             row: line,
             field: field.name,
             code: 'format',
+            value: text.slice(0, 100),
+          });
+          return;
+        }
+        if (
+          field.limits &&
+          limitProblem(field.kind, field.limits, cell.value, startedAt)
+        ) {
+          problem({
+            row: line,
+            field: field.name,
+            code: 'limit',
             value: text.slice(0, 100),
           });
           return;

@@ -203,6 +203,27 @@ const frFR: VisualBuilderResource = {
     idsRestarted: 'Le prochain enregistrement aura l’id 1.',
     idsKept: 'Les ids poursuivent après le dernier.',
   },
+  limits: {
+    title: 'Limites',
+    minLength: 'Au moins (caractères)',
+    maxLength: 'Au plus (caractères)',
+    min: 'Minimum',
+    max: 'Maximum',
+    firstDay: 'Jour le plus tôt',
+    lastDay: 'Jour le plus tard',
+    today: 'Aujourd’hui',
+    hint: 'Vérifié à chaque écriture du champ, dans les formulaires, l’API et l’import CSV. Les enregistrements déjà enregistrés gardent leurs valeurs jusque-là.',
+    invalid:
+      'Vérifiez les limites : chaque borne doit être une valeur valide, un nombre entier de caractères à partir de 1 pour un texte, et le minimum pas plus grand que le maximum.',
+    breach: {
+      tooShort: 'Au moins {{bound}} caractères.',
+      tooLong: 'Au plus {{bound}} caractères.',
+      below: 'Doit être {{bound}} ou plus.',
+      above: 'Doit être {{bound}} ou moins.',
+      before: 'Doit être le {{bound}} ou après.',
+      after: 'Doit être le {{bound}} ou avant.',
+    },
+  },
   actions: {
     cancel: 'Annuler',
     save: 'Enregistrer',
@@ -267,6 +288,8 @@ const frFR: VisualBuilderResource = {
       'Donnez à un administrateur ce code, qui retrouve la cause dans le journal du serveur : {{requestId}}.',
     noResponse: 'Le serveur n’a pas répondu. Vérifiez la connexion.',
     violations: {
+      limits:
+        'Les limites ne conviennent pas au champ : des nombres entiers de caractères pour un texte, des nombres pour un nombre, des jours ou aujourd’hui pour une date, et le minimum pas plus grand que le maximum. Les champs numérotés et calculés n’en ont pas.',
       formula:
         'Une formule doit lire des champs utilisables, appeler des fonctions connues avec les bonnes valeurs et donner ce que le champ contient ; elle ne peut pas se lire elle-même, et des champs calculés ne peuvent pas se lire en boucle. Un champ obligatoire ou unique n’est pas calculé.',
       sequence:
@@ -340,6 +363,7 @@ const frFR: VisualBuilderResource = {
     submitReplace_other: 'Vider et importer {{count}} enregistrements',
     submitReplace_many: 'Vider et importer {{count}} enregistrements',
     problems: {
+      limit: 'En dehors des limites du champ.',
       userNotFound:
         'Aucun utilisateur n’a ce nom, cet identifiant ou cet e-mail.',
       userAmbiguous:

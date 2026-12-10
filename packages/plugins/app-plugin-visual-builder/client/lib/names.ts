@@ -87,6 +87,7 @@ const VIOLATION_KEYS: Readonly<Record<string, string>> = {
   choices: 'errors.violations.choices',
   indexed: 'errors.violations.indexed',
   format: 'errors.violations.format',
+  limits: 'errors.violations.limits',
   defaultValue: 'errors.violations.defaultValue',
   sequence: 'errors.violations.sequence',
   formula: 'errors.violations.formula',

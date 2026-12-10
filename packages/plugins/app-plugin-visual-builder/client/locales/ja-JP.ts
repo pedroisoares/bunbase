@@ -196,6 +196,27 @@ const jaJP: VisualBuilderResource = {
     idsRestarted: '次のレコードは ID 1 になります。',
     idsKept: 'ID は最後の値から続きます。',
   },
+  limits: {
+    title: '範囲',
+    minLength: '最小（文字数）',
+    maxLength: '最大（文字数）',
+    min: '最小値',
+    max: '最大値',
+    firstDay: '最も早い日',
+    lastDay: '最も遅い日',
+    today: '今日',
+    hint: 'フォーム、API、CSV インポートで項目が書き込まれるたびに確認されます。以前に保存されたレコードはそれまで値を保持します。',
+    invalid:
+      '範囲を確認してください。各端は有効な値で、テキストは 1 以上の整数の文字数、最小値は最大値以下である必要があります。',
+    breach: {
+      tooShort: '{{bound}} 文字以上にしてください。',
+      tooLong: '{{bound}} 文字以下にしてください。',
+      below: '{{bound}} 以上にしてください。',
+      above: '{{bound}} 以下にしてください。',
+      before: '{{bound}} 以降にしてください。',
+      after: '{{bound}} 以前にしてください。',
+    },
+  },
   actions: {
     cancel: 'キャンセル',
     save: '保存',
@@ -258,6 +279,8 @@ const jaJP: VisualBuilderResource = {
       '管理者にこのコードを伝えてください。サーバーログで原因を特定できます：{{requestId}}。',
     noResponse: 'サーバーが応答しませんでした。接続を確認してください。',
     violations: {
+      limits:
+        '範囲が項目に合いません。テキストは整数の文字数、数値は数値、日付は日または今日で、最小値は最大値以下である必要があります。採番項目と計算項目には設定できません。',
       formula:
         '数式は使える項目を読み、既知の関数を正しい値で呼び、項目が保持する型を返す必要があります。自分自身は読めず、計算項目同士の循環参照もできません。必須または一意の項目は計算できません。',
       sequence:
@@ -330,6 +353,7 @@ const jaJP: VisualBuilderResource = {
     submitReplace_one: '空にして {{count}} 件をインポート',
     submitReplace_other: '空にして {{count}} 件をインポート',
     problems: {
+      limit: '項目の範囲外です。',
       userNotFound: 'この名前、ユーザー名、メールのユーザーはいません。',
       userAmbiguous:
         'この名前のユーザーが複数います。ユーザー名かメールを使ってください。',

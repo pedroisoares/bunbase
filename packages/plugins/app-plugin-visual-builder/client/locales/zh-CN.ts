@@ -182,6 +182,27 @@ const zhCN: VisualBuilderResource = {
     idsRestarted: '下一条记录的 ID 为 1。',
     idsKept: 'ID 从最后一个继续计数。',
   },
+  limits: {
+    title: '范围',
+    minLength: '至少（字符）',
+    maxLength: '至多（字符）',
+    min: '最小值',
+    max: '最大值',
+    firstDay: '最早日期',
+    lastDay: '最晚日期',
+    today: '今天',
+    hint: '每次写入该字段时都会检查，包括表单、API 和 CSV 导入。之前保存的记录在此之前保留其值。',
+    invalid:
+      '请检查范围：每一端都必须是有效值，文本为从 1 开始的整数字符数，且最小值不大于最大值。',
+    breach: {
+      tooShort: '至少 {{bound}} 个字符。',
+      tooLong: '至多 {{bound}} 个字符。',
+      below: '必须大于或等于 {{bound}}。',
+      above: '必须小于或等于 {{bound}}。',
+      before: '必须在 {{bound}} 或之后。',
+      after: '必须在 {{bound}} 或之前。',
+    },
+  },
   actions: {
     cancel: '取消',
     save: '保存',
@@ -232,6 +253,8 @@ const zhCN: VisualBuilderResource = {
       '请将此代码提供给管理员，以便在服务器日志中找到原因：{{requestId}}。',
     noResponse: '服务器没有响应，请检查网络连接。',
     violations: {
+      limits:
+        '范围与字段不符：文本为整数字符数，数字为数字，日期为日期或今天，且最小值不大于最大值。编号字段和计算字段不能设置范围。',
       formula:
         '公式必须读取可用的字段、以正确的值调用已知函数，并得出字段所存的类型；它不能读取自身，计算字段之间也不能循环读取。必填或唯一字段不能计算。',
       sequence:
@@ -302,6 +325,7 @@ const zhCN: VisualBuilderResource = {
     submitReplace_one: '清空并导入 {{count}} 条记录',
     submitReplace_other: '清空并导入 {{count}} 条记录',
     problems: {
+      limit: '超出字段的范围。',
       userNotFound: '没有用户使用此姓名、用户名或邮箱。',
       userAmbiguous: '有多个用户使用此姓名；请使用用户名或邮箱。',
       format: '不符合字段的格式。',

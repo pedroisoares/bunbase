@@ -198,6 +198,27 @@ const idID: VisualBuilderResource = {
     idsRestarted: 'Catatan berikutnya mendapat id 1.',
     idsKept: 'Id melanjutkan dari yang terakhir.',
   },
+  limits: {
+    title: 'Batas',
+    minLength: 'Paling sedikit (karakter)',
+    maxLength: 'Paling banyak (karakter)',
+    min: 'Minimum',
+    max: 'Maksimum',
+    firstDay: 'Hari paling awal',
+    lastDay: 'Hari paling akhir',
+    today: 'Hari ini',
+    hint: 'Diperiksa setiap kali kolom ditulis, di formulir, API, dan impor CSV. Rekaman yang disimpan sebelumnya mempertahankan nilainya sampai saat itu.',
+    invalid:
+      'Periksa batasnya: setiap ujung harus nilai yang valid, jumlah karakter bulat mulai 1 untuk teks, dan minimum tidak lebih besar dari maksimum.',
+    breach: {
+      tooShort: 'Paling sedikit {{bound}} karakter.',
+      tooLong: 'Paling banyak {{bound}} karakter.',
+      below: 'Harus {{bound}} atau lebih.',
+      above: 'Harus {{bound}} atau kurang.',
+      before: 'Harus pada {{bound}} atau sesudahnya.',
+      after: 'Harus pada {{bound}} atau sebelumnya.',
+    },
+  },
   actions: {
     cancel: 'Batal',
     save: 'Simpan',
@@ -261,6 +282,8 @@ const idID: VisualBuilderResource = {
       'Berikan kode ini kepada administrator untuk menemukan penyebabnya di log server: {{requestId}}.',
     noResponse: 'Server tidak menjawab. Periksa koneksi Anda.',
     violations: {
+      limits:
+        'Batas tidak cocok dengan kolom: bilangan bulat karakter untuk teks, angka untuk angka, hari atau hari ini untuk tanggal, dan minimum tidak lebih besar dari maksimum. Kolom bernomor dan terhitung tidak memilikinya.',
       formula:
         'Rumus harus membaca field yang dapat dipakai, memanggil fungsi yang dikenal dengan nilai yang benar, dan menghasilkan tipe field; rumus tidak dapat membaca dirinya sendiri, dan field terhitung tidak boleh saling membaca melingkar. Field wajib atau unik tidak dihitung.',
       sequence:
@@ -332,6 +355,7 @@ const idID: VisualBuilderResource = {
     submitReplace_one: 'Kosongkan dan impor {{count}} catatan',
     submitReplace_other: 'Kosongkan dan impor {{count}} catatan',
     problems: {
+      limit: 'Di luar batas kolom.',
       userNotFound:
         'Tidak ada pengguna dengan nama, nama pengguna, atau e-mail ini.',
       userAmbiguous:

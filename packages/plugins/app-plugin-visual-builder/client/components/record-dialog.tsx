@@ -2,6 +2,8 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useId, useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
+import { dayIn } from '../../shared/defaults.js';
+import { LIMIT_TODAY, limitBreach } from '../../shared/limits.js';
 import { meetsFormat, type TextFormat } from '../../shared/formats.js';
 import type {
   BuilderRecord,
@@ -188,6 +190,31 @@ const FORMAT_INPUT_MODES: Partial<
   cep: 'numeric',
 };
 
+/**
+ * What a field's limits ask of its control: the browser's own `min` and `max` of a number or a day (today as the
+ * browser's day), and the most characters a text lets the person type.
+ */
+function limitBounds(field: FieldView): {
+  min?: number | string;
+  max?: number | string;
+  maxLength?: number;
+} {
+  const limits = field.limits;
+  if (!limits) return {};
+  if (field.kind === 'text' || field.kind === 'longText')
+    return typeof limits.max === 'number' ? { maxLength: limits.max } : {};
+  const end = (value: number | string | undefined) =>
+    value === LIMIT_TODAY
+      ? dayIn(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
+      : value;
+  const min = end(limits.min);
+  const max = end(limits.max);
+  return {
+    ...(min === undefined ? {} : { min }),
+    ...(max === undefined ? {} : { max }),
+  };
+}
+
 /** The control for one field, by its kind, with its label and description. */
 export function FieldControl(props: {
   readonly field: FieldView;
@@ -215,6 +242,17 @@ export function FieldControl(props: {
     </span>
   );
   const text = typeof value === 'string' ? value : '';
+  // The value as its limits compare it: a number field's text as a number.
+  const numeric = field.kind === 'integer' || field.kind === 'decimal';
+  const breach =
+    left && field.limits
+      ? limitBreach(
+          field.kind,
+          field.limits,
+          numeric && text.trim() !== '' ? Number(text) : text,
+        )
+      : undefined;
+  const bounds = field.limits ? limitBounds(field) : {};
   const common = {
     id,
     'aria-invalid': invalid || undefined,
@@ -271,6 +309,8 @@ export function FieldControl(props: {
           {...common}
           rows={3}
           className={CONTROL_CLASS}
+          maxLength={bounds.maxLength}
+          onBlur={() => setLeft(true)}
           value={text}
           onChange={(event) => props.onChange(event.target.value)}
         />
@@ -319,7 +359,11 @@ export function FieldControl(props: {
                 ? '1'
                 : undefined
           }
-          maxLength={field.kind === 'text' ? 255 : undefined}
+          maxLength={
+            field.kind === 'text' ? (bounds.maxLength ?? 255) : undefined
+          }
+          min={bounds.min}
+          max={bounds.max}
           value={text}
           onChange={(event) => props.onChange(event.target.value)}
         />
@@ -335,6 +379,16 @@ export function FieldControl(props: {
     <div className='grid content-start gap-1 text-sm'>
       <label htmlFor={id}>{label}</label>
       {control}
+      {breach ? (
+        <span className='text-xs text-destructive' role='alert'>
+          {t(`limits.breach.${breach.code}`, {
+            bound:
+              typeof breach.bound === 'string'
+                ? new Date(`${breach.bound}T00:00:00`).toLocaleDateString()
+                : breach.bound,
+          })}
+        </span>
+      ) : null}
       {misformatted && field.format ? (
         <span className='text-xs text-destructive' role='alert'>
           {t(`behaviour.formatInvalid.${field.format}`)}

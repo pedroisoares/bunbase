@@ -373,6 +373,7 @@ export const MAX_IMPORT_PROBLEMS = 100;
  * | `tooLong`            | is longer than the field holds                                       |
  * | `unknownChoice`      | is none of the choice field's choices                                |
  * | `format`             | is not written in the text field's format, such as an e-mail address |
+ * | `limit`              | is outside the field's limits, such as too short or after today     |
  * | `linkNotFound`       | names no record of the linked table, by label or `#id`               |
  * | `linkAmbiguous`      | names more than one record of the linked table                       |
  * | `userNotFound`       | names no user, by user name (or e-mail) or by name                   |
@@ -388,6 +389,7 @@ export const IMPORT_PROBLEM_CODES = [
   'tooLong',
   'unknownChoice',
   'format',
+  'limit',
   'linkNotFound',
   'linkAmbiguous',
   'userNotFound',

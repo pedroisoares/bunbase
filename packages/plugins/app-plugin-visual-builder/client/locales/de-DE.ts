@@ -200,6 +200,27 @@ const deDE: VisualBuilderResource = {
     idsRestarted: 'Der nächste Datensatz erhält die ID 1.',
     idsKept: 'Die IDs zählen ab der letzten weiter.',
   },
+  limits: {
+    title: 'Grenzen',
+    minLength: 'Mindestens (Zeichen)',
+    maxLength: 'Höchstens (Zeichen)',
+    min: 'Minimum',
+    max: 'Maximum',
+    firstDay: 'Frühester Tag',
+    lastDay: 'Spätester Tag',
+    today: 'Heute',
+    hint: 'Wird bei jedem Schreiben des Felds geprüft, in Formularen, der API und beim CSV-Import. Früher gespeicherte Datensätze behalten ihre Werte bis dahin.',
+    invalid:
+      'Prüfen Sie die Grenzen: Jedes Ende muss ein gültiger Wert sein, ganze Zeichen ab 1 bei Text, und das Minimum nicht größer als das Maximum.',
+    breach: {
+      tooShort: 'Mindestens {{bound}} Zeichen.',
+      tooLong: 'Höchstens {{bound}} Zeichen.',
+      below: 'Muss {{bound}} oder mehr sein.',
+      above: 'Muss {{bound}} oder weniger sein.',
+      before: 'Muss am {{bound}} oder später sein.',
+      after: 'Muss am {{bound}} oder früher sein.',
+    },
+  },
   actions: {
     cancel: 'Abbrechen',
     save: 'Speichern',
@@ -265,6 +286,8 @@ const deDE: VisualBuilderResource = {
       'Geben Sie einem Administrator diesen Code, mit dem er die Ursache im Serverprotokoll findet: {{requestId}}.',
     noResponse: 'Der Server hat nicht geantwortet. Prüfen Sie die Verbindung.',
     violations: {
+      limits:
+        'Die Grenzen passen nicht zum Feld: ganze Zeichenzahlen bei Text, Zahlen bei Zahlen, Tage oder heute bei Datum, und das Minimum nicht größer als das Maximum. Nummerierte und berechnete Felder haben keine.',
       formula:
         'Eine Formel muss verwendbare Felder lesen, bekannte Funktionen mit passenden Werten aufrufen und ergeben, was das Feld enthält; sie kann sich nicht selbst lesen, und berechnete Felder können sich nicht im Kreis lesen. Ein Pflicht- oder eindeutiges Feld wird nicht berechnet.',
       sequence:
@@ -337,6 +360,7 @@ const deDE: VisualBuilderResource = {
     submitReplace_one: 'Leeren und {{count}} Datensatz importieren',
     submitReplace_other: 'Leeren und {{count}} Datensätze importieren',
     problems: {
+      limit: 'Außerhalb der Grenzen des Felds.',
       userNotFound:
         'Kein Benutzer hat diesen Namen, Benutzernamen oder diese E-Mail.',
       userAmbiguous:

@@ -197,6 +197,27 @@ const viVN: VisualBuilderResource = {
     idsRestarted: 'Bản ghi tiếp theo có id 1.',
     idsKept: 'Id đếm tiếp từ giá trị cuối cùng.',
   },
+  limits: {
+    title: 'Giới hạn',
+    minLength: 'Ít nhất (ký tự)',
+    maxLength: 'Nhiều nhất (ký tự)',
+    min: 'Tối thiểu',
+    max: 'Tối đa',
+    firstDay: 'Ngày sớm nhất',
+    lastDay: 'Ngày muộn nhất',
+    today: 'Hôm nay',
+    hint: 'Được kiểm tra mỗi khi trường được ghi, trong biểu mẫu, API và nhập CSV. Các bản ghi đã lưu trước đó giữ giá trị cho đến lúc đó.',
+    invalid:
+      'Hãy kiểm tra giới hạn: mỗi đầu phải là giá trị hợp lệ, số ký tự nguyên từ 1 cho văn bản, và tối thiểu không lớn hơn tối đa.',
+    breach: {
+      tooShort: 'Ít nhất {{bound}} ký tự.',
+      tooLong: 'Nhiều nhất {{bound}} ký tự.',
+      below: 'Phải từ {{bound}} trở lên.',
+      above: 'Phải từ {{bound}} trở xuống.',
+      before: 'Phải vào {{bound}} hoặc sau đó.',
+      after: 'Phải vào {{bound}} hoặc trước đó.',
+    },
+  },
   actions: {
     cancel: 'Hủy',
     save: 'Lưu',
@@ -258,6 +279,8 @@ const viVN: VisualBuilderResource = {
       'Gửi mã này cho quản trị viên để tìm nguyên nhân trong nhật ký máy chủ: {{requestId}}.',
     noResponse: 'Máy chủ không phản hồi. Hãy kiểm tra kết nối.',
     violations: {
+      limits:
+        'Giới hạn không phù hợp với trường: số ký tự nguyên cho văn bản, số cho trường số, ngày hoặc hôm nay cho ngày, và tối thiểu không lớn hơn tối đa. Trường đánh số và trường tính toán không có giới hạn.',
       formula:
         'Công thức phải đọc các trường dùng được, gọi hàm đã biết với giá trị đúng và cho ra kiểu mà trường lưu; không được đọc chính nó, và các trường tính toán không được đọc nhau thành vòng. Trường bắt buộc hoặc duy nhất không được tính.',
       sequence:
@@ -329,6 +352,7 @@ const viVN: VisualBuilderResource = {
     submitReplace_one: 'Làm trống và nhập {{count}} bản ghi',
     submitReplace_other: 'Làm trống và nhập {{count}} bản ghi',
     problems: {
+      limit: 'Nằm ngoài giới hạn của trường.',
       userNotFound:
         'Không người dùng nào có tên, tên đăng nhập hoặc e-mail này.',
       userAmbiguous:
