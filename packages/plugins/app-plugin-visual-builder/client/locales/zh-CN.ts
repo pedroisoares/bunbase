@@ -1,4 +1,5 @@
 import type { VisualBuilderResource } from './en-US.js';
+import { externalZhCN } from './external.js';
 
 const zhCN: VisualBuilderResource = {
   nav: {
@@ -19,6 +20,12 @@ const zhCN: VisualBuilderResource = {
     fieldActions: {
       read: '查看',
       update: '编辑',
+    },
+    externalTableActions: {
+      read: '查看',
+    },
+    externalFieldActions: {
+      read: '查看',
     },
     section: '可视化构建器',
     settings: {
@@ -1257,6 +1264,7 @@ const zhCN: VisualBuilderResource = {
     printTitle: '打印记录 {{id}}',
     document: '文档',
   },
+  external: externalZhCN,
 };
 
 export default zhCN;

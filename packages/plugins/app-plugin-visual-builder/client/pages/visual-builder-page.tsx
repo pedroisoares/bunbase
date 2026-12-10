@@ -9,6 +9,7 @@ import {
   LayoutTemplate,
   Minus,
   Plus,
+  Server,
 } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router';
@@ -17,11 +18,14 @@ import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import type { RuleView } from '../../shared/rules.js';
 import { usePages, useRules, useTables, useVisualBuilderMe } from '../api.js';
 import { ExportDialog } from '../components/export-dialog.js';
+import { ExternalAddDialog } from '../components/external-add-dialog.js';
 import { CreatePageDialog } from '../components/page-dialogs.js';
 import { RuleDialog } from '../components/rule-dialog.js';
 import { Badge } from '../components/ui/badge.js';
 import { CreateTableDialog } from '../components/table-dialogs.js';
 import { Button } from '../components/ui/button.js';
+import { useExternalTables } from '../external-api.js';
+import { externalErrorKey } from '../lib/external.js';
 
 function Permission(props: {
   readonly granted: boolean;
@@ -103,6 +107,62 @@ function TableList(): ReactElement {
                 {table.description ? ` · ${table.description}` : ''}
               </p>
             </div>
+            <ChevronRight
+              aria-hidden
+              className='size-4 shrink-0 text-muted-foreground'
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ExternalTableList(): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const tables = useExternalTables();
+  if (tables.isError)
+    return (
+      <p role='alert' className='text-sm text-destructive'>
+        {t(externalErrorKey(tables.error))}
+      </p>
+    );
+  if (tables.isPending)
+    return (
+      <p role='status' className='text-sm text-muted-foreground'>
+        {t('page.loading')}
+      </p>
+    );
+  if (tables.data.length === 0)
+    return (
+      <div className='flex flex-col items-center gap-2 py-6 text-center'>
+        <Server aria-hidden className='size-6 text-muted-foreground' />
+        <p className='text-sm font-medium'>{t('external.empty')}</p>
+        <p className='max-w-md text-sm text-muted-foreground'>
+          {t('external.emptyDescription')}
+        </p>
+      </div>
+    );
+  return (
+    <ul className='divide-y'>
+      {tables.data.map((table) => (
+        <li key={table.name}>
+          <Link
+            to={`external/${encodeURIComponent(table.name)}`}
+            className='flex items-center gap-3 rounded-md px-1 py-3 hover:bg-muted/50'
+          >
+            <div className='min-w-0 flex-1'>
+              <p className='text-sm font-medium'>{table.title}</p>
+              <p className='truncate text-sm text-muted-foreground'>
+                <code className='text-xs'>{table.name}</code>
+                {' · '}
+                {t('external.source', {
+                  connection: table.connection,
+                  table: table.tableName,
+                })}
+              </p>
+            </div>
+            <Badge variant='outline'>{t('external.readOnlyBadge')}</Badge>
             <ChevronRight
               aria-hidden
               className='size-4 shrink-0 text-muted-foreground'
@@ -237,7 +297,7 @@ function RuleList(props: {
 /**
  * System settings › Data › Visual builder: the entry to building systems without code or AI. It shows what the
  * signed-in person may do here, the tables the builder owns (with «Manage tables» it creates them) and the pages it
- * made for the people who use a system, and the rules that notify people when records change. A table opens over it at `tables/:table`, a page at `pages/:page`.
+ * made for the people who use a system, the tables of external databases it reads, and the rules that notify people when records change. A table opens over it at `tables/:table`, an external table at `external/:table`, a page at `pages/:page`.
  */
 export default function VisualBuilderPage(): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -247,6 +307,7 @@ export default function VisualBuilderPage(): ReactElement {
   const [creatingPage, setCreatingPage] = useState(false);
   const [rule, setRule] = useState<RuleView | 'new' | undefined>();
   const [exporting, setExporting] = useState(false);
+  const [addingExternal, setAddingExternal] = useState(false);
   const manage = me.data?.manageTables === true;
 
   return (
@@ -278,6 +339,20 @@ export default function VisualBuilderPage(): ReactElement {
           }
         >
           <TableList />
+        </Card>
+
+        <Card
+          title={t('external.title')}
+          action={
+            manage ? (
+              <Button size='sm' onClick={() => setAddingExternal(true)}>
+                <Plus data-icon='inline-start' />
+                {t('external.add.open')}
+              </Button>
+            ) : null
+          }
+        >
+          <ExternalTableList />
         </Card>
 
         <Card
@@ -379,6 +454,17 @@ export default function VisualBuilderPage(): ReactElement {
         />
       ) : null}
       {exporting ? <ExportDialog onClose={() => setExporting(false)} /> : null}
+      {addingExternal ? (
+        <ExternalAddDialog
+          onClose={() => setAddingExternal(false)}
+          onAdded={(tables) => {
+            setAddingExternal(false);
+            const [first] = tables;
+            if (tables.length === 1 && first)
+              void navigate(`external/${encodeURIComponent(first.name)}`);
+          }}
+        />
+      ) : null}
       <Outlet />
     </>
   );

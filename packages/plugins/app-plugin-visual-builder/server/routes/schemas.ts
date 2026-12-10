@@ -42,6 +42,25 @@ import {
   type PublicFormView,
 } from '../../shared/public-forms.js';
 import { MAX_DEFAULT_TEXT, type FieldDefault } from '../../shared/defaults.js';
+import {
+  EXTERNAL_FIELD_KINDS,
+  EXTERNAL_OPERATORS,
+  MAX_EXTERNAL_CONDITIONS,
+  MAX_EXTERNAL_PAGE_SIZE,
+  MAX_REGISTER_TABLES,
+  type ExternalCondition,
+  type ExternalConnectionView,
+  type ExternalFieldChoice,
+  type ExternalFieldView,
+  type ExternalRecord,
+  type ExternalTableCheck,
+  type ExternalTableChoice,
+  type ExternalTableDraft,
+  type ExternalTablePatch,
+  type ExternalTableView,
+  type PhysicalTableOption,
+  type RegisterExternalTables,
+} from '../../shared/external.js';
 import { TEXT_FORMATS, type TextFormat } from '../../shared/formats.js';
 import type { FieldLimits } from '../../shared/limits.js';
 import {
@@ -2433,3 +2452,323 @@ export const FieldRenameResultSchema: z.ZodType<FieldRenameResult> = z
     }),
   })
   .meta({ ref: 'VisualBuilderFieldRenameResult' });
+
+// External tables: tables of a database another system owns, read only.
+
+const ExternalConnectionName = z
+  .string()
+  .regex(/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/)
+  .meta({
+    description:
+      'A connection configured with `schemaManagement: external` and listed in `visualBuilder.externalConnections`.',
+  });
+
+const ExternalTableName = z
+  .string()
+  .regex(/^[a-z][a-zA-Z0-9]{0,63}$/)
+  .meta({ description: "The external table's name in the builder." });
+
+const PhysicalName = z.string().min(1).max(128);
+
+export const ExternalConnectionParams: z.ZodType<{ connection: string }> =
+  z.strictObject({ connection: ExternalConnectionName });
+
+export const ExternalInspectQuery: z.ZodType<{
+  schema: string;
+  table: string;
+}> = z.strictObject({
+  schema: PhysicalName.meta({
+    description: 'The schema the table is in, as the table list names it.',
+  }),
+  table: PhysicalName.meta({ description: 'The physical table name.' }),
+});
+
+export const ExternalTableParams: z.ZodType<{ table: string }> = z.strictObject(
+  { table: ExternalTableName },
+);
+
+export const ExternalRecordParams: z.ZodType<{ table: string; key: string }> =
+  z.strictObject({
+    table: ExternalTableName,
+    key: z.string().min(2).max(2000).meta({
+      description:
+        "The record's key as a list answered it: its primary key values as a JSON array, such as `[42]`.",
+    }),
+  });
+
+export const ExternalConnectionSchema: z.ZodType<ExternalConnectionView> = z
+  .object({
+    name: z.string(),
+    dialect: z.string(),
+    databaseName: z.string().optional(),
+  })
+  .meta({ ref: 'VisualBuilderExternalConnection' });
+
+export const PhysicalTableOptionSchema: z.ZodType<PhysicalTableOption> = z
+  .object({
+    schema: z.string(),
+    tableName: z.string(),
+    kind: z.enum(['table', 'view']),
+    comment: z.string().optional(),
+    registered: z.string().optional().meta({
+      description: 'The external table that already shows it.',
+    }),
+  })
+  .meta({ ref: 'VisualBuilderPhysicalTableOption' });
+
+export const PhysicalTablesMetaSchema: z.ZodType<{
+  total: number;
+  truncated: boolean;
+}> = z.object({
+  total: z.number().int(),
+  truncated: z.boolean().meta({
+    description: 'Whether the database holds more tables than are listed.',
+  }),
+});
+
+const ExternalFieldSchema: z.ZodType<ExternalFieldView> = z
+  .object({
+    name: z.string().meta({ description: 'The physical column name.' }),
+    title: z.string(),
+    description: z.string().optional(),
+    kind: z.enum(EXTERNAL_FIELD_KINDS),
+    nativeType: z.string(),
+    required: z.boolean(),
+    nullable: z.boolean(),
+    unique: z.boolean(),
+    primaryKey: z.boolean(),
+    generated: z.boolean().meta({
+      description:
+        'The database fills it: auto-increment, identity or generated.',
+    }),
+    indexed: z.boolean(),
+    defaultValue: z
+      .object({
+        value: z.union([z.string(), z.number(), z.boolean()]).optional(),
+        expression: z.string().optional(),
+      })
+      .optional(),
+    limits: z
+      .object({
+        maxLength: z.number().optional(),
+        min: z.number().optional(),
+        max: z.number().optional(),
+      })
+      .optional(),
+    choices: z.array(z.string()).optional(),
+    multiple: z.boolean().optional(),
+    format: z.enum(TEXT_FORMATS).optional(),
+    link: z
+      .object({
+        schema: z.string(),
+        tableName: z.string(),
+        column: z.string(),
+        table: z.string().optional(),
+      })
+      .optional(),
+    restricted: z.boolean(),
+    hidden: z.boolean(),
+    suggestions: z.array(
+      z.union([
+        z.object({ kind: z.literal('format'), format: z.enum(TEXT_FORMATS) }),
+        z.object({ kind: z.literal('boolean') }),
+        z.object({ kind: z.literal('restricted') }),
+      ]),
+    ),
+  })
+  .meta({ ref: 'VisualBuilderExternalField' });
+
+const externalDraftShape = {
+  connection: z.string(),
+  schema: z.string(),
+  tableName: z.string(),
+  kind: z.enum(['table', 'view']),
+  title: z.string(),
+  description: z.string().optional(),
+  primaryKey: z.array(z.string()),
+  readOnlyReason: z.enum(['view', 'noPrimaryKey']).optional(),
+  fields: z.array(ExternalFieldSchema),
+  gaps: z
+    .array(
+      z.enum([
+        'primaryKey',
+        'uniqueConstraints',
+        'indexes',
+        'foreignKeys',
+        'checkConstraints',
+        'comments',
+      ]),
+    )
+    .meta({
+      description:
+        'What the database could not report completely, so rules of that kind may be missing.',
+    }),
+  fingerprint: z.string(),
+};
+
+export const ExternalTableDraftSchema: z.ZodType<ExternalTableDraft> = z
+  .object(externalDraftShape)
+  .meta({ ref: 'VisualBuilderExternalTableDraft' });
+
+const externalViewShape = {
+  ...externalDraftShape,
+  name: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+};
+
+export const ExternalTableViewSchema: z.ZodType<ExternalTableView> = z
+  .object(externalViewShape)
+  .meta({ ref: 'VisualBuilderExternalTable' });
+
+export const ExternalTableCheckSchema: z.ZodType<ExternalTableCheck> = z
+  .object({
+    ...externalViewShape,
+    schemaState: z.enum(['current', 'changed', 'missing', 'unreachable']),
+  })
+  .meta({ ref: 'VisualBuilderExternalTableCheck' });
+
+export const ExternalRefreshSchema: z.ZodType<{
+  table: ExternalTableView;
+  added: string[];
+  removed: string[];
+}> = z.object({
+  table: ExternalTableViewSchema,
+  added: z.array(z.string()),
+  removed: z.array(z.string()),
+});
+
+const ExternalFieldChoiceSchema: z.ZodType<ExternalFieldChoice> =
+  z.strictObject({
+    title: z.string().trim().max(200).optional(),
+    description: z.string().max(1000).optional(),
+    restricted: z.boolean().optional(),
+    hidden: z.boolean().optional(),
+    accept: z.array(z.enum(['format', 'boolean'])).optional(),
+  });
+
+const ExternalFieldChoices = z
+  .record(PhysicalName, ExternalFieldChoiceSchema)
+  .optional()
+  .meta({ description: 'What changes on each column, by its physical name.' });
+
+const ExternalTableChoiceSchema: z.ZodType<ExternalTableChoice> =
+  z.strictObject({
+    schema: PhysicalName,
+    tableName: PhysicalName,
+    title: z.string().trim().max(200).optional(),
+    description: z.string().max(1000).optional(),
+    fields: ExternalFieldChoices,
+  });
+
+export const RegisterExternalTablesSchema: z.ZodType<RegisterExternalTables> =
+  z.strictObject({
+    connection: ExternalConnectionName,
+    tables: z.array(ExternalTableChoiceSchema).min(1).max(MAX_REGISTER_TABLES),
+  });
+
+export const ExternalTablePatchSchema: z.ZodType<ExternalTablePatch> =
+  z.strictObject({
+    title: z.string().trim().min(1).max(200).optional(),
+    description: z.string().max(1000).optional(),
+    fields: ExternalFieldChoices,
+  });
+
+const ExternalConditionSchema: z.ZodType<ExternalCondition> = z.strictObject({
+  field: PhysicalName,
+  operator: z.enum(EXTERNAL_OPERATORS),
+  value: z.union([z.string().max(500), z.number(), z.boolean()]).optional(),
+});
+
+export const ExternalRecordsQuery: z.ZodType<
+  {
+    pageSize: number;
+    cursor?: string;
+    sort?: string;
+    filter?: ExternalCondition[];
+  },
+  unknown
+> = z.strictObject({
+  pageSize: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_EXTERNAL_PAGE_SIZE)
+    .default(20),
+  cursor: z.string().max(4000).optional().meta({
+    description: 'The `nextCursor` of the page before, to read the next one.',
+  }),
+  sort: z.string().min(1).max(129).optional().meta({
+    description:
+      'The field the records are ordered by, ascending, or descending with a leading `-`. Only a field that is never empty and an index starts with; without it, the primary key, newest first.',
+  }),
+  filter: z
+    .string()
+    .max(4000)
+    .transform((text, context): ExternalCondition[] => {
+      try {
+        return z
+          .array(ExternalConditionSchema)
+          .max(MAX_EXTERNAL_CONDITIONS)
+          .parse(JSON.parse(text));
+      } catch {
+        // Reported below.
+      }
+      context.addIssue({
+        code: 'custom',
+        message: `Expected a JSON array of at most ${String(MAX_EXTERNAL_CONDITIONS)} conditions.`,
+      });
+      return z.NEVER;
+    })
+    .optional()
+    .meta({
+      description: `A JSON array of conditions, each \`{ "field", "operator", "value" }\`, on the primary key or a field an index starts with. \`operator\` is one of ${EXTERNAL_OPERATORS.map((op) => `\`${op}\``).join(', ')}.`,
+    }),
+});
+
+export const ExternalRecordSchema: z.ZodType<ExternalRecord> = z
+  .object({
+    key: z.string().meta({
+      description:
+        'The primary key values as a JSON array; empty for a table without one.',
+    }),
+    values: z.record(
+      z.string(),
+      z.union([z.string(), z.number(), z.boolean(), z.null()]),
+    ),
+  })
+  .meta({ ref: 'VisualBuilderExternalRecord' });
+
+export const ExternalRecordsMetaSchema: z.ZodType<{
+  nextCursor?: string;
+  labels: Record<string, Record<string, string>>;
+}> = z.object({
+  nextCursor: z.string().optional().meta({
+    description: 'Where the next page starts; absent on the last page.',
+  }),
+  labels: z.record(z.string(), z.record(z.string(), z.string())).meta({
+    description:
+      'Per link field, the name of each linked record on the page, by its key value.',
+  }),
+});
+
+export const ExternalDataTableSchema: z.ZodType<
+  Pick<
+    ExternalTableView,
+    | 'name'
+    | 'title'
+    | 'description'
+    | 'primaryKey'
+    | 'readOnlyReason'
+    | 'fields'
+  >
+> = z
+  .object({
+    name: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    primaryKey: z.array(z.string()),
+    readOnlyReason: z.enum(['view', 'noPrimaryKey']).optional(),
+    fields: z.array(ExternalFieldSchema),
+  })
+  .meta({ ref: 'VisualBuilderExternalDataTable' });

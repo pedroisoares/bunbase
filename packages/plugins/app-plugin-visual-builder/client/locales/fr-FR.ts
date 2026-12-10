@@ -1,4 +1,5 @@
 import type { VisualBuilderResource } from './en-US.js';
+import { externalFrFR } from './external.js';
 
 const frFR: VisualBuilderResource = {
   nav: {
@@ -20,6 +21,12 @@ const frFR: VisualBuilderResource = {
     fieldActions: {
       read: 'Voir',
       update: 'Modifier',
+    },
+    externalTableActions: {
+      read: 'Voir',
+    },
+    externalFieldActions: {
+      read: 'Voir',
     },
     section: 'Constructeur visuel',
     settings: {
@@ -1356,6 +1363,7 @@ const frFR: VisualBuilderResource = {
     printTitle: 'Imprimer l’enregistrement {{id}}',
     document: 'Document',
   },
+  external: externalFrFR,
 };
 
 export default frFR;

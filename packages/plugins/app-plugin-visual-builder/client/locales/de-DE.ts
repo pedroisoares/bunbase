@@ -1,4 +1,5 @@
 import type { VisualBuilderResource } from './en-US.js';
+import { externalDeDE } from './external.js';
 
 const deDE: VisualBuilderResource = {
   nav: {
@@ -20,6 +21,12 @@ const deDE: VisualBuilderResource = {
     fieldActions: {
       read: 'Ansehen',
       update: 'Bearbeiten',
+    },
+    externalTableActions: {
+      read: 'Ansehen',
+    },
+    externalFieldActions: {
+      read: 'Ansehen',
     },
     section: 'Visueller Builder',
     settings: {
@@ -1353,6 +1360,7 @@ const deDE: VisualBuilderResource = {
     printTitle: 'Datensatz {{id}} drucken',
     document: 'Dokument',
   },
+  external: externalDeDE,
 };
 
 export default deDE;

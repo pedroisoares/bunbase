@@ -13,6 +13,10 @@ import { MENTION_KIND } from '../shared/comments.js';
 import { ASSIGNMENT_KIND, RULE_KIND } from '../shared/rules.js';
 import type { AssignmentNotifier } from './rules/assignments.js';
 import { VisualBuilderDocuments } from './documents/service.js';
+import {
+  VisualBuilderExternalTables,
+  type ExternalTablesConfig,
+} from './external/service.js';
 import { VisualBuilderPages } from './pages/service.js';
 import type { VisualBuilderConfig } from './tables/rename.js';
 import { VisualBuilderWebhooks } from './webhooks/service.js';
@@ -47,6 +51,7 @@ export interface VisualBuilderServices {
   readonly comments: VisualBuilderComments;
   readonly publicForms: VisualBuilderPublicForms;
   readonly templates: VisualBuilderTemplates;
+  readonly external: VisualBuilderExternalTables;
 }
 
 /** The channel types that deliver e-mail. */
@@ -165,7 +170,21 @@ export function visualBuilderServices(
     () => app.config.get<VisualBuilderConfig>('visualBuilder')?.webhooks ?? {},
   );
   const templates = new VisualBuilderTemplates(tables, connection);
+  const external = new VisualBuilderExternalTables(
+    connection,
+    (name) => container.resolve(databaseManagerToken).connection(name),
+    (): ExternalTablesConfig => ({
+      connections:
+        app.config.get<ExternalTablesConfig['connections']>(
+          'database.connections',
+        ) ?? {},
+      allowed:
+        app.config.get<VisualBuilderConfig>('visualBuilder')
+          ?.externalConnections ?? [],
+    }),
+  );
   const services = {
+    external,
     templates,
     tables,
     records,

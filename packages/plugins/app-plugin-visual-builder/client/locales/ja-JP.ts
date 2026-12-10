@@ -1,4 +1,5 @@
 import type { VisualBuilderResource } from './en-US.js';
+import { externalJaJP } from './external.js';
 
 const jaJP: VisualBuilderResource = {
   nav: {
@@ -20,6 +21,12 @@ const jaJP: VisualBuilderResource = {
     fieldActions: {
       read: '表示',
       update: '編集',
+    },
+    externalTableActions: {
+      read: '表示',
+    },
+    externalFieldActions: {
+      read: '表示',
     },
     section: 'ビジュアルビルダー',
     settings: {
@@ -1328,6 +1335,7 @@ const jaJP: VisualBuilderResource = {
     printTitle: 'レコード {{id}} を印刷',
     document: 'ドキュメント',
   },
+  external: externalJaJP,
 };
 
 export default jaJP;

@@ -5,6 +5,7 @@ import { Link, Outlet } from 'react-router';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import { usePageViews } from '../api.js';
+import { useExternalDataTables } from '../external-api.js';
 
 function PageCards(): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -58,6 +59,41 @@ function PageCards(): ReactElement {
   );
 }
 
+/** The external tables the signed-in person may read, each opening read-only at `external/:table`; nothing when there are none. */
+function ExternalTableCards(): ReactElement | null {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const tables = useExternalDataTables();
+  if (!tables.data?.length) return null;
+  return (
+    <section className='space-y-3'>
+      <h2 className='text-base font-semibold'>{t('external.openTitle')}</h2>
+      <ul className='grid gap-3 sm:grid-cols-2'>
+        {tables.data.map((table) => (
+          <li key={table.name}>
+            <Link
+              to={`external/${encodeURIComponent(table.name)}`}
+              className='flex h-full items-start gap-3 rounded-lg border bg-card p-4 text-card-foreground hover:bg-muted/50'
+            >
+              <div className='min-w-0 flex-1'>
+                <p className='font-medium'>{table.title}</p>
+                {table.description ? (
+                  <p className='mt-1 text-sm text-muted-foreground'>
+                    {table.description}
+                  </p>
+                ) : null}
+              </div>
+              <ChevronRight
+                aria-hidden
+                className='mt-0.5 size-4 shrink-0 text-muted-foreground'
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** «Pages»: the builder's pages the signed-in person may open, with one opening over the list at `:page`. */
 export default function PagesIndexPage(): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -73,6 +109,7 @@ export default function PagesIndexPage(): ReactElement {
           </p>
         </header>
         <PageCards />
+        <ExternalTableCards />
       </section>
       <Outlet />
     </>

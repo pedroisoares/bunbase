@@ -72,6 +72,30 @@ describe('the «Visual builder» permission', () => {
         },
       })),
     });
+    expect(authz.resourceTypes.add).toHaveBeenCalledWith({
+      type: 'visualBuilder.externalTable',
+      actions: [
+        {
+          name: 'read',
+          title: {
+            key: 'access.externalTableActions.read',
+            ns: VISUAL_BUILDER_PACKAGE,
+          },
+        },
+      ],
+    });
+    expect(authz.resourceTypes.add).toHaveBeenCalledWith({
+      type: 'visualBuilder.externalField',
+      actions: [
+        {
+          name: 'read',
+          title: {
+            key: 'access.externalFieldActions.read',
+            ns: VISUAL_BUILDER_PACKAGE,
+          },
+        },
+      ],
+    });
   });
 
   it('is a server plugin with its routes and the provider that registers the permission', () => {

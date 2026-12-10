@@ -1,4 +1,5 @@
 import type { VisualBuilderResource } from './en-US.js';
+import { externalEsES } from './external.js';
 
 const esES: VisualBuilderResource = {
   nav: {
@@ -19,6 +20,12 @@ const esES: VisualBuilderResource = {
     fieldActions: {
       read: 'Ver',
       update: 'Editar',
+    },
+    externalTableActions: {
+      read: 'Ver',
+    },
+    externalFieldActions: {
+      read: 'Ver',
     },
     section: 'Constructor visual',
     settings: {
@@ -1339,6 +1346,7 @@ const esES: VisualBuilderResource = {
     printTitle: 'Imprimir el registro {{id}}',
     document: 'Documento',
   },
+  external: externalEsES,
 };
 
 export default esES;

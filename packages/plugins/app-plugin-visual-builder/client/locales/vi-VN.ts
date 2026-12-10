@@ -1,4 +1,5 @@
 import type { VisualBuilderResource } from './en-US.js';
+import { externalViVN } from './external.js';
 
 const viVN: VisualBuilderResource = {
   nav: {
@@ -20,6 +21,12 @@ const viVN: VisualBuilderResource = {
     fieldActions: {
       read: 'Xem',
       update: 'Sửa',
+    },
+    externalTableActions: {
+      read: 'Xem',
+    },
+    externalFieldActions: {
+      read: 'Xem',
     },
     section: 'Trình dựng trực quan',
     settings: {
@@ -1322,6 +1329,7 @@ const viVN: VisualBuilderResource = {
     printTitle: 'In bản ghi {{id}}',
     document: 'Tài liệu',
   },
+  external: externalViVN,
 };
 
 export default viVN;

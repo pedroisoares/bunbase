@@ -354,6 +354,19 @@ describe('GET /api/visualBuilder/me', () => {
       'visualBuilderListWebhookDeliveries',
       'visualBuilderListRecipients',
       'visualBuilderExportCode',
+      'visualBuilderListExternalConnections',
+      'visualBuilderListPhysicalTables',
+      'visualBuilderInspectExternalTable',
+      'visualBuilderListExternalTables',
+      'visualBuilderRegisterExternalTables',
+      'visualBuilderGetExternalTable',
+      'visualBuilderUpdateExternalTable',
+      'visualBuilderDeleteExternalTable',
+      'visualBuilderRefreshExternalTable',
+      'visualBuilderListExternalDataTables',
+      'visualBuilderGetExternalDataTable',
+      'visualBuilderListExternalRecords',
+      'visualBuilderGetExternalRecord',
     ]);
   });
 

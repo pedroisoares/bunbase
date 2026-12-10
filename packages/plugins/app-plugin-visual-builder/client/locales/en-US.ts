@@ -1,4 +1,5 @@
 import type { LocaleResource } from '@nocobase/i18n';
+import { externalEnUS, type ExternalStrings } from './external.js';
 
 const enUS = {
   nav: {
@@ -20,6 +21,12 @@ const enUS = {
     fieldActions: {
       read: 'View',
       update: 'Edit',
+    },
+    externalTableActions: {
+      read: 'View',
+    },
+    externalFieldActions: {
+      read: 'View',
     },
     section: 'Visual builder',
     settings: {
@@ -1324,6 +1331,8 @@ const enUS = {
     printTitle: 'Print record {{id}}',
     document: 'Document',
   },
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- isolated declarations need the type named
+  external: externalEnUS as ExternalStrings,
 };
 
 /**

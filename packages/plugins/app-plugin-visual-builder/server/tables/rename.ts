@@ -56,6 +56,11 @@ export interface VisualBuilderConfig {
   readonly allowFieldRename?: boolean;
   /** What webhooks may reach beyond public `https` addresses. */
   readonly webhooks?: WebhookPolicy;
+  /**
+   * The external connections whose tables the builder may show, each configured under `database.connections` with
+   * `schemaManagement: external`. None by default.
+   */
+  readonly externalConnections?: readonly string[];
 }
 
 /** Whether renaming fields is switched on: by the configuration, and never in production. */
