@@ -35,11 +35,57 @@ export function groupFields(table: TableView): FieldView[] {
   return table.fields.filter((field) => field.kind === 'choice');
 }
 
-/** The fields of `table` a chart may group its records by: its choice fields first, then yes or no, then dates. */
+/**
+ * The fields of `table` a chart may group its records by: its choice fields first, then yes or no, then dates, then
+ * its links, by the linked record, and its users.
+ */
 export function chartGroupFields(table: TableView): FieldView[] {
   const rank = (field: FieldView) =>
-    field.kind === 'choice' ? 0 : field.kind === 'boolean' ? 1 : 2;
-  return table.fields.filter(isChartGroup).sort((a, b) => rank(a) - rank(b));
+    field.kind === 'choice'
+      ? 0
+      : field.kind === 'boolean'
+        ? 1
+        : field.kind === 'link' || field.kind === 'user'
+          ? 3
+          : 2;
+  return table.fields
+    .filter(
+      (field) =>
+        isChartGroup(field) ||
+        field.kind === 'user' ||
+        (field.kind === 'link' && field.target !== undefined),
+    )
+    .sort((a, b) => rank(a) - rank(b));
+}
+
+/** A way a chart may group its records: by a field of its table, or through a link by a field of the linked table. */
+export interface ChartGroupOption {
+  /** The block's `groupBy`: `status`, or `place.city`. */
+  readonly value: string;
+  readonly field: FieldView;
+  readonly link?: FieldView;
+}
+
+/**
+ * Every way a chart of `table` may group its records: its own fields (`chartGroupFields`), then, for each link field
+ * whose table is among `linked`, each choice, yes or no, or date field of that table.
+ */
+export function chartGroupOptions(
+  table: TableView,
+  linked: readonly TableView[] = [],
+): ChartGroupOption[] {
+  return [
+    ...chartGroupFields(table).map((field) => ({ value: field.name, field })),
+    ...table.fields.flatMap((link) => {
+      const target =
+        link.kind === 'link'
+          ? linked.find((item) => item.name === link.target)
+          : undefined;
+      return (target?.fields ?? [])
+        .filter(isChartGroup)
+        .map((field) => ({ value: `${link.name}.${field.name}`, field, link }));
+    }),
+  ];
 }
 
 /** The fields of `table` a chart may split its groups by, other than `groupBy`. */
@@ -47,8 +93,9 @@ export function chartSeriesFields(
   table: TableView,
   groupBy: string | undefined,
 ): FieldView[] {
+  const own = groupBy?.split('.')[0];
   return table.fields.filter(
-    (field) => isChartSeries(field) && field.name !== groupBy,
+    (field) => isChartSeries(field) && field.name !== own,
   );
 }
 
@@ -77,10 +124,10 @@ export function chartMeasures(
 export function canChart(table: TableView, type: ChartType): boolean {
   if (type === 'scatter') return chartNumberFields(table).length >= 2;
   if (!chartHasGroups(type)) return true;
-  const groups = chartGroupFields(table);
+  const groups = chartGroupOptions(table);
   if (type === 'heatmap')
     return groups.some(
-      (group) => chartSeriesFields(table, group.name).length > 0,
+      (group) => chartSeriesFields(table, group.value).length > 0,
     );
   return groups.length > 0;
 }
@@ -97,6 +144,7 @@ export function retypeChart(
   block: PageBlock,
   table: TableView,
   type: ChartType,
+  linked: readonly TableView[] = [],
 ): PageBlock {
   const { groupBy: _groupBy, chart: before, ...rest } = block;
   const find = (name: string | undefined) =>
@@ -128,18 +176,18 @@ export function retypeChart(
       chart: { type, total, ...(goal === undefined ? {} : { goal }) },
     };
   }
-  const groups = chartGroupFields(table);
+  const groups = chartGroupOptions(table, linked);
   const usable = (name: string | undefined) =>
     type !== 'heatmap' || chartSeriesFields(table, name).length > 0;
   const group =
-    groups.find((item) => item.name === block.groupBy && usable(item.name)) ??
-    groups.find((item) => usable(item.name));
+    groups.find((item) => item.value === block.groupBy && usable(item.value)) ??
+    groups.find((item) => usable(item.value));
   const chart: BlockChart = { type, total };
   const bucket =
-    group && isTimeField(group) ? (before?.bucket ?? 'month') : undefined;
+    group && isTimeField(group.field) ? (before?.bucket ?? 'month') : undefined;
   let seriesBy: string | undefined;
   if (SERIES_CHART_TYPES.includes(type)) {
-    const options = chartSeriesFields(table, group?.name);
+    const options = chartSeriesFields(table, group?.value);
     seriesBy = options.find((item) => item.name === before?.seriesBy)?.name;
     if (seriesBy === undefined && type === 'heatmap')
       seriesBy = options[0]?.name;
@@ -147,7 +195,7 @@ export function retypeChart(
   return {
     ...rest,
     fields,
-    ...(group ? { groupBy: group.name } : {}),
+    ...(group ? { groupBy: group.value } : {}),
     chart: {
       ...chart,
       ...(bucket ? { bucket } : {}),

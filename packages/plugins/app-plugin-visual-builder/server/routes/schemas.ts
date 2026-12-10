@@ -212,6 +212,12 @@ const FieldName = z
   })
   .meta({ description: 'The field name, in camel case, such as `dueDate`.' });
 
+/** A field a chart groups by: its own (`status`), or one of the table a link field links to (`place.city`). */
+const ChartGroupName = z
+  .string()
+  .max(MAX_FIELD_NAME_LENGTH * 2 + 1)
+  .regex(/^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)?$/);
+
 const Title = z.string().trim().min(1).max(MAX_TITLE_LENGTH);
 const Description = z.string().trim().max(MAX_DESCRIPTION_LENGTH);
 const Choices = z
@@ -994,6 +1000,7 @@ export const RecordTotalsSchema: z.ZodType<RecordTotals> = z
       .array(
         z.object({
           value: z.string().nullable(),
+          series: z.string().nullable().optional(),
           count: z.number().int(),
           totals: z.record(z.string(), TotalValueSchema),
         }),
@@ -1003,6 +1010,10 @@ export const RecordTotalsSchema: z.ZodType<RecordTotals> = z
         description:
           'With `groupBy`, the same for each value of the field that a record holds, records without one as `null`.',
       }),
+    labels: z.record(z.string(), z.string()).optional().meta({
+      description:
+        'For groups of linked records or users, the name of each, by the value of its group.',
+    }),
   })
   .meta({ ref: 'VisualBuilderRecordTotals' });
 
@@ -1041,15 +1052,10 @@ export const TotalsQuery: z.ZodType<
     .meta({
       description: `The totals to work out, as \`kind.field\` separated by commas (\`sum.amount,max.dueOn\`), \`kind\` one of ${TOTAL_KINDS.map((kind) => `\`${kind}\``).join(', ')}. Without it, only how many records there are.`,
     }),
-  groupBy: z
-    .string()
-    .regex(/^[a-z][a-zA-Z0-9]*$/)
-    .max(MAX_FIELD_NAME_LENGTH)
-    .optional()
-    .meta({
-      description:
-        'A choice, yes or no, or date field to work out the same for each of its values; a date, or date and time, by the period `bucket`.',
-    }),
+  groupBy: ChartGroupName.optional().meta({
+    description:
+      'A choice, yes or no, date, link or user field to work out the same for each of its values, a date, or date and time, by the period `bucket`; or `link.field`, a choice, yes or no, or date field of the table the link field `link` links to, which the caller must be able to read. The linked records the caller may not read count together as `@unreadable`.',
+  }),
   bucket: z.enum(DATE_BUCKETS).optional().meta({
     description:
       'For a date, or date and time, `groupBy`: the period of each group, keyed `2026-12-10`, `2026-12`, `2026-Q4` or `2026`. Without it, the month.',
@@ -1267,9 +1273,9 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
       description:
         "For a related block, the link field of `table` that links to the page's table.",
     }),
-    groupBy: FieldName.optional().meta({
+    groupBy: ChartGroupName.optional().meta({
       description:
-        'For a kanban block, the choice field whose choices are its columns; required there. For a table block, the choice field its records are grouped by, each group with how many records it holds and its totals. For a chart block with groups, the choice, yes or no, or date field it groups the records by.',
+        'For a kanban block, the choice field whose choices are its columns; required there. For a table block, the choice field its records are grouped by, each group with how many records it holds and its totals. For a chart block with groups, the choice, yes or no, date, link or user field it groups the records by, `createdAt` and `updatedAt` included, or `link.field`, a choice, yes or no, or date field of the table a link field links to.',
     }),
     chart: z
       .strictObject({

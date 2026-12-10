@@ -436,3 +436,131 @@ test('a table block checks its groups, totals and row colours', async ({
     totals: { hours: 'sum', dueOn: 'max' },
   });
 });
+
+test('works out the totals of a chart through a link, as the caller may read the linked table', async ({
+  connection,
+}) => {
+  const tables = new VisualBuilderTables(() => connection);
+  const records = new VisualBuilderRecords(tables, () => connection);
+  await tables.apply({
+    type: 'createTable',
+    name: 'places',
+    title: 'Locais',
+    fields: [
+      { name: 'name', kind: 'text', title: 'Nome', required: true },
+      {
+        name: 'city',
+        kind: 'choice',
+        title: 'Cidade',
+        choices: ['Recife', 'Natal'],
+      },
+      {
+        name: 'budget',
+        kind: 'choice',
+        title: 'Verba',
+        choices: ['Alta', 'Baixa'],
+      },
+    ],
+  });
+  await tables.updateField('places', 'budget', { restricted: true });
+  await tables.apply({
+    type: 'createTable',
+    name: 'tickets',
+    title: 'Chamados',
+    fields: [
+      { name: 'title', kind: 'text', title: 'Título', required: true },
+      { name: 'place', kind: 'link', title: 'Local', target: 'places' },
+      { name: 'hours', kind: 'decimal', title: 'Horas' },
+    ],
+  });
+  const place = async (name: string, city: string, actor: string) =>
+    (await records.create('places', { name, city, budget: 'Alta' }, { actor }))
+      .id;
+  const sede = await place('Sede', 'Recife', 'u-ana');
+  const praia = await place('Praia', 'Recife', 'u-ana');
+  const centro = await place('Centro', 'Natal', 'u-bia');
+  for (const [title, at, hours] of [
+    ['A', sede, 2],
+    ['B', sede, 4],
+    ['C', praia, 6],
+    ['D', centro, 10],
+    ['E', null, 1],
+  ] as const)
+    await records.create(
+      'tickets',
+      { title, place: at, hours },
+      { actor: 'u-ana' },
+    );
+  const all = () => Promise.resolve({ hidden: new Set(['budget']) });
+
+  // By the linked record, named by its label.
+  const byPlace = await records.totals(
+    'tickets',
+    {},
+    [['hours', 'sum']],
+    'place',
+    {},
+    {},
+    all,
+  );
+  expect(byPlace.labels).toEqual({
+    [String(sede)]: 'Sede',
+    [String(praia)]: 'Praia',
+    [String(centro)]: 'Centro',
+  });
+  expect(byPlace.groups).toEqual(
+    expect.arrayContaining([
+      { value: String(sede), count: 2, totals: { 'sum.hours': 6 } },
+      { value: null, count: 1, totals: { 'sum.hours': 1 } },
+    ]),
+  );
+  // By a field of the linked table: the places of one city gathered, an average worked out again over them.
+  const byCity = await records.totals(
+    'tickets',
+    {},
+    [
+      ['hours', 'avg'],
+      ['id', 'count'],
+    ],
+    'place.city',
+    {},
+    {},
+    all,
+  );
+  expect(byCity.groups).toEqual(
+    expect.arrayContaining([
+      { value: 'Recife', count: 3, totals: { 'avg.hours': 4, 'count.id': 3 } },
+      { value: 'Natal', count: 1, totals: { 'avg.hours': 10, 'count.id': 1 } },
+      { value: null, count: 1, totals: { 'avg.hours': 1, 'count.id': 1 } },
+    ]),
+  );
+  expect(byCity.groups).toHaveLength(3);
+  // At the own level only the caller's places are named; the others count together, unnamed.
+  const own = await records.totals(
+    'tickets',
+    {},
+    [['id', 'count']],
+    'place.city',
+    {},
+    {},
+    () => Promise.resolve({ owner: 'u-ana', hidden: new Set(['budget']) }),
+  );
+  expect(own.groups).toEqual(
+    expect.arrayContaining([
+      { value: 'Recife', count: 3, totals: { 'count.id': 3 } },
+      { value: '@unreadable', count: 1, totals: { 'count.id': 1 } },
+    ]),
+  );
+  // A linked table the caller may not read, or a restricted field of it, is refused like one that does not exist.
+  expect(
+    await failure(records.totals('tickets', {}, [], 'place.city')),
+  ).toEqual(['INVALID_INPUT', 'groupBy']);
+  expect(
+    await failure(
+      records.totals('tickets', {}, [], 'place.budget', {}, {}, all),
+    ),
+  ).toEqual(['INVALID_INPUT', 'groupBy']);
+  expect(
+    await failure(records.totals('tickets', {}, [], 'title.city', {}, {}, all)),
+  ).toEqual(['INVALID_INPUT', 'groupBy']);
+});

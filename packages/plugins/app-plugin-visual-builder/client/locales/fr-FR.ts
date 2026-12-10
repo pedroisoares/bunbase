@@ -1149,6 +1149,8 @@ const frFR: VisualBuilderResource = {
       scatter: 'Nuage de points',
     },
     groupBy: 'Regrouper par',
+    linkedGroup: 'Via {{link}}',
+    unreadable: 'Sans accès',
     bucket: 'Période',
     buckets: {
       day: 'Jour',

@@ -31,7 +31,7 @@ import type { FieldView, TableView } from '../../shared/tables.js';
 import {
   blockFieldOptions,
   canChart,
-  chartGroupFields,
+  chartGroupOptions,
   chartMeasures,
   chartNumberFields,
   chartSeriesFields,
@@ -44,6 +44,7 @@ import {
   toggledField,
   type IncomingLink,
 } from '../lib/page-draft.js';
+import { useTableViews } from '../api.js';
 import { ButtonsEditor } from './buttons-editor.js';
 import { RowColorsEditor } from './row-colors-editor.js';
 import { BlockFilterEditor, ViewsEditor } from './record-query.js';
@@ -680,8 +681,16 @@ function ChartSettings(props: {
   const { block, table } = props;
   const chart: BlockChart = block.chart ?? { type: 'number', total: 'count' };
   const measures = chartMeasures(table, chart.type);
-  const groups = chartGroupFields(table);
-  const group = groups.find((field) => field.name === block.groupBy);
+  // The tables the link fields link to, whose fields a chart may also group by: tickets by the city of their place.
+  const linked = useTableViews([
+    ...new Set(
+      table.fields.flatMap((field) =>
+        field.kind === 'link' && field.target ? [field.target] : [],
+      ),
+    ),
+  ]);
+  const groups = chartGroupOptions(table, linked);
+  const group = groups.find((option) => option.value === block.groupBy)?.field;
   const seriesOptions = chartSeriesFields(table, block.groupBy);
   const numbers = chartNumberFields(table);
   const label = (field: FieldView, total: TotalKind) =>
@@ -704,7 +713,12 @@ function ChartSettings(props: {
           value={chart.type}
           onChange={(event) =>
             props.onChange(
-              retypeChart(block, table, event.target.value as ChartType),
+              retypeChart(
+                block,
+                table,
+                event.target.value as ChartType,
+                linked,
+              ),
             )
           }
         >
@@ -777,15 +791,34 @@ function ChartSettings(props: {
                   { ...block, groupBy: event.target.value },
                   table,
                   chart.type,
+                  linked,
                 ),
               )
             }
           >
-            {groups.map((field) => (
-              <option key={field.name} value={field.name}>
-                {fieldTitle(field, t)}
-              </option>
-            ))}
+            {groups
+              .filter((option) => !option.link)
+              .map(({ value, field }) => (
+                <option key={value} value={value}>
+                  {fieldTitle(field, t)}
+                </option>
+              ))}
+            {table.fields
+              .filter((link) => groups.some((option) => option.link === link))
+              .map((link) => (
+                <optgroup
+                  key={link.name}
+                  label={t('charts.linkedGroup', { link: link.title })}
+                >
+                  {groups
+                    .filter((option) => option.link === link)
+                    .map(({ value, field }) => (
+                      <option key={value} value={value}>
+                        {`${link.title} › ${fieldTitle(field, t)}`}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
           </select>
         </label>
       ) : null}

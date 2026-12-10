@@ -140,6 +140,34 @@ describe('chart blocks', () => {
     });
   });
 
+  it('ranks the linked records or people a chart groups by, the largest first and the rest as Other', () => {
+    const groups = Array.from({ length: 25 }, (_, index) => ({
+      value: String(index + 1),
+      count: index + 1,
+      totals: { 'count.id': index + 1 },
+    }));
+    const data = chartData(
+      {
+        count: 325,
+        totals: {},
+        groups: [
+          ...groups,
+          { value: '@unreadable', count: 2, totals: { 'count.id': 2 } },
+        ],
+      },
+      'count.id',
+      { name: 'place', kind: 'link' },
+      undefined,
+      undefined,
+      true,
+    );
+    expect(data.categories.slice(0, 3)).toEqual(['25', '24', '23']);
+    expect(data.categories).toHaveLength(20);
+    expect(data.categories.at(-1)).toBe(OTHER);
+    // 1 to 6, and the 2 records of the places the viewer may not read.
+    expect(data.series[0]?.values.at(-1)).toBe(21 + 2);
+  });
+
   it('keeps five series, the rest added up as Other when the total adds up', () => {
     const data = {
       categories: ['a'],

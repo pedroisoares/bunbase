@@ -139,11 +139,34 @@ export function renamePageBlocks(
   pageTable: string,
   blocks: readonly PageBlock[],
   rename: FieldRename,
+  links: LinkTargets = () => new Map(),
 ): PageBlock[] {
   const { from, to } = rename;
   return blocks.map((block) => {
     const shown = block.kind === 'related' ? block.table : pageTable;
+    // A chart grouped by a field of a linked table names that field after its link: `place.city`.
+    const [link, inner] = block.groupBy?.split('.') ?? [];
+    if (
+      block.kind === 'chart' &&
+      inner !== undefined &&
+      links(pageTable).get(link ?? '') === rename.table &&
+      inner === from
+    ) {
+      const renamed = { ...block, groupBy: `${link ?? ''}.${to}` };
+      return shown === rename.table
+        ? renamePageBlocks(pageTable, [renamed], rename)[0]
+        : renamed;
+    }
     if (shown !== rename.table) return block;
+    if (block.kind === 'chart' && inner !== undefined && link === from)
+      return {
+        ...renamePageBlocks(
+          pageTable,
+          [{ ...block, groupBy: undefined }],
+          rename,
+        )[0],
+        groupBy: `${to}.${inner}`,
+      };
     return {
       ...block,
       fields: block.fields.map((name) => (name === from ? to : name)),
@@ -519,7 +542,12 @@ async function rewriteReferences(
   const pages = tx.repository(PAGES_COLLECTION);
   for (const row of await pages.findMany({})) {
     const blocks = json<PageBlock[]>(row.blocks) ?? [];
-    const next = renamePageBlocks(text(row.builderTable), blocks, rename);
+    const next = renamePageBlocks(
+      text(row.builderTable),
+      blocks,
+      rename,
+      links,
+    );
     if (same(blocks, next)) continue;
     await pages.updateOne({
       filter: { name: row.name } as never,

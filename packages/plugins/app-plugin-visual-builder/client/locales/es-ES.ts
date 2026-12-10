@@ -1133,6 +1133,8 @@ const esES: VisualBuilderResource = {
       scatter: 'Dispersión',
     },
     groupBy: 'Agrupar por',
+    linkedGroup: 'A través de {{link}}',
+    unreadable: 'Sin acceso',
     bucket: 'Periodo',
     buckets: {
       day: 'Día',

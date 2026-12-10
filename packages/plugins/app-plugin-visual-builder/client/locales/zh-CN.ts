@@ -1056,6 +1056,8 @@ const zhCN: VisualBuilderResource = {
       scatter: '散点图',
     },
     groupBy: '分组依据',
+    linkedGroup: '通过 {{link}}',
+    unreadable: '无权访问',
     bucket: '周期',
     buckets: {
       day: '日',

@@ -9,7 +9,7 @@ import {
   type ChartType,
   type DateBucket,
 } from './pages.js';
-import type { FieldView } from './tables.js';
+import type { FieldView, TableView } from './tables.js';
 
 /** The points of a scatter chart: the two values of each record, the most recent first, and how many records hold both. */
 export interface ChartPoints {
@@ -215,3 +215,59 @@ export function chartFitsTotal(
     return false;
   return true;
 }
+
+/** The field kinds of the page's own table a chart groups by beside `CHART_GROUP_KINDS`: a link, by the linked record, and a user. */
+export const CHART_RECORD_GROUP_KINDS = ['link', 'user'] as const;
+
+/**
+ * What a chart groups its records by: a field of its own table, or, through a link field (`link`), a field of the
+ * linked table, written `link.field`, so a chart of tickets shows them by the city of their place.
+ */
+export interface ChartGroup {
+  /** The link field of the chart's own table the group reads through. */
+  readonly link?: Pick<FieldView, 'kind' | 'name' | 'target'>;
+  /** The field the records are grouped by: of the chart's table, or of the linked table. */
+  readonly field: FieldView;
+}
+
+/**
+ * The group `groupBy` names on `table`: a choice, yes or no, date, link or user field of its own, or `link.field`, a
+ * choice, yes or no, or date field of the table a link field links to, which `targetOf` gives when the reader may read
+ * it; a sentence saying why when it names none.
+ */
+export function resolveChartGroup(
+  table: Pick<TableView, 'fields'>,
+  groupBy: string,
+  targetOf: (table: string) => Pick<TableView, 'fields' | 'title'> | undefined,
+): ChartGroup | string {
+  const [own, inner, ...more] = groupBy.split('.');
+  const field = table.fields.find((item) => item.name === own);
+  if (inner === undefined) {
+    if (
+      field &&
+      (isChartGroup(field) ||
+        (CHART_RECORD_GROUP_KINDS as readonly string[]).includes(field.kind))
+    )
+      return { field };
+    return `The table has no choice, yes or no, date, link or user field "${groupBy}".`;
+  }
+  if (more.length || field?.kind !== 'link' || !field.target)
+    return `The table has no link field "${own ?? ''}" to group by a field of the table it links to.`;
+  const target = targetOf(field.target);
+  if (!target) return `The linked table "${field.target}" cannot be read.`;
+  const linked = target.fields.find((item) => item.name === inner);
+  if (!linked || !isChartGroup(linked))
+    return `The linked table "${field.target}" has no choice, yes or no, or date field "${inner}".`;
+  return { link: field, field: linked };
+}
+
+/** Whether the groups of `group` have no order of their own, so a chart ranks them by their totals. */
+export function isRankedGroup(group: ChartGroup): boolean {
+  return (
+    group.link === undefined &&
+    (CHART_RECORD_GROUP_KINDS as readonly string[]).includes(group.field.kind)
+  );
+}
+
+/** The value of a group of linked records the reader may not read: they are counted together, unnamed. */
+export const UNREADABLE_GROUP = '@unreadable';

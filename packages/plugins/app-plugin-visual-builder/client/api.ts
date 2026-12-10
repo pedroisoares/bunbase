@@ -324,10 +324,14 @@ export const RECORDS_PAGE_SIZE = 20;
 const dataKey = (table: string) => ['visualBuilder', 'tables', table, 'data'];
 
 /** Reads `GET /api/visualBuilder/data/{table}`: the fields, and what the caller may do with the records. */
-export function useDataTable(name: string): UseQueryResult<DataTableView> {
+export function useDataTable(
+  name: string,
+  enabled = true,
+): UseQueryResult<DataTableView> {
   const api = useApiClient();
   return useQuery({
     queryKey: [...dataKey(name), 'table'],
+    enabled,
     queryFn: async () =>
       (
         await api.request<{ data: DataTableView }>({

@@ -1119,6 +1119,8 @@ const enUS = {
       scatter: 'Scatter',
     },
     groupBy: 'Group by',
+    linkedGroup: 'Through {{link}}',
+    unreadable: 'No access',
     bucket: 'Period',
     buckets: {
       day: 'Day',

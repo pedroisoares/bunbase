@@ -1116,6 +1116,8 @@ const viVN: VisualBuilderResource = {
       scatter: 'Phân tán',
     },
     groupBy: 'Nhóm theo',
+    linkedGroup: 'Qua {{link}}',
+    unreadable: 'Không có quyền truy cập',
     bucket: 'Kỳ',
     buckets: {
       day: 'Ngày',

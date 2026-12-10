@@ -3,9 +3,12 @@ import { useMemo, type ReactElement, type ReactNode } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
-  isChartGroup,
+  UNREADABLE_GROUP,
   isChartSeries,
+  isRankedGroup,
   isTimeField,
+  resolveChartGroup,
+  type ChartGroup,
 } from '../../shared/charts.js';
 import type { DataTableView } from '../../shared/data.js';
 import { totalKey } from '../../shared/list-format.js';
@@ -16,7 +19,7 @@ import {
   type PageBlock,
 } from '../../shared/pages.js';
 import type { FieldView } from '../../shared/tables.js';
-import { useChartPoints, useRecordTotals } from '../api.js';
+import { useChartPoints, useDataTable, useRecordTotals } from '../api.js';
 import {
   OTHER,
   chartData,
@@ -93,15 +96,54 @@ export function ChartBlock(props: {
       missing
     );
   }
+  return (
+    <Grouped table={table} block={block} chart={chart} missing={missing} />
+  );
+}
+
+/**
+ * A chart of totals once its group is known: a field of the page's table, or of the table a link field links to,
+ * read as the viewer may read it, so a field of a linked table they may not read leaves the chart blank.
+ */
+function Grouped(props: {
+  readonly table: DataTableView;
+  readonly block: PageBlock;
+  readonly chart: BlockChart;
+  readonly missing: ReactElement;
+}): ReactElement {
+  const { block, chart, table } = props;
+  const [linkName, inner] = block.groupBy?.split('.') ?? [];
+  const target =
+    inner === undefined
+      ? undefined
+      : table.fields.find((item) => item.name === linkName)?.target;
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const linked = useDataTable(target ?? '', target !== undefined);
+  if (target !== undefined && linked.isPending)
+    return (
+      <BlockCard title={block.title}>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('page.loading')}
+        </p>
+      </BlockCard>
+    );
+  const find = (name: string | undefined) =>
+    table.fields.find((item) => item.name === name);
   const field = find(block.fields[0]);
-  const group = find(block.groupBy);
+  const resolved =
+    block.groupBy === undefined
+      ? undefined
+      : resolveChartGroup(table, block.groupBy, (name) =>
+          name === target ? linked.data : undefined,
+        );
+  const group = typeof resolved === 'object' ? resolved : undefined;
   const series =
     chart.seriesBy === undefined ? undefined : find(chart.seriesBy);
   const ready =
     !!field &&
-    (!chartHasGroups(chart.type) || (!!group && isChartGroup(group))) &&
+    (!chartHasGroups(chart.type) || !!group) &&
     (chart.seriesBy === undefined || (!!series && isChartSeries(series)));
-  if (!ready) return missing;
+  if (!ready) return props.missing;
   return (
     <Totals
       table={table}
@@ -120,7 +162,7 @@ function Totals(props: {
   readonly block: PageBlock;
   readonly chart: BlockChart;
   readonly field: FieldView;
-  readonly group: FieldView | undefined;
+  readonly group: ChartGroup | undefined;
   readonly series: FieldView | undefined;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
@@ -129,14 +171,15 @@ function Totals(props: {
   const title = useFieldTitle();
   const palette = usePalette();
   const periodName = usePeriodName();
-  const { block, chart, field, group, series, table } = props;
+  const { block, chart, field, series, table } = props;
+  const group = props.group?.field;
   const bucket =
     group && isTimeField(group) ? (chart.bucket ?? 'month') : undefined;
   const totals = useRecordTotals(
     table.name,
     { conditions: block.filter ?? [] },
     { [field.name]: chart.total },
-    group?.name,
+    props.group ? block.groupBy : undefined,
     true,
     {
       ...(bucket ? { bucket } : {}),
@@ -170,7 +213,10 @@ function Totals(props: {
   const label = (key: string | null | undefined, role: 'group' | 'series') => {
     const of = role === 'group' ? group : series;
     if (key === OTHER) return t('charts.other');
+    if (key === UNREADABLE_GROUP) return t('charts.unreadable');
     if (key === null || key === undefined) return t('kanban.noValue');
+    if (role === 'group' && totals.data?.labels?.[key] !== undefined)
+      return totals.data.labels[key];
     if (of?.kind === 'boolean')
       return t(key === 'true' ? 'records.yes' : 'records.no');
     if (role === 'group' && bucket) return periodName(key, bucket);
@@ -257,7 +303,14 @@ function Totals(props: {
     if (!group) return null;
     const additive = isAdditive(chart.total);
     const folded = foldSeries(
-      chartData(totals.data, key, group, bucket, series),
+      chartData(
+        totals.data,
+        key,
+        group,
+        bucket,
+        series,
+        props.group ? isRankedGroup(props.group) : false,
+      ),
       additive,
     );
     const table = (

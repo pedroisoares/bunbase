@@ -1122,6 +1122,8 @@ const jaJP: VisualBuilderResource = {
       scatter: '散布図',
     },
     groupBy: 'グループ化',
+    linkedGroup: '{{link}} 経由',
+    unreadable: 'アクセス権なし',
     bucket: '期間',
     buckets: {
       day: '日',
