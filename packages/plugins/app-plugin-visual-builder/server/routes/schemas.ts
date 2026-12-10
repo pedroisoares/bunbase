@@ -1151,7 +1151,7 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
   .strictObject({
     kind: z.enum(BLOCK_KINDS).meta({
       description:
-        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block, `related` lists the records of `table` whose link field `via` links to that record, `kanban` shows the records as cards in a column per choice of the choice field `groupBy`, and moving a card changes that field.',
+        '`table` lists the records with the fields as columns, `form` adds a record with the fields, `details` shows the fields of the record selected in a table block, `related` lists the records of `table` whose link field `via` links to that record, `kanban` shows the records as cards in a column per choice of the choice field `groupBy`, and moving a card changes that field, and `calendar` shows the records on a month calendar on the day of the date field `dateField`, and moving a record to another day changes that field.',
     }),
     title: Title.optional(),
     table: TableName.optional().meta({
@@ -1164,6 +1164,10 @@ export const PageBlockSchema: z.ZodType<PageBlock> = z
     groupBy: FieldName.optional().meta({
       description:
         'For a kanban block, the choice field whose choices are its columns; required there. For a table block, the choice field its records are grouped by, each group with how many records it holds and its totals.',
+    }),
+    dateField: FieldName.optional().meta({
+      description:
+        'For a calendar block, the date, or date and time, field that places each record on a day; required there.',
     }),
     totals: z.record(BlockFieldName, z.enum(TOTAL_KINDS)).optional().meta({
       description:
@@ -1715,6 +1719,11 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             blocks: z.number().int(),
           }),
           z.object({
+            code: z.literal('calendarAsTable'),
+            page: z.string(),
+            blocks: z.number().int(),
+          }),
+          z.object({
             code: z.literal('listFormatLeftOut'),
             page: z.string(),
             blocks: z.number().int(),
@@ -1763,7 +1772,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the kanban blocks it exports as table blocks (`kanbanAsTable`), the groups, totals and row colours of its table blocks (`listFormatLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the kanban blocks it exports as table blocks (`kanbanAsTable`), the calendar blocks it exports as table blocks (`calendarAsTable`), the groups, totals and row colours of its table blocks (`listFormatLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });

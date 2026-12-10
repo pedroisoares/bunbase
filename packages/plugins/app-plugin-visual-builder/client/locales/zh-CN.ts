@@ -643,6 +643,10 @@ const zhCN: VisualBuilderResource = {
     groupRows: '行分组依据',
     groupRowsHint: '按每个选项分组列出记录，每组显示数量和合计。',
     noGroups: '不分组',
+    noDateField: '该表还没有可用于放置记录的日期字段。',
+    dateField: '日期依据',
+    dateFieldHint:
+      '日期或日期时间字段：每条记录显示在其所在的日期，移到另一天即会更改它（日期时间保留时刻）。',
     noChoiceField: '该表还没有可用于分组的选项字段。',
     groupBy: '分列依据',
     groupByHint:
@@ -713,6 +717,7 @@ const zhCN: VisualBuilderResource = {
     },
     counts: '显示每个视图的记录数',
     kinds: {
+      calendar: '日历',
       kanban: '看板',
       related: '关联记录',
       table: '表格',
@@ -720,6 +725,7 @@ const zhCN: VisualBuilderResource = {
       details: '详情',
     },
     hints: {
+      calendar: '按日期在月历上显示记录；将记录拖到另一天即可更改',
       kanban: '按选项分列以卡片显示记录；拖动卡片即可更改',
       related: '列出另一张表中关联到所选记录的记录',
       table: '列出记录，可选中一行',
@@ -913,6 +919,7 @@ const zhCN: VisualBuilderResource = {
       '页面 {{page}} 在 {{blocks}} 个表格区块中使用了分组、合计或行颜色；导出的页面列出记录时不包含这些。',
     formulasLeftOut:
       '«{{table}}» 的计算字段（{{fields}}）会连同其值导出，但生成的代码不会计算它们。',
+    calendarAsTable: '页面 {{page}} 的 {{blocks}} 个日历区块将导出为表格区块。',
     kanbanAsTable: '页面 {{page}} 有 {{blocks}} 个看板块，导出为表格块。',
     usersAsText:
       '«{{table}}» 的用户字段（{{fields}}）变为保存用户 ID 的文本；生成的代码不校验用户，也不通知用户。',
@@ -967,6 +974,15 @@ const zhCN: VisualBuilderResource = {
     mentionChoose: '— 选择要提及的人 —',
     mentionNone: '— 没有找到可以读取此表的人 —',
     mentionUnavailable: '— 无法列出人员 —',
+  },
+  calendar: {
+    noField: '此日历按你看不到或已不存在的字段放置记录。',
+    previous: '上个月',
+    next: '下个月',
+    today: '今天',
+    add: '在 {{day}} 添加记录',
+    more_one: '本月还有 {{count}} 条记录未显示；请用条件缩小区块范围。',
+    more_other: '本月还有 {{count}} 条记录未显示；请用条件缩小区块范围。',
   },
   kanban: {
     noField: '此看板按一个你看不到或已不存在的字段分组。',

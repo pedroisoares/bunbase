@@ -106,6 +106,36 @@ function exported() {
 }
 
 describe('generateExport', () => {
+  it('exports a calendar block as a table block, and says so', () => {
+    const { files, warnings } = generateExport({
+      module: 'loanDesk',
+      title: 'Empréstimos',
+      tables: [loans],
+      pages: [
+        {
+          ...desk,
+          blocks: [
+            {
+              kind: 'calendar',
+              dateField: 'dueDate',
+              fields: ['borrower'],
+            },
+          ],
+        },
+      ],
+      rules: 0,
+      now: new Date('2026-11-30T14:05:00Z'),
+    });
+    const page = files.find((file) => file.path.endsWith('/loan-desk.tsx'));
+    expect(page?.content).toContain("kind: 'table',");
+    expect(page?.content).not.toContain('calendar');
+    expect(warnings).toContainEqual({
+      code: 'calendarAsTable',
+      page: 'Balcão',
+      blocks: 1,
+    });
+  });
+
   it('writes a migration per table, the server and client modules and the instructions', () => {
     const { files } = exported();
     expect(files.map((file) => file.path)).toEqual([

@@ -98,10 +98,11 @@ export function recordValuesOf(
   return { values, invalid };
 }
 
-/** The form's starting values: the record's, or each field's default for a new record. */
+/** The form's starting values: the record's, or for a new record `initial`'s and each other field's default. */
 export function inputsOf(
   fields: readonly FieldView[],
   record?: BuilderRecord,
+  initial?: Readonly<Record<string, RecordValue>>,
 ): Record<string, InputValue> {
   // A new record starts with each field's default, so the person sees and may change it before saving.
   const now = new Date();
@@ -112,9 +113,11 @@ export function inputsOf(
         field,
         record
           ? record[field.name]
-          : field.defaultValue
-            ? defaultValueAt(field.defaultValue, now)
-            : undefined,
+          : initial && field.name in initial
+            ? initial[field.name]
+            : field.defaultValue
+              ? defaultValueAt(field.defaultValue, now)
+              : undefined,
       ),
     ]),
   );
