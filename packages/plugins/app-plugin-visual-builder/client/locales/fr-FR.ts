@@ -791,6 +791,7 @@ const frFR: VisualBuilderResource = {
     },
     counts: 'Afficher le nombre d’enregistrements de chaque vue',
     kinds: {
+      chart: 'Graphique',
       calendar: 'Calendrier',
       kanban: 'Kanban',
       related: 'Enregistrements liés',
@@ -799,6 +800,8 @@ const frFR: VisualBuilderResource = {
       details: 'Détails',
     },
     hints: {
+      chart:
+        'Un total des enregistrements, en un nombre ou une barre par choix ; des graphiques côte à côte forment un tableau de bord',
       calendar:
         'Les enregistrements sur un calendrier mensuel selon une date ; glissez un enregistrement vers un autre jour pour le modifier',
       kanban:
@@ -1001,6 +1004,8 @@ const frFR: VisualBuilderResource = {
       'La page {{page}} groupe les enregistrements, affiche des totaux ou colore des lignes dans {{blocks}} bloc(s) de tableau ; les pages exportées listent les enregistrements sans cela.',
     formulasLeftOut:
       'Les champs calculés de «{{table}}» ({{fields}}) sont exportés avec leurs valeurs, mais le code généré ne les calcule pas.',
+    chartsLeftOut:
+      'La page {{page}} affiche {{blocks}} bloc(s) graphique, que la page exportée laisse de côté.',
     calendarAsTable:
       'La page {{page}} affiche {{blocks}} bloc(s) calendrier, exporté(s) comme blocs tableau.',
     kanbanAsTable:
@@ -1063,6 +1068,25 @@ const frFR: VisualBuilderResource = {
     mentionChoose: '— Choisir qui mentionner —',
     mentionNone: '— Personne qui lit cette table —',
     mentionUnavailable: '— Impossible de lister les personnes —',
+  },
+  charts: {
+    noField:
+      "Ce graphique affiche un champ que vous ne voyez pas, ou qui n'existe plus.",
+    recordCount: "Nombre d'enregistrements",
+    type: 'Afficher comme',
+    measure: 'Total',
+    barsBy: 'Une barre par choix de',
+    types: {
+      number: 'Un nombre',
+      bars: 'Barres',
+    },
+    totals: {
+      sum: 'Somme de {{field}}',
+      avg: 'Moyenne de {{field}}',
+      min: '{{field}} minimum',
+      max: '{{field}} maximum',
+      count: 'Enregistrements avec {{field}}',
+    },
   },
   calendar: {
     noField:

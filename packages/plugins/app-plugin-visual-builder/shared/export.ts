@@ -52,6 +52,12 @@ export type ExportWarning =
       readonly page: string;
       readonly blocks: number;
     }
+  /** The chart blocks of a page, which the exported pages leave out. */
+  | {
+      readonly code: 'chartsLeftOut';
+      readonly page: string;
+      readonly blocks: number;
+    }
   /** The calendar blocks of a page, which the exported pages show as table blocks. */
   | {
       readonly code: 'calendarAsTable';

@@ -36,6 +36,16 @@ export function dateFields(table: TableView): FieldView[] {
  * by the table's first date field and names each by the first other field.
  */
 export function newBlock(kind: BlockKind, table: TableView): PageBlock {
+  // A chart starts by counting the records, in a bar per choice of the first choice field when the table has one.
+  if (kind === 'chart') {
+    const [group] = groupFields(table);
+    return {
+      kind,
+      fields: ['id'],
+      chart: { type: group ? 'bars' : 'number', total: 'count' },
+      ...(group ? { groupBy: group.name } : {}),
+    };
+  }
   if (kind === 'calendar') {
     const [date] = dateFields(table);
     return {

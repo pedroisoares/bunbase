@@ -780,6 +780,7 @@ const ptBR: VisualBuilderResource = {
     },
     counts: 'Mostrar quantos registros cada visão tem',
     kinds: {
+      chart: 'Gráfico',
       calendar: 'Calendário',
       kanban: 'Kanban',
       related: 'Registros ligados',
@@ -788,6 +789,8 @@ const ptBR: VisualBuilderResource = {
       details: 'Detalhes',
     },
     hints: {
+      chart:
+        'Um total dos registros, como um número ou uma barra por opção; gráficos lado a lado formam um painel',
       calendar:
         'Os registros num calendário mensal por uma data; arraste um registro para outro dia para alterá-lo',
       kanban:
@@ -988,6 +991,8 @@ const ptBR: VisualBuilderResource = {
       'A página {{page}} agrupa registros, mostra totais ou pinta linhas em {{blocks}} bloco(s) de tabela; as páginas exportadas listam os registros sem isso.',
     formulasLeftOut:
       'Os campos calculados de «{{table}}» ({{fields}}) são exportados com seus valores, mas o código gerado não os calcula.',
+    chartsLeftOut:
+      'A página {{page}} mostra {{blocks}} bloco(s) de gráfico, que a página exportada deixa de fora.',
     calendarAsTable:
       'A página {{page}} mostra {{blocks}} bloco(s) de calendário, exportado(s) como blocos de tabela.',
     kanbanAsTable:
@@ -1049,6 +1054,25 @@ const ptBR: VisualBuilderResource = {
     mentionChoose: '— Escolha quem mencionar —',
     mentionNone: '— Ninguém que vê esta tabela foi encontrado —',
     mentionUnavailable: '— Não é possível listar pessoas —',
+  },
+  charts: {
+    noField:
+      'Este gráfico mostra um campo que você não pode ver, ou que não existe mais.',
+    recordCount: 'Número de registros',
+    type: 'Mostrar como',
+    measure: 'Total',
+    barsBy: 'Uma barra por opção de',
+    types: {
+      number: 'Um número',
+      bars: 'Barras',
+    },
+    totals: {
+      sum: 'Soma de {{field}}',
+      avg: 'Média de {{field}}',
+      min: 'Menor {{field}}',
+      max: 'Maior {{field}}',
+      count: 'Registros com {{field}}',
+    },
   },
   calendar: {
     noField:
