@@ -236,6 +236,8 @@ export function normalizeValue(
   raw: unknown,
 ): ExternalValue {
   if (raw === null || raw === undefined) return null;
+  // A MySQL zero date, such as 0000-00-00 00:00:00, reaches us as an invalid Date: it names no day, so it shows empty.
+  if (raw instanceof Date && Number.isNaN(raw.getTime())) return null;
   switch (field.kind) {
     case 'boolean':
       if (typeof raw === 'boolean') return raw;
