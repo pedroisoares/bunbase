@@ -209,7 +209,11 @@ export const externalEnUS = {
     },
   },
   exportLeftOut:
-    'The page {{page}} shows external tables in {{blocks}} block(s), which are not exported.',
+    'The page {{page}} shows {{blocks}} external block(s) that are not exported: their table is no longer registered, or they list records by a restricted or hidden column.',
+  exportReadOnly:
+    'The external table {{table}} is exported for reading only: the generated code does not write its records, nor limit a role to the records it owns.',
+  exportRestricted:
+    'The restricted columns of the external table {{table}} ({{fields}}) are not exported.',
   block: {
     table: 'External table',
     via: 'List only the records whose',
@@ -570,7 +574,11 @@ export const externalPtBR: ExternalLocale = {
     },
   },
   exportLeftOut:
-    'A página {{page}} mostra tabelas externas em {{blocks}} bloco(s), que não são exportados.',
+    'A página {{page}} tem {{blocks}} bloco(s) externo(s) que não são exportados: a tabela deles não está mais cadastrada, ou eles listam os registros por uma coluna restrita ou oculta.',
+  exportReadOnly:
+    'A tabela externa {{table}} é exportada só para leitura: o código gerado não grava os registros dela nem limita um papel aos registros de que é dono.',
+  exportRestricted:
+    'As colunas restritas da tabela externa {{table}} ({{fields}}) não são exportadas.',
   block: {
     table: 'Tabela externa',
     via: 'Listar só os registros cujo',
@@ -926,7 +934,11 @@ export const externalEsES: ExternalLocale = {
     },
   },
   exportLeftOut:
-    'La página {{page}} muestra tablas externas en {{blocks}} bloque(s), que no se exportan.',
+    'La página {{page}} tiene {{blocks}} bloque(s) externo(s) que no se exportan: su tabla ya no está registrada, o listan los registros por una columna restringida u oculta.',
+  exportReadOnly:
+    'La tabla externa {{table}} se exporta solo para lectura: el código generado no escribe sus registros ni limita un rol a los registros de los que es dueño.',
+  exportRestricted:
+    'Las columnas restringidas de la tabla externa {{table}} ({{fields}}) no se exportan.',
   block: {
     table: 'Tabla externa',
     via: 'Listar solo los registros cuyo',
@@ -1283,7 +1295,11 @@ export const externalFrFR: ExternalLocale = {
     },
   },
   exportLeftOut:
-    'La page {{page}} affiche des tables externes dans {{blocks}} bloc(s), qui ne sont pas exportés.',
+    "La page {{page}} contient {{blocks}} bloc(s) externe(s) qui ne sont pas exportés : leur table n'est plus enregistrée, ou ils listent les enregistrements par une colonne restreinte ou masquée.",
+  exportReadOnly:
+    "La table externe {{table}} est exportée en lecture seule : le code généré n'écrit pas ses enregistrements et ne limite pas un rôle à ceux dont il est propriétaire.",
+  exportRestricted:
+    'Les colonnes restreintes de la table externe {{table}} ({{fields}}) ne sont pas exportées.',
   block: {
     table: 'Table externe',
     via: 'Ne lister que les enregistrements dont',
@@ -1635,7 +1651,11 @@ export const externalDeDE: ExternalLocale = {
     },
   },
   exportLeftOut:
-    'Die Seite {{page}} zeigt externe Tabellen in {{blocks}} Block/Blöcken, die nicht exportiert werden.',
+    'Die Seite {{page}} enthält {{blocks}} externe(n) Block/Blöcke, die nicht exportiert werden: Ihre Tabelle ist nicht mehr registriert, oder sie listen Datensätze nach einer eingeschränkten oder ausgeblendeten Spalte.',
+  exportReadOnly:
+    'Die externe Tabelle {{table}} wird nur zum Lesen exportiert: Der erzeugte Code schreibt ihre Datensätze nicht und beschränkt keine Rolle auf die eigenen Datensätze.',
+  exportRestricted:
+    'Die eingeschränkten Spalten der externen Tabelle {{table}} ({{fields}}) werden nicht exportiert.',
   block: {
     table: 'Externe Tabelle',
     via: 'Nur die Datensätze zeigen, deren',
@@ -1980,7 +2000,11 @@ export const externalZhCN: ExternalLocale = {
       delete: '删除了 {{key}}',
     },
   },
-  exportLeftOut: '页面 {{page}} 有 {{blocks}} 个外部数据表区块，不会导出。',
+  exportLeftOut:
+    '页面 {{page}} 有 {{blocks}} 个外部区块不会导出：它们的表已不再登记，或按受限或隐藏的列列出记录。',
+  exportReadOnly:
+    '外部数据表 {{table}} 仅以只读方式导出：生成的代码不会写入其记录，也不会把角色限制在自己拥有的记录上。',
+  exportRestricted: '外部数据表 {{table}} 的受限列（{{fields}}）不会导出。',
   block: {
     table: '外部数据表',
     via: '只列出以下列',
@@ -2304,7 +2328,11 @@ export const externalZhTW: ExternalLocale = {
       delete: '刪除了 {{key}}',
     },
   },
-  exportLeftOut: '頁面 {{page}} 有 {{blocks}} 個外部資料表區塊，不會匯出。',
+  exportLeftOut:
+    '頁面 {{page}} 有 {{blocks}} 個外部區塊不會匯出：它們的表已不再登記，或按受限或隱藏的欄列出記錄。',
+  exportReadOnly:
+    '外部資料表 {{table}} 僅以唯讀方式匯出：產生的程式碼不會寫入其記錄，也不會把角色限制在自己擁有的記錄上。',
+  exportRestricted: '外部資料表 {{table}} 的受限欄（{{fields}}）不會匯出。',
   block: {
     table: '外部資料表',
     via: '只列出以下欄',
@@ -2636,7 +2664,11 @@ export const externalJaJP: ExternalLocale = {
     },
   },
   exportLeftOut:
-    'ページ {{page}} の {{blocks}} 個の外部テーブルブロックはエクスポートされません。',
+    'ページ {{page}} の {{blocks}} 個の外部ブロックはエクスポートされません。テーブルが登録されていないか、制限または非表示の列でレコードを絞り込んでいます。',
+  exportReadOnly:
+    '外部テーブル {{table}} は読み取り専用でエクスポートされます。生成されたコードはレコードを書き込まず、ロールを自分のレコードに限定しません。',
+  exportRestricted:
+    '外部テーブル {{table}} の制限された列（{{fields}}）はエクスポートされません。',
   block: {
     table: '外部テーブル',
     via: '次の列が一致するレコードだけを表示',
@@ -2981,7 +3013,11 @@ export const externalViVN: ExternalLocale = {
     },
   },
   exportLeftOut:
-    'Trang {{page}} hiển thị bảng bên ngoài trong {{blocks}} khối, không được xuất.',
+    'Trang {{page}} có {{blocks}} khối bên ngoài không được xuất: bảng của chúng không còn được đăng ký, hoặc chúng liệt kê bản ghi theo một cột bị hạn chế hoặc bị ẩn.',
+  exportReadOnly:
+    'Bảng bên ngoài {{table}} chỉ được xuất để đọc: mã được tạo không ghi bản ghi của bảng và không giới hạn vai trò trong các bản ghi mà nó sở hữu.',
+  exportRestricted:
+    'Các cột bị hạn chế của bảng bên ngoài {{table}} ({{fields}}) không được xuất.',
   block: {
     table: 'Bảng bên ngoài',
     via: 'Chỉ liệt kê bản ghi có cột',
@@ -3325,7 +3361,11 @@ export const externalIdID: ExternalLocale = {
     },
   },
   exportLeftOut:
-    'Halaman {{page}} menampilkan tabel eksternal dalam {{blocks}} blok, yang tidak diekspor.',
+    'Halaman {{page}} memiliki {{blocks}} blok eksternal yang tidak diekspor: tabelnya tidak lagi terdaftar, atau blok itu mencantumkan record menurut kolom yang dibatasi atau disembunyikan.',
+  exportReadOnly:
+    'Tabel eksternal {{table}} diekspor hanya untuk dibaca: kode yang dihasilkan tidak menulis record-nya dan tidak membatasi peran pada record miliknya.',
+  exportRestricted:
+    'Kolom terbatas dari tabel eksternal {{table}} ({{fields}}) tidak diekspor.',
   block: {
     table: 'Tabel eksternal',
     via: 'Tampilkan hanya catatan yang kolom',

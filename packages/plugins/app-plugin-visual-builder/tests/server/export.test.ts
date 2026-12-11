@@ -173,6 +173,7 @@ describe('generateExport', () => {
       'database/main/migrations/20261130140502_drop_builder_tables.ts',
       'server/loan-desk/config.ts',
       'server/loan-desk/records.ts',
+      'server/loan-desk/external.ts',
       'server/loan-desk/provider.ts',
       'server/loan-desk/routes.ts',
       'client/pages/loan-desk/config.ts',
