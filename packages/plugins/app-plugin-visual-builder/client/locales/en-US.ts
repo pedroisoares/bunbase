@@ -27,6 +27,9 @@ const enUS = {
       create: 'Create',
       update: 'Edit',
       delete: 'Delete',
+      readOwn: 'View own',
+      updateOwn: 'Edit own',
+      deleteOwn: 'Delete own',
     },
     externalFieldActions: {
       read: 'View',

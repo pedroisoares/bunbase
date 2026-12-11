@@ -3046,6 +3046,16 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           manager: every(...manager) as MiddlewareHandler<AuthorizationEnv>,
         },
         sources,
+        async (userId) => {
+          if (!container.has(userManagementServiceToken)) return undefined;
+          const user = await container
+            .resolve(userManagementServiceToken)
+            .get(userId)
+            .catch(() => undefined);
+          return user
+            ? { username: user.username, email: user.email }
+            : undefined;
+        },
       ),
     );
 

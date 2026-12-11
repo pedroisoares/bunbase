@@ -27,6 +27,9 @@ const frFR: VisualBuilderResource = {
       create: 'Créer',
       update: 'Modifier',
       delete: 'Supprimer',
+      readOwn: 'Voir les siens',
+      updateOwn: 'Modifier les siens',
+      deleteOwn: 'Supprimer les siens',
     },
     externalFieldActions: {
       read: 'Voir',

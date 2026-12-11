@@ -503,3 +503,71 @@ test('the connections are listed for «Manage tables» and registered on screen 
     ).status,
   ).toBe(404);
 });
+
+test('a role holding only its own records reads and writes the records whose owner column names the person', async ({
+  connection,
+}) => {
+  const knex = await connection.client<Knex>();
+  await knex.schema.createTable('Visitas', (table) => {
+    table.increments('id').primary();
+    table.string('cliente', 80).notNullable();
+    table.string('vendedor', 80);
+  });
+  await knex('Visitas').insert([
+    { cliente: 'Acme', vendedor: 'u-me' },
+    { cliente: 'Globex', vendedor: 'u-other' },
+  ]);
+  let holds: Holds = ['use', 'manage'];
+  const router = await application(connection, () => holds, ['legacy']);
+  const tables = (await (
+    await router.request('/visualBuilder/externalConnections/legacy/tables')
+  ).json()) as { data: { schema: string; tableName: string }[] };
+  const schema =
+    tables.data.find((table) => table.tableName === 'Visitas')?.schema ?? '';
+  await router.request(
+    '/visualBuilder/externalTables',
+    json({ connection: 'legacy', tables: [{ schema, tableName: 'Visitas' }] }),
+  );
+  const patched = await router.request(
+    '/visualBuilder/externalTables/legacyVisitas',
+    send('PATCH', {
+      writable: true,
+      owner: { column: 'vendedor', by: 'id' },
+    }),
+  );
+  expect(patched.status).toBe(200);
+
+  const records = '/visualBuilder/externalData/legacyVisitas/records';
+  holds = ['legacyVisitas.updateOwn'];
+  expect((await router.request(records)).status).toBe(403);
+  holds = ['legacyVisitas.readOwn', 'legacyVisitas.updateOwn'];
+  const view = (await (
+    await router.request('/visualBuilder/externalData/legacyVisitas')
+  ).json()) as { data: { actions: string[]; ownColumn?: string } };
+  expect(view.data).toMatchObject({
+    actions: ['update'],
+    ownColumn: 'vendedor',
+  });
+  const page = (await (await router.request(records)).json()) as {
+    data: { key: string; values: Record<string, unknown> }[];
+  };
+  expect(page.data.map((record) => record.values.cliente)).toEqual(['Acme']);
+  const acme = page.data[0]?.key ?? '';
+  const changed = await router.request(
+    `${records}/${encodeURIComponent(acme)}`,
+    send('PATCH', { values: { cliente: 'Acme SA' }, confirmed: true }),
+  );
+  expect(changed.status).toBe(200);
+  // Someone else's record is one they cannot see.
+  holds = ['legacyVisitas.read', 'legacyVisitas.updateOwn'];
+  const all = (await (await router.request(records)).json()) as {
+    data: { key: string; values: Record<string, unknown> }[];
+  };
+  const globex =
+    all.data.find((record) => record.values.cliente === 'Globex')?.key ?? '';
+  const refused = await router.request(
+    `${records}/${encodeURIComponent(globex)}`,
+    send('PATCH', { values: { cliente: 'X' }, confirmed: true }),
+  );
+  expect(refused.status).toBe(404);
+});

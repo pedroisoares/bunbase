@@ -20,15 +20,39 @@ export const EXTERNAL_TABLE_RESOURCE_TYPE = 'visualBuilder.externalTable';
 /** The collection that keeps the history of the writes to external tables, on the application's default connection. */
 export const EXTERNAL_CHANGES_COLLECTION = 'visualBuilderExternalChanges';
 
-/** What a role may do with an external table's records. */
+/**
+ * What a role may do with an external table's records. `readOwn`, `updateOwn` and `deleteOwn` reach only the records
+ * whose owner column names the person, on a table a manager gave an owner column.
+ */
 export const EXTERNAL_TABLE_ACTIONS = [
   'read',
   'create',
   'update',
   'delete',
+  'readOwn',
+  'updateOwn',
+  'deleteOwn',
 ] as const;
 
 export type ExternalTableAction = (typeof EXTERNAL_TABLE_ACTIONS)[number];
+
+/** The action that reaches only the person's own records, for each action that reaches every record. */
+export const EXTERNAL_OWN_ACTIONS = {
+  read: 'readOwn',
+  update: 'updateOwn',
+  delete: 'deleteOwn',
+} as const;
+
+/** What an owner column holds of the person a record belongs to. */
+export const EXTERNAL_OWNER_KEYS = ['id', 'username', 'email'] as const;
+
+export type ExternalOwnerKey = (typeof EXTERNAL_OWNER_KEYS)[number];
+
+/** The column of an external table naming whom each record belongs to, and how: by user id, user name or email. */
+export interface ExternalOwner {
+  readonly column: string;
+  readonly by: ExternalOwnerKey;
+}
 
 /** The actions that write to the external database. */
 export const EXTERNAL_WRITE_ACTIONS = ['create', 'update', 'delete'] as const;
@@ -220,6 +244,8 @@ export interface ExternalTableView extends ExternalTableDraft {
    * and a role granted the action; a table with a `readOnlyReason` is never writable.
    */
   readonly writable: boolean;
+  /** The column naming whom each record belongs to, which the own level of a grant reads. */
+  readonly owner?: ExternalOwner;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -237,6 +263,8 @@ export interface ExternalDataTableView extends Pick<
 > {
   /** The writes the reader may make now: the table and its connection allow writing, and their role grants these. */
   readonly actions: readonly ExternalWriteAction[];
+  /** The owner column, when the reader reaches only their own records and it is filled for them on a new one. */
+  readonly ownColumn?: string;
 }
 
 /** A connection the builder may read. Only what helps choosing it: never its host, account or password. */
@@ -294,6 +322,8 @@ export interface ExternalTablePatch {
   readonly description?: string;
   /** Allows writing its records; refused for a view, a table without a primary key, or a connection not writable. */
   readonly writable?: boolean;
+  /** The owner column; `null` takes it away, and the own level of a grant then reaches no record. */
+  readonly owner?: ExternalOwner | null;
   readonly fields?: Readonly<Record<string, ExternalFieldChoice>>;
 }
 

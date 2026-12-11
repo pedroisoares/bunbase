@@ -5,9 +5,11 @@ import { useState, type ReactElement } from 'react';
 import { useNavigate, useParams, useResolvedPath } from 'react-router';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
-import type {
-  ExternalFieldView,
-  ExternalTableCheck,
+import {
+  EXTERNAL_OWNER_KEYS,
+  type ExternalFieldView,
+  type ExternalOwnerKey,
+  type ExternalTableCheck,
 } from '../../shared/external.js';
 import { useVisualBuilderMe } from '../api.js';
 import { ExternalFieldRules } from '../components/external-field-rules.js';
@@ -166,6 +168,101 @@ function WritingPanel(props: {
 }
 
 /** The table's history of writes, newest first: who created, changed or deleted which record, and the values. */
+const OWNER_KINDS: ReadonlySet<string> = new Set([
+  'text',
+  'longText',
+  'integer',
+  'choice',
+]);
+
+/**
+ * The column naming whom each record belongs to. With it, a role can be granted reading, editing or deleting only the
+ * records that name the person, and a record they create names them.
+ */
+function OwnerPanel(props: {
+  readonly table: ExternalTableCheck;
+}): ReactElement {
+  const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
+  const action = useExternalTableAction();
+  const { table } = props;
+  const [column, setColumn] = useState(table.owner?.column ?? '');
+  const [by, setBy] = useState<ExternalOwnerKey>(table.owner?.by ?? 'id');
+  const candidates = table.fields.filter(
+    (field) => OWNER_KINDS.has(field.kind) && !field.hidden,
+  );
+  const changed =
+    column !== (table.owner?.column ?? '') ||
+    (column !== '' && by !== table.owner?.by);
+  return (
+    <div className='space-y-2 rounded-lg border p-3 text-sm'>
+      <div>
+        <p className='font-medium'>{t('external.owner.title')}</p>
+        <p className='text-muted-foreground'>
+          {table.owner
+            ? t('external.owner.on', {
+                column:
+                  table.fields.find(
+                    (field) => field.name === table.owner?.column,
+                  )?.title ?? table.owner.column,
+                by: t(`external.owner.by.${table.owner.by}`),
+              })
+            : t('external.owner.off')}
+        </p>
+      </div>
+      <div className='flex flex-wrap items-end gap-2'>
+        <label className='grid gap-1'>
+          {t('external.owner.column')}
+          <select
+            className='h-8 rounded-md border bg-background px-2 text-sm'
+            value={column}
+            onChange={(event) => setColumn(event.target.value)}
+          >
+            <option value=''>{t('external.owner.none')}</option>
+            {candidates.map((field) => (
+              <option key={field.name} value={field.name}>
+                {field.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className='grid gap-1'>
+          {t('external.owner.holds')}
+          <select
+            className='h-8 rounded-md border bg-background px-2 text-sm'
+            value={by}
+            disabled={column === ''}
+            onChange={(event) => setBy(event.target.value as ExternalOwnerKey)}
+          >
+            {EXTERNAL_OWNER_KEYS.map((key) => (
+              <option key={key} value={key}>
+                {t(`external.owner.by.${key}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button
+          size='sm'
+          disabled={!changed || action.isPending}
+          onClick={() =>
+            action.mutate({
+              type: 'update',
+              table: table.name,
+              patch: { owner: column === '' ? null : { column, by } },
+            })
+          }
+        >
+          {t('external.owner.save')}
+        </Button>
+      </div>
+      {action.isError ? (
+        <p role='alert' className='text-destructive'>
+          {t(externalErrorKey(action.error))}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function HistoryPanel(props: {
   readonly table: ExternalTableCheck;
 }): ReactElement {
@@ -559,6 +656,8 @@ export default function ExternalTablePage(): ReactElement {
       <SchemaState table={data} manage={manage} />
 
       {manage ? <WritingPanel table={data} /> : null}
+
+      {manage ? <OwnerPanel table={data} /> : null}
 
       <div role='tablist' className='flex gap-1 border-b'>
         {(manage

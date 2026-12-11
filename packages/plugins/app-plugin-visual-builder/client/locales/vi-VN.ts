@@ -27,6 +27,9 @@ const viVN: VisualBuilderResource = {
       create: 'Tạo',
       update: 'Sửa',
       delete: 'Xóa',
+      readOwn: 'Xem của mình',
+      updateOwn: 'Sửa của mình',
+      deleteOwn: 'Xóa của mình',
     },
     externalFieldActions: {
       read: 'Xem',

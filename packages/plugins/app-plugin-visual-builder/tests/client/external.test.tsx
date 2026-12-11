@@ -271,8 +271,9 @@ describe('the External tables tab of a role', () => {
       () => ({ data: [table] }),
     );
 
-    fireEvent.click(
-      await screen.findByRole('checkbox', { name: 'Clientes: View' }),
+    fireEvent.change(
+      await screen.findByRole('combobox', { name: 'Clientes: View' }),
+      { target: { value: 'all' } },
     );
     expect(onChange).toHaveBeenLastCalledWith(
       [read('visualBuilder.externalTable', 'legacyClientes')],
@@ -294,10 +295,10 @@ describe('the External tables tab of a role', () => {
         />
       </QueryClientProvider>,
     );
-    const inherited = await screen.findByRole('checkbox', {
+    const inherited = await screen.findByRole('combobox', {
       name: 'Clientes: View',
     });
-    expect(inherited).toBeChecked();
+    expect(inherited).toHaveValue('all');
     expect(inherited).toBeDisabled();
 
     // Granting a write grants reading too, since nobody writes what they cannot see.
@@ -306,8 +307,9 @@ describe('the External tables tab of a role', () => {
         <ExternalRoleTab {...props} value={[]} />
       </QueryClientProvider>,
     );
-    fireEvent.click(
-      await screen.findByRole('checkbox', { name: 'Clientes: Edit' }),
+    fireEvent.change(
+      await screen.findByRole('combobox', { name: 'Clientes: Edit' }),
+      { target: { value: 'all' } },
     );
     expect(onChange).toHaveBeenLastCalledWith(
       [
@@ -317,6 +319,23 @@ describe('the External tables tab of a role', () => {
             id: 'legacyClientes',
           },
           actions: [{ action: 'read' }, { action: 'update' }],
+        },
+      ],
+      expect.any(Function),
+    );
+
+    // Editing only one's own records needs reading them at least.
+    fireEvent.change(screen.getByRole('combobox', { name: 'Clientes: Edit' }), {
+      target: { value: 'own' },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      [
+        {
+          resource: {
+            type: 'visualBuilder.externalTable',
+            id: 'legacyClientes',
+          },
+          actions: [{ action: 'readOwn' }, { action: 'updateOwn' }],
         },
       ],
       expect.any(Function),

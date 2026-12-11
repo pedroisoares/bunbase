@@ -27,6 +27,9 @@ const idID: VisualBuilderResource = {
       create: 'Buat',
       update: 'Ubah',
       delete: 'Hapus',
+      readOwn: 'Lihat milik sendiri',
+      updateOwn: 'Ubah milik sendiri',
+      deleteOwn: 'Hapus milik sendiri',
     },
     externalFieldActions: {
       read: 'Lihat',

@@ -587,10 +587,12 @@ export function mergeChoices(
   const title = patch.title ?? kept.title;
   const description = patch.description ?? kept.description;
   const writable = patch.writable ?? kept.writable;
+  const owner = patch.owner === undefined ? kept.owner : patch.owner;
   return {
     ...(title !== undefined ? { title } : {}),
     ...(description !== undefined ? { description } : {}),
     ...(writable !== undefined ? { writable } : {}),
+    ...(owner ? { owner } : {}),
     ...(Object.keys(fields).length ? { fields } : {}),
   };
 }

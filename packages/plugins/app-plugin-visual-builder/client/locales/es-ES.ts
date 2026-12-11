@@ -26,6 +26,9 @@ const esES: VisualBuilderResource = {
       create: 'Crear',
       update: 'Editar',
       delete: 'Eliminar',
+      readOwn: 'Ver los propios',
+      updateOwn: 'Editar los propios',
+      deleteOwn: 'Eliminar los propios',
     },
     externalFieldActions: {
       read: 'Ver',

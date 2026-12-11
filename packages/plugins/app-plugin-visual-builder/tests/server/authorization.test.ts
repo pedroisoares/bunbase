@@ -74,7 +74,15 @@ describe('the «Visual builder» permission', () => {
     });
     expect(authz.resourceTypes.add).toHaveBeenCalledWith({
       type: 'visualBuilder.externalTable',
-      actions: ['read', 'create', 'update', 'delete'].map((name) => ({
+      actions: [
+        'read',
+        'create',
+        'update',
+        'delete',
+        'readOwn',
+        'updateOwn',
+        'deleteOwn',
+      ].map((name) => ({
         name,
         title: {
           key: `access.externalTableActions.${name}`,
