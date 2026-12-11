@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  ClipboardPaste,
   GripVertical,
   PanelRightOpen,
   PencilRuler,
@@ -68,6 +69,12 @@ import { ObjectInspector, type InspectorSection } from './object-inspector.js';
 import { ComponentPalette } from './component-palette.js';
 import { ComponentEvents } from './component-events.js';
 import type { PaletteItem } from '../lib/palette.js';
+import {
+  pastedBlocks,
+  readClipboard,
+  writeClipboard,
+} from '../lib/clipboard.js';
+import { MultiBlockSettings } from './multi-block-settings.js';
 import { ChartTypePicker } from './chart-type-picker.js';
 import { useExternalTables } from '../external-api.js';
 import { newExternalBlock } from '../lib/external.js';
@@ -238,7 +245,8 @@ function BlockFrame(props: {
   readonly block: PageBlock;
   readonly selected: boolean;
   readonly invalid: boolean;
-  readonly onSelect: () => void;
+  /** Selects the block; `additive` adds it to the selection or takes it out, as Ctrl+click and Shift+click do. */
+  readonly onSelect: (additive: boolean) => void;
   readonly onMove: (by: -1 | 1) => void;
   readonly onRemove: () => void;
   /** Whether another block is being dragged over the page, so this one is a place it can land. */
@@ -262,7 +270,9 @@ function BlockFrame(props: {
       aria-label={t('blocks.label', { index: props.index + 1, kind })}
       aria-current={props.selected ? 'true' : undefined}
       className={`flex h-full flex-col rounded-lg outline-2 outline-offset-4 outline-dashed ${over ? 'bg-primary/5 outline-primary' : outline}`}
-      onClick={props.onSelect}
+      onClick={(event) =>
+        props.onSelect(event.ctrlKey || event.metaKey || event.shiftKey)
+      }
       onDragOver={(event) => {
         if (!props.dropTarget) return;
         event.preventDefault();
@@ -309,7 +319,7 @@ function BlockFrame(props: {
             aria-label={t('designer.configure', { kind })}
             onClick={(event) => {
               event.stopPropagation();
-              props.onSelect();
+              props.onSelect(false);
             }}
           >
             <Settings2 data-icon='inline-start' />
@@ -401,7 +411,10 @@ function Designer(props: {
     .filter((other) => other.table === table.name)
     .map((other) => ({ name: other.name, title: other.title }));
   const [nextId, setNextId] = useState(page.blocks.length);
-  const [selectedId, setSelectedId] = useState<number>();
+  const [selection, setSelection] = useState<readonly number[]>([]);
+  const setSelectedId = (id?: number) =>
+    setSelection(id === undefined ? [] : [id]);
+  const [notice, setNotice] = useState<string>();
   const [insertAt, setInsertAt] = useState<string>();
   const [dragging, setDragging] = useState<number>();
   /** The component of the palette being dragged over the page. */
@@ -412,13 +425,28 @@ function Designer(props: {
     title.trim() !== '' &&
     problems.length === 0 &&
     blocks.every((block) => block.tab === undefined || block.tab.trim() !== '');
+  // The blocks selected that the draft still holds: an undo may take one away.
+  const live = selection.filter((id) => items.some((item) => item.id === id));
+  const selectedId = live.length === 1 ? live[0] : undefined;
   const selected = items.find((item) => item.id === selectedId);
+  const chosen = items.filter((item) => live.includes(item.id));
+  const storage =
+    typeof window === 'undefined' ? undefined : window.localStorage;
+  const clip = readClipboard(storage);
 
   const tabs = pageTabs(blocks);
   const [tab, setTab] = useState<string | undefined>(tabs[0]);
 
   /** Selects block `id`, or the page, showing the tab the block sits on and bringing it into view. */
-  const select = (id: number | undefined) => {
+  const select = (id: number | undefined, additive = false) => {
+    if (additive && id !== undefined) {
+      setSelection(
+        live.includes(id)
+          ? live.filter((other) => other !== id)
+          : [...live, id],
+      );
+      return;
+    }
     setSelectedId(id);
     const block = items.find((item) => item.id === id)?.block;
     if (block?.tab !== undefined && block.tab !== tab) setTab(block.tab);
@@ -436,25 +464,90 @@ function Designer(props: {
     setItems(moved([...items], at, by));
   };
 
-  const removeBlock = (id: number) => {
-    if (items.length === 1) return;
-    setItems(items.filter((other) => other.id !== id));
-    if (selectedId === id) setSelectedId(undefined);
+  /** Removes the blocks `ids`, unless that would leave the page without a block. */
+  const removeBlocks = (ids: readonly number[]) => {
+    const left = items.filter((other) => !ids.includes(other.id));
+    if (left.length === 0 || left.length === items.length) return;
+    setItems(left);
+    setSelection(live.filter((id) => !ids.includes(id)));
+  };
+  const removeBlock = (id: number) => removeBlocks([id]);
+
+  /** Puts a copy of each of the blocks `ids` right after it, as many as the page has room for, and selects the copies. */
+  const duplicateBlocks = (ids: readonly number[]) => {
+    let room = MAX_BLOCKS - items.length;
+    let id = nextId;
+    const copies: number[] = [];
+    const next = items.flatMap((item) => {
+      if (!ids.includes(item.id) || room <= 0) return [item];
+      room -= 1;
+      copies.push(id);
+      id += 1;
+      return [item, { id: id - 1, block: item.block }];
+    });
+    if (copies.length === 0) return;
+    setItems(next);
+    setSelection(copies);
+    setNextId(id);
   };
 
-  /** Puts a copy of block `id` right after it, and selects the copy. */
-  const duplicateBlock = (id: number) => {
-    const at = items.findIndex((item) => item.id === id);
-    const item = items[at];
-    if (!item || items.length >= MAX_BLOCKS) return;
-    setItems([
-      ...items.slice(0, at + 1),
-      { id: nextId, block: item.block },
-      ...items.slice(at + 1),
-    ]);
-    setSelectedId(nextId);
-    setNextId(nextId + 1);
+  /** Copies the selected blocks, in the page's order, for a paste on this page or another. */
+  const copy = () => {
+    if (chosen.length === 0) return;
+    if (
+      writeClipboard(
+        storage,
+        table.name,
+        chosen.map((item) => item.block),
+      )
+    )
+      setNotice(t('inspector.multi.copied', { count: chosen.length }));
   };
+
+  /**
+   * Pastes the copied blocks after the last block selected, or at the end of the tab shown, on that tab; blocks copied
+   * from a page of another table are fitted to this one, and what does not fit is left behind and counted.
+   */
+  const paste = () => {
+    if (!clip) return;
+    const last = Math.max(-1, ...chosen.map((item) => items.indexOf(item)));
+    const at = last >= 0 ? last + 1 : items.length;
+    const onTab = last >= 0 ? items[last]?.block.tab : tab;
+    const result = pastedBlocks(clip, table, onTab, MAX_BLOCKS - items.length);
+    const landed = result.blocks.map((block, index) => ({
+      id: nextId + index,
+      block,
+    }));
+    if (landed.length) {
+      setItems([...items.slice(0, at), ...landed, ...items.slice(at)]);
+      setSelection(landed.map((item) => item.id));
+      setNextId(nextId + landed.length);
+    }
+    setNotice(
+      [
+        landed.length
+          ? t('inspector.multi.pasted', { count: landed.length })
+          : '',
+        result.adapted ? t('inspector.multi.adapted') : '',
+        result.skipped
+          ? t('inspector.multi.skipped', { count: result.skipped })
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
+  };
+
+  /** Changes every selected block as `change` says, as one step to undo. */
+  const changeChosen = (change: (block: PageBlock) => PageBlock) =>
+    setItems(
+      items.map((item) =>
+        live.includes(item.id)
+          ? { id: item.id, block: change(item.block) }
+          : item,
+      ),
+      `blocks:${live.join(',')}`,
+    );
 
   // The editor's keys, as an IDE has them, while focus is not in a field, a list or a dialog: undo and redo, remove,
   // duplicate and move the selected block, select the page, and show or hide the object inspector.
@@ -473,15 +566,27 @@ function Designer(props: {
     } else if (mod && (key === 'y' || (key === 'z' && event.shiftKey))) {
       event.preventDefault();
       setHistory(redone);
-    } else if (event.key === 'Escape') setSelectedId(undefined);
-    else if (selectedId === undefined) return;
-    else if (event.key === 'Delete' || event.key === 'Backspace') {
+    } else if (event.key === 'Escape') {
+      setSelectedId(undefined);
+      setNotice(undefined);
+    } else if (mod && key === 'a') {
       event.preventDefault();
-      removeBlock(selectedId);
+      setSelection(items.map((item) => item.id));
+    } else if (mod && key === 'v') {
+      event.preventDefault();
+      paste();
+    } else if (live.length === 0) return;
+    else if (mod && key === 'c') {
+      event.preventDefault();
+      copy();
+    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      removeBlocks(live);
     } else if (mod && key === 'd') {
       event.preventDefault();
-      duplicateBlock(selectedId);
-    } else if (
+      duplicateBlocks(live);
+    } else if (selectedId === undefined) return;
+    else if (
       event.altKey &&
       (event.key === 'ArrowUp' || event.key === 'ArrowDown')
     ) {
@@ -691,6 +796,23 @@ function Designer(props: {
           </span>
         </div>
         <div className='flex flex-wrap items-center gap-2'>
+          {notice ? (
+            <p role='status' className='text-xs text-muted-foreground'>
+              {notice}
+            </p>
+          ) : null}
+          {clip ? (
+            <Button
+              size='sm'
+              variant='ghost'
+              title={`${t('inspector.multi.paste')} (Ctrl+V)`}
+              disabled={items.length >= MAX_BLOCKS}
+              onClick={paste}
+            >
+              <ClipboardPaste data-icon='inline-start' />
+              {t('inspector.multi.pasteCount', { count: clip.blocks.length })}
+            </Button>
+          ) : null}
           <Button
             size='icon-sm'
             variant='ghost'
@@ -874,10 +996,10 @@ function Designer(props: {
                     index={index}
                     count={items.length}
                     block={item.block}
-                    selected={item.id === selectedId}
+                    selected={live.includes(item.id)}
                     invalid={problems.includes(index)}
-                    onSelect={() => {
-                      setSelectedId(item.id);
+                    onSelect={(additive) => {
+                      select(item.id, additive);
                       setInspecting(true);
                     }}
                     onMove={(by) => moveBlock(item.id, by)}
@@ -940,12 +1062,22 @@ function Designer(props: {
             <ObjectInspector
               pageTitle={title}
               items={items}
-              selectedId={selected?.id}
+              selectedIds={live}
+              onCopy={copy}
+              multi={
+                chosen.length > 1 ? (
+                  <MultiBlockSettings
+                    blocks={chosen.map((item) => item.block)}
+                    tabs={tabs}
+                    onChange={changeChosen}
+                  />
+                ) : undefined
+              }
               problems={problems}
               onSelect={select}
-              onDuplicate={duplicateBlock}
+              onDuplicate={duplicateBlocks}
               onMove={moveBlock}
-              onRemove={removeBlock}
+              onRemove={removeBlocks}
               onHide={() => setInspecting(false)}
               sections={selected ? blockSectionsOf(selected) : pageSections}
               events={

@@ -794,3 +794,108 @@ describe('the events of a page being edited', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('several blocks of a page being edited', () => {
+  it('selects several blocks, changes what they share, and copies and pastes them', async () => {
+    window.localStorage.clear();
+    const { calls } = await renderPage(
+      view({ create: true, update: true, delete: true }),
+      { builder: true, route: '/pages/loanDesk?design=1' },
+    );
+    const inspector = await screen.findByRole('complementary', {
+      name: 'Object inspector',
+    });
+    const structure = within(inspector).getByRole('navigation', {
+      name: 'Structure',
+    });
+    // Ctrl+click adds a block to the selection, on the page or in the structure.
+    fireEvent.click(screen.getByRole('group', { name: 'Block 2: Details' }));
+    fireEvent.click(screen.getByRole('group', { name: 'Block 3: Form' }), {
+      ctrlKey: true,
+    });
+    expect(
+      within(inspector).getByText('2 blocks selected', { selector: 'span' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Block 2: Details' }),
+    ).toHaveAttribute('aria-current', 'true');
+    expect(
+      within(structure).getByRole('button', { name: '3. Form · Ask' }),
+    ).toHaveAttribute('aria-current', 'true');
+
+    // A shared property changes every selected block.
+    fireEvent.change(
+      within(inspector).getByRole('combobox', { name: 'Field columns' }),
+      { target: { value: '1' } },
+    );
+    fireEvent.change(
+      within(inspector).getByRole('combobox', { name: 'Width' }),
+      {
+        target: { value: '6' },
+      },
+    );
+
+    // Copied, the blocks paste after the last one selected, selected in turn.
+    fireEvent.keyDown(window, { key: 'c', ctrlKey: true });
+    expect(
+      screen.getByText(
+        '2 blocks copied. Paste them on this page or another one with Ctrl+V.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Paste 2 blocks' }));
+    expect(screen.getByText('2 blocks pasted.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Block 5: Form' }),
+    ).toHaveAttribute('aria-current', 'true');
+
+    // Ctrl+A selects every block, and Delete would leave none, so it removes nothing.
+    fireEvent.keyDown(window, { key: 'a', ctrlKey: true });
+    expect(
+      within(inspector).getByText('5 blocks selected', { selector: 'span' }),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Delete' });
+    expect(
+      screen.getByRole('group', { name: 'Block 5: Form' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(
+        (
+          calls.find((call) => call.method === 'PATCH')?.json as {
+            blocks: unknown[];
+          }
+        ).blocks,
+      ).toEqual([
+        { kind: 'table', title: 'Requests', fields: ['borrower'] },
+        {
+          kind: 'details',
+          fields: ['borrower', 'notes'],
+          width: 6,
+          columns: 1,
+        },
+        {
+          kind: 'form',
+          title: 'Ask',
+          fields: ['borrower', 'notes'],
+          width: 6,
+          columns: 1,
+        },
+        {
+          kind: 'details',
+          fields: ['borrower', 'notes'],
+          width: 6,
+          columns: 1,
+        },
+        {
+          kind: 'form',
+          title: 'Ask',
+          fields: ['borrower', 'notes'],
+          width: 6,
+          columns: 1,
+        },
+      ]),
+    );
+  });
+});

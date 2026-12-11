@@ -4,7 +4,8 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronRight,
-  Copy,
+  ClipboardCopy,
+  CopyPlus,
   FileText,
   Folder,
   PanelRightClose,
@@ -127,13 +128,19 @@ function SectionPanel(props: {
 export function ObjectInspector(props: {
   readonly pageTitle: string;
   readonly items: readonly InspectedItem[];
-  readonly selectedId: number | undefined;
+  /** The blocks selected: none for the page, one, or several. */
+  readonly selectedIds: readonly number[];
   /** The indexes of the blocks that need attention before the page can be saved. */
   readonly problems: readonly number[];
-  readonly onSelect: (id: number | undefined) => void;
-  readonly onDuplicate: (id: number) => void;
+  /** Selects a block, or the page; `additive` adds the block to the selection or takes it out. */
+  readonly onSelect: (id: number | undefined, additive?: boolean) => void;
+  readonly onDuplicate: (ids: readonly number[]) => void;
   readonly onMove: (id: number, by: -1 | 1) => void;
-  readonly onRemove: (id: number) => void;
+  readonly onRemove: (ids: readonly number[]) => void;
+  /** Copies the selected blocks, for a paste on this page or another. */
+  readonly onCopy: () => void;
+  /** The properties the selected blocks share, shown in place of the tabs while several are selected. */
+  readonly multi?: ReactNode;
   readonly onHide: () => void;
   /** The groups of properties of the selected component: the page's own, or the selected block's. */
   readonly sections: readonly InspectorSection[];
@@ -141,7 +148,9 @@ export function ObjectInspector(props: {
   readonly events: ReactNode;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
-  const { items, selectedId } = props;
+  const { items, selectedIds } = props;
+  const selectedId = selectedIds.length === 1 ? selectedIds[0] : undefined;
+  const several = selectedIds.length > 1;
   const [query, setQuery] = useState('');
   const [closed, setClosed] = useState<readonly string[]>([]);
   const [structureOpen, setStructureOpen] = useState(true);
@@ -175,7 +184,7 @@ export function ObjectInspector(props: {
   const treeItem = (at: number) => {
     const item = items[at];
     if (!item) return null;
-    const current = item.id === selectedId;
+    const current = selectedIds.includes(item.id);
     const invalid = props.problems.includes(at);
     return (
       <li key={item.id}>
@@ -183,7 +192,12 @@ export function ObjectInspector(props: {
           type='button'
           aria-current={current ? 'true' : undefined}
           className={`flex w-full items-center gap-1.5 rounded px-1.5 py-0.5 text-left text-xs ${current ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-          onClick={() => props.onSelect(item.id)}
+          onClick={(event) =>
+            props.onSelect(
+              item.id,
+              event.ctrlKey || event.metaKey || event.shiftKey,
+            )
+          }
         >
           <SlidersHorizontal aria-hidden className='size-3 shrink-0' />
           <span className='truncate'>{blockCaption(t, item.block, at)}</span>
@@ -217,7 +231,13 @@ export function ObjectInspector(props: {
         <select
           aria-label={t('inspector.component')}
           className='h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm font-medium outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
-          value={selectedId === undefined ? '' : String(selectedId)}
+          value={
+            several
+              ? 'several'
+              : selectedId === undefined
+                ? ''
+                : String(selectedId)
+          }
           onChange={(event) =>
             props.onSelect(
               event.target.value === ''
@@ -226,6 +246,11 @@ export function ObjectInspector(props: {
             )
           }
         >
+          {several ? (
+            <option value='several' disabled>
+              {t('inspector.multi.title', { count: selectedIds.length })}
+            </option>
+          ) : null}
           <option value=''>
             {t('inspector.pageOption', { title: props.pageTitle })}
           </option>
@@ -272,8 +297,8 @@ export function ObjectInspector(props: {
           >
             <button
               type='button'
-              aria-current={selectedId === undefined ? 'true' : undefined}
-              className={`flex w-full items-center gap-1.5 rounded px-1.5 py-0.5 text-left text-xs font-medium ${selectedId === undefined ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+              aria-current={selectedIds.length === 0 ? 'true' : undefined}
+              className={`flex w-full items-center gap-1.5 rounded px-1.5 py-0.5 text-left text-xs font-medium ${selectedIds.length === 0 ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
               onClick={() => props.onSelect(undefined)}
             >
               <FileText aria-hidden className='size-3 shrink-0' />
@@ -317,9 +342,18 @@ export function ObjectInspector(props: {
               aria-label={t('inspector.duplicate')}
               title={`${t('inspector.duplicate')} (Ctrl+D)`}
               disabled={items.length >= MAX_BLOCKS}
-              onClick={() => props.onDuplicate(selected.id)}
+              onClick={() => props.onDuplicate([selected.id])}
             >
-              <Copy />
+              <CopyPlus />
+            </Button>
+            <Button
+              size='icon-xs'
+              variant='ghost'
+              aria-label={t('inspector.multi.copy')}
+              title={`${t('inspector.multi.copy')} (Ctrl+C)`}
+              onClick={props.onCopy}
+            >
+              <ClipboardCopy />
             </Button>
             <Button
               size='icon-xs'
@@ -347,96 +381,139 @@ export function ObjectInspector(props: {
               aria-label={t('inspector.remove')}
               title={`${t('inspector.remove')} (Del)`}
               disabled={items.length === 1}
-              onClick={() => props.onRemove(selected.id)}
+              onClick={() => props.onRemove([selected.id])}
             >
               <Trash2 />
             </Button>
           </span>
         </div>
       ) : null}
+      {several ? (
+        <div className='flex flex-wrap items-center gap-1 border-b px-3 py-2'>
+          <Badge variant='secondary'>
+            {t('inspector.multi.title', { count: selectedIds.length })}
+          </Badge>
+          <span className='ml-auto flex gap-0.5'>
+            <Button
+              size='icon-xs'
+              variant='ghost'
+              aria-label={t('inspector.duplicate')}
+              title={`${t('inspector.duplicate')} (Ctrl+D)`}
+              disabled={items.length >= MAX_BLOCKS}
+              onClick={() => props.onDuplicate(selectedIds)}
+            >
+              <CopyPlus />
+            </Button>
+            <Button
+              size='icon-xs'
+              variant='ghost'
+              aria-label={t('inspector.multi.copy')}
+              title={`${t('inspector.multi.copy')} (Ctrl+C)`}
+              onClick={props.onCopy}
+            >
+              <ClipboardCopy />
+            </Button>
+            <Button
+              size='icon-xs'
+              variant='ghost'
+              aria-label={t('inspector.remove')}
+              title={`${t('inspector.remove')} (Del)`}
+              disabled={selectedIds.length >= items.length}
+              onClick={() => props.onRemove(selectedIds)}
+            >
+              <Trash2 />
+            </Button>
+          </span>
+        </div>
+      ) : null}
+      {several ? props.multi : null}
 
-      <div
-        role='tablist'
-        aria-label={t('inspector.title')}
-        className='flex border-b px-3'
-      >
-        {(['properties', 'events'] as const).map((id) => (
-          <button
-            key={id}
-            type='button'
-            role='tab'
-            id={`vb-inspector-tab-${id}`}
-            aria-selected={tab === id}
-            aria-controls={`vb-inspector-panel-${id}`}
-            className={`-mb-px border-b-2 px-3 py-1.5 text-xs font-medium ${tab === id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-            onClick={() => setTab(id)}
+      {several ? null : (
+        <>
+          <div
+            role='tablist'
+            aria-label={t('inspector.title')}
+            className='flex border-b px-3'
           >
-            {t(`inspector.tabs.${id}`)}
-          </button>
-        ))}
-      </div>
-      {tab === 'events' ? (
-        <div
-          role='tabpanel'
-          id='vb-inspector-panel-events'
-          aria-labelledby='vb-inspector-tab-events'
-        >
-          {props.events}
-        </div>
-      ) : (
-        <div
-          role='tabpanel'
-          id='vb-inspector-panel-properties'
-          aria-labelledby='vb-inspector-tab-properties'
-        >
-          <div className='border-b px-3 py-2'>
-            <label className='relative block'>
-              <Search
-                aria-hidden
-                className='pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground'
-              />
-              <Input
-                type='search'
-                aria-label={t('inspector.search')}
-                placeholder={t('inspector.search')}
-                value={query}
-                className='h-7 pl-7 text-xs'
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
-          </div>
-
-          <div>
-            {props.sections.map((section) => (
-              <div
-                key={`${String(selectedId)}:${section.id}`}
-                hidden={query !== '' && matches[section.id] === false}
+            {(['properties', 'events'] as const).map((id) => (
+              <button
+                key={id}
+                type='button'
+                role='tab'
+                id={`vb-inspector-tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls={`vb-inspector-panel-${id}`}
+                className={`-mb-px border-b-2 px-3 py-1.5 text-xs font-medium ${tab === id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+                onClick={() => setTab(id)}
               >
-                <SectionPanel
-                  section={section}
-                  query={query}
-                  open={!closed.includes(section.id)}
-                  onToggle={() =>
-                    setClosed(
-                      closed.includes(section.id)
-                        ? closed.filter((id) => id !== section.id)
-                        : [...closed, section.id],
-                    )
-                  }
-                  onMatch={onMatch}
-                />
-              </div>
+                {t(`inspector.tabs.${id}`)}
+              </button>
             ))}
-            {nothingFound ? (
-              <p className='px-3 py-3 text-xs text-muted-foreground'>
-                {t('inspector.noMatch', { query })}
-              </p>
-            ) : null}
           </div>
-        </div>
+          {tab === 'events' ? (
+            <div
+              role='tabpanel'
+              id='vb-inspector-panel-events'
+              aria-labelledby='vb-inspector-tab-events'
+            >
+              {props.events}
+            </div>
+          ) : (
+            <div
+              role='tabpanel'
+              id='vb-inspector-panel-properties'
+              aria-labelledby='vb-inspector-tab-properties'
+            >
+              <div className='border-b px-3 py-2'>
+                <label className='relative block'>
+                  <Search
+                    aria-hidden
+                    className='pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground'
+                  />
+                  <Input
+                    type='search'
+                    aria-label={t('inspector.search')}
+                    placeholder={t('inspector.search')}
+                    value={query}
+                    className='h-7 pl-7 text-xs'
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </label>
+              </div>
+
+              <div>
+                {props.sections.map((section) => (
+                  <div
+                    key={`${String(selectedId)}:${section.id}`}
+                    hidden={query !== '' && matches[section.id] === false}
+                  >
+                    <SectionPanel
+                      section={section}
+                      query={query}
+                      open={!closed.includes(section.id)}
+                      onToggle={() =>
+                        setClosed(
+                          closed.includes(section.id)
+                            ? closed.filter((id) => id !== section.id)
+                            : [...closed, section.id],
+                        )
+                      }
+                      onMatch={onMatch}
+                    />
+                  </div>
+                ))}
+                {nothingFound ? (
+                  <p className='px-3 py-3 text-xs text-muted-foreground'>
+                    {t('inspector.noMatch', { query })}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          )}
+        </>
       )}
       <p className='border-t px-3 py-2 text-[0.7rem] leading-snug text-muted-foreground'>
-        {t('inspector.shortcuts')}
+        {t('inspector.shortcuts')} · {t('inspector.multi.shortcuts')}
       </p>
     </div>
   );
