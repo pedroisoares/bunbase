@@ -131,6 +131,29 @@ describe('the servers a connection registered on screen may reach', () => {
       schemaManagement: 'external',
     });
   });
+
+  it('names an Oracle database by its service', () => {
+    const config = sourceConnectionConfig(
+      {
+        dialect: 'oracle',
+        host: 'h',
+        port: 1521,
+        database: 'FREEPDB1',
+        username: 'u',
+        ssl: true,
+      },
+      'p',
+    );
+    expect(config).toEqual({
+      dialect: 'oracle',
+      host: 'h',
+      port: 1521,
+      serviceName: 'FREEPDB1',
+      username: 'u',
+      password: 'p',
+      schemaManagement: 'external',
+    });
+  });
 });
 
 describe('external connections registered on screen', () => {

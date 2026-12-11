@@ -165,6 +165,11 @@ export function sourceConnectionConfig(
     schemaManagement: 'external' as const,
   };
   switch (source.dialect) {
+    case 'oracle': {
+      // Oracle names the database by its service, and connects over TLS only through a wallet the server holds.
+      const { database: serviceName, ...rest } = common;
+      return { ...rest, serviceName } as ConnectionConfig;
+    }
     case 'mssql':
       return {
         ...common,
@@ -465,7 +470,9 @@ export class VisualBuilderExternalSources {
             encrypt: input.encrypt ?? false,
             trustServerCertificate: input.trustServerCertificate ?? false,
           }
-        : { ssl: input.ssl ?? false };
+        : input.dialect === 'oracle'
+          ? {}
+          : { ssl: input.ssl ?? false };
     const sealer = this.sealer();
     if (!sealer?.ready) this.enabled();
     return {

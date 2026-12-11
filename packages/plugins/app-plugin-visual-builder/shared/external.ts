@@ -141,6 +141,8 @@ export interface ExternalDefault {
 export interface ExternalLimits {
   /** The most characters of a text. */
   readonly maxLength?: number;
+  /** The most bytes of a text, in UTF-8, for a column measured in bytes such as Oracle's `VARCHAR2(n BYTE)`. */
+  readonly maxBytes?: number;
   readonly min?: number;
   readonly max?: number;
 }
@@ -414,7 +416,12 @@ export interface ExternalChangeView {
 export const EXTERNAL_SOURCES_COLLECTION = 'visualBuilderExternalSources';
 
 /** The databases a connection registered on screen may use. */
-export const EXTERNAL_SOURCE_DIALECTS = ['mysql', 'postgres', 'mssql'] as const;
+export const EXTERNAL_SOURCE_DIALECTS = [
+  'mysql',
+  'postgres',
+  'mssql',
+  'oracle',
+] as const;
 
 export type ExternalSourceDialect = (typeof EXTERNAL_SOURCE_DIALECTS)[number];
 

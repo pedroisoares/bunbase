@@ -176,6 +176,10 @@ function kindOf(column: PhysicalColumnSchema): ExternalFieldKind {
     case 'boolean':
       return 'boolean';
     case 'decimal':
+      // Oracle has no integer type: an INTEGER column is a NUMBER of scale 0, an id NUMBER(10,0).
+      return /^number\b/i.test(column.nativeType) && column.scale === 0
+        ? 'integer'
+        : 'decimal';
     case 'float':
     case 'double':
       return 'decimal';
@@ -247,13 +251,25 @@ function limitsOf(
   kind: ExternalFieldKind,
   range: { min?: number; max?: number } | undefined,
 ): ExternalLimits | undefined {
-  const limits: { maxLength?: number; min?: number; max?: number } = {};
+  const limits: {
+    maxLength?: number;
+    maxBytes?: number;
+    min?: number;
+    max?: number;
+  } = {};
   if (
     (kind === 'text' || kind === 'longText') &&
     column.length !== undefined &&
     column.lengthUnit !== 'bytes'
   )
     limits.maxLength = column.length;
+  // A length in bytes is not one in characters: «ç» takes two. It is checked as bytes of UTF-8.
+  if (
+    (kind === 'text' || kind === 'longText') &&
+    column.lengthUnit === 'bytes' &&
+    column.maxByteLength !== undefined
+  )
+    limits.maxBytes = column.maxByteLength;
   if (kind === 'integer' || kind === 'decimal') {
     if (column.unsigned) limits.min = 0;
     if (

@@ -161,7 +161,7 @@ export function formProblem(
       (!field.nullable && field.kind !== 'text' && field.kind !== 'longText')
       ? { key: 'external.write.problems.required' }
       : undefined;
-  const { min, max, maxLength } = field.limits ?? {};
+  const { min, max, maxLength, maxBytes } = field.limits ?? {};
   if (field.kind === 'integer' || field.kind === 'decimal') {
     const pattern = field.kind === 'integer' ? /^-?\d+$/ : /^-?\d+([.,]\d+)?$/;
     if (!pattern.test(text.trim()))
@@ -185,6 +185,15 @@ export function formProblem(
     return {
       key: 'external.write.problems.maxLength',
       values: { count: maxLength },
+    };
+  if (
+    (field.kind === 'text' || field.kind === 'longText') &&
+    maxBytes !== undefined &&
+    new TextEncoder().encode(text).length > maxBytes
+  )
+    return {
+      key: 'external.write.problems.maxBytes',
+      values: { count: maxBytes },
     };
   if (field.kind === 'json')
     try {

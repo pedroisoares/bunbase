@@ -38,3 +38,16 @@ it('preserves non-datetime bindings', () => {
   expect(prepared[2]).toBeNull();
   expect(prepared[3]).toBe(1);
 });
+
+it('sizes the string OUT binds of a returning clause for long values', () => {
+  const client = new Client() as unknown as {
+    driver: unknown;
+    prepBindings(bindings: readonly unknown[]): unknown[];
+  };
+  client.driver = { BIND_OUT: 3003, STRING: 2001, BLOB: 2019 };
+  const sized = { dir: 3003, type: 2001, maxSize: 10 };
+  const blob = { dir: 3003, type: 2019 };
+  expect(
+    client.prepBindings([{ dir: 3003, type: 2001 }, sized, blob, 'plain']),
+  ).toEqual([{ dir: 3003, type: 2001, maxSize: 32767 }, sized, blob, 'plain']);
+});

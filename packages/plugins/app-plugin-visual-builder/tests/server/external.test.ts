@@ -398,6 +398,8 @@ function externalOf(
         legacy: {
           dialect: connection.dialect,
           database: 'erp',
+          // Oracle names the database by its service.
+          serviceName: 'erp',
           schemaManagement: 'external',
         },
         other: { dialect: connection.dialect, schemaManagement: 'external' },
@@ -493,7 +495,9 @@ describe('external tables', () => {
       required: false,
       indexed: true,
       defaultValue: { value: 'aberto' },
-      limits: { maxLength: 20 },
+      // Oracle measures a VARCHAR2 in bytes unless told otherwise.
+      limits:
+        connection.dialect === 'oracle' ? { maxBytes: 20 } : { maxLength: 20 },
     });
     expect(field('obs')?.kind).toBe('longText');
     expect(await reason(external.inspect('legacy', schema, 'nada'))).toBe(
@@ -976,6 +980,19 @@ async function nativeTypes(connection: DatabaseConnection): Promise<void> {
         `INSERT INTO \`Faturas\` (id, status, situacao, nota, valor) VALUES ('7c9e6679-7425-40de-944b-e07fc1f90ae7', 'pago', 'a', 5, 9007199254740993)`,
       );
       return;
+    case 'oracle':
+      // Oracle keeps a yes or no as NUMBER(1) and an integer as NUMBER(p, 0).
+      await knex.raw(`CREATE TABLE "Faturas" (
+        "id" varchar2(36) PRIMARY KEY,
+        "situacao" varchar2(10) CHECK ("situacao" IN ('a', 'b')),
+        "nota" number(10) CHECK ("nota" BETWEEN 0 AND 10),
+        "ativo" number(1) DEFAULT 1 NOT NULL,
+        "valor" number(19)
+      )`);
+      await knex.raw(
+        `INSERT INTO "Faturas" ("id", "situacao", "nota", "valor") VALUES ('7c9e6679-7425-40de-944b-e07fc1f90ae7', 'a', 5, 9007199254740993)`,
+      );
+      return;
     default:
       await knex.raw(`CREATE TABLE "Faturas" (
         id text PRIMARY KEY,
@@ -1019,14 +1036,14 @@ describe('the types each database adds', () => {
         kind: 'boolean',
         defaultValue: { value: true },
       });
-    if (connection.dialect === 'mysql')
+    if (connection.dialect === 'mysql' || connection.dialect === 'oracle')
       expect(field('ativo')?.suggestions).toEqual([{ kind: 'boolean' }]);
 
     await external.register('legacy', [
       {
         schema,
         tableName: 'Faturas',
-        ...(connection.dialect === 'mysql'
+        ...(connection.dialect === 'mysql' || connection.dialect === 'oracle'
           ? { fields: { ativo: { accept: ['boolean'] as const } } }
           : {}),
       },
