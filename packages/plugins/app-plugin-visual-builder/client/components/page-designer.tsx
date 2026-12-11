@@ -66,6 +66,7 @@ import { blockSections } from '../lib/inspector.js';
 import { BlockSettings } from './block-settings.js';
 import { ObjectInspector, type InspectorSection } from './object-inspector.js';
 import { ComponentPalette } from './component-palette.js';
+import { ComponentEvents } from './component-events.js';
 import type { PaletteItem } from '../lib/palette.js';
 import { ChartTypePicker } from './chart-type-picker.js';
 import { useExternalTables } from '../external-api.js';
@@ -947,6 +948,26 @@ function Designer(props: {
               onRemove={removeBlock}
               onHide={() => setInspecting(false)}
               sections={selected ? blockSectionsOf(selected) : pageSections}
+              events={
+                <ComponentEvents
+                  key={selected?.id ?? 'page'}
+                  {...(selected ? { block: selected.block } : {})}
+                  table={table}
+                  others={others}
+                  pages={sameTable}
+                  onChange={(block) => {
+                    if (!selected) return;
+                    setItems(
+                      items.map((other) =>
+                        other.id === selected.id
+                          ? { id: other.id, block }
+                          : other,
+                      ),
+                      `block:${String(selected.id)}`,
+                    );
+                  }}
+                />
+              }
             />
           </aside>
         ) : null}
