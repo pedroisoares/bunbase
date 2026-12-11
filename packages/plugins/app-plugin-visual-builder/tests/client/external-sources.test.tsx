@@ -204,4 +204,52 @@ describe('the external connections', () => {
       }),
     );
   });
+
+  it('ask an Oracle database for its service name, without SSL', async () => {
+    const calls: ApiCall[] = [];
+    await render((call) => {
+      calls.push(call);
+      if (call.path === 'visualBuilder/externalSources/test')
+        return new Response(null, { status: 204 });
+      return list([], enabled)();
+    });
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'New connection' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('combobox'), {
+      target: { value: 'oracle' },
+    });
+    expect(within(dialog).getByLabelText('Service name')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^Port/)).toHaveAttribute(
+      'placeholder',
+      '1521',
+    );
+    expect(
+      within(dialog).queryByRole('checkbox', { name: 'Connect over SSL' }),
+    ).not.toBeInTheDocument();
+    const field = (name: RegExp, value: string) =>
+      fireEvent.change(within(dialog).getByLabelText(name), {
+        target: { value },
+      });
+    field(/^Name/, 'erp');
+    field(/^Server/, 'db1.crm.internal');
+    field(/^Service name/, 'FREEPDB1');
+    field(/^User/, 'reader');
+    field(/^Password/, 's3cret');
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Test connection' }),
+    );
+    await waitFor(() =>
+      expect(calls.at(-1)?.json).toEqual({
+        name: 'erp',
+        dialect: 'oracle',
+        host: 'db1.crm.internal',
+        database: 'FREEPDB1',
+        username: 'reader',
+        password: 's3cret',
+        writable: false,
+      }),
+    );
+  });
 });

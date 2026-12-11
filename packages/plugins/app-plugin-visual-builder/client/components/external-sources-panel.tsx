@@ -38,6 +38,7 @@ const DEFAULT_PORTS: Readonly<Record<ExternalSourceDialect, string>> = {
   mysql: '3306',
   postgres: '5432',
   mssql: '1433',
+  oracle: '1521',
 };
 
 interface Draft {
@@ -89,7 +90,9 @@ function sourceInputOf(draft: Draft): ExternalSourceInput {
           encrypt: draft.encrypt,
           trustServerCertificate: draft.trustServerCertificate,
         }
-      : { ssl: draft.ssl }),
+      : draft.dialect === 'oracle'
+        ? {}
+        : { ssl: draft.ssl }),
     writable: draft.writable,
   };
 }
@@ -302,7 +305,11 @@ export function ExternalSourceDialog(props: {
             </label>
           </div>
           <label className='grid gap-1 text-sm'>
-            {t('external.sources.form.database')}
+            {t(
+              draft.dialect === 'oracle'
+                ? 'external.sources.form.serviceName'
+                : 'external.sources.form.database',
+            )}
             <Input
               value={draft.database}
               autoComplete='off'
@@ -346,7 +353,7 @@ export function ExternalSourceDialog(props: {
                 onChange={(checked) => set('trustServerCertificate', checked)}
               />
             </div>
-          ) : (
+          ) : draft.dialect === 'oracle' ? null : (
             <Check
               label={t('external.sources.form.ssl')}
               checked={draft.ssl}

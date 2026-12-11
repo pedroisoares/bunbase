@@ -23,6 +23,8 @@ export function ExternalFieldRules(props: {
     rules.push(
       t('external.rules.maxLength', { count: field.limits.maxLength }),
     );
+  if (field.limits?.maxBytes !== undefined)
+    rules.push(t('external.rules.maxBytes', { count: field.limits.maxBytes }));
   if (field.limits?.min !== undefined)
     rules.push(t('external.rules.min', { value: field.limits.min }));
   if (field.limits?.max !== undefined)

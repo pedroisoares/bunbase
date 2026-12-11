@@ -19,6 +19,21 @@ export type OracleOptions = Omit<
   'dialect' | 'driver' | 'databaseDriver'
 >;
 
+/** The largest string an Oracle SQL statement returns, with `MAX_STRING_SIZE = EXTENDED`. */
+const RETURNING_MAX_SIZE = 32767;
+
+function isStringOutBind(
+  value: unknown,
+  bindOut: unknown,
+  string: unknown,
+): value is { dir: unknown; type: unknown; maxSize?: number } {
+  if (typeof value !== 'object' || value === null) return false;
+  const bind = value as { dir?: unknown; type?: unknown; maxSize?: unknown };
+  return (
+    bind.dir === bindOut && bind.type === string && bind.maxSize === undefined
+  );
+}
+
 const SPACE_DATETIME_PATTERN =
   /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,3})?$/;
 
@@ -345,11 +360,21 @@ export const oracleDriver: DatabaseDriverDefinition<
         const prepared = super.prepBindings(
           bindings as Parameters<Knex.Client['prepBindings']>[0],
         ) as unknown[];
-        return prepared.map((value) =>
-          typeof value === 'string' && SPACE_DATETIME_PATTERN.test(value)
-            ? new Date(value.replace(' ', 'T'))
-            : value,
-        );
+        const driver = this.driver as
+          { BIND_OUT?: unknown; STRING?: unknown } | undefined;
+        return prepared.map((value) => {
+          if (typeof value === 'string' && SPACE_DATETIME_PATTERN.test(value))
+            return new Date(value.replace(' ', 'T'));
+          // Knex binds each `returning` column as a string OUT bind without a size, and node-oracledb then sizes
+          // its buffer at 200 bytes: an insert returning a longer value, such as a JSON column, failed with
+          // NJS-016. The buffer takes the largest string Oracle returns instead.
+          if (
+            driver?.BIND_OUT !== undefined &&
+            isStringOutBind(value, driver.BIND_OUT, driver.STRING)
+          )
+            return { ...value, maxSize: RETURNING_MAX_SIZE };
+          return value;
+        });
       }
     }
     return NocobaseOracleClient;

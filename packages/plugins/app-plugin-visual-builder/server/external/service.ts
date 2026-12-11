@@ -334,7 +334,7 @@ export function valueProblem(
 ): string | undefined {
   if (value === null)
     return field.nullable ? undefined : `"${field.title}" needs a value.`;
-  const { min, max, maxLength } = field.limits ?? {};
+  const { min, max, maxLength, maxBytes } = field.limits ?? {};
   const range = (number: number): string | undefined =>
     min !== undefined && number < min
       ? `"${field.title}" is at least ${String(min)}.`
@@ -393,6 +393,11 @@ export function valueProblem(
       if (typeof value !== 'string') return `"${field.title}" holds text.`;
       if (maxLength !== undefined && [...value].length > maxLength)
         return `"${field.title}" holds at most ${String(maxLength)} characters.`;
+      if (
+        maxBytes !== undefined &&
+        new TextEncoder().encode(value).length > maxBytes
+      )
+        return `"${field.title}" holds at most ${String(maxBytes)} bytes; an accented letter takes two.`;
       if (UUID_TYPE.test(field.nativeType) && !UUID.test(value))
         return `"${field.title}" holds UUIDs such as 123e4567-e89b-12d3-a456-426614174000.`;
       if (field.format && value !== '' && !meetsFormat(field.format, value))
@@ -430,6 +435,24 @@ function storedValue(
 }
 
 /** How the database refused a write, from the error its driver raised: undefined when it did not refuse it. */
+/** The Oracle errors that mean a value broke a rule of the table: null, check, length, precision, number, date. */
+const ORACLE_RULES = new Set([
+  '01400',
+  '01407',
+  '02290',
+  '12899',
+  '01438',
+  '01722',
+  '01830',
+  '01840',
+  '01841',
+  '01843',
+  '01847',
+  '01858',
+  '01861',
+  '40441',
+]);
+
 function refusal(
   error: unknown,
 ): 'duplicate' | 'reference' | 'rule' | undefined {
@@ -437,6 +460,13 @@ function refusal(
   const code: unknown = Reflect.get(error, 'code');
   const number: unknown = Reflect.get(error, 'number');
   const text = typeof code === 'string' ? code : '';
+  // node-oracledb names the error by its number in the message: `ORA-00001: unique constraint … violated`.
+  const oracle = /\bORA-(\d{5})\b/.exec(error.message)?.[1];
+  if (oracle) {
+    if (oracle === '00001') return 'duplicate';
+    if (oracle === '02291' || oracle === '02292') return 'reference';
+    return ORACLE_RULES.has(oracle) ? 'rule' : undefined;
+  }
   if (
     text === '23505' ||
     text === 'ER_DUP_ENTRY' ||
@@ -1300,7 +1330,9 @@ export class VisualBuilderExternalTables {
       ]),
       table,
       parts,
-    ).limit(1);
+    );
+    // The key finds one row at most. Oracle refuses to lock the subquery a limit becomes (ORA-02014).
+    if (dialect !== 'oracle') builder = builder.limit(1);
     // SQLite locks the whole database for a write transaction, and has no row lock to ask for.
     if (dialect !== 'sqlite') builder = builder.forUpdate();
     const rows = await builder.timeout(EXTERNAL_QUERY_TIMEOUT, {

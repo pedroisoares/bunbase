@@ -2681,6 +2681,7 @@ const ExternalFieldSchema: z.ZodType<ExternalFieldView> = z
     limits: z
       .object({
         maxLength: z.number().optional(),
+        maxBytes: z.number().optional(),
         min: z.number().optional(),
         max: z.number().optional(),
       })
