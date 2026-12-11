@@ -3000,7 +3000,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
         tags,
         summary: 'Export builder tables and their pages as code',
         operationId: 'visualBuilderExportCode',
-        description: `Answers the TypeScript files of the tables and the pages that show them, for an application made from the default template: a migration per table that takes over the builder table's records, a records API with business permissions, and the pages. Nothing is changed until the application runs the migrations. Rules and related blocks are not exported, and a table is exported only with the tables its links link to (400, \`LINK_TARGET_NOT_EXPORTED\`). ${MANAGE_NOTE}`,
+        description: `Answers the TypeScript files of the tables and the pages that show them, for an application made from the default template: a migration per table that takes over the builder table's records, a records API with business permissions, and the pages; the external tables their external blocks show are exported for reading only, through the connection they were registered from. Nothing is changed until the application runs the migrations. Rules and related blocks are not exported, and a table is exported only with the tables its links link to (400, \`LINK_TARGET_NOT_EXPORTED\`). ${MANAGE_NOTE}`,
         responses: {
           200: dataResponse(ExportResultSchema),
           ...writeErrors,
@@ -3026,6 +3026,8 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
           publicForms: (await publicForms.list()).filter((form) =>
             names.has(form.table),
           ).length,
+          externalTables: await external.list(),
+          externalConnections: external.connections(),
           now: new Date(),
         });
         return context.json({ data });

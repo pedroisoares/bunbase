@@ -494,9 +494,260 @@ export class TableRecords {
   }
 }
 `,
+  'external.ts': `/**
+ * The records of the external tables the exported pages show, read from a database another system owns through the
+ * connection config.yml declares for it (\`database.connections\`, with \`schemaManagement: external\`). They are only
+ * read: nothing here writes them. Each read asks the authorization plugin for the table's View action first, reads
+ * only the columns \`config.ts\` lists, sends every value as a parameter and gives up after 15 seconds.
+ *
+ * Exported from the visual builder; the application owns this file from now on.
+ */
+import type { AuthorizationContext } from '@nocobase/app-plugin-authorization/server';
+import { ApiError } from '@nocobase/app-server/router';
+import type { DatabaseConnection } from '@nocobase/db';
+
+import {
+  MODULE,
+  type ExternalTableConfig,
+  type ExternalTableField,
+} from './config.js';
+
+/** A value as the API answers it: text, a number, yes or no, a date (YYYY-MM-DD), an instant (ISO 8601) or nothing. */
+export type ExternalValue = string | number | boolean | null;
+
+export type ExternalRecord = Readonly<Record<string, ExternalValue>>;
+
+/** How long one read may take, in milliseconds. */
+const QUERY_TIMEOUT = 15000;
+
+/** The dialects whose Knex client can cancel a query that runs past its timeout; the others abandon it. */
+const CANCELLABLE = new Set(['mysql', 'postgres']);
+
+/**
+ * The part of the Knex query builder this file uses. The connection's client is Knex for every dialect; naming only
+ * what is used keeps Knex out of the application's dependencies.
+ */
+interface QueryBuilder extends PromiseLike<Record<string, unknown>[]> {
+  withSchema(schema: string): QueryBuilder;
+  select(columns: readonly string[]): QueryBuilder;
+  where(column: string, operator: string, value: unknown): QueryBuilder;
+  orderBy(column: string, direction: 'asc' | 'desc'): QueryBuilder;
+  limit(count: number): QueryBuilder;
+  offset(count: number): QueryBuilder;
+  timeout(milliseconds: number, options?: { cancel?: boolean }): QueryBuilder;
+}
+
+type Client = (table: string) => QueryBuilder;
+
+function forbidden(): ApiError {
+  return new ApiError({
+    status: 'PERMISSION_DENIED',
+    reason: 'FORBIDDEN',
+    domain: MODULE,
+    message: 'Your role may not read these records.',
+  });
+}
+
+function unavailable(table: ExternalTableConfig, cause: unknown): ApiError {
+  const timedOut =
+    cause instanceof Error &&
+    (cause.name === 'KnexTimeoutError' || /timeout/i.test(cause.message));
+  return new ApiError(
+    timedOut
+      ? {
+          status: 'DEADLINE_EXCEEDED',
+          reason: 'EXTERNAL_QUERY_TIMEOUT',
+          domain: MODULE,
+          message:
+            'The database of "' +
+            table.connection +
+            '" took longer than ' +
+            String(QUERY_TIMEOUT / 1000) +
+            ' seconds to answer.',
+        }
+      : {
+          status: 'UNAVAILABLE',
+          reason: 'EXTERNAL_UNAVAILABLE',
+          domain: MODULE,
+          message: 'The database of "' + table.connection + '" could not be read.',
+        },
+  );
+}
+
+/** A local calendar day of a driver's Date, which drivers build at local midnight for a DATE column. */
+function day(value: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    String(value.getFullYear()) +
+    '-' +
+    pad(value.getMonth() + 1) +
+    '-' +
+    pad(value.getDate())
+  );
+}
+
+/** A scalar as text; anything else as JSON, so no value turns into "[object Object]". */
+function textOf(value: unknown): string {
+  switch (typeof value) {
+    case 'string':
+      return value;
+    case 'number':
+    case 'bigint':
+    case 'boolean':
+      return String(value);
+    default:
+      return JSON.stringify(value) ?? '';
+  }
+}
+
+/** A value read from the database as the API answers it. A whole number too big to be exact stays text. */
+export function answered(
+  field: ExternalTableField,
+  raw: unknown,
+): ExternalValue {
+  if (raw === null || raw === undefined) return null;
+  switch (field.kind) {
+    case 'boolean':
+      if (typeof raw === 'boolean') return raw;
+      if (raw instanceof Uint8Array) return raw[0] === 1;
+      return Number(raw) === 1 || raw === 't' || raw === 'true';
+    case 'integer': {
+      if (typeof raw === 'number') return raw;
+      const text = textOf(raw);
+      const number = Number(text);
+      return Number.isSafeInteger(number) ? number : text;
+    }
+    case 'decimal':
+      return typeof raw === 'number' ? raw : textOf(raw);
+    case 'date':
+      return raw instanceof Date ? day(raw) : textOf(raw).slice(0, 10);
+    case 'datetime':
+      return raw instanceof Date ? raw.toISOString() : textOf(raw);
+    case 'json':
+      return typeof raw === 'string' ? raw : JSON.stringify(raw);
+    default:
+      if (raw instanceof Date) return raw.toISOString();
+      return typeof raw === 'object' ? JSON.stringify(raw) : textOf(raw);
+  }
+}
+
+/** \`value\` from the query string as the database compares it with \`field\`, or undefined when no record can hold it. */
+function bound(
+  field: ExternalTableField,
+  value: string,
+  dialect: string,
+): unknown {
+  switch (field.kind) {
+    case 'integer':
+      if (/^-?\\d+$/.test(value)) {
+        const number = Number(value);
+        // A whole number too big to be exact is compared as text, which every database converts exactly.
+        return Number.isSafeInteger(number) ? number : value;
+      }
+      return undefined;
+    case 'decimal': {
+      const number = Number(value);
+      return value.trim() !== '' && Number.isFinite(number)
+        ? number
+        : undefined;
+    }
+    case 'boolean': {
+      if (value !== 'true' && value !== 'false') return undefined;
+      // PostgreSQL compares a boolean with a boolean; the others store yes or no as 1 or 0.
+      if (dialect === 'postgres') return value === 'true';
+      return value === 'true' ? 1 : 0;
+    }
+    default:
+      return value;
+  }
+}
+
+export class ExternalRecords {
+  public constructor(
+    private readonly table: ExternalTableConfig,
+    private readonly connection: () => DatabaseConnection,
+    private readonly authz: AuthorizationContext,
+  ) {}
+
+  /**
+   * One page of the records, in the order of the primary key; \`more\` says whether another page follows. With
+   * \`filter\`, only the records whose \`by\` field equals \`value\`; \`by\` must be one of the table's filters.
+   */
+  public async list(
+    page: number,
+    pageSize: number,
+    filter?: { readonly by: string; readonly value: string },
+  ): Promise<{ records: ExternalRecord[]; more: boolean }> {
+    const decision = await this.authz.authorize({
+      resource: { type: 'composite', id: this.table.resourceId },
+      action: 'view',
+    });
+    if (decision.effect === 'deny') throw forbidden();
+    const field = filter
+      ? this.table.fields.find((item) => item.name === filter.by)
+      : undefined;
+    if (filter && (!field || !this.table.filters.includes(filter.by)))
+      throw new ApiError({
+        status: 'INVALID_ARGUMENT',
+        reason: 'INVALID_INPUT',
+        domain: MODULE,
+        message: 'The records cannot be listed by "' + filter.by + '".',
+        fieldViolations: [
+          {
+            field: 'by',
+            description:
+              'Expected one of: ' + this.table.filters.join(', ') + '.',
+          },
+        ],
+      });
+    let connection: DatabaseConnection;
+    let client: Client;
+    try {
+      connection = this.connection();
+      client = await connection.client<Client>();
+    } catch (error) {
+      throw unavailable(this.table, error);
+    }
+    let builder = client(this.table.tableName);
+    // SQLite has one schema; every other dialect qualifies the table with the schema it was found in.
+    if (connection.dialect !== 'sqlite')
+      builder = builder.withSchema(this.table.schema);
+    builder = builder.select(this.table.fields.map((item) => item.name));
+    if (filter && field) {
+      const value = bound(field, filter.value, connection.dialect);
+      if (value === undefined) return { records: [], more: false };
+      builder = builder.where(field.name, '=', value);
+    }
+    for (const column of this.table.primaryKey)
+      builder = builder.orderBy(column, 'asc');
+    if (page > 1) builder = builder.offset((page - 1) * pageSize);
+    builder = builder
+      .limit(pageSize + 1)
+      .timeout(QUERY_TIMEOUT, { cancel: CANCELLABLE.has(connection.dialect) });
+    let rows: Record<string, unknown>[];
+    try {
+      rows = await builder;
+    } catch (error) {
+      throw unavailable(this.table, error);
+    }
+    return {
+      records: rows.slice(0, pageSize).map((row) =>
+        Object.fromEntries(
+          this.table.fields.map((item) => [
+            item.name,
+            answered(item, row[item.name]),
+          ]),
+        ),
+      ),
+      more: rows.length > pageSize,
+    };
+  }
+}
+`,
   'provider.ts': `/**
  * Registers what a role may be granted on the exported tables: each table is a collection the authorization plugin
  * knows, and a business object with four actions (View, Create, Edit, Delete) in its own section of the role editor.
+ * Each external table is a business object with View alone, which grants reading it through \`external.ts\`.
  * No role holds any of them until an administrator grants it.
  *
  * Exported from the visual builder; the application owns this file from now on.
@@ -509,9 +760,19 @@ import type { Application } from '@nocobase/app-server/application';
 import { defineCompositeResource } from '@nocobase/authorization/core';
 import { ServiceProvider } from '@nocobase/service-provider';
 
-import { MODULE, SECTION, TABLES, type TableConfig } from './config.js';
+import {
+  EXTERNAL_TABLES,
+  MODULE,
+  SECTION,
+  TABLES,
+  type ExternalTableConfig,
+  type TableConfig,
+} from './config.js';
 
 const SYSTEM_FIELDS = ['id', 'createdAt', 'updatedAt'];
+
+/** The record type the View action of an external table grants, by the table's name. */
+export const EXTERNAL_RESOURCE_TYPE = MODULE + '.externalTable';
 
 /** The business object of \`table\`: what each action lets a role read and write. */
 export function resourceOf(table: TableConfig) {
@@ -552,6 +813,30 @@ export function resourceOf(table: TableConfig) {
   );
 }
 
+/** The business object of an external table: View, which reads its records and nothing else. */
+export function externalResourceOf(table: ExternalTableConfig) {
+  return defineCompositeResource(table.resourceId, (r) =>
+    r
+      .title(table.title)
+      .usedOn(...table.pages)
+      .action('view', (a) =>
+        a
+          .title('View')
+          .defaultFor(...table.pages)
+          .grant({
+            build: () => ({
+              grants: [
+                {
+                  resource: { type: EXTERNAL_RESOURCE_TYPE, id: table.name },
+                  actions: [{ action: 'view' }],
+                },
+              ],
+            }),
+          }),
+      ),
+  );
+}
+
 export default class ExportedTablesProvider extends ServiceProvider<Application> {
   public readonly name = 'app/' + MODULE;
 
@@ -565,6 +850,13 @@ export default class ExportedTablesProvider extends ServiceProvider<Application>
         { section: MODULE },
       );
     }
+    if (EXTERNAL_TABLES.length)
+      authz.resourceTypes.add({ type: EXTERNAL_RESOURCE_TYPE, actions: ['view'] });
+    for (const table of EXTERNAL_TABLES)
+      authz.ui.place(
+        authz.compositeResources.define(externalResourceOf(table).build()),
+        { section: MODULE },
+      );
   }
 }
 `,
@@ -599,7 +891,8 @@ import { databaseManagerToken } from '@nocobase/db';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { MODULE, TABLES } from './config.js';
+import { EXTERNAL_TABLES, MODULE, TABLES } from './config.js';
+import { ExternalRecords } from './external.js';
 import { TableRecords } from './records.js';
 
 const PASCAL = MODULE.charAt(0).toUpperCase() + MODULE.slice(1);
@@ -649,6 +942,26 @@ const OptionsQuery = z.object({
 const NOTE =
   'Requires the business action of the table, which no role holds until an administrator grants it.';
 
+const ExternalRecordSchema = z.record(z.string(), Value).meta({
+  ref: PASCAL + 'ExternalRecord',
+  description: 'A record of an external table: a value for each column the export reads.',
+});
+const ExternalQuery = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  by: z
+    .string()
+    .max(128)
+    .optional()
+    .meta({ description: 'The field whose value must equal value; one the table lists records by.' }),
+  value: z.string().max(1000).optional(),
+});
+const ExternalMeta = z.object({
+  page: z.number(),
+  pageSize: z.number(),
+  more: z.boolean().meta({ description: 'Whether another page follows.' }),
+});
+
 export const exportedRoutes = defineApiRoutes((app: Application) => {
   const router = new Hono<AuthEnv & AuthorizationEnv>();
   router.onError(apiErrorHandler);
@@ -659,6 +972,45 @@ export const exportedRoutes = defineApiRoutes((app: Application) => {
   );
   const connection = () =>
     app.container.resolve(databaseManagerToken).connection();
+  // The external tables come first, so a builder table's /:id route never answers for one of them.
+  for (const table of EXTERNAL_TABLES) {
+    const Table = table.name.charAt(0).toUpperCase() + table.name.slice(1);
+    router.get(
+      '/' + MODULE + '/external/' + table.name,
+      describeRoute({
+        tags,
+        operationId: MODULE + 'ListExternal' + Table,
+        summary: 'List the records of the external table ' + table.title,
+        description:
+          'Requires the View action of the external table, which no role holds until an administrator grants it. Read only, from the connection ' +
+          table.connection +
+          ', in the order of the primary key; meta.more says whether another page follows. With by and value, only the records whose by field equals value.',
+        responses: {
+          200: listResponse(ExternalRecordSchema, ExternalMeta),
+          ...apiErrorResponses,
+          503: apiErrorResponse(503),
+          504: apiErrorResponse(504),
+        },
+      }),
+      apiValidator('query', ExternalQuery),
+      async (c) => {
+        const { page, pageSize, by, value } = c.req.valid('query');
+        const { records, more } = await new ExternalRecords(
+          table,
+          () =>
+            app.container
+              .resolve(databaseManagerToken)
+              .connection(table.connection),
+          c.get('authz'),
+        ).list(
+          page,
+          pageSize,
+          by === undefined ? undefined : { by, value: value ?? '' },
+        );
+        return c.json({ data: records, meta: { page, pageSize, more } });
+      },
+    );
+  }
   for (const table of TABLES) {
     const path = '/' + MODULE + '/' + table.name;
     const Table = table.name.charAt(0).toUpperCase() + table.name.slice(1);
@@ -1023,9 +1375,56 @@ export function useRecordAction(
   });
 }
 
+/** A record of an external table: a value for each column the export reads. */
+export type ExternalRecord = Readonly<Record<string, RecordValue>>;
+
+export interface ExternalPage {
+  readonly records: readonly ExternalRecord[];
+  /** Whether another page follows. */
+  readonly more: boolean;
+}
+
+/**
+ * One page of the records of an external table, in the order of its primary key. With \`filter\`, only those whose
+ * \`by\` field equals \`value\`; without a value, none is asked for.
+ */
+export function useExternalRecords(
+  table: string,
+  page: number,
+  filter?: { readonly by: string; readonly value: RecordValue | undefined },
+): UseQueryResult<ExternalPage> {
+  const api = useApiClient();
+  const value =
+    filter?.value === null || filter?.value === undefined
+      ? undefined
+      : String(filter.value);
+  return useQuery({
+    queryKey: [MODULE, 'external', table, page, filter?.by, value],
+    enabled: !filter || value !== undefined,
+    queryFn: async () => {
+      const answer = await api.request<{
+        data: ExternalRecord[];
+        meta: { more: boolean };
+      }>({
+        path: MODULE + '/external/' + encodeURIComponent(table),
+        query: {
+          page: String(page),
+          pageSize: String(PAGE_SIZE),
+          ...(filter && value !== undefined ? { by: filter.by, value } : {}),
+        },
+      });
+      return { records: answer.data, more: answer.meta.more };
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
 /** The translation key of a refusal. */
 export function errorKey(error: unknown): string {
   const status = error instanceof ApiClientError ? error.status : undefined;
+  if (status === 503 || status === 504)
+    return MODULE + '.ui.externalUnavailable';
   if (status === 403) return MODULE + '.ui.forbidden';
   if (status === 404) return MODULE + '.ui.notFound';
   if (status === 400) return MODULE + '.ui.invalid';
@@ -1046,8 +1445,9 @@ export function violatedFields(error: unknown): readonly string[] {
 }
 `,
   'blocks.tsx': `/**
- * The blocks of the exported pages: a table of records, a form that adds one, and the details of the selected record
- * with edit and delete. Buttons follow what the person's role may do; the server checks again on every request.
+ * The blocks of the exported pages: a table of records, a form that adds one, the details of the selected record
+ * with edit and delete, and the records of an external table, read only. Buttons follow what the person's role may
+ * do; the server checks again on every request.
  *
  * Exported from the visual builder; the application owns this file from now on.
  */
@@ -1075,6 +1475,7 @@ import { Input } from '#components/ui/input';
 import {
   errorKey,
   PAGE_SIZE,
+  useExternalRecords,
   useLabels,
   useOptions,
   useRecord,
@@ -1087,8 +1488,11 @@ import {
   type TableRecord,
 } from './api.js';
 import {
+  EXTERNAL_TABLES,
   MODULE,
   type BlockConfig,
+  type ExternalFieldConfig,
+  type ExternalTableConfig,
   type FieldConfig,
   type TableConfig,
 } from './config.js';
@@ -1869,10 +2273,142 @@ export function DetailsBlock(props: {
     </BlockCard>
   );
 }
+
+/** An external column as a cell shows it: \`json\` and the other kinds as text. */
+function asField(field: ExternalFieldConfig): FieldConfig {
+  return {
+    name: field.name,
+    kind: field.kind === 'json' ? 'longText' : field.kind,
+    title: field.title,
+    required: false,
+  };
+}
+
+/**
+ * The records of an external table, read only, in the order of its primary key. With \`via\` and \`match\`, only those
+ * whose \`via\` field equals the \`match\` field of the record selected in a table block.
+ */
+export function ExternalBlock(props: {
+  readonly table: TableConfig;
+  readonly block: BlockConfig;
+  readonly selected?: number;
+}): ReactElement {
+  const { t } = useTranslation();
+  const [page, setPage] = useState(1);
+  const external: ExternalTableConfig | undefined =
+    EXTERNAL_TABLES[props.block.external ?? ''];
+  const { via, match } = props.block;
+  const filtered = via !== undefined && match !== undefined;
+  const record = useRecord(
+    props.table.name,
+    filtered ? props.selected : undefined,
+  );
+  const value = filtered ? record.data?.[match] : undefined;
+  // A selected record without a value to compare has no external records.
+  const nothing =
+    filtered && record.isSuccess && (value === null || value === undefined);
+  const records = useExternalRecords(
+    external?.name ?? '',
+    page,
+    filtered ? { by: via, value } : undefined,
+  );
+  const format = useFormat();
+  const byName = new Map(
+    (external?.fields ?? []).map((field) => [field.name, field]),
+  );
+  const columns = props.block.fields.flatMap((name) => {
+    const field = byName.get(name);
+    return field ? [asField(field)] : [];
+  });
+  let body: ReactNode;
+  if (filtered && props.selected === undefined)
+    body = (
+      <p className='py-6 text-center text-sm text-muted-foreground'>
+        {t(ui('externalSelect'))}
+      </p>
+    );
+  else if (records.isError || record.isError)
+    body = (
+      <p role='alert' className='text-sm text-destructive'>
+        {t(errorKey(records.error ?? record.error))}
+      </p>
+    );
+  else if (!nothing && !records.isSuccess)
+    body = (
+      <p role='status' className='text-sm text-muted-foreground'>
+        {t(ui('loading'))}
+      </p>
+    );
+  else if (nothing || !records.data || records.data.records.length === 0)
+    body = (
+      <p className='py-6 text-center text-sm text-muted-foreground'>
+        {t(ui('empty'))}
+      </p>
+    );
+  else
+    body = (
+      <div className='overflow-x-auto'>
+        <table className='w-full text-sm'>
+          <thead>
+            <tr className='border-b text-left text-muted-foreground'>
+              {columns.map((field) => (
+                <th key={field.name} className='py-2 pr-3 font-medium'>
+                  {field.title}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {records.data.records.map((row) => (
+              <tr
+                key={JSON.stringify(
+                  external?.key.length
+                    ? external.key.map((column) => row[column])
+                    : row,
+                )}
+                className='border-b last:border-0'
+              >
+                {columns.map((field) => (
+                  <td key={field.name} className='py-2 pr-3 align-top'>
+                    {format(field, row[field.name])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  return (
+    <BlockCard title={props.block.title ?? external?.title}>
+      {body}
+      {page > 1 || records.data?.more ? (
+        <div className='mt-3 flex items-center justify-end gap-2 text-sm'>
+          <Button
+            variant='outline'
+            size='sm'
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+          >
+            {t(ui('previous'))}
+          </Button>
+          <Button
+            variant='outline'
+            size='sm'
+            disabled={!records.data?.more}
+            onClick={() => setPage(page + 1)}
+          >
+            {t(ui('next'))}
+          </Button>
+        </div>
+      ) : null}
+    </BlockCard>
+  );
+}
 `,
   'page.tsx': `/**
  * An exported page: its title and description, and its blocks in order. A details block shows the row selected in
- * a table block.
+ * a table block, and an external block may list the external records that belong to it.
  *
  * Exported from the visual builder; the application owns this file from now on.
  */
@@ -1882,7 +2418,12 @@ import { PageContainer } from '#components/page-container';
 import { PageHeader } from '#components/page-header';
 
 import { useRecords } from './api.js';
-import { DetailsBlock, FormBlock, TableBlock } from './blocks.js';
+import {
+  DetailsBlock,
+  ExternalBlock,
+  FormBlock,
+  TableBlock,
+} from './blocks.js';
 import type { PageConfig } from './config.js';
 
 export function ExportedPage(props: {
@@ -1892,7 +2433,12 @@ export function ExportedPage(props: {
   const [selected, setSelected] = useState<number>();
   // The first page of records also says what the person may do, which the form and details blocks follow.
   const permissions = useRecords(page.table.name, 1).data?.permissions;
-  const selectable = page.blocks.some((block) => block.kind === 'details');
+  // A details block, or an external block listing the records of the selected one, follows the selected row.
+  const selectable = page.blocks.some(
+    (block) =>
+      block.kind === 'details' ||
+      (block.kind === 'external' && block.via !== undefined),
+  );
   return (
     <PageContainer>
       <PageHeader title={page.title} description={page.description} />
@@ -1908,6 +2454,16 @@ export function ExportedPage(props: {
                 selectable={selectable}
                 selected={selected}
                 onSelect={setSelected}
+              />
+            );
+          if (block.kind === 'external')
+            return (
+              <ExternalBlock
+                // Another selected record starts its list again from the first page.
+                key={block.via === undefined ? key : key + String(selected)}
+                table={page.table}
+                block={block}
+                selected={selected}
               />
             );
           if (block.kind === 'form')

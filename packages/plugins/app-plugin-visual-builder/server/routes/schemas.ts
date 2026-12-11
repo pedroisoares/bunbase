@@ -1916,6 +1916,15 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
             blocks: z.number().int(),
           }),
           z.object({
+            code: z.literal('externalReadOnly'),
+            table: z.string(),
+          }),
+          z.object({
+            code: z.literal('externalRestrictedLeftOut'),
+            table: z.string(),
+            fields: z.array(z.string()),
+          }),
+          z.object({
             code: z.literal('kanbanAsTable'),
             page: z.string(),
             blocks: z.number().int(),
@@ -1983,7 +1992,7 @@ export const ExportResultSchema: z.ZodType<ExportResult> = z
       )
       .meta({
         description:
-          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), its external blocks (`externalLeftOut`), the kanban blocks it exports as table blocks (`kanbanAsTable`), the calendar blocks it exports as table blocks (`calendarAsTable`), the chart blocks it leaves out (`chartsLeftOut`), the groups, totals and row colours of its table blocks (`listFormatLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
+          'What the export leaves out: the rules on the tables (`rulesLeftOut`), the fields a page shows that its table no longer has (`fieldsLeftOut`), the related blocks of a page (`relatedLeftOut`), the external blocks whose table is no longer registered or whose list field is restricted (`externalLeftOut`), the external tables it exports for reading only (`externalReadOnly`), the restricted columns of an external table it does not read (`externalRestrictedLeftOut`), the kanban blocks it exports as table blocks (`kanbanAsTable`), the calendar blocks it exports as table blocks (`calendarAsTable`), the chart blocks it leaves out (`chartsLeftOut`), the groups, totals and row colours of its table blocks (`listFormatLeftOut`), the attachment fields of a table and their files (`attachmentsLeftOut`), the states and conditional requirements of its fields (`behavioursLeftOut`), the user fields it exports as text (`usersAsText`), the calculated fields it does not work out (`formulasLeftOut`), who may read its restricted fields (`restrictedLeftOut`), the documents printed from its records (`documentsLeftOut`), the saved views of its table blocks (`viewsLeftOut`), and the conditions its table blocks list their records by (`filterLeftOut`).',
       }),
   })
   .meta({ ref: 'VisualBuilderExportResult' });

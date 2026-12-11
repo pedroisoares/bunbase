@@ -48,11 +48,22 @@ export type ExportWarning =
       readonly page: string;
       readonly blocks: number;
     }
-  /** The external blocks of a page, which the exported pages do not have: the generated code reads no external database. */
+  /**
+   * The external blocks of a page the export leaves out: their external table is no longer registered, or the field
+   * they list records by is restricted or hidden.
+   */
   | {
       readonly code: 'externalLeftOut';
       readonly page: string;
       readonly blocks: number;
+    }
+  /** An external table the export reads only: the generated code writes none of its records and has no own level. */
+  | { readonly code: 'externalReadOnly'; readonly table: string }
+  /** The restricted columns of an external table, which the generated code does not read. */
+  | {
+      readonly code: 'externalRestrictedLeftOut';
+      readonly table: string;
+      readonly fields: readonly string[];
     }
   /** The kanban blocks of a page, which the exported pages show as table blocks. */
   | {

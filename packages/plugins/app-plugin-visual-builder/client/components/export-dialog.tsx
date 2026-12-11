@@ -143,65 +143,89 @@ export function ExportDialog(props: {
                                           page: warning.page,
                                           blocks: warning.blocks,
                                         })
-                                      : warning.code === 'attachmentsLeftOut'
-                                        ? t('export.attachmentsLeftOut', {
+                                      : warning.code === 'externalReadOnly'
+                                        ? t('external.exportReadOnly', {
                                             table: warning.table,
-                                            fields: warning.fields.join(', '),
                                           })
-                                        : warning.code === 'formulasLeftOut'
-                                          ? t('export.formulasLeftOut', {
+                                        : warning.code ===
+                                            'externalRestrictedLeftOut'
+                                          ? t('external.exportRestricted', {
                                               table: warning.table,
                                               fields: warning.fields.join(', '),
                                             })
-                                          : warning.code === 'usersAsText'
-                                            ? t('export.usersAsText', {
+                                          : warning.code ===
+                                              'attachmentsLeftOut'
+                                            ? t('export.attachmentsLeftOut', {
                                                 table: warning.table,
                                                 fields:
                                                   warning.fields.join(', '),
                                               })
-                                            : warning.code ===
-                                                'behavioursLeftOut'
-                                              ? t('export.behavioursLeftOut', {
+                                            : warning.code === 'formulasLeftOut'
+                                              ? t('export.formulasLeftOut', {
                                                   table: warning.table,
                                                   fields:
                                                     warning.fields.join(', '),
                                                 })
-                                              : warning.code ===
-                                                  'restrictedLeftOut'
-                                                ? t(
-                                                    'export.restrictedLeftOut',
-                                                    {
-                                                      table: warning.table,
-                                                      fields:
-                                                        warning.fields.join(
-                                                          ', ',
-                                                        ),
-                                                    },
-                                                  )
+                                              : warning.code === 'usersAsText'
+                                                ? t('export.usersAsText', {
+                                                    table: warning.table,
+                                                    fields:
+                                                      warning.fields.join(', '),
+                                                  })
                                                 : warning.code ===
-                                                    'filterLeftOut'
-                                                  ? t('export.filterLeftOut', {
-                                                      page: warning.page,
-                                                    })
-                                                  : warning.code ===
-                                                      'viewsLeftOut'
-                                                    ? t('export.viewsLeftOut', {
-                                                        page: warning.page,
-                                                        views:
-                                                          warning.titles.join(
+                                                    'behavioursLeftOut'
+                                                  ? t(
+                                                      'export.behavioursLeftOut',
+                                                      {
+                                                        table: warning.table,
+                                                        fields:
+                                                          warning.fields.join(
                                                             ', ',
                                                           ),
-                                                      })
-                                                    : t(
-                                                        'export.fieldsLeftOut',
+                                                      },
+                                                    )
+                                                  : warning.code ===
+                                                      'restrictedLeftOut'
+                                                    ? t(
+                                                        'export.restrictedLeftOut',
                                                         {
-                                                          page: warning.page,
+                                                          table: warning.table,
                                                           fields:
                                                             warning.fields.join(
                                                               ', ',
                                                             ),
                                                         },
-                                                      )}
+                                                      )
+                                                    : warning.code ===
+                                                        'filterLeftOut'
+                                                      ? t(
+                                                          'export.filterLeftOut',
+                                                          {
+                                                            page: warning.page,
+                                                          },
+                                                        )
+                                                      : warning.code ===
+                                                          'viewsLeftOut'
+                                                        ? t(
+                                                            'export.viewsLeftOut',
+                                                            {
+                                                              page: warning.page,
+                                                              views:
+                                                                warning.titles.join(
+                                                                  ', ',
+                                                                ),
+                                                            },
+                                                          )
+                                                        : t(
+                                                            'export.fieldsLeftOut',
+                                                            {
+                                                              page: warning.page,
+                                                              fields:
+                                                                warning.fields.join(
+                                                                  ', ',
+                                                                ),
+                                                            },
+                                                          )}
                   </li>
                 ))}
               </ul>

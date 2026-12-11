@@ -14,6 +14,11 @@ import { ApiError } from '@nocobase/app-server/router';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import { isValueField } from '../../shared/data.js';
+import type {
+  ExternalConnectionView,
+  ExternalFieldView,
+  ExternalTableView,
+} from '../../shared/external.js';
 import type { PageView } from '../../shared/pages.js';
 import {
   linkColumnOf,
@@ -35,8 +40,48 @@ export interface ExportInput {
   readonly documents?: number;
   /** The number of public forms of the exported tables, which are not exported. */
   readonly publicForms?: number;
+  /** The registered external tables; those the exported pages' external blocks show are exported for reading. */
+  readonly externalTables?: readonly ExternalTableView[];
+  /** The external connections the builder reads, which the instructions ask the application to declare. */
+  readonly externalConnections?: readonly ExternalConnectionView[];
   readonly now: Date;
 }
+
+/** An external table an exported page shows, with the pages that show it and the fields its blocks list records by. */
+interface ExportedExternal {
+  readonly table: ExternalTableView;
+  readonly fields: readonly ExternalFieldView[];
+  readonly pages: Set<string>;
+  readonly filters: Set<string>;
+}
+
+/** A block as the exported page config holds it. */
+interface ExportedBlock {
+  readonly kind: 'table' | 'form' | 'details' | 'external';
+  readonly title?: string;
+  readonly fields: readonly string[];
+  readonly external?: string;
+  readonly via?: string;
+  readonly match?: string;
+}
+
+/** The columns of an external table the generated code reads: neither hidden, restricted nor of a kind it cannot show. */
+function readableColumns(table: ExternalTableView): ExternalFieldView[] {
+  return table.fields.filter(
+    (field) => !field.hidden && !field.restricted && field.kind !== 'other',
+  );
+}
+
+const EXTERNAL_KINDS = `export type ExternalFieldKind =
+  | 'text'
+  | 'longText'
+  | 'integer'
+  | 'decimal'
+  | 'boolean'
+  | 'date'
+  | 'datetime'
+  | 'choice'
+  | 'json';`;
 
 const HEADER =
   '// Exported from the visual builder. The application owns this file from now on.\n';
@@ -316,7 +361,26 @@ function serverConfigOf(
   title: string,
   tables: readonly TableView[],
   pageIds: (table: string) => string[],
+  externals: readonly ExportedExternal[],
 ): string {
+  const externalConfigs = externals.map(
+    ({ table, fields, pages, filters }) => ({
+      name: table.name,
+      title: table.title,
+      connection: table.connection,
+      schema: table.schema,
+      tableName: table.tableName,
+      primaryKey: table.primaryKey,
+      resourceId: `${module}.external.${table.name}`,
+      pages: [...pages].sort(),
+      fields: fields.map((field) => ({
+        name: field.name,
+        kind: field.kind,
+        title: field.title,
+      })),
+      filters: [...filters].sort(),
+    }),
+  );
   const configs = tables.map((table) => ({
     name: table.name,
     title: table.title,
@@ -378,11 +442,67 @@ export interface TableConfig {
 }
 
 export const TABLES: readonly TableConfig[] = ${literal(configs)};
+
+/** How an external table's column is shown; columns the builder could not show, hidden or restricted are not read. */
+${EXTERNAL_KINDS}
+
+export interface ExternalTableField {
+  /** The column's name in the external table. */
+  readonly name: string;
+  readonly kind: ExternalFieldKind;
+  readonly title: string;
+}
+
+/** A table of a database another system owns, which the exported pages read and never write. */
+export interface ExternalTableConfig {
+  readonly name: string;
+  readonly title: string;
+  /** The connection declared in config.yml under database.connections, with schemaManagement: external. */
+  readonly connection: string;
+  readonly schema: string;
+  readonly tableName: string;
+  /** The records are listed in the order of these columns. */
+  readonly primaryKey: readonly string[];
+  /** The business object whose View action a role is granted to read the records. */
+  readonly resourceId: string;
+  /** The page grants that open the table's pages, which turn View on in the role editor. */
+  readonly pages: readonly string[];
+  readonly fields: readonly ExternalTableField[];
+  /** The fields a block lists the records by, which the API accepts as \`by\`. */
+  readonly filters: readonly string[];
+}
+
+export const EXTERNAL_TABLES: readonly ExternalTableConfig[] = ${literal(externalConfigs)};
 `
   );
 }
 
-function clientConfigOf(module: string, tables: readonly TableView[]): string {
+function clientConfigOf(
+  module: string,
+  tables: readonly TableView[],
+  externals: readonly ExportedExternal[],
+): string {
+  const externalConfigs = Object.fromEntries(
+    externals.map(({ table, fields }) => [
+      table.name,
+      {
+        name: table.name,
+        title: table.title,
+        // A row is told apart by its primary key, when every column of it is read.
+        key: table.primaryKey.every((column) =>
+          fields.some((field) => field.name === column),
+        )
+          ? table.primaryKey
+          : [],
+        fields: fields.map((field) => ({
+          name: field.name,
+          kind: field.kind,
+          title: field.title,
+          ...(field.description ? { description: field.description } : {}),
+        })),
+      },
+    ]),
+  );
   const configs = Object.fromEntries(
     tables.map((table) => [
       table.name,
@@ -436,10 +556,16 @@ export interface TableConfig {
 }
 
 export interface BlockConfig {
-  readonly kind: 'table' | 'form' | 'details';
+  readonly kind: 'table' | 'form' | 'details' | 'external';
   readonly title?: string;
-  /** The fields the block shows, in order, by name. */
+  /** The fields the block shows, in order, by name; for an \`external\` block, fields of its external table. */
   readonly fields: readonly string[];
+  /** For an \`external\` block: the external table whose records it lists. */
+  readonly external?: string;
+  /** For an \`external\` block: the field of the external table that equals \`match\` on the selected record. */
+  readonly via?: string;
+  /** For an \`external\` block with \`via\`: the field of the page's table, \`id\` included, it is compared with. */
+  readonly match?: string;
 }
 
 export interface PageConfig {
@@ -450,11 +576,35 @@ export interface PageConfig {
 }
 
 export const TABLES = ${literal(configs)} as const satisfies Record<string, TableConfig>;
+
+/** How an external table's column is shown. */
+${EXTERNAL_KINDS}
+
+export interface ExternalFieldConfig {
+  readonly name: string;
+  readonly kind: ExternalFieldKind;
+  readonly title: string;
+  readonly description?: string;
+}
+
+/** A table of a database another system owns, which the pages read and never write. */
+export interface ExternalTableConfig {
+  readonly name: string;
+  readonly title: string;
+  /** The primary key's columns, which tell the rows apart; empty when the export does not read all of them. */
+  readonly key: readonly string[];
+  readonly fields: readonly ExternalFieldConfig[];
+}
+
+export const EXTERNAL_TABLES: Readonly<Record<string, ExternalTableConfig>> = ${literal(externalConfigs)};
 `
   );
 }
 
-function pageModuleOf(page: PageView, blocks: PageView['blocks']): string {
+function pageModuleOf(
+  page: PageView,
+  blocks: readonly ExportedBlock[],
+): string {
   const config = {
     title: page.title,
     description: page.description,
@@ -525,6 +675,8 @@ const UI = {
       create: 'Adds records.',
       edit: 'Changes the records.',
       delete: 'Deletes records for good.',
+      externalView:
+        'Reads the records of a table in a database another system owns.',
     },
     ui: {
       loading: 'Loading…',
@@ -558,6 +710,9 @@ const UI = {
       notFound: 'The record no longer exists.',
       invalid: 'Some values do not fit the fields.',
       failed: 'Something went wrong. Try again.',
+      externalSelect: 'Select a row in the table to see its records here.',
+      externalUnavailable:
+        'The database of this table did not answer. Try again later.',
     },
   },
   ptBR: {
@@ -567,6 +722,8 @@ const UI = {
       create: 'Adiciona registros.',
       edit: 'Altera os registros.',
       delete: 'Exclui registros de vez.',
+      externalView:
+        'Lê os registros de uma tabela de um banco de dados de outro sistema.',
     },
     ui: {
       loading: 'Carregando…',
@@ -600,6 +757,10 @@ const UI = {
       notFound: 'O registro não existe mais.',
       invalid: 'Alguns valores não cabem nos campos.',
       failed: 'Algo deu errado. Tente de novo.',
+      externalSelect:
+        'Selecione uma linha da tabela para ver os registros aqui.',
+      externalUnavailable:
+        'O banco de dados desta tabela não respondeu. Tente mais tarde.',
     },
   },
   zhCN: {
@@ -609,6 +770,7 @@ const UI = {
       create: '添加记录。',
       edit: '修改记录。',
       delete: '永久删除记录。',
+      externalView: '读取其他系统数据库中某个表的记录。',
     },
     ui: {
       loading: '加载中…',
@@ -641,6 +803,8 @@ const UI = {
       notFound: '该记录已不存在。',
       invalid: '部分值不符合字段要求。',
       failed: '出了点问题，请重试。',
+      externalSelect: '在表格中选择一行，在这里查看相关记录。',
+      externalUnavailable: '该表所在的数据库没有响应，请稍后重试。',
     },
   },
 } as const;
@@ -650,27 +814,48 @@ function permissionsOf(
   module: string,
   tables: readonly TableView[],
   pages: readonly PageView[],
+  externals: readonly ExportedExternal[],
 ): string {
   const ACTIONS = ['view', 'create', 'edit', 'delete'];
+  const related = (page: PageView) =>
+    externals
+      .filter(({ pages: shown }) =>
+        shown.has(`${kebab(module)}-${kebab(page.name)}`),
+      )
+      .map(({ table }) => `${module}.external.${table.name}`);
   const selection = {
-    business: tables.map((table) => ({
-      type: 'composite',
-      id: `${module}.${table.name}`,
-      actions: ACTIONS,
-      actionDescriptions: Object.fromEntries(
-        ACTIONS.map((action) => [
-          action,
-          { key: `${module}.actions.${action}` },
-        ]),
-      ),
-      scopeOrder: ['allRecords', 'customFilter'],
-      // Create adds a record, so it has no existing records to choose a range of.
-      hiddenActionScopes: { create: [table.name] },
-    })),
+    business: [
+      ...tables.map((table) => ({
+        type: 'composite',
+        id: `${module}.${table.name}`,
+        actions: ACTIONS,
+        actionDescriptions: Object.fromEntries(
+          ACTIONS.map((action) => [
+            action,
+            { key: `${module}.actions.${action}` },
+          ]),
+        ),
+        scopeOrder: ['allRecords', 'customFilter'],
+        // Create adds a record, so it has no existing records to choose a range of.
+        hiddenActionScopes: { create: [table.name] },
+      })),
+      // An external table is only read: View is its one action, without a data scope.
+      ...externals.map(({ table }) => ({
+        type: 'composite',
+        id: `${module}.external.${table.name}`,
+        actions: ['view'],
+        actionDescriptions: {
+          view: { key: `${module}.actions.externalView` },
+        },
+      })),
+    ],
     pages: Object.fromEntries(
       pages.map((page) => [
         `${module}${pascal(page.name)}`,
-        { primary: [`${module}.${page.table}`] },
+        {
+          primary: [`${module}.${page.table}`],
+          ...(related(page).length ? { related: related(page) } : {}),
+        },
       ]),
     ),
   };
@@ -715,7 +900,11 @@ function describeWarning(warning: ExportWarning): string {
     case 'relatedLeftOut':
       return `The page "${warning.page}" lists related records in ${warning.blocks} block(s), which are not exported. Add them to the page with the table block and a filter on the link.`;
     case 'externalLeftOut':
-      return `The page "${warning.page}" shows the records of external tables in ${warning.blocks} block(s), which are not exported: the generated code reads no external database. Read them from a route that opens the connection read only.`;
+      return `The page "${warning.page}" shows ${warning.blocks} external block(s) that are not exported: their external table is no longer registered in the builder, or the field they list records by is restricted or hidden.`;
+    case 'externalReadOnly':
+      return `The external table "${warning.table}" is exported for reading only: the generated code writes none of its records and has no level that limits a role to the records it owns. Add writes to \`external.ts\` with the checks the builder made, if the application needs them.`;
+    case 'externalRestrictedLeftOut':
+      return `The restricted columns of the external table "${warning.table}" (${warning.fields.join(', ')}) are not exported: the generated code does not read them. Add them to \`EXTERNAL_TABLES\` in the server's \`config.ts\` and check who may read them in \`external.ts\`.`;
     case 'chartsLeftOut':
       return `The page "${warning.page}" shows ${warning.blocks} chart block(s), which the exported page leaves out. Work their totals out in the page component to show them.`;
     case 'calendarAsTable':
@@ -752,9 +941,61 @@ function instructionsOf(
   pages: readonly PageView[],
   migrations: readonly string[],
   warnings: readonly ExportWarning[],
+  externals: readonly ExportedExternal[],
+  connections: readonly ExternalConnectionView[],
 ): string {
   const base = kebab(module);
   const Module = pascal(module);
+  const used = [...new Set(externals.map(({ table }) => table.connection))]
+    .sort()
+    .map(
+      (name): { name: string; dialect: string; databaseName?: string } =>
+        connections.find((connection) => connection.name === name) ?? {
+          name,
+          dialect: '',
+        },
+    );
+  const declared = used
+    .map((connection) => {
+      const env = `DB_${snake(connection.name).toUpperCase()}_PASSWORD`;
+      const database =
+        connection.dialect === 'oracle'
+          ? `      serviceName: ${connection.databaseName ?? 'replace-with-the-service-name'}`
+          : connection.dialect === 'sqlite'
+            ? `      filename: replace-with-the-file`
+            : `      database: ${connection.databaseName ?? 'replace-with-the-database'}`;
+      return [
+        `    ${connection.name}:`,
+        `      dialect: ${connection.dialect || 'replace-with-the-dialect'}`,
+        ...(connection.dialect === 'sqlite'
+          ? []
+          : [`      host: replace-with-the-host`]),
+        database,
+        ...(connection.dialect === 'sqlite'
+          ? []
+          : [
+              `      username: replace-with-an-account-that-may-only-select`,
+              `      password: replace-with-the-password # or ${env}`,
+            ]),
+        `      schemaManagement: external`,
+      ].join('\n');
+    })
+    .join('\n');
+  const externalSection = externals.length
+    ? `
+## External tables
+
+The pages read ${externals.map(({ table }) => `${table.title} (\`${table.name}\`)`).join(', ')} from the database another system owns, through \`server/${base}/external.ts\` and \`/api/${module}/external/{table}\`, without copying their records and without writing them. Unless \`config.yml\` already declares ${used.length === 1 ? 'its connection' : 'their connections'} (one registered on screen in the builder is not in the file), declare ${used.length === 1 ? 'it' : 'them'} under the name the builder used, with an account that may only read; the generated code runs no migration on ${used.length === 1 ? 'it' : 'them'}:
+
+\`\`\`yaml
+database:
+  connections:
+${declared}
+\`\`\`
+
+Keep the password out of the file: declare the variable with \`connectionEnvironment\` as \`config.example.yml\` shows. In **Roles and permissions**, each external table is listed under **Operations** («${title}») with View, which no role holds until you grant it.
+`
+    : '';
   return `# Exported from the visual builder: ${module}
 
 These files are the tables and pages built in the visual builder, as code an application made from the default template owns. Copy them into the application's root, keeping their paths, then wire them in as below.
@@ -762,7 +1003,7 @@ These files are the tables and pages built in the visual builder, as code an app
 ## What is here
 
 - ${migrations.map((name) => `\`database/main/migrations/${name}.ts\``).join(', ')}: one migration per table, which creates it, then one that drops the builder's tables. Where the builder made a table, its migration copies its records in, oldest first and with their dates; the records are numbered again from 1 in the same order, and links follow the records they linked to. Once the last migration runs, the builder stops listing the tables.
-- \`server/${base}/\`: the records API under \`/api/${module}/{table}\` (\`routes.ts\`, \`records.ts\`), and the business permissions a role is granted (\`provider.ts\`), all read from \`config.ts\`.
+- \`server/${base}/\`: the records API under \`/api/${module}/{table}\` (\`routes.ts\`, \`records.ts\`), the reading of the external tables (\`external.ts\`), and the business permissions a role is granted (\`provider.ts\`), all read from \`config.ts\`.
 - \`client/pages/${base}/\`: one page per exported page (${pages.map((page) => `\`/${base}/${kebab(page.name)}\``).join(', ') || 'none'}), their routes (\`routes.ts\`), their entries in the role editor (\`permissions.ts\`) and their copy (\`locales.ts\`).
 
 Tables: ${tables.map((table) => `${table.title} (\`${table.name}\`)`).join(', ')}.
@@ -781,7 +1022,7 @@ Tables: ${tables.map((table) => `${table.title} (\`${table.name}\`)`).join(', ')
 
 - Grant the roles in **Roles and permissions**: each page is listed under **Page access**, and each table under **Operations** («${title}») with View, Create, Edit and Delete. Choose the data scope of View, such as All records: with the default rules a role reads nothing. No role holds them until you grant them; what a role had on the builder tables does not carry over.
 - In the visual builder, delete the pages and rules of the exported tables: the builder no longer lists the tables, so they show nothing.
-${warnings.length ? `\n## Left out\n\n${warnings.map((warning) => `- ${describeWarning(warning)}`).join('\n')}\n` : ''}`;
+${externalSection}${warnings.length ? `\n## Left out\n\n${warnings.map((warning) => `- ${describeWarning(warning)}`).join('\n')}\n` : ''}`;
 }
 
 /** The files of an export, and what it leaves out. */
@@ -926,20 +1167,59 @@ export function generateExport(source: ExportInput): ExportResult {
     path: `database/main/migrations/${dropName}.ts`,
     content: dropMigrationOf(ordered, dropName),
   });
-  files.push({
-    path: `server/${base}/config.ts`,
-    content: serverConfigOf(module, title, input.tables, (table) =>
-      pages.filter((page) => page.table === table).map(pageId),
-    ),
-  });
+  // The configs are written once the pages tell which external tables they show; their places come first.
+  const serverConfig =
+    files.push({ path: `server/${base}/config.ts`, content: '' }) - 1;
   for (const [name, content] of Object.entries(SERVER_FILES))
     files.push({ path: `server/${base}/${name}`, content });
-  files.push({
-    path: `client/pages/${base}/config.ts`,
-    content: clientConfigOf(module, input.tables),
-  });
+  const clientConfig =
+    files.push({ path: `client/pages/${base}/config.ts`, content: '' }) - 1;
   for (const [name, content] of Object.entries(CLIENT_FILES))
     files.push({ path: `client/pages/${base}/${name}`, content });
+  const externalTables = new Map(
+    (source.externalTables ?? []).map((table) => [table.name, table]),
+  );
+  const exportedExternals = new Map<string, ExportedExternal>();
+  /** An external block as the exported page shows it, or undefined when it cannot be exported. */
+  const externalBlockOf = (
+    page: PageView,
+    block: PageView['blocks'][number],
+    known: ReadonlySet<string>,
+  ): ExportedBlock | undefined => {
+    const table = externalTables.get(block.table ?? '');
+    if (!table) return undefined;
+    const fields = readableColumns(table);
+    const readable = new Set(fields.map((field) => field.name));
+    const filtered = block.via !== undefined && block.match !== undefined;
+    // Listing by a column the role may not read, or by a field the page's table no longer has, would show the wrong records.
+    if (
+      filtered &&
+      (!readable.has(block.via ?? '') ||
+        !known.has(block.match ?? '') ||
+        hidden.has(`${page.table}.${block.match ?? ''}`))
+    )
+      return undefined;
+    const all = new Set(table.fields.map((field) => field.name));
+    const gone = block.fields.filter((field) => !all.has(field));
+    if (gone.length)
+      warnings.push({ code: 'fieldsLeftOut', page: page.title, fields: gone });
+    const entry = exportedExternals.get(table.name) ?? {
+      table,
+      fields,
+      pages: new Set<string>(),
+      filters: new Set<string>(),
+    };
+    entry.pages.add(pageId(page));
+    if (filtered && block.via) entry.filters.add(block.via);
+    exportedExternals.set(table.name, entry);
+    return {
+      kind: 'external' as const,
+      ...(block.title ? { title: block.title } : {}),
+      fields: block.fields.filter((field) => readable.has(field)),
+      external: table.name,
+      ...(filtered ? { via: block.via, match: block.match } : {}),
+    };
+  };
   for (const page of pages) {
     const table = tableOf.get(page.table);
     const known = new Set(table?.fields.map((field) => field.name));
@@ -949,15 +1229,6 @@ export function generateExport(source: ExportInput): ExportResult {
         code: 'relatedLeftOut',
         page: page.title,
         blocks: related.length,
-      });
-    const externalBlocks = page.blocks.filter(
-      (block) => block.kind === 'external',
-    );
-    if (externalBlocks.length)
-      warnings.push({
-        code: 'externalLeftOut',
-        page: page.title,
-        blocks: externalBlocks.length,
       });
     const kanbans = page.blocks.filter((block) => block.kind === 'kanban');
     if (kanbans.length)
@@ -1008,13 +1279,14 @@ export function generateExport(source: ExportInput): ExportResult {
         views: views.length,
         titles: views.map((view) => view.title),
       });
-    const blocks = page.blocks.flatMap((block) => {
-      if (
-        block.kind === 'related' ||
-        block.kind === 'chart' ||
-        block.kind === 'external'
-      )
-        return [];
+    let externalLeftOut = 0;
+    const blocks = page.blocks.flatMap((block): ExportedBlock[] => {
+      if (block.kind === 'external') {
+        const config = externalBlockOf(page, block, known);
+        if (!config) externalLeftOut += 1;
+        return config ? [config] : [];
+      }
+      if (block.kind === 'related' || block.kind === 'chart') return [];
       const shown = block.fields.filter(
         (field) => !hidden.has(`${page.table}.${field}`),
       );
@@ -1036,18 +1308,54 @@ export function generateExport(source: ExportInput): ExportResult {
         },
       ];
     });
+    if (externalLeftOut)
+      warnings.push({
+        code: 'externalLeftOut',
+        page: page.title,
+        blocks: externalLeftOut,
+      });
     files.push({
       path: `client/pages/${base}/${kebab(page.name)}.tsx`,
       content: pageModuleOf(page, blocks),
     });
   }
+  const externals = [...exportedExternals.values()].sort((a, b) =>
+    a.table.name.localeCompare(b.table.name),
+  );
+  for (const { table } of externals) {
+    if (table.writable || table.owner)
+      warnings.push({ code: 'externalReadOnly', table: table.title });
+    const restrictedColumns = table.fields.filter(
+      (field) => field.restricted && !field.hidden && field.kind !== 'other',
+    );
+    if (restrictedColumns.length)
+      warnings.push({
+        code: 'externalRestrictedLeftOut',
+        table: table.title,
+        fields: restrictedColumns.map((field) => field.title),
+      });
+  }
+  files[serverConfig] = {
+    path: `server/${base}/config.ts`,
+    content: serverConfigOf(
+      module,
+      title,
+      input.tables,
+      (table) => pages.filter((page) => page.table === table).map(pageId),
+      externals,
+    ),
+  };
+  files[clientConfig] = {
+    path: `client/pages/${base}/config.ts`,
+    content: clientConfigOf(module, input.tables, externals),
+  };
   files.push({
     path: `client/pages/${base}/routes.ts`,
     content: routesOf(module, pages),
   });
   files.push({
     path: `client/pages/${base}/permissions.ts`,
-    content: permissionsOf(module, input.tables, pages),
+    content: permissionsOf(module, input.tables, pages, externals),
   });
   files.push({
     path: `client/pages/${base}/locales.ts`,
@@ -1062,6 +1370,8 @@ export function generateExport(source: ExportInput): ExportResult {
       pages,
       [...migrations, dropName],
       warnings,
+      externals,
+      source.externalConnections ?? [],
     ),
   });
   return { files, warnings };
