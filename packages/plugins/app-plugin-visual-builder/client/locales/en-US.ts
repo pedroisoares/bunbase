@@ -1,5 +1,6 @@
 import type { LocaleResource } from '@nocobase/i18n';
 import { externalEnUS, type ExternalStrings } from './external.js';
+import { inspectorEnUS, type InspectorStrings } from './inspector.js';
 
 const enUS = {
   nav: {
@@ -1342,6 +1343,8 @@ const enUS = {
   },
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- isolated declarations need the type named
   external: externalEnUS as ExternalStrings,
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- isolated declarations need the type named
+  inspector: inspectorEnUS as InspectorStrings,
 };
 
 /**

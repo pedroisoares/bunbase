@@ -200,7 +200,9 @@ describe('a page opened on one record', () => {
     await screen.findByText('Editing this page');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Full width' }));
     fireEvent.click(screen.getByRole('group', { name: 'Block 1: Table' }));
-    const panel = screen.getByRole('complementary', { name: 'Block settings' });
+    const panel = screen.getByRole('complementary', {
+      name: 'Object inspector',
+    });
     const opens = within(panel).getByRole('combobox', {
       name: /Clicking a row opens/,
     });

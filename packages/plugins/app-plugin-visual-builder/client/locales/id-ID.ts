@@ -1,5 +1,6 @@
 import type { VisualBuilderResource } from './en-US.js';
 import { externalIdID } from './external.js';
+import { inspectorIdID } from './inspector.js';
 
 const idID: VisualBuilderResource = {
   nav: {
@@ -1352,6 +1353,7 @@ const idID: VisualBuilderResource = {
     document: 'Dokumen',
   },
   external: externalIdID,
+  inspector: inspectorIdID,
 };
 
 export default idID;

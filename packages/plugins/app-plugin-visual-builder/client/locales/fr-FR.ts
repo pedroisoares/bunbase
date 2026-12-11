@@ -1,5 +1,6 @@
 import type { VisualBuilderResource } from './en-US.js';
 import { externalFrFR } from './external.js';
+import { inspectorFrFR } from './inspector.js';
 
 const frFR: VisualBuilderResource = {
   nav: {
@@ -1373,6 +1374,7 @@ const frFR: VisualBuilderResource = {
     document: 'Document',
   },
   external: externalFrFR,
+  inspector: inspectorFrFR,
 };
 
 export default frFR;

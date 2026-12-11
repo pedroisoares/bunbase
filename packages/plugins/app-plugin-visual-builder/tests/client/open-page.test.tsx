@@ -226,9 +226,19 @@ describe('editing a builder page in place', () => {
     // The blocks keep showing the page's own records while it is edited.
     expect(await screen.findByRole('row', { name: 'Ana' })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Title' }), {
+    // The title is changed where it shows, and the object inspector shows the page's title as it is.
+    const inspector = screen.getByRole('complementary', {
+      name: 'Object inspector',
+    });
+    const [inline] = screen
+      .getAllByRole('textbox', { name: 'Title' })
+      .filter((element) => !inspector.contains(element));
+    fireEvent.change(inline as HTMLElement, {
       target: { value: 'Loan counter' },
     });
+    expect(
+      within(inspector).getByRole('textbox', { name: 'Title' }),
+    ).toHaveValue('Loan counter');
 
     // The form shows as it will, but adds nothing while the page is edited.
     const form = screen.getByRole('group', { name: 'Block 3: Form' });
@@ -247,7 +257,9 @@ describe('editing a builder page in place', () => {
         name: 'Configure the Table block',
       }),
     );
-    const panel = screen.getByRole('complementary', { name: 'Block settings' });
+    const panel = screen.getByRole('complementary', {
+      name: 'Object inspector',
+    });
     fireEvent.click(within(panel).getByRole('checkbox', { name: 'Notes' }));
     expect(
       await within(requests).findByRole('columnheader', { name: /Notes/ }),
@@ -341,7 +353,9 @@ describe('editing a builder page in place', () => {
     expect(
       screen.getByRole('group', { name: 'Block 1: Chart' }),
     ).toBeInTheDocument();
-    const panel = screen.getByRole('complementary', { name: 'Block settings' });
+    const panel = screen.getByRole('complementary', {
+      name: 'Object inspector',
+    });
     expect(
       within(panel).getByRole('combobox', { name: 'Show as' }),
     ).toHaveValue('gauge');
@@ -375,7 +389,9 @@ describe('editing a builder page in place', () => {
         name: 'Configure the Details block',
       }),
     );
-    const panel = screen.getByRole('complementary', { name: 'Block settings' });
+    const panel = screen.getByRole('complementary', {
+      name: 'Object inspector',
+    });
     fireEvent.click(within(panel).getByRole('checkbox', { name: 'ID' }));
     expect(within(details).getByText('ID')).toBeInTheDocument();
   });
@@ -408,7 +424,9 @@ describe('editing a builder page in place', () => {
 
     const table = screen.getByRole('group', { name: 'Block 1: Table' });
     fireEvent.click(table);
-    const panel = screen.getByRole('complementary', { name: 'Block settings' });
+    const panel = screen.getByRole('complementary', {
+      name: 'Object inspector',
+    });
     expect(
       within(panel).queryByRole('combobox', { name: 'Field columns' }),
     ).not.toBeInTheDocument();
@@ -455,6 +473,122 @@ describe('editing a builder page in place', () => {
             columns: 1,
           },
           { kind: 'details', fields: ['borrower', 'notes'] },
+        ],
+      }),
+    );
+  });
+});
+
+describe('the object inspector of a page being edited', () => {
+  it('selects a component, edits its properties by group, and undoes and redoes the changes', async () => {
+    const { calls } = await renderPage(
+      view({ create: true, update: true, delete: true }),
+      { builder: true, route: '/pages/loanDesk?design=1' },
+    );
+    const inspector = await screen.findByRole('complementary', {
+      name: 'Object inspector',
+    });
+    // Nothing selected, the inspector shows the page's own properties.
+    const component = within(inspector).getByRole('combobox', {
+      name: 'Component',
+    });
+    expect(component).toHaveValue('');
+    expect(
+      within(inspector).getByRole('textbox', { name: 'Description' }),
+    ).toHaveValue('Ask for equipment');
+
+    // The structure lists the blocks, and selecting one shows its properties by group.
+    const structure = within(inspector).getByRole('navigation', {
+      name: 'Structure',
+    });
+    fireEvent.click(
+      within(structure).getByRole('button', { name: '1. Table · Requests' }),
+    );
+    expect(
+      screen.getByRole('group', { name: 'Block 1: Table' }),
+    ).toHaveAttribute('aria-current', 'true');
+    for (const group of ['General', 'Data', 'Appearance'])
+      expect(
+        within(inspector).getByRole('button', { name: group }),
+      ).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.change(
+      within(inspector).getByRole('textbox', { name: 'Heading' }),
+      { target: { value: 'Open requests' } },
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Open requests' }),
+    ).toBeInTheDocument();
+
+    // A search keeps only the groups that hold what it looks for.
+    fireEvent.change(
+      within(inspector).getByRole('searchbox', { name: 'Search properties' }),
+      { target: { value: 'notes' } },
+    );
+    expect(
+      within(inspector).queryByRole('button', { name: 'General' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(inspector).getByRole('button', { name: 'Data' }),
+    ).toBeInTheDocument();
+    fireEvent.change(
+      within(inspector).getByRole('searchbox', { name: 'Search properties' }),
+      { target: { value: '' } },
+    );
+
+    // The block is duplicated from the inspector, and the copy is selected.
+    fireEvent.click(
+      within(inspector).getByRole('button', { name: 'Duplicate' }),
+    );
+    expect(
+      screen.getByRole('group', { name: 'Block 2: Table' }),
+    ).toHaveAttribute('aria-current', 'true');
+
+    // Undo takes the copy away and then the heading; redo brings the heading back.
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(
+      screen.queryByRole('group', { name: 'Block 4: Form' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(
+      screen.queryByRole('heading', { name: 'Open requests' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    expect(
+      screen.getByRole('heading', { name: 'Open requests' }),
+    ).toBeInTheDocument();
+
+    // The keys act on the selected block: Alt+↓ moves it, Escape selects the page.
+    fireEvent.click(
+      within(structure).getByRole('button', {
+        name: '1. Table · Open requests',
+      }),
+    );
+    fireEvent.keyDown(window, { key: 'ArrowDown', altKey: true });
+    expect(
+      screen.getByRole('group', { name: 'Block 2: Table' }),
+    ).toHaveAttribute('aria-current', 'true');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(component).toHaveValue('');
+
+    // F11 hides the inspector and shows it again.
+    fireEvent.keyDown(window, { key: 'F11' });
+    expect(
+      screen.queryByRole('complementary', { name: 'Object inspector' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Object inspector' }));
+    expect(
+      screen.getByRole('complementary', { name: 'Object inspector' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.method === 'PATCH')?.json).toEqual({
+        title: 'Loan desk',
+        description: 'Ask for equipment',
+        blocks: [
+          { kind: 'details', fields: ['borrower', 'notes'] },
+          { kind: 'table', title: 'Open requests', fields: ['borrower'] },
+          { kind: 'form', title: 'Ask', fields: ['borrower', 'notes'] },
         ],
       }),
     );

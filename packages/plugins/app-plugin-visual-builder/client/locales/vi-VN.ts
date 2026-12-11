@@ -1,5 +1,6 @@
 import type { VisualBuilderResource } from './en-US.js';
 import { externalViVN } from './external.js';
+import { inspectorViVN } from './inspector.js';
 
 const viVN: VisualBuilderResource = {
   nav: {
@@ -1339,6 +1340,7 @@ const viVN: VisualBuilderResource = {
     document: 'Tài liệu',
   },
   external: externalViVN,
+  inspector: inspectorViVN,
 };
 
 export default viVN;

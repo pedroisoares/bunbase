@@ -5,12 +5,15 @@ import {
   ArrowRight,
   ArrowUp,
   GripVertical,
+  PanelRightOpen,
   PencilRuler,
   Plus,
+  Redo2,
   Settings2,
+  Undo2,
   X,
 } from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
@@ -50,7 +53,18 @@ import {
   newRelatedBlock,
   type IncomingLink,
 } from '../lib/page-draft.js';
+import {
+  canRedo,
+  canUndo,
+  changed,
+  redone,
+  startHistory,
+  undone,
+  type UndoHistory,
+} from '../lib/undo-history.js';
+import { blockSections } from '../lib/inspector.js';
 import { BlockSettings } from './block-settings.js';
+import { ObjectInspector, type InspectorSection } from './object-inspector.js';
 import { ChartTypePicker } from './chart-type-picker.js';
 import { useExternalTables } from '../external-api.js';
 import { newExternalBlock } from '../lib/external.js';
@@ -62,6 +76,24 @@ import { Input } from './ui/input.js';
 interface Item {
   readonly id: number;
   readonly block: PageBlock;
+}
+
+/** What the editing mode changes and can undo: the page's title, description, width and blocks. */
+interface Draft {
+  readonly title: string;
+  readonly description: string;
+  readonly wide: boolean;
+  readonly items: readonly Item[];
+}
+
+/** Whether a key pressed in `target` belongs to what is typed or chosen there, rather than to the editor. */
+function typing(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
+    target.closest('[role="dialog"]') !== null
+  );
 }
 
 /** Where a block can be added: a button that opens the four kinds, between two blocks or at either end. */
@@ -314,16 +346,31 @@ function Designer(props: {
   const links = incomingLinks(table.name, others);
   const externalTables = useExternalTables();
   const [firstExternal] = externalTables.data ?? [];
-  const [title, setTitle] = useState(page.title);
-  const [description, setDescription] = useState(page.description ?? '');
-  const [wide, setWide] = useState(page.wide === true);
+  const [history, setHistory] = useState<UndoHistory<Draft>>(() =>
+    startHistory({
+      title: page.title,
+      description: page.description ?? '',
+      wide: page.wide === true,
+      items: page.blocks.map((block, id) => ({ id, block })),
+    }),
+  );
+  const { title, description, wide, items } = history.present;
+  /** Changes the draft; changes of the same `key` in a row are undone together. */
+  const change = (patch: Partial<Draft>, key?: string) =>
+    setHistory((current) =>
+      changed(current, { ...current.present, ...patch }, key),
+    );
+  const setTitle = (value: string) => change({ title: value }, 'title');
+  const setDescription = (value: string) =>
+    change({ description: value }, 'description');
+  const setWide = (value: boolean) => change({ wide: value });
+  const setItems = (value: readonly Item[], key?: string) =>
+    change({ items: value }, key);
+  const [inspecting, setInspecting] = useState(true);
   const pages = usePages();
   const sameTable = (pages.data ?? [])
     .filter((other) => other.table === table.name)
     .map((other) => ({ name: other.name, title: other.title }));
-  const [items, setItems] = useState<Item[]>(() =>
-    page.blocks.map((block, id) => ({ id, block })),
-  );
   const [nextId, setNextId] = useState(page.blocks.length);
   const [selectedId, setSelectedId] = useState<number>();
   const [insertAt, setInsertAt] = useState<string>();
@@ -338,6 +385,84 @@ function Designer(props: {
 
   const tabs = pageTabs(blocks);
   const [tab, setTab] = useState<string | undefined>(tabs[0]);
+
+  /** Selects block `id`, or the page, showing the tab the block sits on and bringing it into view. */
+  const select = (id: number | undefined) => {
+    setSelectedId(id);
+    const block = items.find((item) => item.id === id)?.block;
+    if (block?.tab !== undefined && block.tab !== tab) setTab(block.tab);
+    if (id !== undefined)
+      requestAnimationFrame(() =>
+        document
+          .getElementById(`vb-block-${String(id)}`)
+          ?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }),
+      );
+  };
+
+  const moveBlock = (id: number, by: -1 | 1) => {
+    const at = items.findIndex((item) => item.id === id);
+    if (at < 0 || at + by < 0 || at + by >= items.length) return;
+    setItems(moved([...items], at, by));
+  };
+
+  const removeBlock = (id: number) => {
+    if (items.length === 1) return;
+    setItems(items.filter((other) => other.id !== id));
+    if (selectedId === id) setSelectedId(undefined);
+  };
+
+  /** Puts a copy of block `id` right after it, and selects the copy. */
+  const duplicateBlock = (id: number) => {
+    const at = items.findIndex((item) => item.id === id);
+    const item = items[at];
+    if (!item || items.length >= MAX_BLOCKS) return;
+    setItems([
+      ...items.slice(0, at + 1),
+      { id: nextId, block: item.block },
+      ...items.slice(at + 1),
+    ]);
+    setSelectedId(nextId);
+    setNextId(nextId + 1);
+  };
+
+  // The editor's keys, as an IDE has them, while focus is not in a field, a list or a dialog: undo and redo, remove,
+  // duplicate and move the selected block, select the page, and show or hide the object inspector.
+  const onKey = (event: KeyboardEvent) => {
+    const mod = event.ctrlKey || event.metaKey;
+    const key = event.key.toLowerCase();
+    if (event.key === 'F11') {
+      event.preventDefault();
+      setInspecting(!inspecting);
+      return;
+    }
+    if (typing(event.target)) return;
+    if (mod && key === 'z' && !event.shiftKey) {
+      event.preventDefault();
+      setHistory(undone);
+    } else if (mod && (key === 'y' || (key === 'z' && event.shiftKey))) {
+      event.preventDefault();
+      setHistory(redone);
+    } else if (event.key === 'Escape') setSelectedId(undefined);
+    else if (selectedId === undefined) return;
+    else if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      removeBlock(selectedId);
+    } else if (mod && key === 'd') {
+      event.preventDefault();
+      duplicateBlock(selectedId);
+    } else if (
+      event.altKey &&
+      (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+    ) {
+      event.preventDefault();
+      moveBlock(selectedId, event.key === 'ArrowUp' ? -1 : 1);
+    }
+  };
+  // Listens again after every render, so the keys always act on the draft as it is now.
+  useEffect(() => {
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   /** Adds a block of `kind` at `at`, on `onTab` when it is added under a tab. */
   const add = (
@@ -407,6 +532,118 @@ function Designer(props: {
     setTab(t('tabs.newName', { number }));
   };
 
+  /** The groups of the selected block's properties, each the part of its settings that falls in it. */
+  const blockSectionsOf = (item: Item): InspectorSection[] => {
+    const shown = blockTable(item.block, table, others);
+    return blockSections(item.block, sameTable.length > 0).map((section) => ({
+      id: section,
+      title: t(`inspector.sections.${section}`),
+      content: (
+        <BlockSettings
+          {...(shown ? { table: shown } : {})}
+          links={links}
+          tabs={tabs}
+          pages={sameTable}
+          block={item.block}
+          invalid={problems.includes(items.indexOf(item))}
+          section={section}
+          onChange={(block) =>
+            setItems(
+              items.map((other) =>
+                other.id === item.id ? { id: other.id, block } : other,
+              ),
+              `block:${String(item.id)}`,
+            )
+          }
+        />
+      ),
+    }));
+  };
+
+  /** The page's own properties, shown while no block is selected. */
+  const pageSections: InspectorSection[] = [
+    {
+      id: 'general',
+      title: t('inspector.sections.general'),
+      content: (
+        <>
+          <label className='grid gap-1 text-sm'>
+            {t('pages.pageTitle')}
+            <Input
+              value={title}
+              maxLength={100}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
+          <label className='grid gap-1 text-sm'>
+            {t('tables.description')}
+            <Input
+              value={description}
+              maxLength={500}
+              placeholder={t('designer.descriptionPlaceholder')}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </label>
+        </>
+      ),
+    },
+    {
+      id: 'layout',
+      title: t('inspector.sections.layout'),
+      content: (
+        <>
+          <label className='grid gap-1 text-sm'>
+            {t('blocks.width')}
+            <select
+              className='h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+              value={wide ? 'wide' : 'readable'}
+              onChange={(event) => setWide(event.target.value === 'wide')}
+            >
+              <option value='readable'>{t('inspector.readable')}</option>
+              <option value='wide'>{t('designer.wide')}</option>
+            </select>
+          </label>
+          <p className='grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-x-2 text-sm'>
+            <span>{t('inspector.blocks')}</span>
+            <span className='text-muted-foreground'>
+              {t('inspector.blocksValue', {
+                count: items.length,
+                max: MAX_BLOCKS,
+              })}
+            </span>
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'tabs',
+      title: t('inspector.sections.tabs'),
+      content: tabs.length ? (
+        <ul className='grid gap-1'>
+          {tabs.map((name) => (
+            <li key={name}>
+              <button
+                type='button'
+                aria-current={name === tab ? 'true' : undefined}
+                className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-sm ${name === tab ? 'bg-muted font-medium' : 'hover:bg-muted'}`}
+                onClick={() => setTab(name)}
+              >
+                <span className='truncate'>{name}</span>
+                <span className='text-xs text-muted-foreground'>
+                  {t('inspector.tabBlocks', {
+                    count: blocks.filter((block) => block.tab === name).length,
+                  })}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className='text-xs text-muted-foreground'>{t('inspector.noTabs')}</p>
+      ),
+    },
+  ];
+
   return (
     <section className='w-full space-y-4 p-4 sm:p-6 md:p-8'>
       <div className='sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2 text-card-foreground shadow-sm'>
@@ -418,6 +655,37 @@ function Designer(props: {
           </span>
         </div>
         <div className='flex flex-wrap items-center gap-2'>
+          <Button
+            size='icon-sm'
+            variant='ghost'
+            aria-label={t('inspector.undo')}
+            title={`${t('inspector.undo')} (Ctrl+Z)`}
+            disabled={!canUndo(history)}
+            onClick={() => setHistory(undone)}
+          >
+            <Undo2 />
+          </Button>
+          <Button
+            size='icon-sm'
+            variant='ghost'
+            aria-label={t('inspector.redo')}
+            title={`${t('inspector.redo')} (Ctrl+Y)`}
+            disabled={!canRedo(history)}
+            onClick={() => setHistory(redone)}
+          >
+            <Redo2 />
+          </Button>
+          {inspecting ? null : (
+            <Button
+              size='sm'
+              variant='outline'
+              title={`${t('inspector.show')} (F11)`}
+              onClick={() => setInspecting(true)}
+            >
+              <PanelRightOpen data-icon='inline-start' />
+              {t('inspector.title')}
+            </Button>
+          )}
           <label className='flex items-center gap-2 text-sm'>
             <input
               type='checkbox'
@@ -472,7 +740,9 @@ function Designer(props: {
         </div>
       </div>
 
-      <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start'>
+      <div
+        className={`grid gap-6 lg:items-start ${inspecting ? 'lg:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}
+      >
         <div className={`min-w-0 space-y-4 ${wide ? '' : 'max-w-5xl'}`}>
           <header>
             <Input
@@ -560,19 +830,22 @@ function Designer(props: {
               const item = items[index];
               if (!item) return element;
               return (
-                <div className='flex h-full flex-col gap-4'>
+                <div
+                  id={`vb-block-${String(item.id)}`}
+                  className='flex h-full flex-col gap-4'
+                >
                   <BlockFrame
                     index={index}
                     count={items.length}
                     block={item.block}
                     selected={item.id === selectedId}
                     invalid={problems.includes(index)}
-                    onSelect={() => setSelectedId(item.id)}
-                    onMove={(by) => setItems(moved(items, index, by))}
-                    onRemove={() => {
-                      setItems(items.filter((other) => other.id !== item.id));
-                      if (selectedId === item.id) setSelectedId(undefined);
+                    onSelect={() => {
+                      setSelectedId(item.id);
+                      setInspecting(true);
                     }}
+                    onMove={(by) => moveBlock(item.id, by)}
+                    onRemove={() => removeBlock(item.id)}
                     dropTarget={dragging !== undefined && dragging !== item.id}
                     onDragStart={() => setDragging(item.id)}
                     onDragEnd={() => setDragging(undefined)}
@@ -593,45 +866,25 @@ function Designer(props: {
           />
         </div>
 
-        <aside
-          aria-label={t('designer.settings')}
-          className='rounded-lg border bg-card p-4 text-card-foreground lg:sticky lg:top-16'
-        >
-          {selected ? (
-            <>
-              <h2 className='mb-3 text-base font-semibold'>
-                {t('designer.settingsOf', {
-                  kind: t(`blocks.kinds.${selected.block.kind}`),
-                })}
-              </h2>
-              <BlockSettings
-                key={selected.id}
-                {...(() => {
-                  const shown = blockTable(selected.block, table, others);
-                  return shown ? { table: shown } : {};
-                })()}
-                links={links}
-                tabs={tabs}
-                pages={sameTable}
-                block={selected.block}
-                invalid={problems.includes(items.indexOf(selected))}
-                onChange={(block) =>
-                  setItems(
-                    items.map((other) =>
-                      other.id === selected.id
-                        ? { id: other.id, block }
-                        : other,
-                    ),
-                  )
-                }
-              />
-            </>
-          ) : (
-            <p className='text-sm text-muted-foreground'>
-              {t('designer.pickBlock')}
-            </p>
-          )}
-        </aside>
+        {inspecting ? (
+          <aside
+            aria-label={t('inspector.title')}
+            className='lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto'
+          >
+            <ObjectInspector
+              pageTitle={title}
+              items={items}
+              selectedId={selected?.id}
+              problems={problems}
+              onSelect={select}
+              onDuplicate={duplicateBlock}
+              onMove={moveBlock}
+              onRemove={removeBlock}
+              onHide={() => setInspecting(false)}
+              sections={selected ? blockSectionsOf(selected) : pageSections}
+            />
+          </aside>
+        ) : null}
       </div>
     </section>
   );
