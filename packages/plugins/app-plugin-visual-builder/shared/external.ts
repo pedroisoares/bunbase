@@ -242,9 +242,16 @@ export interface ExternalConnectionView {
   readonly name: string;
   readonly dialect: string;
   readonly databaseName?: string;
-  /** Listed in `visualBuilder.externalWrites`, so its tables' records may be written once a manager allows it. */
+  /**
+   * Its tables' records may be written once a manager allows it: listed in `visualBuilder.externalWrites`, or, for a
+   * connection registered on screen, with writing allowed there.
+   */
   readonly writable: boolean;
+  /** Where it is declared: in the configuration file, or registered on screen. */
+  readonly origin: ExternalSourceOrigin;
 }
+
+export type ExternalSourceOrigin = 'config' | 'screen';
 
 /** A table or view of an external connection, offered for registering. */
 export interface PhysicalTableOption {
@@ -401,4 +408,73 @@ export interface ExternalChangeView {
   /** The user who wrote it. */
   readonly actor?: string;
   readonly at: string;
+}
+
+/** The collection that keeps the external connections registered on screen, on the application's default connection. */
+export const EXTERNAL_SOURCES_COLLECTION = 'visualBuilderExternalSources';
+
+/** The databases a connection registered on screen may use. */
+export const EXTERNAL_SOURCE_DIALECTS = ['mysql', 'postgres', 'mssql'] as const;
+
+export type ExternalSourceDialect = (typeof EXTERNAL_SOURCE_DIALECTS)[number];
+
+/** The most connections the screen registers. */
+export const MAX_EXTERNAL_SOURCES = 50;
+
+/** How long testing a connection may take, in milliseconds. */
+export const EXTERNAL_SOURCE_TEST_TIMEOUT = 10_000;
+
+/** A connection to register on screen, or a change to one: the password only when it is set or changed. */
+export interface ExternalSourceInput {
+  readonly name: string;
+  readonly title?: string;
+  readonly dialect: ExternalSourceDialect;
+  readonly host: string;
+  readonly port?: number;
+  readonly database: string;
+  readonly username: string;
+  /** Kept encrypted and never answered. Left out of a change, the one saved stays. */
+  readonly password?: string;
+  /** MySQL and PostgreSQL: connect over TLS. */
+  readonly ssl?: boolean;
+  /** SQL Server: encrypt the connection. */
+  readonly encrypt?: boolean;
+  /** SQL Server: accept the server's certificate without checking it. */
+  readonly trustServerCertificate?: boolean;
+  /** Its tables' records may be written, once a manager allows it on each table. */
+  readonly writable?: boolean;
+}
+
+/**
+ * An external connection as the screen lists it: one registered on screen with everything but its password, or one of
+ * the configuration file with only its name, dialect and database.
+ */
+export interface ExternalSourceView {
+  readonly name: string;
+  readonly origin: ExternalSourceOrigin;
+  readonly title?: string;
+  readonly dialect: string;
+  readonly host?: string;
+  readonly port?: number;
+  readonly database?: string;
+  readonly username?: string;
+  readonly ssl?: boolean;
+  readonly encrypt?: boolean;
+  readonly trustServerCertificate?: boolean;
+  readonly writable: boolean;
+  readonly createdBy?: string;
+  readonly updatedBy?: string;
+  readonly createdAt?: string;
+  readonly updatedAt?: string;
+}
+
+/**
+ * Whether connections may be registered on screen: the configuration lists the servers they may reach in
+ * `visualBuilder.externalHosts`, and the application can encrypt their passwords.
+ */
+export interface ExternalSourcesState {
+  readonly enabled: boolean;
+  readonly reason?: 'noHosts' | 'noSecrets';
+  /** The servers a connection may reach, as `visualBuilder.externalHosts` lists them. */
+  readonly hosts: readonly string[];
 }

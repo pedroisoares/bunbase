@@ -19,6 +19,7 @@ import type { RuleView } from '../../shared/rules.js';
 import { usePages, useRules, useTables, useVisualBuilderMe } from '../api.js';
 import { ExportDialog } from '../components/export-dialog.js';
 import { ExternalAddDialog } from '../components/external-add-dialog.js';
+import { ExternalSourcesPanel } from '../components/external-sources-panel.js';
 import { CreatePageDialog } from '../components/page-dialogs.js';
 import { RuleDialog } from '../components/rule-dialog.js';
 import { Badge } from '../components/ui/badge.js';
@@ -354,6 +355,12 @@ export default function VisualBuilderPage(): ReactElement {
         >
           <ExternalTableList />
         </Card>
+
+        {manage ? (
+          <Card title={t('external.sources.title')}>
+            <ExternalSourcesPanel />
+          </Card>
+        ) : null}
 
         <Card
           title={t('pages.heading')}

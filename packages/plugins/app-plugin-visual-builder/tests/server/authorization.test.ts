@@ -106,6 +106,7 @@ describe('the «Visual builder» permission', () => {
       'VisualBuilderAuthorizationProvider',
       'VisualBuilderRulesProvider',
       'VisualBuilderFilesProvider',
+      'VisualBuilderSecretsProvider',
     ]);
   });
 });

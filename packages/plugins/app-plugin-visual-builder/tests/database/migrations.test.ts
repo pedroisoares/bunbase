@@ -446,3 +446,26 @@ describeMigration('202612100200_visual_builder_create_external_changes', {
     await expectCollection('visualBuilderExternalChanges').not.toExist();
   },
 });
+
+describeMigration('202612100300_visual_builder_create_external_sources', {
+  sources: [
+    {
+      packageName: '@nocobase/app-plugin-visual-builder',
+      directory: path.resolve(import.meta.dirname, '../../database/migrations'),
+    },
+  ],
+  up: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderExternalSources').toExist();
+    await expectCollection('visualBuilderExternalSources').toHaveField(
+      'passwordSealed',
+      { type: 'text', nullable: false },
+    );
+    await expectCollection('visualBuilderExternalSources').toHaveField(
+      'writable',
+      { type: 'boolean', nullable: false },
+    );
+  },
+  down: async ({ expectCollection }) => {
+    await expectCollection('visualBuilderExternalSources').not.toExist();
+  },
+});

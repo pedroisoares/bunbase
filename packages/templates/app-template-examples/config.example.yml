@@ -333,3 +333,7 @@ logging:
 #   # Those of them whose records the builder may also write, once a manager makes a table writable and a role is
 #   # granted create, update or delete on it. Every write asks the person to confirm it and is kept in a history.
 #   externalWrites: []
+#   # The servers a connection registered on screen, by whoever may manage the builder's tables, may reach: an exact
+#   # name or address, or *.domain for its subdomains. Empty, no connection can be registered on screen. The passwords
+#   # are kept encrypted with the application secrets.
+#   externalHosts: []

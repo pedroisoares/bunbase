@@ -154,7 +154,14 @@ test('the external tables are chosen by «Manage tables» and read with a grant 
     '/visualBuilder/externalConnections',
   );
   expect(await connections.json()).toEqual({
-    data: [{ name: 'legacy', dialect: connection.dialect, writable: false }],
+    data: [
+      {
+        name: 'legacy',
+        dialect: connection.dialect,
+        writable: false,
+        origin: 'config',
+      },
+    ],
     meta: { total: 1 },
   });
 
@@ -438,4 +445,61 @@ test('the records of an external table are written only when allowed, granted an
     { action: 'update', actor: 'u-me' },
     { action: 'create', actor: 'u-me' },
   ]);
+});
+
+test('the connections are listed for «Manage tables» and registered on screen only once the configuration allows it', async ({
+  connection,
+}) => {
+  let holds: Holds = ['use'];
+  const router = await application(connection, () => holds);
+  expect((await router.request('/visualBuilder/externalSources')).status).toBe(
+    403,
+  );
+  holds = ['use', 'manage'];
+  expect(
+    await (await router.request('/visualBuilder/externalSources')).json(),
+  ).toEqual({
+    data: [
+      {
+        name: 'legacy',
+        origin: 'config',
+        dialect: connection.dialect,
+        writable: false,
+      },
+    ],
+    meta: { total: 1, enabled: false, reason: 'noHosts', hosts: [] },
+  });
+
+  const created = await router.request(
+    '/visualBuilder/externalSources',
+    json({
+      name: 'erp',
+      dialect: 'mysql',
+      host: 'db1.erp.internal',
+      database: 'erp',
+      username: 'reader',
+      password: 's3cret',
+    }),
+  );
+  expect(created.status).toBe(400);
+  expect(await created.json()).toMatchObject({
+    error: { reason: 'EXTERNAL_SOURCES_DISABLED' },
+  });
+
+  const unconfirmed = await router.request(
+    '/visualBuilder/externalSources/erp',
+    {
+      method: 'DELETE',
+    },
+  );
+  expect(await unconfirmed.json()).toMatchObject({
+    error: { reason: 'CONFIRMATION_REQUIRED' },
+  });
+  expect(
+    (
+      await router.request('/visualBuilder/externalSources/erp?confirm=erp', {
+        method: 'DELETE',
+      })
+    ).status,
+  ).toBe(404);
 });

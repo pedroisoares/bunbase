@@ -45,6 +45,7 @@ import { MAX_DEFAULT_TEXT, type FieldDefault } from '../../shared/defaults.js';
 import {
   EXTERNAL_FIELD_KINDS,
   EXTERNAL_OPERATORS,
+  EXTERNAL_SOURCE_DIALECTS,
   EXTERNAL_WRITE_ACTIONS,
   MAX_EXTERNAL_CHANGES_PAGE_SIZE,
   MAX_EXTERNAL_CONDITIONS,
@@ -58,6 +59,9 @@ import {
   type ExternalFieldView,
   type ExternalRecord,
   type ExternalRecordWrite,
+  type ExternalSourceInput,
+  type ExternalSourcesState,
+  type ExternalSourceView,
   type ExternalTableCheck,
   type ExternalTableChoice,
   type ExternalTableDraft,
@@ -2547,10 +2551,88 @@ export const ExternalConnectionSchema: z.ZodType<ExternalConnectionView> = z
     databaseName: z.string().optional(),
     writable: z.boolean().meta({
       description:
-        'Listed in `visualBuilder.externalWrites`, so its tables may be made writable.',
+        'Listed in `visualBuilder.externalWrites`, or registered on screen with writing allowed, so its tables may be made writable.',
+    }),
+    origin: z.enum(['config', 'screen']).meta({
+      description:
+        'Declared in the configuration file, or registered on screen.',
     }),
   })
   .meta({ ref: 'VisualBuilderExternalConnection' });
+
+export const ExternalSourceParams: z.ZodType<{ source: string }> =
+  z.strictObject({ source: ExternalConnectionName });
+
+const externalSourceShape = {
+  title: z.string().trim().max(200).optional(),
+  dialect: z.enum(EXTERNAL_SOURCE_DIALECTS),
+  host: z.string().trim().min(1).max(255).meta({
+    description:
+      'The server, by name or IP address; only one `visualBuilder.externalHosts` lists.',
+  }),
+  port: z.number().int().min(1).max(65535).optional(),
+  database: z.string().trim().min(1).max(128),
+  username: z.string().trim().min(1).max(128),
+  password: z.string().max(1000).optional().meta({
+    description:
+      'Kept encrypted and never answered. Left out of a change, the saved one stays.',
+  }),
+  ssl: z.boolean().optional().meta({
+    description: 'MySQL and PostgreSQL: connect over TLS.',
+  }),
+  encrypt: z.boolean().optional().meta({
+    description: 'SQL Server: encrypt the connection.',
+  }),
+  trustServerCertificate: z.boolean().optional().meta({
+    description:
+      "SQL Server: accept the server's certificate without checking it.",
+  }),
+  writable: z.boolean().optional().meta({
+    description:
+      "Its tables' records may be written, once a manager allows it on each table.",
+  }),
+};
+
+export const ExternalSourceInputSchema: z.ZodType<ExternalSourceInput> = z
+  .strictObject({ name: ExternalConnectionName, ...externalSourceShape })
+  .meta({ ref: 'VisualBuilderExternalSourceInput' });
+
+export const ExternalSourcePatchSchema: z.ZodType<
+  Omit<ExternalSourceInput, 'name'>
+> = z.strictObject(externalSourceShape);
+
+export const ExternalSourceSchema: z.ZodType<ExternalSourceView> = z
+  .object({
+    name: z.string(),
+    origin: z.enum(['config', 'screen']),
+    title: z.string().optional(),
+    dialect: z.string(),
+    host: z.string().optional(),
+    port: z.number().int().optional(),
+    database: z.string().optional(),
+    username: z.string().optional(),
+    ssl: z.boolean().optional(),
+    encrypt: z.boolean().optional(),
+    trustServerCertificate: z.boolean().optional(),
+    writable: z.boolean(),
+    createdBy: z.string().optional(),
+    updatedBy: z.string().optional(),
+    createdAt: z.string().optional(),
+    updatedAt: z.string().optional(),
+  })
+  .meta({ ref: 'VisualBuilderExternalSource' });
+
+export const ExternalSourcesMetaSchema: z.ZodType<
+  ExternalSourcesState & { total: number }
+> = z.object({
+  total: z.number().int(),
+  enabled: z.boolean().meta({
+    description:
+      'Whether connections may be registered on screen: servers are listed in `visualBuilder.externalHosts` and the application secrets are configured.',
+  }),
+  reason: z.enum(['noHosts', 'noSecrets']).optional(),
+  hosts: z.array(z.string()),
+});
 
 export const PhysicalTableOptionSchema: z.ZodType<PhysicalTableOption> = z
   .object({

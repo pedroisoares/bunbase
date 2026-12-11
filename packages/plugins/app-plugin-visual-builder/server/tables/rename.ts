@@ -66,6 +66,11 @@ export interface VisualBuilderConfig {
    * and a role is granted the action. None by default.
    */
   readonly externalWrites?: readonly string[];
+  /**
+   * The servers a connection registered on screen may reach: a name or address, `*.domain` for the names under a
+   * domain, or `*` for any. None by default, which keeps the screen from registering connections.
+   */
+  readonly externalHosts?: readonly string[];
 }
 
 /** Whether renaming fields is switched on: by the configuration, and never in production. */

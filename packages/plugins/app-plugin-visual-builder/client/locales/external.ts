@@ -146,6 +146,8 @@ export const externalEnUS = {
     off: 'The records can only be read.',
     connectionBlocked:
       'The database {{connection}} is not listed in visualBuilder.externalWrites, so its records can only be read.',
+    sourceBlocked:
+      'The connection {{connection}} does not allow writing, so its records can only be read. Allow it on the connection first.',
     enable: 'Allow writing',
     disable: 'Stop writing',
     confirmTitle: 'Allow writing to {{title}}?',
@@ -228,7 +230,82 @@ export const externalEnUS = {
     fieldsDescription:
       'Restricted columns are seen only by the roles granted them.',
   },
+  sources: {
+    title: 'External connections',
+    add: 'New connection',
+    empty: 'No external connections yet.',
+    hosts: 'Connections registered here may reach: {{hosts}}.',
+    disabled: {
+      noHosts:
+        'To register connections here, list the servers they may reach in visualBuilder.externalHosts in the application configuration.',
+      noSecrets:
+        'To register connections here, configure the application secrets: their passwords are kept encrypted.',
+    },
+    configBadge: 'Configuration file',
+    screenBadge: 'Registered here',
+    writableBadge: 'Writing allowed',
+    edit: 'Edit {{name}}',
+    removeOpen: 'Remove {{name}}',
+    dialects: {
+      mysql: 'MySQL',
+      postgres: 'PostgreSQL',
+      mssql: 'SQL Server',
+    },
+    form: {
+      createTitle: 'New external connection',
+      editTitle: 'Edit {{name}}',
+      description:
+        'The database must answer before the connection is saved. The password is kept encrypted and never shown again.',
+      name: 'Name',
+      nameHint:
+        'Letters, digits, _ and -, starting with a letter or _. It cannot be changed later.',
+      title: 'Title',
+      dialect: 'Database',
+      host: 'Server',
+      port: 'Port',
+      database: 'Database name',
+      username: 'User',
+      password: 'Password',
+      passwordKeep: 'Leave it empty to keep the saved password.',
+      ssl: 'Connect over SSL',
+      encrypt: 'Encrypt the connection',
+      trustServerCertificate:
+        'Trust the server certificate without checking it',
+      writable: 'Allow writing to its tables',
+      writableHint:
+        'Each table still has to be made writable on its own, with its own confirmation.',
+      test: 'Test connection',
+      testing: 'Testing…',
+      tested: 'The database answered.',
+      save: 'Save',
+      cancel: 'Cancel',
+    },
+    writing: {
+      confirmTitle: 'Allow writing through {{name}}?',
+      confirmDescription:
+        'The tables of this connection could then be made writable, and the roles granted create, edit or delete would change records directly in that database.',
+      confirm: 'Allow writing',
+    },
+    remove: {
+      title: 'Remove the connection {{name}}?',
+      warning:
+        'The builder forgets it and its saved password. The external database is not touched. Remove its external tables first.',
+      confirm: 'Remove',
+    },
+  },
   errors: {
+    EXTERNAL_SOURCES_DISABLED:
+      'Connections cannot be registered here until the application configuration allows it.',
+    EXTERNAL_HOST_NOT_ALLOWED:
+      'That server is not one the application configuration lets connections reach.',
+    EXTERNAL_SOURCE_EXISTS: 'A connection with that name already exists.',
+    EXTERNAL_SOURCE_NOT_FOUND: 'That connection does not exist.',
+    EXTERNAL_SOURCE_LIMIT:
+      'The limit of connections registered here was reached.',
+    EXTERNAL_SOURCE_UNREACHABLE:
+      'The database could not be reached with these settings.',
+    EXTERNAL_SOURCE_IN_USE:
+      'External tables still use this connection. Remove them first.',
     EXTERNAL_CONNECTION_NOT_FOUND:
       'That database is not available to the builder.',
     EXTERNAL_TABLE_NOT_FOUND: 'That external table does not exist.',
@@ -411,6 +488,8 @@ export const externalPtBR: ExternalLocale = {
     off: 'Os registros só podem ser lidos.',
     connectionBlocked:
       'O banco {{connection}} não está em visualBuilder.externalWrites, então seus registros só podem ser lidos.',
+    sourceBlocked:
+      'A conexão {{connection}} não permite escrita, então seus registros só podem ser lidos. Permita na conexão primeiro.',
     enable: 'Permitir gravação',
     disable: 'Parar gravação',
     confirmTitle: 'Permitir gravação em {{title}}?',
@@ -494,7 +573,82 @@ export const externalPtBR: ExternalLocale = {
     fieldsDescription:
       'Colunas restritas só são vistas pelos papéis que as recebem.',
   },
+  sources: {
+    title: 'Conexões externas',
+    add: 'Nova conexão',
+    empty: 'Nenhuma conexão externa ainda.',
+    hosts: 'As conexões cadastradas aqui podem acessar: {{hosts}}.',
+    disabled: {
+      noHosts:
+        'Para cadastrar conexões aqui, liste em visualBuilder.externalHosts, na configuração da aplicação, os servidores que elas podem acessar.',
+      noSecrets:
+        'Para cadastrar conexões aqui, configure os segredos da aplicação: as senhas são guardadas criptografadas.',
+    },
+    configBadge: 'Arquivo de configuração',
+    screenBadge: 'Cadastrada aqui',
+    writableBadge: 'Escrita permitida',
+    edit: 'Editar {{name}}',
+    removeOpen: 'Remover {{name}}',
+    dialects: {
+      mysql: 'MySQL',
+      postgres: 'PostgreSQL',
+      mssql: 'SQL Server',
+    },
+    form: {
+      createTitle: 'Nova conexão externa',
+      editTitle: 'Editar {{name}}',
+      description:
+        'O banco precisa responder antes de a conexão ser salva. A senha é guardada criptografada e nunca mais é exibida.',
+      name: 'Nome',
+      nameHint:
+        'Letras, números, _ e -, começando por letra ou _. Não pode ser alterado depois.',
+      title: 'Título',
+      dialect: 'Banco de dados',
+      host: 'Servidor',
+      port: 'Porta',
+      database: 'Nome do banco',
+      username: 'Usuário',
+      password: 'Senha',
+      passwordKeep: 'Deixe vazio para manter a senha salva.',
+      ssl: 'Conectar com SSL',
+      encrypt: 'Criptografar a conexão',
+      trustServerCertificate:
+        'Confiar no certificado do servidor sem verificá-lo',
+      writable: 'Permitir escrita nas suas tabelas',
+      writableHint:
+        'Cada tabela ainda precisa ser liberada para escrita, com a sua própria confirmação.',
+      test: 'Testar conexão',
+      testing: 'Testando…',
+      tested: 'O banco respondeu.',
+      save: 'Salvar',
+      cancel: 'Cancelar',
+    },
+    writing: {
+      confirmTitle: 'Permitir escrita pela conexão {{name}}?',
+      confirmDescription:
+        'As tabelas dessa conexão poderão ser liberadas para escrita, e os perfis com permissão de criar, editar ou excluir alterarão registros diretamente nesse banco.',
+      confirm: 'Permitir escrita',
+    },
+    remove: {
+      title: 'Remover a conexão {{name}}?',
+      warning:
+        'O construtor esquece a conexão e a senha salva. O banco externo não é alterado. Remova antes as tabelas externas dela.',
+      confirm: 'Remover',
+    },
+  },
   errors: {
+    EXTERNAL_SOURCES_DISABLED:
+      'Não é possível cadastrar conexões aqui até que a configuração da aplicação permita.',
+    EXTERNAL_HOST_NOT_ALLOWED:
+      'Esse servidor não está entre os que a configuração da aplicação permite acessar.',
+    EXTERNAL_SOURCE_EXISTS: 'Já existe uma conexão com esse nome.',
+    EXTERNAL_SOURCE_NOT_FOUND: 'Essa conexão não existe.',
+    EXTERNAL_SOURCE_LIMIT:
+      'O limite de conexões cadastradas aqui foi atingido.',
+    EXTERNAL_SOURCE_UNREACHABLE:
+      'Não foi possível acessar o banco com essas configurações.',
+    EXTERNAL_SOURCE_IN_USE:
+      'Tabelas externas ainda usam essa conexão. Remova-as primeiro.',
     EXTERNAL_CONNECTION_NOT_FOUND:
       'Esse banco não está disponível para o construtor.',
     EXTERNAL_TABLE_NOT_FOUND: 'Essa tabela externa não existe.',
@@ -672,6 +826,8 @@ export const externalEsES: ExternalLocale = {
     off: 'Los registros solo se pueden leer.',
     connectionBlocked:
       'La base {{connection}} no está en visualBuilder.externalWrites, así que sus registros solo se pueden leer.',
+    sourceBlocked:
+      'La conexión {{connection}} no permite escribir, así que sus registros solo pueden leerse. Permítelo primero en la conexión.',
     enable: 'Permitir escritura',
     disable: 'Detener escritura',
     confirmTitle: '¿Permitir escritura en {{title}}?',
@@ -755,7 +911,82 @@ export const externalEsES: ExternalLocale = {
     fieldsDescription:
       'Las columnas restringidas solo las ven los roles que las tienen concedidas.',
   },
+  sources: {
+    title: 'Conexiones externas',
+    add: 'Nueva conexión',
+    empty: 'Aún no hay conexiones externas.',
+    hosts: 'Las conexiones registradas aquí pueden acceder a: {{hosts}}.',
+    disabled: {
+      noHosts:
+        'Para registrar conexiones aquí, indica en visualBuilder.externalHosts, en la configuración de la aplicación, los servidores a los que pueden acceder.',
+      noSecrets:
+        'Para registrar conexiones aquí, configura los secretos de la aplicación: las contraseñas se guardan cifradas.',
+    },
+    configBadge: 'Archivo de configuración',
+    screenBadge: 'Registrada aquí',
+    writableBadge: 'Escritura permitida',
+    edit: 'Editar {{name}}',
+    removeOpen: 'Quitar {{name}}',
+    dialects: {
+      mysql: 'MySQL',
+      postgres: 'PostgreSQL',
+      mssql: 'SQL Server',
+    },
+    form: {
+      createTitle: 'Nueva conexión externa',
+      editTitle: 'Editar {{name}}',
+      description:
+        'La base de datos debe responder antes de guardar la conexión. La contraseña se guarda cifrada y no vuelve a mostrarse.',
+      name: 'Nombre',
+      nameHint:
+        'Letras, números, _ y -, empezando por una letra o _. No se puede cambiar después.',
+      title: 'Título',
+      dialect: 'Base de datos',
+      host: 'Servidor',
+      port: 'Puerto',
+      database: 'Nombre de la base de datos',
+      username: 'Usuario',
+      password: 'Contraseña',
+      passwordKeep: 'Déjala vacía para conservar la contraseña guardada.',
+      ssl: 'Conectar por SSL',
+      encrypt: 'Cifrar la conexión',
+      trustServerCertificate:
+        'Confiar en el certificado del servidor sin comprobarlo',
+      writable: 'Permitir escribir en sus tablas',
+      writableHint:
+        'Cada tabla debe habilitarse para escritura por separado, con su propia confirmación.',
+      test: 'Probar conexión',
+      testing: 'Probando…',
+      tested: 'La base de datos respondió.',
+      save: 'Guardar',
+      cancel: 'Cancelar',
+    },
+    writing: {
+      confirmTitle: '¿Permitir escribir a través de {{name}}?',
+      confirmDescription:
+        'Las tablas de esta conexión podrían habilitarse para escritura, y los roles con permiso para crear, editar o eliminar cambiarían registros directamente en esa base de datos.',
+      confirm: 'Permitir escritura',
+    },
+    remove: {
+      title: '¿Quitar la conexión {{name}}?',
+      warning:
+        'El constructor la olvida junto con su contraseña guardada. La base de datos externa no se modifica. Quita antes sus tablas externas.',
+      confirm: 'Quitar',
+    },
+  },
   errors: {
+    EXTERNAL_SOURCES_DISABLED:
+      'No se pueden registrar conexiones aquí hasta que la configuración de la aplicación lo permita.',
+    EXTERNAL_HOST_NOT_ALLOWED:
+      'Ese servidor no está entre los que la configuración de la aplicación permite alcanzar.',
+    EXTERNAL_SOURCE_EXISTS: 'Ya existe una conexión con ese nombre.',
+    EXTERNAL_SOURCE_NOT_FOUND: 'Esa conexión no existe.',
+    EXTERNAL_SOURCE_LIMIT:
+      'Se alcanzó el límite de conexiones registradas aquí.',
+    EXTERNAL_SOURCE_UNREACHABLE:
+      'No se pudo acceder a la base de datos con estos ajustes.',
+    EXTERNAL_SOURCE_IN_USE:
+      'Aún hay tablas externas que usan esta conexión. Quítalas primero.',
     EXTERNAL_CONNECTION_NOT_FOUND:
       'Esa base de datos no está disponible para el constructor.',
     EXTERNAL_TABLE_NOT_FOUND: 'Esa tabla externa no existe.',
@@ -933,6 +1164,8 @@ export const externalFrFR: ExternalLocale = {
     off: 'Les enregistrements ne peuvent qu’être lus.',
     connectionBlocked:
       'La base {{connection}} n’est pas listée dans visualBuilder.externalWrites : ses enregistrements ne peuvent qu’être lus.',
+    sourceBlocked:
+      "La connexion {{connection}} n'autorise pas l'écriture : ses enregistrements ne peuvent qu'être lus. Autorisez-la d'abord sur la connexion.",
     enable: 'Autoriser l’écriture',
     disable: 'Arrêter l’écriture',
     confirmTitle: 'Autoriser l’écriture dans {{title}} ?',
@@ -1017,7 +1250,82 @@ export const externalFrFR: ExternalLocale = {
     fieldsDescription:
       'Les colonnes restreintes ne sont vues que par les rôles qui les ont reçues.',
   },
+  sources: {
+    title: 'Connexions externes',
+    add: 'Nouvelle connexion',
+    empty: 'Aucune connexion externe pour le moment.',
+    hosts: 'Les connexions enregistrées ici peuvent joindre : {{hosts}}.',
+    disabled: {
+      noHosts:
+        "Pour enregistrer des connexions ici, indiquez dans visualBuilder.externalHosts, dans la configuration de l'application, les serveurs qu'elles peuvent joindre.",
+      noSecrets:
+        "Pour enregistrer des connexions ici, configurez les secrets de l'application : les mots de passe sont conservés chiffrés.",
+    },
+    configBadge: 'Fichier de configuration',
+    screenBadge: 'Enregistrée ici',
+    writableBadge: 'Écriture autorisée',
+    edit: 'Modifier {{name}}',
+    removeOpen: 'Retirer {{name}}',
+    dialects: {
+      mysql: 'MySQL',
+      postgres: 'PostgreSQL',
+      mssql: 'SQL Server',
+    },
+    form: {
+      createTitle: 'Nouvelle connexion externe',
+      editTitle: 'Modifier {{name}}',
+      description:
+        "La base de données doit répondre avant que la connexion soit enregistrée. Le mot de passe est conservé chiffré et n'est plus jamais affiché.",
+      name: 'Nom',
+      nameHint:
+        'Lettres, chiffres, _ et -, en commençant par une lettre ou _. Il ne pourra plus être changé.',
+      title: 'Titre',
+      dialect: 'Base de données',
+      host: 'Serveur',
+      port: 'Port',
+      database: 'Nom de la base',
+      username: 'Utilisateur',
+      password: 'Mot de passe',
+      passwordKeep: 'Laissez vide pour garder le mot de passe enregistré.',
+      ssl: 'Se connecter en SSL',
+      encrypt: 'Chiffrer la connexion',
+      trustServerCertificate:
+        'Faire confiance au certificat du serveur sans le vérifier',
+      writable: 'Autoriser l’écriture dans ses tables',
+      writableHint:
+        'Chaque table doit encore être ouverte à l’écriture séparément, avec sa propre confirmation.',
+      test: 'Tester la connexion',
+      testing: 'Test en cours…',
+      tested: 'La base de données a répondu.',
+      save: 'Enregistrer',
+      cancel: 'Annuler',
+    },
+    writing: {
+      confirmTitle: 'Autoriser l’écriture via {{name}} ?',
+      confirmDescription:
+        'Les tables de cette connexion pourraient alors être ouvertes à l’écriture, et les rôles autorisés à créer, modifier ou supprimer changeraient des enregistrements directement dans cette base.',
+      confirm: 'Autoriser l’écriture',
+    },
+    remove: {
+      title: 'Retirer la connexion {{name}} ?',
+      warning:
+        "Le constructeur l'oublie, avec son mot de passe enregistré. La base externe n'est pas modifiée. Retirez d'abord ses tables externes.",
+      confirm: 'Retirer',
+    },
+  },
   errors: {
+    EXTERNAL_SOURCES_DISABLED:
+      "Impossible d'enregistrer des connexions ici tant que la configuration de l'application ne le permet pas.",
+    EXTERNAL_HOST_NOT_ALLOWED:
+      "Ce serveur ne fait pas partie de ceux que la configuration de l'application permet de joindre.",
+    EXTERNAL_SOURCE_EXISTS: 'Une connexion porte déjà ce nom.',
+    EXTERNAL_SOURCE_NOT_FOUND: "Cette connexion n'existe pas.",
+    EXTERNAL_SOURCE_LIMIT:
+      'La limite de connexions enregistrées ici est atteinte.',
+    EXTERNAL_SOURCE_UNREACHABLE:
+      "La base de données n'a pas pu être jointe avec ces paramètres.",
+    EXTERNAL_SOURCE_IN_USE:
+      'Des tables externes utilisent encore cette connexion. Retirez-les d’abord.',
     EXTERNAL_CONNECTION_NOT_FOUND:
       'Cette base de données n’est pas disponible pour le constructeur.',
     EXTERNAL_TABLE_NOT_FOUND: 'Cette table externe n’existe pas.',
@@ -1190,6 +1498,8 @@ export const externalDeDE: ExternalLocale = {
     off: 'Die Datensätze können nur gelesen werden.',
     connectionBlocked:
       'Die Datenbank {{connection}} steht nicht in visualBuilder.externalWrites, daher können ihre Datensätze nur gelesen werden.',
+    sourceBlocked:
+      'Die Verbindung {{connection}} erlaubt kein Schreiben, daher können ihre Datensätze nur gelesen werden. Erlauben Sie es zuerst an der Verbindung.',
     enable: 'Schreiben erlauben',
     disable: 'Schreiben beenden',
     confirmTitle: 'Schreiben in {{title}} erlauben?',
@@ -1274,7 +1584,82 @@ export const externalDeDE: ExternalLocale = {
     fieldsDescription:
       'Eingeschränkte Spalten sehen nur Rollen, denen sie gewährt wurden.',
   },
+  sources: {
+    title: 'Externe Verbindungen',
+    add: 'Neue Verbindung',
+    empty: 'Noch keine externen Verbindungen.',
+    hosts: 'Hier registrierte Verbindungen dürfen erreichen: {{hosts}}.',
+    disabled: {
+      noHosts:
+        'Um hier Verbindungen zu registrieren, tragen Sie die erreichbaren Server in visualBuilder.externalHosts in der Anwendungskonfiguration ein.',
+      noSecrets:
+        'Um hier Verbindungen zu registrieren, konfigurieren Sie die Anwendungsgeheimnisse: Passwörter werden verschlüsselt gespeichert.',
+    },
+    configBadge: 'Konfigurationsdatei',
+    screenBadge: 'Hier registriert',
+    writableBadge: 'Schreiben erlaubt',
+    edit: '{{name}} bearbeiten',
+    removeOpen: '{{name}} entfernen',
+    dialects: {
+      mysql: 'MySQL',
+      postgres: 'PostgreSQL',
+      mssql: 'SQL Server',
+    },
+    form: {
+      createTitle: 'Neue externe Verbindung',
+      editTitle: '{{name}} bearbeiten',
+      description:
+        'Die Datenbank muss antworten, bevor die Verbindung gespeichert wird. Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt.',
+      name: 'Name',
+      nameHint:
+        'Buchstaben, Ziffern, _ und -, beginnend mit einem Buchstaben oder _. Kann später nicht geändert werden.',
+      title: 'Titel',
+      dialect: 'Datenbank',
+      host: 'Server',
+      port: 'Port',
+      database: 'Datenbankname',
+      username: 'Benutzer',
+      password: 'Passwort',
+      passwordKeep: 'Leer lassen, um das gespeicherte Passwort zu behalten.',
+      ssl: 'Über SSL verbinden',
+      encrypt: 'Verbindung verschlüsseln',
+      trustServerCertificate: 'Dem Serverzertifikat ohne Prüfung vertrauen',
+      writable: 'Schreiben in ihre Tabellen erlauben',
+      writableHint:
+        'Jede Tabelle muss trotzdem einzeln, mit eigener Bestätigung, zum Schreiben freigegeben werden.',
+      test: 'Verbindung testen',
+      testing: 'Wird getestet…',
+      tested: 'Die Datenbank hat geantwortet.',
+      save: 'Speichern',
+      cancel: 'Abbrechen',
+    },
+    writing: {
+      confirmTitle: 'Schreiben über {{name}} erlauben?',
+      confirmDescription:
+        'Die Tabellen dieser Verbindung könnten dann zum Schreiben freigegeben werden, und Rollen mit Erstellen, Bearbeiten oder Löschen würden Datensätze direkt in dieser Datenbank ändern.',
+      confirm: 'Schreiben erlauben',
+    },
+    remove: {
+      title: 'Verbindung {{name}} entfernen?',
+      warning:
+        'Der Builder vergisst sie samt gespeichertem Passwort. Die externe Datenbank bleibt unverändert. Entfernen Sie zuerst ihre externen Tabellen.',
+      confirm: 'Entfernen',
+    },
+  },
   errors: {
+    EXTERNAL_SOURCES_DISABLED:
+      'Hier können keine Verbindungen registriert werden, solange die Anwendungskonfiguration es nicht erlaubt.',
+    EXTERNAL_HOST_NOT_ALLOWED:
+      'Dieser Server gehört nicht zu denen, die die Anwendungskonfiguration erlaubt.',
+    EXTERNAL_SOURCE_EXISTS:
+      'Eine Verbindung mit diesem Namen existiert bereits.',
+    EXTERNAL_SOURCE_NOT_FOUND: 'Diese Verbindung existiert nicht.',
+    EXTERNAL_SOURCE_LIMIT:
+      'Die Höchstzahl hier registrierter Verbindungen ist erreicht.',
+    EXTERNAL_SOURCE_UNREACHABLE:
+      'Die Datenbank war mit diesen Einstellungen nicht erreichbar.',
+    EXTERNAL_SOURCE_IN_USE:
+      'Externe Tabellen verwenden diese Verbindung noch. Entfernen Sie sie zuerst.',
     EXTERNAL_CONNECTION_NOT_FOUND:
       'Diese Datenbank steht dem Baukasten nicht zur Verfügung.',
     EXTERNAL_TABLE_NOT_FOUND: 'Diese externe Tabelle existiert nicht.',
@@ -1443,6 +1828,8 @@ export const externalZhCN: ExternalLocale = {
     off: '记录只能读取。',
     connectionBlocked:
       '数据库 {{connection}} 未列在 visualBuilder.externalWrites 中，因此其记录只能读取。',
+    sourceBlocked:
+      '连接 {{connection}} 不允许写入，因此其记录只能读取。请先在连接上允许写入。',
     enable: '允许写入',
     disable: '停止写入',
     confirmTitle: '允许写入 {{title}}？',
@@ -1520,7 +1907,73 @@ export const externalZhCN: ExternalLocale = {
     everyHint: '包括之后添加的数据表。',
     fieldsDescription: '受限列只有被授予的角色才能看到。',
   },
+  sources: {
+    title: '外部连接',
+    add: '新建连接',
+    empty: '还没有外部连接。',
+    hosts: '在此登记的连接可以访问：{{hosts}}。',
+    disabled: {
+      noHosts:
+        '要在此登记连接，请在应用配置的 visualBuilder.externalHosts 中列出它们可以访问的服务器。',
+      noSecrets: '要在此登记连接，请配置应用密钥：密码会加密保存。',
+    },
+    configBadge: '配置文件',
+    screenBadge: '在此登记',
+    writableBadge: '允许写入',
+    edit: '编辑 {{name}}',
+    removeOpen: '移除 {{name}}',
+    dialects: {
+      mysql: 'MySQL',
+      postgres: 'PostgreSQL',
+      mssql: 'SQL Server',
+    },
+    form: {
+      createTitle: '新建外部连接',
+      editTitle: '编辑 {{name}}',
+      description:
+        '数据库必须先有响应，连接才会保存。密码加密保存，之后不再显示。',
+      name: '名称',
+      nameHint: '字母、数字、_ 和 -，以字母或 _ 开头。之后不能修改。',
+      title: '标题',
+      dialect: '数据库类型',
+      host: '服务器',
+      port: '端口',
+      database: '数据库名',
+      username: '用户',
+      password: '密码',
+      passwordKeep: '留空则保留已保存的密码。',
+      ssl: '通过 SSL 连接',
+      encrypt: '加密连接',
+      trustServerCertificate: '信任服务器证书而不验证',
+      writable: '允许写入其表',
+      writableHint: '每张表仍需单独开启写入，并各自确认。',
+      test: '测试连接',
+      testing: '正在测试…',
+      tested: '数据库已响应。',
+      save: '保存',
+      cancel: '取消',
+    },
+    writing: {
+      confirmTitle: '允许通过 {{name}} 写入？',
+      confirmDescription:
+        '此连接的表随后可以开启写入，被授予创建、编辑或删除权限的角色将直接修改该数据库中的记录。',
+      confirm: '允许写入',
+    },
+    remove: {
+      title: '移除连接 {{name}}？',
+      warning:
+        '构建器会忘记该连接及其保存的密码。外部数据库不受影响。请先移除它的外部表。',
+      confirm: '移除',
+    },
+  },
   errors: {
+    EXTERNAL_SOURCES_DISABLED: '在应用配置允许之前，无法在此登记连接。',
+    EXTERNAL_HOST_NOT_ALLOWED: '该服务器不在应用配置允许访问的范围内。',
+    EXTERNAL_SOURCE_EXISTS: '已存在同名连接。',
+    EXTERNAL_SOURCE_NOT_FOUND: '该连接不存在。',
+    EXTERNAL_SOURCE_LIMIT: '在此登记的连接数已达上限。',
+    EXTERNAL_SOURCE_UNREACHABLE: '使用这些设置无法连接到数据库。',
+    EXTERNAL_SOURCE_IN_USE: '仍有外部表在使用此连接。请先移除它们。',
     EXTERNAL_CONNECTION_NOT_FOUND: '构建器无法使用该数据库。',
     EXTERNAL_TABLE_NOT_FOUND: '该外部数据表不存在。',
     EXTERNAL_TABLE_EXISTS: '该数据表已添加。',
@@ -1681,6 +2134,8 @@ export const externalZhTW: ExternalLocale = {
     off: '記錄只能讀取。',
     connectionBlocked:
       '資料庫 {{connection}} 未列在 visualBuilder.externalWrites 中，因此其記錄只能讀取。',
+    sourceBlocked:
+      '連線 {{connection}} 不允許寫入，因此其記錄只能讀取。請先在連線上允許寫入。',
     enable: '允許寫入',
     disable: '停止寫入',
     confirmTitle: '允許寫入 {{title}}？',
@@ -1758,7 +2213,73 @@ export const externalZhTW: ExternalLocale = {
     everyHint: '包括之後加入的資料表。',
     fieldsDescription: '受限欄只有獲得授權的角色才能看到。',
   },
+  sources: {
+    title: '外部連線',
+    add: '新增連線',
+    empty: '還沒有外部連線。',
+    hosts: '在此登記的連線可以存取：{{hosts}}。',
+    disabled: {
+      noHosts:
+        '要在此登記連線，請在應用設定的 visualBuilder.externalHosts 中列出它們可以存取的伺服器。',
+      noSecrets: '要在此登記連線，請設定應用密鑰：密碼會加密保存。',
+    },
+    configBadge: '設定檔',
+    screenBadge: '在此登記',
+    writableBadge: '允許寫入',
+    edit: '編輯 {{name}}',
+    removeOpen: '移除 {{name}}',
+    dialects: {
+      mysql: 'MySQL',
+      postgres: 'PostgreSQL',
+      mssql: 'SQL Server',
+    },
+    form: {
+      createTitle: '新增外部連線',
+      editTitle: '編輯 {{name}}',
+      description:
+        '資料庫必須先有回應，連線才會儲存。密碼加密保存，之後不再顯示。',
+      name: '名稱',
+      nameHint: '字母、數字、_ 和 -，以字母或 _ 開頭。之後不能修改。',
+      title: '標題',
+      dialect: '資料庫類型',
+      host: '伺服器',
+      port: '連接埠',
+      database: '資料庫名稱',
+      username: '使用者',
+      password: '密碼',
+      passwordKeep: '留空則保留已儲存的密碼。',
+      ssl: '透過 SSL 連線',
+      encrypt: '加密連線',
+      trustServerCertificate: '信任伺服器憑證而不驗證',
+      writable: '允許寫入其資料表',
+      writableHint: '每張資料表仍需個別開啟寫入，並各自確認。',
+      test: '測試連線',
+      testing: '正在測試…',
+      tested: '資料庫已回應。',
+      save: '儲存',
+      cancel: '取消',
+    },
+    writing: {
+      confirmTitle: '允許透過 {{name}} 寫入？',
+      confirmDescription:
+        '此連線的資料表隨後可以開啟寫入，被授予建立、編輯或刪除權限的角色將直接修改該資料庫中的記錄。',
+      confirm: '允許寫入',
+    },
+    remove: {
+      title: '移除連線 {{name}}？',
+      warning:
+        '建構器會忘記該連線及其儲存的密碼。外部資料庫不受影響。請先移除它的外部資料表。',
+      confirm: '移除',
+    },
+  },
   errors: {
+    EXTERNAL_SOURCES_DISABLED: '在應用設定允許之前，無法在此登記連線。',
+    EXTERNAL_HOST_NOT_ALLOWED: '該伺服器不在應用設定允許存取的範圍內。',
+    EXTERNAL_SOURCE_EXISTS: '已存在同名連線。',
+    EXTERNAL_SOURCE_NOT_FOUND: '該連線不存在。',
+    EXTERNAL_SOURCE_LIMIT: '在此登記的連線數已達上限。',
+    EXTERNAL_SOURCE_UNREACHABLE: '使用這些設定無法連線到資料庫。',
+    EXTERNAL_SOURCE_IN_USE: '仍有外部資料表在使用此連線。請先移除它們。',
     EXTERNAL_CONNECTION_NOT_FOUND: '建構器無法使用該資料庫。',
     EXTERNAL_TABLE_NOT_FOUND: '該外部資料表不存在。',
     EXTERNAL_TABLE_EXISTS: '該資料表已加入。',
@@ -1924,6 +2445,8 @@ export const externalJaJP: ExternalLocale = {
     off: 'レコードは読み取りのみです。',
     connectionBlocked:
       'データベース {{connection}} は visualBuilder.externalWrites に含まれていないため、レコードは読み取りのみです。',
+    sourceBlocked:
+      '接続 {{connection}} は書き込みを許可していないため、レコードは読み取りのみです。先に接続で書き込みを許可してください。',
     enable: '書き込みを許可',
     disable: '書き込みを停止',
     confirmTitle: '{{title}} への書き込みを許可しますか？',
@@ -2004,7 +2527,80 @@ export const externalJaJP: ExternalLocale = {
     everyHint: '後から追加されるテーブルも含みます。',
     fieldsDescription: '制限された列は、付与されたロールだけが閲覧できます。',
   },
+  sources: {
+    title: '外部接続',
+    add: '新しい接続',
+    empty: '外部接続はまだありません。',
+    hosts: 'ここで登録した接続が接続できるサーバー：{{hosts}}。',
+    disabled: {
+      noHosts:
+        'ここで接続を登録するには、アプリケーション設定の visualBuilder.externalHosts に接続先サーバーを列挙してください。',
+      noSecrets:
+        'ここで接続を登録するには、アプリケーションのシークレットを設定してください。パスワードは暗号化して保存されます。',
+    },
+    configBadge: '設定ファイル',
+    screenBadge: 'ここで登録',
+    writableBadge: '書き込み許可',
+    edit: '{{name}} を編集',
+    removeOpen: '{{name}} を削除',
+    dialects: {
+      mysql: 'MySQL',
+      postgres: 'PostgreSQL',
+      mssql: 'SQL Server',
+    },
+    form: {
+      createTitle: '新しい外部接続',
+      editTitle: '{{name}} を編集',
+      description:
+        '接続を保存する前にデータベースの応答が必要です。パスワードは暗号化して保存され、再表示されません。',
+      name: '名前',
+      nameHint:
+        '英字、数字、_、- を使い、英字か _ で始めます。後から変更できません。',
+      title: 'タイトル',
+      dialect: 'データベース',
+      host: 'サーバー',
+      port: 'ポート',
+      database: 'データベース名',
+      username: 'ユーザー',
+      password: 'パスワード',
+      passwordKeep: '空のままにすると保存済みのパスワードを使います。',
+      ssl: 'SSL で接続する',
+      encrypt: '接続を暗号化する',
+      trustServerCertificate: 'サーバー証明書を検証せずに信頼する',
+      writable: 'テーブルへの書き込みを許可する',
+      writableHint:
+        '各テーブルは引き続き個別に、それぞれの確認を経て書き込み可能にする必要があります。',
+      test: '接続をテスト',
+      testing: 'テスト中…',
+      tested: 'データベースが応答しました。',
+      save: '保存',
+      cancel: 'キャンセル',
+    },
+    writing: {
+      confirmTitle: '{{name}} を通じた書き込みを許可しますか？',
+      confirmDescription:
+        'この接続のテーブルを書き込み可能にでき、作成・編集・削除を付与されたロールがそのデータベースのレコードを直接変更するようになります。',
+      confirm: '書き込みを許可',
+    },
+    remove: {
+      title: '接続 {{name}} を削除しますか？',
+      warning:
+        'ビルダーは接続と保存済みのパスワードを破棄します。外部データベースは変更されません。先にその外部テーブルを削除してください。',
+      confirm: '削除',
+    },
+  },
   errors: {
+    EXTERNAL_SOURCES_DISABLED:
+      'アプリケーション設定で許可されるまで、ここで接続を登録できません。',
+    EXTERNAL_HOST_NOT_ALLOWED:
+      'そのサーバーはアプリケーション設定で接続が許可されていません。',
+    EXTERNAL_SOURCE_EXISTS: '同じ名前の接続がすでにあります。',
+    EXTERNAL_SOURCE_NOT_FOUND: 'その接続は存在しません。',
+    EXTERNAL_SOURCE_LIMIT: 'ここで登録できる接続数の上限に達しました。',
+    EXTERNAL_SOURCE_UNREACHABLE:
+      'この設定ではデータベースに接続できませんでした。',
+    EXTERNAL_SOURCE_IN_USE:
+      'この接続を使う外部テーブルがまだあります。先に削除してください。',
     EXTERNAL_CONNECTION_NOT_FOUND:
       'このデータベースはビルダーで利用できません。',
     EXTERNAL_TABLE_NOT_FOUND: 'この外部テーブルは存在しません。',
@@ -2176,6 +2772,8 @@ export const externalViVN: ExternalLocale = {
     off: 'Các bản ghi chỉ có thể đọc.',
     connectionBlocked:
       'Cơ sở dữ liệu {{connection}} không có trong visualBuilder.externalWrites, nên các bản ghi chỉ có thể đọc.',
+    sourceBlocked:
+      'Kết nối {{connection}} không cho phép ghi, nên bản ghi của nó chỉ có thể đọc. Hãy cho phép trên kết nối trước.',
     enable: 'Cho phép ghi',
     disable: 'Dừng ghi',
     confirmTitle: 'Cho phép ghi vào {{title}}?',
@@ -2256,7 +2854,79 @@ export const externalViVN: ExternalLocale = {
     everyHint: 'Kể cả các bảng được thêm sau này.',
     fieldsDescription: 'Cột bị hạn chế chỉ các vai trò được cấp mới thấy.',
   },
+  sources: {
+    title: 'Kết nối ngoài',
+    add: 'Kết nối mới',
+    empty: 'Chưa có kết nối ngoài nào.',
+    hosts: 'Các kết nối đăng ký ở đây có thể truy cập: {{hosts}}.',
+    disabled: {
+      noHosts:
+        'Để đăng ký kết nối ở đây, hãy liệt kê các máy chủ được phép trong visualBuilder.externalHosts của cấu hình ứng dụng.',
+      noSecrets:
+        'Để đăng ký kết nối ở đây, hãy cấu hình khóa bí mật của ứng dụng: mật khẩu được lưu ở dạng mã hóa.',
+    },
+    configBadge: 'Tệp cấu hình',
+    screenBadge: 'Đăng ký tại đây',
+    writableBadge: 'Cho phép ghi',
+    edit: 'Sửa {{name}}',
+    removeOpen: 'Gỡ {{name}}',
+    dialects: {
+      mysql: 'MySQL',
+      postgres: 'PostgreSQL',
+      mssql: 'SQL Server',
+    },
+    form: {
+      createTitle: 'Kết nối ngoài mới',
+      editTitle: 'Sửa {{name}}',
+      description:
+        'Cơ sở dữ liệu phải phản hồi trước khi kết nối được lưu. Mật khẩu được lưu mã hóa và không bao giờ hiển thị lại.',
+      name: 'Tên',
+      nameHint:
+        'Chữ cái, chữ số, _ và -, bắt đầu bằng chữ cái hoặc _. Không thể đổi sau này.',
+      title: 'Tiêu đề',
+      dialect: 'Cơ sở dữ liệu',
+      host: 'Máy chủ',
+      port: 'Cổng',
+      database: 'Tên cơ sở dữ liệu',
+      username: 'Người dùng',
+      password: 'Mật khẩu',
+      passwordKeep: 'Để trống để giữ mật khẩu đã lưu.',
+      ssl: 'Kết nối qua SSL',
+      encrypt: 'Mã hóa kết nối',
+      trustServerCertificate: 'Tin chứng chỉ máy chủ mà không kiểm tra',
+      writable: 'Cho phép ghi vào các bảng của nó',
+      writableHint: 'Mỗi bảng vẫn phải được bật ghi riêng, với xác nhận riêng.',
+      test: 'Kiểm tra kết nối',
+      testing: 'Đang kiểm tra…',
+      tested: 'Cơ sở dữ liệu đã phản hồi.',
+      save: 'Lưu',
+      cancel: 'Hủy',
+    },
+    writing: {
+      confirmTitle: 'Cho phép ghi qua {{name}}?',
+      confirmDescription:
+        'Các bảng của kết nối này khi đó có thể được bật ghi, và các vai trò được cấp quyền tạo, sửa hoặc xóa sẽ thay đổi bản ghi trực tiếp trong cơ sở dữ liệu đó.',
+      confirm: 'Cho phép ghi',
+    },
+    remove: {
+      title: 'Gỡ kết nối {{name}}?',
+      warning:
+        'Trình dựng sẽ quên kết nối và mật khẩu đã lưu. Cơ sở dữ liệu ngoài không bị thay đổi. Hãy gỡ các bảng ngoài của nó trước.',
+      confirm: 'Gỡ',
+    },
+  },
   errors: {
+    EXTERNAL_SOURCES_DISABLED:
+      'Không thể đăng ký kết nối ở đây cho đến khi cấu hình ứng dụng cho phép.',
+    EXTERNAL_HOST_NOT_ALLOWED:
+      'Máy chủ đó không nằm trong danh sách cấu hình ứng dụng cho phép.',
+    EXTERNAL_SOURCE_EXISTS: 'Đã có kết nối mang tên này.',
+    EXTERNAL_SOURCE_NOT_FOUND: 'Kết nối đó không tồn tại.',
+    EXTERNAL_SOURCE_LIMIT: 'Đã đạt giới hạn số kết nối đăng ký ở đây.',
+    EXTERNAL_SOURCE_UNREACHABLE:
+      'Không thể kết nối cơ sở dữ liệu với các thiết lập này.',
+    EXTERNAL_SOURCE_IN_USE:
+      'Vẫn còn bảng ngoài dùng kết nối này. Hãy gỡ chúng trước.',
     EXTERNAL_CONNECTION_NOT_FOUND:
       'Trình dựng không dùng được cơ sở dữ liệu đó.',
     EXTERNAL_TABLE_NOT_FOUND: 'Bảng bên ngoài đó không tồn tại.',
@@ -2428,6 +3098,8 @@ export const externalIdID: ExternalLocale = {
     off: 'Rekaman hanya dapat dibaca.',
     connectionBlocked:
       'Basis data {{connection}} tidak tercantum di visualBuilder.externalWrites, jadi rekamannya hanya dapat dibaca.',
+    sourceBlocked:
+      'Koneksi {{connection}} tidak mengizinkan penulisan, jadi rekamannya hanya dapat dibaca. Izinkan pada koneksinya terlebih dahulu.',
     enable: 'Izinkan penulisan',
     disable: 'Hentikan penulisan',
     confirmTitle: 'Izinkan penulisan ke {{title}}?',
@@ -2510,7 +3182,82 @@ export const externalIdID: ExternalLocale = {
     fieldsDescription:
       'Kolom yang dibatasi hanya terlihat oleh peran yang diberi akses.',
   },
+  sources: {
+    title: 'Koneksi eksternal',
+    add: 'Koneksi baru',
+    empty: 'Belum ada koneksi eksternal.',
+    hosts: 'Koneksi yang didaftarkan di sini dapat menjangkau: {{hosts}}.',
+    disabled: {
+      noHosts:
+        'Untuk mendaftarkan koneksi di sini, cantumkan server yang boleh dijangkau di visualBuilder.externalHosts pada konfigurasi aplikasi.',
+      noSecrets:
+        'Untuk mendaftarkan koneksi di sini, konfigurasikan rahasia aplikasi: kata sandi disimpan terenkripsi.',
+    },
+    configBadge: 'Berkas konfigurasi',
+    screenBadge: 'Didaftarkan di sini',
+    writableBadge: 'Penulisan diizinkan',
+    edit: 'Ubah {{name}}',
+    removeOpen: 'Hapus {{name}}',
+    dialects: {
+      mysql: 'MySQL',
+      postgres: 'PostgreSQL',
+      mssql: 'SQL Server',
+    },
+    form: {
+      createTitle: 'Koneksi eksternal baru',
+      editTitle: 'Ubah {{name}}',
+      description:
+        'Basis data harus menjawab sebelum koneksi disimpan. Kata sandi disimpan terenkripsi dan tidak pernah ditampilkan lagi.',
+      name: 'Nama',
+      nameHint:
+        'Huruf, angka, _ dan -, diawali huruf atau _. Tidak dapat diubah nanti.',
+      title: 'Judul',
+      dialect: 'Basis data',
+      host: 'Server',
+      port: 'Port',
+      database: 'Nama basis data',
+      username: 'Pengguna',
+      password: 'Kata sandi',
+      passwordKeep:
+        'Biarkan kosong untuk mempertahankan kata sandi yang tersimpan.',
+      ssl: 'Hubungkan melalui SSL',
+      encrypt: 'Enkripsi koneksi',
+      trustServerCertificate: 'Percayai sertifikat server tanpa memeriksanya',
+      writable: 'Izinkan penulisan ke tabelnya',
+      writableHint:
+        'Setiap tabel tetap harus diizinkan ditulis satu per satu, dengan konfirmasinya sendiri.',
+      test: 'Uji koneksi',
+      testing: 'Menguji…',
+      tested: 'Basis data menjawab.',
+      save: 'Simpan',
+      cancel: 'Batal',
+    },
+    writing: {
+      confirmTitle: 'Izinkan penulisan melalui {{name}}?',
+      confirmDescription:
+        'Tabel koneksi ini nantinya dapat diizinkan ditulis, dan peran yang diberi izin membuat, mengubah, atau menghapus akan mengubah rekaman langsung di basis data tersebut.',
+      confirm: 'Izinkan penulisan',
+    },
+    remove: {
+      title: 'Hapus koneksi {{name}}?',
+      warning:
+        'Pembangun melupakannya beserta kata sandi yang tersimpan. Basis data eksternal tidak diubah. Hapus dahulu tabel eksternalnya.',
+      confirm: 'Hapus',
+    },
+  },
   errors: {
+    EXTERNAL_SOURCES_DISABLED:
+      'Koneksi tidak dapat didaftarkan di sini sampai konfigurasi aplikasi mengizinkannya.',
+    EXTERNAL_HOST_NOT_ALLOWED:
+      'Server itu tidak termasuk yang diizinkan konfigurasi aplikasi.',
+    EXTERNAL_SOURCE_EXISTS: 'Koneksi dengan nama itu sudah ada.',
+    EXTERNAL_SOURCE_NOT_FOUND: 'Koneksi itu tidak ada.',
+    EXTERNAL_SOURCE_LIMIT:
+      'Batas koneksi yang didaftarkan di sini telah tercapai.',
+    EXTERNAL_SOURCE_UNREACHABLE:
+      'Basis data tidak dapat dijangkau dengan pengaturan ini.',
+    EXTERNAL_SOURCE_IN_USE:
+      'Masih ada tabel eksternal yang memakai koneksi ini. Hapus dahulu.',
     EXTERNAL_CONNECTION_NOT_FOUND:
       'Basis data itu tidak tersedia untuk pembangun.',
     EXTERNAL_TABLE_NOT_FOUND: 'Tabel eksternal itu tidak ada.',

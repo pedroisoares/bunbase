@@ -35,6 +35,7 @@ import type {
   ExternalReadAccess,
   VisualBuilderExternalTables,
 } from '../external/service.js';
+import type { VisualBuilderExternalSources } from '../external/sources.js';
 import {
   ConfirmQuery,
   ExternalChangeSchema,
@@ -50,6 +51,11 @@ import {
   ExternalRecordsMetaSchema,
   ExternalRecordsQuery,
   ExternalRefreshSchema,
+  ExternalSourceInputSchema,
+  ExternalSourceParams,
+  ExternalSourcePatchSchema,
+  ExternalSourceSchema,
+  ExternalSourcesMetaSchema,
   ExternalTableCheckSchema,
   ExternalTableDraftSchema,
   ExternalTableParams,
@@ -124,6 +130,7 @@ async function readAccess(
 export function externalRoutes(
   external: VisualBuilderExternalTables,
   guards: ExternalRouteGuards,
+  sources?: VisualBuilderExternalSources,
 ): Hono<AuthorizationEnv> {
   const routes = new Hono<AuthorizationEnv>();
   routes.onError((error, context) => apiErrorHandler(error, context));
@@ -165,11 +172,172 @@ export function externalRoutes(
         ...apiErrorResponses,
       },
     }),
-    (context) => {
+    async (context) => {
+      await external.ready();
       const data = external.connections();
       return context.json({ data, meta: { total: data.length } });
     },
   );
+
+  if (sources) {
+    const SOURCES_NOTE =
+      'Registering on screen needs the servers listed in `visualBuilder.externalHosts` and the application secrets configured (otherwise `EXTERNAL_SOURCES_DISABLED`); a server not listed is refused with `EXTERNAL_HOST_NOT_ALLOWED` (403).';
+    routes.get(
+      '/externalSources',
+      manager,
+      describeRoute({
+        tags,
+        summary: 'List the external connections',
+        operationId: 'visualBuilderListExternalSources',
+        description: `Lists the external connections: those registered on screen with everything but their passwords, and those of the configuration file with their name, dialect and database only. \`meta\` says whether connections may be registered on screen and which servers they may reach. ${MANAGE_NOTE}`,
+        responses: {
+          200: listResponse(ExternalSourceSchema, ExternalSourcesMetaSchema),
+          ...apiErrorResponses,
+        },
+      }),
+      async (context) => {
+        await external.ready();
+        const screen = await sources.list();
+        const names = new Set(screen.map((source) => source.name));
+        const configured = external
+          .connections()
+          .filter(
+            (connection) =>
+              connection.origin === 'config' && !names.has(connection.name),
+          )
+          .map((connection) => ({
+            name: connection.name,
+            origin: 'config' as const,
+            dialect: connection.dialect,
+            ...(connection.databaseName
+              ? { database: connection.databaseName }
+              : {}),
+            writable: connection.writable,
+          }));
+        const data = [...configured, ...screen].sort((a, b) =>
+          a.name.localeCompare(b.name),
+        );
+        return context.json({
+          data,
+          meta: { total: data.length, ...sources.state() },
+        });
+      },
+    );
+
+    routes.post(
+      '/externalSources/test',
+      manager,
+      describeRoute({
+        tags,
+        summary: 'Test an external connection',
+        operationId: 'visualBuilderTestExternalSource',
+        description: `Opens a connection from what is sent, lists one table and closes it; nothing is saved. Without a password, the saved password of the connection of that name is used. A database that does not answer is reported with \`EXTERNAL_SOURCE_UNREACHABLE\` and what it said. ${SOURCES_NOTE} ${MANAGE_NOTE}`,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          400: apiErrorResponse(400),
+        },
+      }),
+      apiValidator('json', ExternalSourceInputSchema),
+      async (context) => {
+        await sources.test(context.req.valid('json'));
+        return context.body(null, 204);
+      },
+    );
+
+    routes.post(
+      '/externalSources',
+      manager,
+      describeRoute({
+        tags,
+        summary: 'Register an external connection',
+        operationId: 'visualBuilderCreateExternalSource',
+        description: `Registers a connection to an external database once it answers, with its password sealed with the application secrets. Its name may not be one the configuration file uses (\`EXTERNAL_SOURCE_EXISTS\`). ${SOURCES_NOTE} ${MANAGE_NOTE}`,
+        responses: {
+          201: dataResponse(ExternalSourceSchema),
+          ...apiErrorResponses,
+          400: apiErrorResponse(400),
+          409: apiErrorResponse(409),
+        },
+      }),
+      apiValidator('json', ExternalSourceInputSchema),
+      async (context) => {
+        const data = await sources.create(
+          context.req.valid('json'),
+          actorOf(context.get('authz')),
+        );
+        return context.json({ data }, 201);
+      },
+    );
+
+    routes.patch(
+      '/externalSources/:source',
+      manager,
+      describeRoute({
+        tags,
+        summary: 'Update an external connection',
+        operationId: 'visualBuilderUpdateExternalSource',
+        description: `Changes a connection registered on screen; when where it points or how it signs in changes, it must answer first. Without a password the saved one stays. ${SOURCES_NOTE} ${MANAGE_NOTE}`,
+        responses: {
+          200: dataResponse(ExternalSourceSchema),
+          ...apiErrorResponses,
+          400: apiErrorResponse(400),
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', ExternalSourceParams),
+      apiValidator('json', ExternalSourcePatchSchema),
+      async (context) =>
+        context.json({
+          data: await sources.update(
+            context.req.valid('param').source,
+            context.req.valid('json'),
+            actorOf(context.get('authz')),
+          ),
+        }),
+    );
+
+    routes.delete(
+      '/externalSources/:source',
+      manager,
+      describeRoute({
+        tags,
+        summary: 'Remove an external connection',
+        operationId: 'visualBuilderDeleteExternalSource',
+        description: `Forgets a connection registered on screen, with \`confirm\` set to its name, once no external table uses it (\`EXTERNAL_SOURCE_IN_USE\`). The external database is not touched. ${MANAGE_NOTE}`,
+        responses: {
+          204: emptyResponse(),
+          ...apiErrorResponses,
+          400: apiErrorResponse(400),
+          404: apiErrorResponse(404),
+        },
+      }),
+      apiValidator('param', ExternalSourceParams),
+      apiValidator('query', ConfirmQuery),
+      async (context) => {
+        const { source } = context.req.valid('param');
+        if (context.req.valid('query').confirm !== source)
+          throw new ApiError({
+            status: 'FAILED_PRECONDITION',
+            reason: 'CONFIRMATION_REQUIRED',
+            domain: VISUAL_BUILDER_NAMESPACE,
+            message: `Repeat the connection's name, "${source}", as confirm.`,
+          });
+        const using = (await external.list()).filter(
+          (table) => table.connection === source,
+        );
+        if (using.length)
+          throw new ApiError({
+            status: 'FAILED_PRECONDITION',
+            reason: 'EXTERNAL_SOURCE_IN_USE',
+            domain: VISUAL_BUILDER_NAMESPACE,
+            message: `Remove its external tables first: ${using.map((table) => table.title).join(', ')}.`,
+          });
+        await sources.remove(source);
+        return context.body(null, 204);
+      },
+    );
+  }
 
   routes.get(
     '/externalConnections/:connection/tables',

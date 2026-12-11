@@ -55,6 +55,7 @@ import {
   type PhysicalTableOption,
 } from '../../shared/external.js';
 import { formatProblem, meetsFormat } from '../../shared/formats.js';
+import type { ExternalSourceSnapshot } from './sources.js';
 import {
   applyChoices,
   choiceProblems,
@@ -74,6 +75,8 @@ export interface ExternalTablesConfig {
   readonly allowed: readonly string[];
   /** `visualBuilder.externalWrites`: those of them whose records may also be written. */
   readonly writable?: readonly string[];
+  /** The connections registered on screen, as last read. */
+  readonly sources?: readonly ExternalSourceSnapshot[];
 }
 
 /**
@@ -583,12 +586,22 @@ export class VisualBuilderExternalTables {
     private readonly external: (name: string) => DatabaseConnection,
     private readonly config: () => ExternalTablesConfig,
     private readonly now: () => Date = () => new Date(),
+    /** Reads the connections registered on screen again, before they are used. */
+    private readonly prepare?: () => Promise<void>,
   ) {}
 
-  /** The connections the builder may read: external, and listed in `visualBuilder.externalConnections`. */
+  /** Brings the connections registered on screen up to date; every read of the tables does it first. */
+  public async ready(): Promise<void> {
+    await this.prepare?.();
+  }
+
+  /**
+   * The connections the builder may read: external and listed in `visualBuilder.externalConnections`, and those
+   * registered on screen, as last read (`ready` reads them again).
+   */
   public connections(): ExternalConnectionView[] {
-    const { connections, allowed, writable = [] } = this.config();
-    return [...new Set(allowed)]
+    const { connections, allowed, writable = [], sources = [] } = this.config();
+    const configured = [...new Set(allowed)]
       .filter(
         (name) =>
           Object.hasOwn(connections, name) &&
@@ -608,8 +621,22 @@ export class VisualBuilderExternalTables {
             ? { databaseName: database }
             : {}),
           writable: writable.includes(name),
+          origin: 'config' as const,
         };
       });
+    const taken = new Set(Object.keys(connections));
+    return [
+      ...configured,
+      ...sources
+        .filter((source) => !taken.has(source.name))
+        .map((source) => ({
+          name: source.name,
+          dialect: source.dialect,
+          databaseName: source.database,
+          writable: source.writable,
+          origin: 'screen' as const,
+        })),
+    ].sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /** The tables and views of `connection`, at most `MAX_PHYSICAL_TABLES`, each with the external table showing it. */
@@ -617,6 +644,7 @@ export class VisualBuilderExternalTables {
     readonly tables: PhysicalTableOption[];
     readonly truncated: boolean;
   }> {
+    await this.ready();
     const source = this.source(connection);
     const registered = new Map(
       (await this.list())
@@ -666,6 +694,7 @@ export class VisualBuilderExternalTables {
     schema: string,
     tableName: string,
   ): Promise<ExternalTableDraft> {
+    await this.ready();
     const physical = await this.physical(connection, schema, tableName);
     if (!physical)
       throw new ApiError({
@@ -686,6 +715,7 @@ export class VisualBuilderExternalTables {
 
   /** Every registered table, by title. */
   public async list(): Promise<ExternalTableView[]> {
+    await this.ready();
     const rows = (await this.rows().findMany({})) as unknown as StoredRow[];
     return rows
       .map((row) => this.view(row))

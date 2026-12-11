@@ -16,6 +16,9 @@ import type {
   ExternalConnectionView,
   ExternalDataTableView,
   ExternalRecord,
+  ExternalSourceInput,
+  ExternalSourcesState,
+  ExternalSourceView,
   ExternalTableCheck,
   ExternalTableChoice,
   ExternalTableDraft,
@@ -415,5 +418,99 @@ export function useExternalChanges(
       };
     },
     ...once,
+  });
+}
+
+/** The connections of `GET /api/visualBuilder/externalSources`, with whether new ones may be registered on screen. */
+export interface ExternalSourcesList {
+  readonly sources: readonly ExternalSourceView[];
+  readonly state: ExternalSourcesState;
+}
+
+/** Reads `GET /api/visualBuilder/externalSources`. */
+export function useExternalSources(): UseQueryResult<ExternalSourcesList> {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: [...key, 'sources'],
+    queryFn: async () => {
+      const answer = await api.request<{
+        data: ExternalSourceView[];
+        meta: ExternalSourcesState & { total: number };
+      }>({ path: `${base}/externalSources` });
+      const { total: _total, ...state } = answer.meta;
+      return { sources: answer.data, state };
+    },
+    ...once,
+  });
+}
+
+/** Tests a connection without saving it: `POST /api/visualBuilder/externalSources/test`. */
+export function useTestExternalSource(): UseMutationResult<
+  void,
+  Error,
+  ExternalSourceInput
+> {
+  const api = useApiClient();
+  return useMutation({
+    mutationFn: async (json) => {
+      await api.request<unknown>({
+        path: `${base}/externalSources/test`,
+        method: 'POST',
+        json,
+      });
+    },
+  });
+}
+
+export type ExternalSourceAction =
+  | { readonly type: 'create'; readonly input: ExternalSourceInput }
+  | {
+      readonly type: 'update';
+      readonly name: string;
+      readonly patch: Omit<ExternalSourceInput, 'name'>;
+    }
+  | { readonly type: 'remove'; readonly name: string };
+
+/** Registers, changes or removes a connection registered on screen, refreshing the connections once it succeeds. */
+export function useExternalSourceAction(): UseMutationResult<
+  ExternalSourceView | undefined,
+  Error,
+  ExternalSourceAction
+> {
+  const api = useApiClient();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (action) => {
+      switch (action.type) {
+        case 'create':
+          return (
+            await api.request<{ data: ExternalSourceView }>({
+              path: `${base}/externalSources`,
+              method: 'POST',
+              json: action.input,
+            })
+          ).data;
+        case 'update':
+          return (
+            await api.request<{ data: ExternalSourceView }>({
+              path: `${base}/externalSources/${encodeURIComponent(action.name)}`,
+              method: 'PATCH',
+              json: action.patch,
+            })
+          ).data;
+        case 'remove':
+          await api.request<unknown>({
+            path: `${base}/externalSources/${encodeURIComponent(action.name)}`,
+            method: 'DELETE',
+            query: { confirm: action.name },
+          });
+          return undefined;
+      }
+    },
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: [...key, 'sources'] }),
+        client.invalidateQueries({ queryKey: [...key, 'connections'] }),
+      ]),
   });
 }

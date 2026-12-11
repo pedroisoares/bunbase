@@ -262,6 +262,7 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
       templates,
       webhooks,
       external,
+      sources,
     } = visualBuilderServices(app);
     const importer = new VisualBuilderImport(tables, connection, () => ({
       search: async (text) =>
@@ -3033,15 +3034,19 @@ export const apiRoutes: AppApiRouteContribution<AppPluginApplication> =
 
     routes.route(
       '/',
-      externalRoutes(external, {
-        signedIn: every(
-          authentication.required(),
-          authorization.middleware(),
-        ) as MiddlewareHandler<AuthorizationEnv>,
-        reader: every(...reader) as MiddlewareHandler<AuthorizationEnv>,
-        lister: every(...lister) as MiddlewareHandler<AuthorizationEnv>,
-        manager: every(...manager) as MiddlewareHandler<AuthorizationEnv>,
-      }),
+      externalRoutes(
+        external,
+        {
+          signedIn: every(
+            authentication.required(),
+            authorization.middleware(),
+          ) as MiddlewareHandler<AuthorizationEnv>,
+          reader: every(...reader) as MiddlewareHandler<AuthorizationEnv>,
+          lister: every(...lister) as MiddlewareHandler<AuthorizationEnv>,
+          manager: every(...manager) as MiddlewareHandler<AuthorizationEnv>,
+        },
+        sources,
+      ),
     );
 
     router.route(`/${VISUAL_BUILDER_NAMESPACE}`, routes);
