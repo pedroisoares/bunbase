@@ -65,6 +65,8 @@ import {
 import { blockSections } from '../lib/inspector.js';
 import { BlockSettings } from './block-settings.js';
 import { ObjectInspector, type InspectorSection } from './object-inspector.js';
+import { ComponentPalette } from './component-palette.js';
+import type { PaletteItem } from '../lib/palette.js';
 import { ChartTypePicker } from './chart-type-picker.js';
 import { useExternalTables } from '../external-api.js';
 import { newExternalBlock } from '../lib/external.js';
@@ -111,9 +113,35 @@ function InsertPoint(props: {
   readonly onOpen: (open: boolean) => void;
   /** Adds a block of `kind`; a chart block comes with the kind of chart the person picked. */
   readonly onAdd: (kind: BlockKind, chart?: ChartType) => void;
+  /** Whether a component of the palette is being dragged over the page, so this is a place it can land. */
+  readonly carrying: boolean;
+  /** Adds the component dragged from the palette here. */
+  readonly onDrop: () => void;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const [charting, setCharting] = useState(false);
+  const [over, setOver] = useState(false);
+  if (props.carrying)
+    return (
+      <div
+        className={`flex justify-center rounded-lg border-2 border-dashed px-2 py-1.5 text-xs transition-colors ${over ? 'border-primary bg-primary/10 text-primary' : 'border-primary/40 text-muted-foreground'}`}
+        onDragOver={(event) => {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'copy';
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setOver(false);
+          props.onDrop();
+        }}
+      >
+        <Plus aria-hidden className='mr-1 size-3.5' />
+        {t('inspector.palette.dropHere')}
+      </div>
+    );
   if (!props.open)
     return (
       <div className='flex justify-center'>
@@ -243,7 +271,7 @@ function BlockFrame(props: {
       onDrop={(event) => {
         event.preventDefault();
         setOver(false);
-        props.onDrop();
+        if (props.dropTarget) props.onDrop();
       }}
     >
       <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
@@ -375,6 +403,8 @@ function Designer(props: {
   const [selectedId, setSelectedId] = useState<number>();
   const [insertAt, setInsertAt] = useState<string>();
   const [dragging, setDragging] = useState<number>();
+  /** The component of the palette being dragged over the page. */
+  const [carrying, setCarrying] = useState<PaletteItem>();
   const blocks = items.map((item) => item.block);
   const problems = blockProblems(table, blocks);
   const ready =
@@ -504,6 +534,11 @@ function Designer(props: {
         table={table}
         onOpen={(open) => setInsertAt(open ? key : undefined)}
         onAdd={(kind, chart) => add(at, kind, onTab, chart)}
+        carrying={carrying !== undefined && items.length < MAX_BLOCKS}
+        onDrop={() => {
+          if (carrying) add(at, carrying.kind, onTab, carrying.chart);
+          setCarrying(undefined);
+        }}
       />
     );
   };
@@ -846,10 +881,24 @@ function Designer(props: {
                     }}
                     onMove={(by) => moveBlock(item.id, by)}
                     onRemove={() => removeBlock(item.id)}
-                    dropTarget={dragging !== undefined && dragging !== item.id}
+                    dropTarget={
+                      (dragging !== undefined && dragging !== item.id) ||
+                      (carrying !== undefined && items.length < MAX_BLOCKS)
+                    }
                     onDragStart={() => setDragging(item.id)}
                     onDragEnd={() => setDragging(undefined)}
                     onDrop={() => {
+                      // A component of the palette dropped on a block lands right after it, on its tab.
+                      if (carrying) {
+                        add(
+                          index + 1,
+                          carrying.kind,
+                          item.block.tab,
+                          carrying.chart,
+                        );
+                        setCarrying(undefined);
+                        return;
+                      }
                       const from = items.findIndex(
                         (other) => other.id === dragging,
                       );
@@ -869,8 +918,24 @@ function Designer(props: {
         {inspecting ? (
           <aside
             aria-label={t('inspector.title')}
-            className='lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto'
+            className='grid gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto'
           >
+            <ComponentPalette
+              table={table}
+              context={{
+                external: firstExternal !== undefined,
+                linked: links.length > 0,
+                groupable: groupFields(table).length > 0,
+                datable: dateFields(table).length > 0,
+              }}
+              full={items.length >= MAX_BLOCKS}
+              onAdd={(item) =>
+                // Clicked, a component is added at the end of the tab shown.
+                add(items.length, item.kind, tab, item.chart)
+              }
+              onDragStart={setCarrying}
+              onDragEnd={() => setCarrying(undefined)}
+            />
             <ObjectInspector
               pageTitle={title}
               items={items}
