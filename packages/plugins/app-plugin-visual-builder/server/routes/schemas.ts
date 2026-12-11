@@ -43,6 +43,7 @@ import {
 } from '../../shared/public-forms.js';
 import { MAX_DEFAULT_TEXT, type FieldDefault } from '../../shared/defaults.js';
 import {
+  EXTERNAL_OWNER_KEYS,
   EXTERNAL_FIELD_KINDS,
   EXTERNAL_OPERATORS,
   EXTERNAL_SOURCE_DIALECTS,
@@ -2741,12 +2742,26 @@ export const ExternalTableDraftSchema: z.ZodType<ExternalTableDraft> = z
   .object(externalDraftShape)
   .meta({ ref: 'VisualBuilderExternalTableDraft' });
 
+const ExternalOwnerSchema = z
+  .strictObject({
+    column: z.string().min(1).max(128),
+    by: z.enum(EXTERNAL_OWNER_KEYS).meta({
+      description:
+        'What the column holds of the person a record belongs to: their user id, user name or email.',
+    }),
+  })
+  .meta({ ref: 'VisualBuilderExternalOwner' });
+
 const externalViewShape = {
   ...externalDraftShape,
   name: z.string(),
   writable: z.boolean().meta({
     description:
       'A manager allowed writing its records; writing also needs its connection listed in `visualBuilder.externalWrites` and a role granted the action.',
+  }),
+  owner: ExternalOwnerSchema.optional().meta({
+    description:
+      'The column naming whom each record belongs to, which `readOwn`, `updateOwn` and `deleteOwn` compare with the caller.',
   }),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -2809,6 +2824,10 @@ export const ExternalTablePatchSchema: z.ZodType<ExternalTablePatch> =
     writable: z.boolean().optional().meta({
       description:
         'Allows writing its records. Refused for a view, a table without a primary key, or a connection not listed in `visualBuilder.externalWrites`.',
+    }),
+    owner: ExternalOwnerSchema.nullable().optional().meta({
+      description:
+        'The owner column, a text or whole number column; `null` takes it away, and the own level of a grant then reaches no record.',
     }),
     fields: ExternalFieldChoices,
   });
@@ -2906,6 +2925,10 @@ export const ExternalDataTableSchema: z.ZodType<ExternalDataTableView> = z
     actions: z.array(z.enum(EXTERNAL_WRITE_ACTIONS)).meta({
       description:
         'The writes the caller may make now: the table and its connection allow writing, and their role grants these.',
+    }),
+    ownColumn: z.string().optional().meta({
+      description:
+        'The owner column, when the caller reaches only their own records: a record they create gets their value there.',
     }),
   })
   .meta({ ref: 'VisualBuilderExternalDataTable' });

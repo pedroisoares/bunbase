@@ -26,6 +26,9 @@ const zhCN: VisualBuilderResource = {
       create: '创建',
       update: '编辑',
       delete: '删除',
+      readOwn: '查看自己的',
+      updateOwn: '编辑自己的',
+      deleteOwn: '删除自己的',
     },
     externalFieldActions: {
       read: '查看',

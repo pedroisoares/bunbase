@@ -6,6 +6,7 @@ import type { ReactElement } from 'react';
 import { VISUAL_BUILDER_PACKAGE } from '../../shared/access.js';
 import {
   EXTERNAL_FIELD_RESOURCE_TYPE,
+  EXTERNAL_OWN_ACTIONS,
   EXTERNAL_TABLE_ACTIONS,
   EXTERNAL_TABLE_RESOURCE_TYPE,
   type ExternalTableAction,
@@ -15,6 +16,37 @@ import { externalErrorKey } from '../lib/external.js';
 
 /** The grant id that covers every external table, those added later included. */
 const EVERY = '*';
+
+type Level = 'none' | 'own' | 'all';
+type LevelAction = keyof typeof EXTERNAL_OWN_ACTIONS;
+const LEVELS: readonly Level[] = ['none', 'own', 'all'];
+const RANK: Readonly<Record<Level, number>> = { none: 0, own: 1, all: 2 };
+
+function levelOf(
+  actions: ReadonlySet<ExternalTableAction> | undefined,
+  action: LevelAction,
+): Level {
+  if (actions?.has(action)) return 'all';
+  return actions?.has(EXTERNAL_OWN_ACTIONS[action]) ? 'own' : 'none';
+}
+
+/** `actions` with `action` at `level`; writing needs reading, so a write raises reading to its level. */
+function withLevel(
+  actions: ReadonlySet<ExternalTableAction>,
+  action: LevelAction,
+  level: Level,
+): Set<ExternalTableAction> {
+  if (action === 'read' && level === 'none') return new Set();
+  const next = new Set(actions);
+  next.delete(action);
+  next.delete(EXTERNAL_OWN_ACTIONS[action]);
+  if (level === 'all') next.add(action);
+  if (level === 'own') next.add(EXTERNAL_OWN_ACTIONS[action]);
+  if (action !== 'read' && level !== 'none')
+    if (RANK[levelOf(next, 'read')] < RANK[level])
+      return withLevel(next, 'read', level);
+  return next;
+}
 
 /** The ids of `type` the role may read. */
 function readable(
@@ -126,19 +158,23 @@ export default function ExternalRoleTab(
           ? fieldLabel(resource.id)
           : label(resource.id),
     );
-  /** Writing needs reading: granting a write grants reading, and taking reading away takes the writes too. */
-  const toggleAction = (
+  /** Sets `action` on table `id` at `level`, or creating on or off, which needs reading too. */
+  const setLevel = (
     id: string,
-    action: ExternalTableAction,
-    on: boolean,
+    action: LevelAction | 'create',
+    level: Level,
   ): TableGrants => {
     const next = new Map(tableGrants);
-    const actions = new Set(next.get(id) ?? []);
-    if (on) {
-      actions.add(action);
-      actions.add('read');
-    } else if (action === 'read') actions.clear();
-    else actions.delete(action);
+    const held = next.get(id) ?? new Set<ExternalTableAction>();
+    let actions: Set<ExternalTableAction>;
+    if (action === 'create') {
+      actions = new Set(held);
+      if (level === 'none') actions.delete('create');
+      else {
+        actions.add('create');
+        if (levelOf(actions, 'read') === 'none') actions.add('read');
+      }
+    } else actions = withLevel(held, action, level);
     if (actions.size) next.set(id, actions);
     else next.delete(id);
     return next;
@@ -164,8 +200,8 @@ export default function ExternalRoleTab(
         <thead>
           <tr className='border-b text-left text-muted-foreground'>
             <th className='py-2 pr-3 font-medium'>{t('roleTab.table')}</th>
-            {EXTERNAL_TABLE_ACTIONS.map((action) => (
-              <th key={action} className='px-2 py-2 text-center font-medium'>
+            {(['read', 'create', 'update', 'delete'] as const).map((action) => (
+              <th key={action} className='px-2 py-2 font-medium'>
                 {t(`access.externalTableActions.${action}`)}
               </th>
             ))}
@@ -173,10 +209,48 @@ export default function ExternalRoleTab(
         </thead>
         <tbody>
           {rows.map((id) => {
-            const holds = (action: ExternalTableAction) =>
-              tableGrants.get(id)?.has(action) ?? false;
-            const inherited = (action: ExternalTableAction) =>
-              id !== EVERY && (tableGrants.get(EVERY)?.has(action) ?? false);
+            const held = tableGrants.get(id);
+            const every = id === EVERY ? undefined : tableGrants.get(EVERY);
+            // A view or a table without a primary key can never be written.
+            const writeLocked = readOnly.get(id) === true;
+            const levelSelect = (action: LevelAction) => {
+              const inherited = levelOf(every, action);
+              return (
+                <td key={action} className='px-2 py-2'>
+                  <select
+                    className='h-8 rounded-md border bg-background px-2 text-sm'
+                    aria-label={`${label(id)}: ${t(`access.externalTableActions.${action}`)}`}
+                    value={
+                      RANK[levelOf(held, action)] >= RANK[inherited]
+                        ? levelOf(held, action)
+                        : inherited
+                    }
+                    disabled={
+                      !props.editable ||
+                      inherited === 'all' ||
+                      (action !== 'read' && writeLocked)
+                    }
+                    onChange={(event) =>
+                      change(
+                        setLevel(id, action, event.target.value as Level),
+                        fieldIds,
+                      )
+                    }
+                  >
+                    {LEVELS.map((level) => (
+                      <option
+                        key={level}
+                        value={level}
+                        disabled={RANK[level] < RANK[inherited]}
+                      >
+                        {t(`roleTab.levels.${level}`)}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+              );
+            };
+            const inheritedCreate = every?.has('create') ?? false;
             return (
               <tr key={id} className='border-b last:border-0'>
                 <td className='py-2 pr-3'>
@@ -187,28 +261,28 @@ export default function ExternalRoleTab(
                     </p>
                   ) : null}
                 </td>
-                {EXTERNAL_TABLE_ACTIONS.map((action) => (
-                  <td key={action} className='px-2 py-2 text-center'>
-                    <input
-                      type='checkbox'
-                      className='size-4'
-                      aria-label={`${label(id)}: ${t(`access.externalTableActions.${action}`)}`}
-                      checked={holds(action) || inherited(action)}
-                      disabled={
-                        !props.editable ||
-                        inherited(action) ||
-                        // A view or a table without a primary key can never be written.
-                        (action !== 'read' && readOnly.get(id) === true)
-                      }
-                      onChange={(event) =>
-                        change(
-                          toggleAction(id, action, event.target.checked),
-                          fieldIds,
-                        )
-                      }
-                    />
-                  </td>
-                ))}
+                {levelSelect('read')}
+                <td className='px-2 py-2 text-center'>
+                  <input
+                    type='checkbox'
+                    className='size-4'
+                    aria-label={`${label(id)}: ${t('access.externalTableActions.create')}`}
+                    checked={(held?.has('create') ?? false) || inheritedCreate}
+                    disabled={!props.editable || inheritedCreate || writeLocked}
+                    onChange={(event) =>
+                      change(
+                        setLevel(
+                          id,
+                          'create',
+                          event.target.checked ? 'all' : 'none',
+                        ),
+                        fieldIds,
+                      )
+                    }
+                  />
+                </td>
+                {levelSelect('update')}
+                {levelSelect('delete')}
               </tr>
             );
           })}

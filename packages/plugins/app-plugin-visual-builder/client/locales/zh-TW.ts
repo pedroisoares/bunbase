@@ -26,6 +26,9 @@ const zhTW: VisualBuilderResource = {
       create: '建立',
       update: '編輯',
       delete: '刪除',
+      readOwn: '檢視自己的',
+      updateOwn: '編輯自己的',
+      deleteOwn: '刪除自己的',
     },
     externalFieldActions: {
       read: '檢視',

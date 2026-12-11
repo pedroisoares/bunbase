@@ -232,6 +232,20 @@ export const externalEnUS = {
     fieldsDescription:
       'Restricted columns are seen only by the roles granted them.',
   },
+  owner: {
+    title: 'Record owner',
+    off: 'No column says whom a record belongs to, so «Own only» grants reach no record.',
+    on: '«{{column}}» holds the {{by}} of the person each record belongs to. «Own only» grants reach the records that name the person, and a record they create names them.',
+    column: 'Owner column',
+    holds: 'It holds the person’s',
+    none: 'None',
+    save: 'Save',
+    by: {
+      id: 'user id',
+      username: 'user name',
+      email: 'email',
+    },
+  },
   sources: {
     title: 'External connections',
     add: 'New connection',
@@ -579,6 +593,20 @@ export const externalPtBR: ExternalLocale = {
     fieldsDescription:
       'Colunas restritas só são vistas pelos papéis que as recebem.',
   },
+  owner: {
+    title: 'Dono do registro',
+    off: 'Nenhuma coluna diz a quem pertence cada registro, então as permissões «Só os próprios» não alcançam nenhum registro.',
+    on: '«{{column}}» guarda o {{by}} da pessoa dona de cada registro. As permissões «Só os próprios» alcançam os registros que citam a pessoa, e um registro que ela cria a cita.',
+    column: 'Coluna do dono',
+    holds: 'Ela guarda da pessoa o',
+    none: 'Nenhuma',
+    save: 'Salvar',
+    by: {
+      id: 'id de usuário',
+      username: 'nome de usuário',
+      email: 'e-mail',
+    },
+  },
   sources: {
     title: 'Conexões externas',
     add: 'Nova conexão',
@@ -920,6 +948,20 @@ export const externalEsES: ExternalLocale = {
     everyHint: 'Incluidas las que se añadan después.',
     fieldsDescription:
       'Las columnas restringidas solo las ven los roles que las tienen concedidas.',
+  },
+  owner: {
+    title: 'Propietario del registro',
+    off: 'Ninguna columna indica a quién pertenece cada registro, así que los permisos «Solo los propios» no alcanzan ningún registro.',
+    on: '«{{column}}» guarda el {{by}} de la persona a la que pertenece cada registro. Los permisos «Solo los propios» alcanzan los registros que la nombran, y un registro que crea la nombra.',
+    column: 'Columna del propietario',
+    holds: 'Guarda de la persona su',
+    none: 'Ninguna',
+    save: 'Guardar',
+    by: {
+      id: 'id de usuario',
+      username: 'nombre de usuario',
+      email: 'correo',
+    },
   },
   sources: {
     title: 'Conexiones externas',
@@ -1265,6 +1307,20 @@ export const externalFrFR: ExternalLocale = {
     fieldsDescription:
       'Les colonnes restreintes ne sont vues que par les rôles qui les ont reçues.',
   },
+  owner: {
+    title: 'Propriétaire de l’enregistrement',
+    off: 'Aucune colonne ne dit à qui appartient chaque enregistrement : les droits « Les siens seulement » n’atteignent donc aucun enregistrement.',
+    on: '« {{column}} » contient le {{by}} de la personne à qui appartient chaque enregistrement. Les droits « Les siens seulement » atteignent les enregistrements qui la nomment, et un enregistrement qu’elle crée la nomme.',
+    column: 'Colonne du propriétaire',
+    holds: 'Elle contient de la personne son',
+    none: 'Aucune',
+    save: 'Enregistrer',
+    by: {
+      id: 'identifiant',
+      username: 'nom d’utilisateur',
+      email: 'e-mail',
+    },
+  },
   sources: {
     title: 'Connexions externes',
     add: 'Nouvelle connexion',
@@ -1603,6 +1659,20 @@ export const externalDeDE: ExternalLocale = {
     fieldsDescription:
       'Eingeschränkte Spalten sehen nur Rollen, denen sie gewährt wurden.',
   },
+  owner: {
+    title: 'Eigentümer des Datensatzes',
+    off: 'Keine Spalte sagt, wem ein Datensatz gehört, daher erreichen «Nur eigene»-Rechte keinen Datensatz.',
+    on: '«{{column}}» enthält die {{by}} der Person, der jeder Datensatz gehört. «Nur eigene»-Rechte erreichen die Datensätze, die die Person nennen, und ein von ihr angelegter Datensatz nennt sie.',
+    column: 'Eigentümerspalte',
+    holds: 'Sie enthält von der Person die',
+    none: 'Keine',
+    save: 'Speichern',
+    by: {
+      id: 'Benutzer-ID',
+      username: 'Benutzername',
+      email: 'E-Mail',
+    },
+  },
   sources: {
     title: 'Externe Verbindungen',
     add: 'Neue Verbindung',
@@ -1930,6 +2000,20 @@ export const externalZhCN: ExternalLocale = {
     everyHint: '包括之后添加的数据表。',
     fieldsDescription: '受限列只有被授予的角色才能看到。',
   },
+  owner: {
+    title: '记录所有者',
+    off: '没有列说明每条记录属于谁，因此「仅自己的」权限不覆盖任何记录。',
+    on: '「{{column}}」保存每条记录所属人员的{{by}}。「仅自己的」权限覆盖写有该人员的记录，其新建的记录也会写上该人员。',
+    column: '所有者列',
+    holds: '该列保存人员的',
+    none: '无',
+    save: '保存',
+    by: {
+      id: '用户 ID',
+      username: '用户名',
+      email: '邮箱',
+    },
+  },
   sources: {
     title: '外部连接',
     add: '新建连接',
@@ -2239,6 +2323,20 @@ export const externalZhTW: ExternalLocale = {
     every: '所有外部資料表',
     everyHint: '包括之後加入的資料表。',
     fieldsDescription: '受限欄只有獲得授權的角色才能看到。',
+  },
+  owner: {
+    title: '記錄擁有者',
+    off: '沒有欄位說明每筆記錄屬於誰，因此「僅自己的」權限不涵蓋任何記錄。',
+    on: '「{{column}}」保存每筆記錄所屬人員的{{by}}。「僅自己的」權限涵蓋寫有該人員的記錄，其新增的記錄也會寫上該人員。',
+    column: '擁有者欄位',
+    holds: '該欄位保存人員的',
+    none: '無',
+    save: '儲存',
+    by: {
+      id: '使用者 ID',
+      username: '使用者名稱',
+      email: '電子郵件',
+    },
   },
   sources: {
     title: '外部連線',
@@ -2558,6 +2656,20 @@ export const externalJaJP: ExternalLocale = {
     every: 'すべての外部テーブル',
     everyHint: '後から追加されるテーブルも含みます。',
     fieldsDescription: '制限された列は、付与されたロールだけが閲覧できます。',
+  },
+  owner: {
+    title: 'レコードの所有者',
+    off: 'どのレコードが誰のものかを示す列がないため、「自分のもののみ」の権限はどのレコードにも届きません。',
+    on: '「{{column}}」には各レコードの所有者の{{by}}が入っています。「自分のもののみ」の権限はその人を示すレコードに届き、その人が作成したレコードにはその人が入ります。',
+    column: '所有者の列',
+    holds: 'この列に入っているもの',
+    none: 'なし',
+    save: '保存',
+    by: {
+      id: 'ユーザー ID',
+      username: 'ユーザー名',
+      email: 'メールアドレス',
+    },
   },
   sources: {
     title: '外部接続',
@@ -2890,6 +3002,20 @@ export const externalViVN: ExternalLocale = {
     everyHint: 'Kể cả các bảng được thêm sau này.',
     fieldsDescription: 'Cột bị hạn chế chỉ các vai trò được cấp mới thấy.',
   },
+  owner: {
+    title: 'Chủ sở hữu bản ghi',
+    off: 'Không có cột nào cho biết bản ghi thuộc về ai, nên quyền «Chỉ của mình» không chạm tới bản ghi nào.',
+    on: '«{{column}}» chứa {{by}} của người sở hữu mỗi bản ghi. Quyền «Chỉ của mình» chạm tới các bản ghi ghi tên người đó, và bản ghi họ tạo sẽ ghi tên họ.',
+    column: 'Cột chủ sở hữu',
+    holds: 'Cột chứa của người đó',
+    none: 'Không',
+    save: 'Lưu',
+    by: {
+      id: 'mã người dùng',
+      username: 'tên đăng nhập',
+      email: 'email',
+    },
+  },
   sources: {
     title: 'Kết nối ngoài',
     add: 'Kết nối mới',
@@ -3221,6 +3347,20 @@ export const externalIdID: ExternalLocale = {
     everyHint: 'Termasuk yang ditambahkan nanti.',
     fieldsDescription:
       'Kolom yang dibatasi hanya terlihat oleh peran yang diberi akses.',
+  },
+  owner: {
+    title: 'Pemilik rekaman',
+    off: 'Tidak ada kolom yang menyatakan milik siapa setiap rekaman, jadi izin «Milik sendiri» tidak menjangkau rekaman apa pun.',
+    on: '«{{column}}» berisi {{by}} orang pemilik setiap rekaman. Izin «Milik sendiri» menjangkau rekaman yang menyebut orang itu, dan rekaman yang dibuatnya menyebut dirinya.',
+    column: 'Kolom pemilik',
+    holds: 'Kolom ini berisi milik orang itu:',
+    none: 'Tidak ada',
+    save: 'Simpan',
+    by: {
+      id: 'ID pengguna',
+      username: 'nama pengguna',
+      email: 'email',
+    },
   },
   sources: {
     title: 'Koneksi eksternal',

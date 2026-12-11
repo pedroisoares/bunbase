@@ -306,7 +306,12 @@ export function ExternalRecordForm(props: {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { table, record } = props;
   const action: ExternalWriteAction = record ? 'update' : 'create';
-  const fields = table.fields.filter(record ? updatable : creatable);
+  // At the own level the owner column is the person's: filled for them on a new record, and never given away.
+  const fields = table.fields.filter(
+    (field) =>
+      (record ? updatable(field) : creatable(field)) &&
+      field.name !== table.ownColumn,
+  );
   const [texts, setTexts] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       fields.map((field) => [

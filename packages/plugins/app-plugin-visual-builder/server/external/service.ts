@@ -578,6 +578,51 @@ function decodeCursor(cursor: string): CursorState {
 /** What a reader may see of a table: the fields left out for them. */
 export interface ExternalReadAccess {
   readonly hidden: ReadonlySet<string>;
+  /**
+   * Reaches only the records whose owner column holds this value, the caller's id, user name or email as the table's
+   * owner says; on a table without an owner column, or with an empty value, it reaches none. Absent, it reaches all.
+   */
+  readonly owner?: string;
+  /** The caller's value for the owner column, which a record they create gets when they send none. */
+  readonly self?: string;
+}
+
+/** The column and value the own level of a grant compares, or undefined when it reaches no record. */
+function ownerMatch(
+  table: ExternalTableView,
+  owner: string,
+): { readonly column: string; readonly value: unknown } | undefined {
+  if (!table.owner || owner === '') return undefined;
+  const field = table.fields.find(
+    (candidate) => candidate.name === table.owner?.column,
+  );
+  if (!field) return undefined;
+  if (field.kind === 'integer') {
+    if (!/^-?\d+$/.test(owner)) return undefined;
+    const number = Number(owner);
+    return {
+      column: field.name,
+      value: Number.isSafeInteger(number) ? number : owner,
+    };
+  }
+  return { column: field.name, value: owner };
+}
+
+/** The kinds a column naming a person may have. */
+const OWNER_KINDS: ReadonlySet<string> = new Set([
+  'text',
+  'longText',
+  'integer',
+  'choice',
+]);
+
+function notOwned(table: ExternalTableView, column: string): ApiError {
+  return invalid([
+    {
+      field: column,
+      description: `Only someone who may read every record of "${table.title}" gives one to another person.`,
+    },
+  ]);
 }
 
 interface StoredRow {
@@ -870,6 +915,18 @@ export class VisualBuilderExternalTables {
     if (!row) throw externalTableNotFound(name);
     const table = this.view(row);
     const problems = choiceProblems(table, patch.fields);
+    if (patch.owner) {
+      const column = table.fields.find(
+        (field) => field.name === patch.owner?.column,
+      );
+      if (!column || !OWNER_KINDS.has(column.kind))
+        problems.push({
+          field: 'owner.column',
+          description: column
+            ? `"${column.title}" cannot name a person: choose a text or whole number column.`
+            : `"${table.title}" has no column "${patch.owner.column}".`,
+        });
+    }
     if (problems.length) throw invalid(problems);
     if (patch.writable === true) {
       if (table.readOnlyReason)
@@ -1038,6 +1095,12 @@ export class VisualBuilderExternalTables {
     const dialect = this.external(table.connection).dialect;
     let builder = this.from(client, table).select(selected);
     builder = this.where(builder, query.conditions ?? [], byName, dialect);
+    if (access.owner !== undefined) {
+      const match = ownerMatch(table, access.owner);
+      // The own level of a grant on a table without an owner column reaches no record.
+      if (!match) return { records: [], labels: {} };
+      builder = builder.where(match.column, '=', match.value);
+    }
     if (keyed && cursor?.after) {
       const after = cursor.after;
       if (after.length !== order.length)
@@ -1147,6 +1210,11 @@ export class VisualBuilderExternalTables {
       table,
       parts,
     );
+    if (access.owner !== undefined) {
+      const match = ownerMatch(table, access.owner);
+      if (!match) throw recordNotFound(name, key);
+      builder = builder.where(match.column, '=', match.value);
+    }
     builder = builder
       .limit(1)
       .timeout(EXTERNAL_QUERY_TIMEOUT, { cancel: CANCELLABLE.has(dialect) });
@@ -1183,7 +1251,12 @@ export class VisualBuilderExternalTables {
   ): Promise<ExternalRecord> {
     const table = await this.writableTable(name);
     const fields = this.readable(table, access);
-    const checked = this.checked(table, fields, values, 'create');
+    const checked = this.checked(
+      table,
+      fields,
+      this.owned(table, values, access, 'create'),
+      'create',
+    );
     const dialect = this.external(table.connection).dialect;
     const stored = this.stored(table, checked, dialect);
     const generated = table.primaryKey.filter(
@@ -1221,6 +1294,44 @@ export class VisualBuilderExternalTables {
     }
   }
 
+  /**
+   * The values a write sends, with the owner column filled with the creator's own value when a new record names no
+   * one. A writer who reaches only their own records keeps every record theirs: they may not name someone else.
+   */
+  private owned(
+    table: ExternalTableView,
+    values: Readonly<Record<string, ExternalValue>>,
+    access: ExternalReadAccess,
+    action: 'create' | 'update',
+  ): Readonly<Record<string, ExternalValue>> {
+    const column = table.owner?.column;
+    if (!column) return values;
+    const sent = values[column];
+    const sentText = sent === undefined || sent === null ? '' : String(sent);
+    if (
+      access.owner !== undefined &&
+      Object.hasOwn(values, column) &&
+      sentText !== access.owner
+    )
+      throw notOwned(table, column);
+    if (action === 'create' && sentText === '' && !access.self) {
+      // A record nobody owns is one a writer at the own level could never see again.
+      if (access.owner !== undefined) throw notOwned(table, column);
+      return values;
+    }
+    if (action === 'create' && sentText === '' && access.self) {
+      const field = table.fields.find((candidate) => candidate.name === column);
+      const value: ExternalValue =
+        field?.kind === 'integer' && /^-?\d+$/.test(access.self)
+          ? Number.isSafeInteger(Number(access.self))
+            ? Number(access.self)
+            : access.self
+          : access.self;
+      return { ...values, [column]: value };
+    }
+    return values;
+  }
+
   /** Changes the fields `values` names on one record, the primary key excepted, checked as `create` checks them. */
   public async change(
     name: string,
@@ -1234,7 +1345,12 @@ export class VisualBuilderExternalTables {
     const parts = this.keyParts(table, key);
     if (!parts) throw recordNotFound(name, key);
     const fields = this.readable(table, access);
-    const checked = this.checked(table, fields, values, 'update');
+    const checked = this.checked(
+      table,
+      fields,
+      this.owned(table, values, access, 'update'),
+      'update',
+    );
     const dialect = this.external(table.connection).dialect;
     const stored = this.stored(table, checked, dialect);
     const written = table.fields.filter((field) =>
@@ -1249,6 +1365,7 @@ export class VisualBuilderExternalTables {
         name,
         key,
         version,
+        access.owner,
       );
       const changed = await this.whereKey(
         this.from(client, table),
@@ -1291,6 +1408,7 @@ export class VisualBuilderExternalTables {
         name,
         key,
         version,
+        access.owner,
       );
       const changed = await this.whereKey(
         this.from(client, table),
@@ -1322,6 +1440,7 @@ export class VisualBuilderExternalTables {
     name: string,
     key: string,
     version: string | undefined,
+    owner?: string,
   ): Promise<Record<string, unknown>> {
     const dialect = this.external(table.connection).dialect;
     let builder = this.whereKey(
@@ -1331,6 +1450,12 @@ export class VisualBuilderExternalTables {
       table,
       parts,
     );
+    // At the own level, a record that belongs to someone else is one the writer cannot see.
+    if (owner !== undefined) {
+      const match = ownerMatch(table, owner);
+      if (!match) throw recordNotFound(name, key);
+      builder = builder.where(match.column, '=', match.value);
+    }
     // The key finds one row at most. Oracle refuses to lock the subquery a limit becomes (ORA-02014).
     if (dialect !== 'oracle') builder = builder.limit(1);
     // SQLite locks the whole database for a write transaction, and has no row lock to ask for.
@@ -1900,6 +2025,10 @@ export class VisualBuilderExternalTables {
       ...draft,
       name: row.name,
       writable: choices?.writable === true && !draft.readOnlyReason,
+      ...(choices?.owner &&
+      draft.fields.some((field) => field.name === choices.owner?.column)
+        ? { owner: choices.owner }
+        : {}),
       createdAt: instant(row.createdAt),
       updatedAt: instant(row.updatedAt),
     };

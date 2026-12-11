@@ -937,6 +937,115 @@ describe('external tables', () => {
   });
 });
 
+describe('the owner column of an external table', () => {
+  test('lets a grant reach only the records that name the person, and names them on what they create', async ({
+    connection,
+  }) => {
+    const knex = await connection.client<Knex>();
+    await knex.schema.createTable('Visitas', (table) => {
+      table.increments('id').primary();
+      table.string('cliente', 80).notNullable();
+      table.string('vendedor', 80);
+    });
+    await knex('Visitas').insert([
+      { cliente: 'Acme', vendedor: 'ana' },
+      { cliente: 'Globex', vendedor: 'bia' },
+      { cliente: 'Initech', vendedor: 'ana' },
+    ]);
+    const external = externalOf(connection, ['legacy'], ['legacy']);
+    const schema =
+      (await external.physicalTables('legacy')).tables.find(
+        (table) => table.tableName === 'Visitas',
+      )?.schema ?? '';
+    await external.register('legacy', [{ schema, tableName: 'Visitas' }]);
+    await external.update('legacyVisitas', { writable: true });
+    const hidden = new Set<string>();
+    const ana = { hidden, owner: 'ana', self: 'ana' };
+
+    // Without an owner column, the own level reaches no record.
+    expect((await external.records('legacyVisitas', {}, ana)).records).toEqual(
+      [],
+    );
+    expect(
+      await reason(
+        external.update('legacyVisitas', {
+          owner: { column: 'nada', by: 'username' },
+        }),
+      ),
+    ).toBe('INVALID_INPUT');
+    expect(
+      (
+        await external.update('legacyVisitas', {
+          owner: { column: 'vendedor', by: 'username' },
+        })
+      ).owner,
+    ).toEqual({ column: 'vendedor', by: 'username' });
+
+    const mine = await external.records('legacyVisitas', {}, ana);
+    expect(mine.records.map((record) => record.values.cliente).sort()).toEqual([
+      'Acme',
+      'Initech',
+    ]);
+    const everything = await external.records('legacyVisitas', {}, { hidden });
+    expect(everything.records).toHaveLength(3);
+    const globex =
+      everything.records.find((record) => record.values.cliente === 'Globex')
+        ?.key ?? '';
+    expect(await reason(external.record('legacyVisitas', globex, ana))).toBe(
+      'RECORD_NOT_FOUND',
+    );
+    expect(
+      await reason(
+        external.change('legacyVisitas', globex, { cliente: 'X' }, ana),
+      ),
+    ).toBe('RECORD_NOT_FOUND');
+    expect(await reason(external.destroy('legacyVisitas', globex, ana))).toBe(
+      'RECORD_NOT_FOUND',
+    );
+
+    // A new record names its creator; at the own level they may not name anyone else.
+    const created = await external.create(
+      'legacyVisitas',
+      { cliente: 'Umbrella' },
+      ana,
+    );
+    expect(created.values.vendedor).toBe('ana');
+    expect(
+      await reason(
+        external.create(
+          'legacyVisitas',
+          { cliente: 'Hooli', vendedor: 'bia' },
+          ana,
+        ),
+      ),
+    ).toBe('INVALID_INPUT');
+    expect(
+      await reason(
+        external.change('legacyVisitas', created.key, { vendedor: 'bia' }, ana),
+      ),
+    ).toBe('INVALID_INPUT');
+    // Who reaches every record names whom they like.
+    expect(
+      (
+        await external.create(
+          'legacyVisitas',
+          { cliente: 'Hooli', vendedor: 'bia' },
+          { hidden, self: 'ana' },
+        )
+      ).values.vendedor,
+    ).toBe('bia');
+    // A person the column cannot name reaches nothing at the own level.
+    expect(
+      (await external.records('legacyVisitas', {}, { hidden, owner: '' }))
+        .records,
+    ).toEqual([]);
+
+    expect(
+      (await external.update('legacyVisitas', { owner: null })).owner,
+    ).toBeUndefined();
+  });
+});
+
 /** A table with the types each database adds of its own: enumerations, UUIDs, bits and the like. */
 async function nativeTypes(connection: DatabaseConnection): Promise<void> {
   const knex = await connection.client<Knex>();

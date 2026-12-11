@@ -24,6 +24,7 @@ import { Hono, type MiddlewareHandler } from 'hono';
 
 import { VISUAL_BUILDER_NAMESPACE } from '../../shared/access.js';
 import {
+  EXTERNAL_OWN_ACTIONS,
   EXTERNAL_WRITE_ACTIONS,
   externalFieldAccess,
   externalTableAccess,
@@ -111,12 +112,45 @@ export interface ExternalRouteGuards {
   readonly manager: Middleware;
 }
 
-/** What the caller may read of `table`: undefined when they may not read it at all. */
+/** Finds a user's name and email by their id, for an owner column that names people that way. */
+export type ExternalOwnerLookup = (
+  userId: string,
+) => Promise<
+  { readonly username?: string; readonly email?: string } | undefined
+>;
+
+/** The caller's value for `table`'s owner column: their id, user name or email, as the column holds people. */
+async function selfOf(
+  authz: Authz,
+  table: ExternalTableView,
+  people: ExternalOwnerLookup | undefined,
+): Promise<string | undefined> {
+  const id = actorOf(authz);
+  if (!table.owner || id === undefined) return undefined;
+  if (table.owner.by === 'id') return id;
+  const person = await people?.(id);
+  const value =
+    table.owner.by === 'username' ? person?.username : person?.email;
+  return value || undefined;
+}
+
+/**
+ * What the caller may read of `table`: undefined when they may not read it at all. Holding only `readOwn`, they reach
+ * the records whose owner column names them.
+ */
 async function readAccess(
   authz: Authz,
   table: ExternalTableView,
+  people?: ExternalOwnerLookup,
 ): Promise<ExternalReadAccess | undefined> {
-  if (!(await authz.can(externalTableAccess(table.name)))) return undefined;
+  const all = await authz.can(externalTableAccess(table.name));
+  if (
+    !all &&
+    !(await authz.can(
+      externalTableAccess(table.name, EXTERNAL_OWN_ACTIONS.read),
+    ))
+  )
+    return undefined;
   const hidden = new Set<string>();
   for (const field of table.fields)
     if (
@@ -124,13 +158,34 @@ async function readAccess(
       !(await authz.can(externalFieldAccess(table.name, field.name)))
     )
       hidden.add(field.name);
-  return { hidden };
+  const self = await selfOf(authz, table, people);
+  return {
+    hidden,
+    ...(all ? {} : { owner: self ?? '' }),
+    ...(self ? { self } : {}),
+  };
+}
+
+/** Whether the caller may make `action`, on every record or only on their own. */
+async function writeReach(
+  authz: Authz,
+  table: string,
+  action: ExternalWriteAction,
+): Promise<'all' | 'own' | undefined> {
+  if (await authz.can(externalTableAccess(table, action))) return 'all';
+  if (
+    action !== 'create' &&
+    (await authz.can(externalTableAccess(table, EXTERNAL_OWN_ACTIONS[action])))
+  )
+    return 'own';
+  return undefined;
 }
 
 export function externalRoutes(
   external: VisualBuilderExternalTables,
   guards: ExternalRouteGuards,
   sources?: VisualBuilderExternalSources,
+  people?: ExternalOwnerLookup,
 ): Hono<AuthorizationEnv> {
   const routes = new Hono<AuthorizationEnv>();
   routes.onError((error, context) => apiErrorHandler(error, context));
@@ -143,18 +198,26 @@ export function externalRoutes(
     name: string,
     action: ExternalWriteAction,
   ): Promise<{ table: ExternalTableView; access: ExternalReadAccess }> => {
-    const result = await accessOf(authz, name);
-    await authz.require(externalTableAccess(name, action));
-    return result;
+    const { table, access } = await accessOf(authz, name);
+    const reach = await writeReach(authz, name, action);
+    if (!reach) await authz.require(externalTableAccess(name, action));
+    // Writing at the own level reaches the caller's records only, whatever they may read.
+    if (reach === 'own' && access.owner === undefined)
+      return { table, access: { ...access, owner: access.self ?? '' } };
+    return { table, access };
   };
 
   const accessOf = async (
     authz: Authz,
     name: string,
   ): Promise<{ table: ExternalTableView; access: ExternalReadAccess }> => {
-    await authz.require(externalTableAccess(name));
+    if (
+      !(await authz.can(externalTableAccess(name))) &&
+      !(await authz.can(externalTableAccess(name, EXTERNAL_OWN_ACTIONS.read)))
+    )
+      await authz.require(externalTableAccess(name));
     const table = await external.get(name);
-    const access = await readAccess(authz, table);
+    const access = await readAccess(authz, table, people);
     if (!access) await authz.require(externalTableAccess(name));
     return { table, access: access ?? { hidden: new Set() } };
   };
@@ -553,7 +616,7 @@ export function externalRoutes(
       const authz = context.get('authz');
       const data = [];
       for (const table of await external.list()) {
-        const access = await readAccess(authz, table);
+        const access = await readAccess(authz, table, people);
         if (access) data.push(await dataTable(authz, external, table, access));
       }
       return context.json({ data, meta: { total: data.length } });
@@ -625,7 +688,7 @@ export function externalRoutes(
           ...(query.filter ? { conditions: query.filter } : {}),
         },
         access,
-        (target) => readAccess(authz, target),
+        (target) => readAccess(authz, target, people),
       );
       return context.json({
         data: page.records,
@@ -809,8 +872,7 @@ async function dataTable(
   const actions: ExternalWriteAction[] = [];
   if (external.writable(table))
     for (const action of EXTERNAL_WRITE_ACTIONS)
-      if (await authz.can(externalTableAccess(table.name, action)))
-        actions.push(action);
+      if (await writeReach(authz, table.name, action)) actions.push(action);
   return {
     name: table.name,
     title: table.title,
@@ -819,6 +881,9 @@ async function dataTable(
     ...(table.readOnlyReason ? { readOnlyReason: table.readOnlyReason } : {}),
     fields: external.readable(table, access),
     actions,
+    ...(access.owner !== undefined && table.owner
+      ? { ownColumn: table.owner.column }
+      : {}),
   };
 }
 
@@ -828,7 +893,11 @@ export async function externalDataView(
   external: VisualBuilderExternalTables,
   name: string,
 ): Promise<ExternalDataTableView | undefined> {
-  if (!(await authz.can(externalTableAccess(name)))) return undefined;
+  if (
+    !(await authz.can(externalTableAccess(name))) &&
+    !(await authz.can(externalTableAccess(name, EXTERNAL_OWN_ACTIONS.read)))
+  )
+    return undefined;
   let table: ExternalTableView;
   try {
     table = await external.get(name);

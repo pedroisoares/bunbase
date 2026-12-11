@@ -27,6 +27,9 @@ const jaJP: VisualBuilderResource = {
       create: '作成',
       update: '編集',
       delete: '削除',
+      readOwn: '自分のものを表示',
+      updateOwn: '自分のものを編集',
+      deleteOwn: '自分のものを削除',
     },
     externalFieldActions: {
       read: '表示',

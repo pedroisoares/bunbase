@@ -27,6 +27,9 @@ const deDE: VisualBuilderResource = {
       create: 'Erstellen',
       update: 'Bearbeiten',
       delete: 'Löschen',
+      readOwn: 'Eigene ansehen',
+      updateOwn: 'Eigene bearbeiten',
+      deleteOwn: 'Eigene löschen',
     },
     externalFieldActions: {
       read: 'Ansehen',

@@ -27,6 +27,9 @@ const ptBR: VisualBuilderResource = {
       create: 'Criar',
       update: 'Editar',
       delete: 'Excluir',
+      readOwn: 'Ver os próprios',
+      updateOwn: 'Editar os próprios',
+      deleteOwn: 'Excluir os próprios',
     },
     externalFieldActions: {
       read: 'Ver',
