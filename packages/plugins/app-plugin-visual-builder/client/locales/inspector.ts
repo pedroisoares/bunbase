@@ -76,6 +76,28 @@ export const inspectorEnUS = {
       dayAdd: 'When a record is added on a day',
     },
   },
+  multi: {
+    title_one: '{{count}} block selected',
+    title_other: '{{count}} blocks selected',
+    hint: 'Ctrl+click or Shift+click a block, here or on the page, to add it to the selection or take it out. A change here applies to every selected block.',
+    mixed: 'Mixed',
+    copy: 'Copy',
+    paste: 'Paste',
+    pasteCount_one: 'Paste {{count}} block',
+    pasteCount_other: 'Paste {{count}} blocks',
+    copied_one:
+      '{{count}} block copied. Paste it on this page or another one with Ctrl+V.',
+    copied_other:
+      '{{count}} blocks copied. Paste them on this page or another one with Ctrl+V.',
+    pasted_one: '{{count}} block pasted.',
+    pasted_other: '{{count}} blocks pasted.',
+    adapted:
+      'They came from a page of another table and were fitted to this one: check their fields.',
+    skipped_one: '{{count}} block could not be pasted here.',
+    skipped_other: '{{count}} blocks could not be pasted here.',
+    shortcuts:
+      'Ctrl/Shift+click selects several · Ctrl+A selects all · Ctrl+C copies · Ctrl+V pastes',
+  },
   shortcuts:
     'Del removes the block · Ctrl+D duplicates it · Alt+↑/↓ moves it · Ctrl+Z undoes · Ctrl+Y redoes · Esc selects the page · F11 shows or hides the inspector',
 };
@@ -159,6 +181,34 @@ export const inspectorPtBR: InspectorLocale = {
       dayAdd: 'Ao incluir um registro em um dia',
     },
   },
+  multi: {
+    title_one: '{{count}} bloco selecionado',
+    title_other: '{{count}} blocos selecionados',
+    title_many: '{{count}} blocos selecionados',
+    hint: 'Ctrl+clique ou Shift+clique em um bloco, aqui ou na página, para incluí-lo na seleção ou tirá-lo dela. Uma mudança aqui vale para todos os blocos selecionados.',
+    mixed: 'Vários',
+    copy: 'Copiar',
+    paste: 'Colar',
+    pasteCount_one: 'Colar {{count}} bloco',
+    pasteCount_other: 'Colar {{count}} blocos',
+    pasteCount_many: 'Colar {{count}} blocos',
+    copied_one:
+      '{{count}} bloco copiado. Cole nesta página ou em outra com Ctrl+V.',
+    copied_other:
+      '{{count}} blocos copiados. Cole nesta página ou em outra com Ctrl+V.',
+    copied_many:
+      '{{count}} blocos copiados. Cole nesta página ou em outra com Ctrl+V.',
+    pasted_one: '{{count}} bloco colado.',
+    pasted_other: '{{count}} blocos colados.',
+    pasted_many: '{{count}} blocos colados.',
+    adapted:
+      'Eles vieram de uma página de outra tabela e foram adaptados a esta: confira os campos.',
+    skipped_one: '{{count}} bloco não pôde ser colado aqui.',
+    skipped_other: '{{count}} blocos não puderam ser colados aqui.',
+    skipped_many: '{{count}} blocos não puderam ser colados aqui.',
+    shortcuts:
+      'Ctrl/Shift+clique seleciona vários · Ctrl+A seleciona todos · Ctrl+C copia · Ctrl+V cola',
+  },
   shortcuts:
     'Del remove o bloco · Ctrl+D duplica · Alt+↑/↓ move · Ctrl+Z desfaz · Ctrl+Y refaz · Esc seleciona a página · F11 mostra ou oculta o inspetor',
 };
@@ -236,6 +286,34 @@ export const inspectorEsES: InspectorLocale = {
       dayMove: 'Al mover un registro de día',
       dayAdd: 'Al añadir un registro en un día',
     },
+  },
+  multi: {
+    title_one: '{{count}} bloque seleccionado',
+    title_other: '{{count}} bloques seleccionados',
+    title_many: '{{count}} bloques seleccionados',
+    hint: 'Ctrl+clic o Mayús+clic en un bloque, aquí o en la página, para añadirlo a la selección o quitarlo. Un cambio aquí se aplica a todos los bloques seleccionados.',
+    mixed: 'Varios',
+    copy: 'Copiar',
+    paste: 'Pegar',
+    pasteCount_one: 'Pegar {{count}} bloque',
+    pasteCount_other: 'Pegar {{count}} bloques',
+    pasteCount_many: 'Pegar {{count}} bloques',
+    copied_one:
+      '{{count}} bloque copiado. Péguelo en esta página o en otra con Ctrl+V.',
+    copied_other:
+      '{{count}} bloques copiados. Péguelos en esta página o en otra con Ctrl+V.',
+    copied_many:
+      '{{count}} bloques copiados. Péguelos en esta página o en otra con Ctrl+V.',
+    pasted_one: '{{count}} bloque pegado.',
+    pasted_other: '{{count}} bloques pegados.',
+    pasted_many: '{{count}} bloques pegados.',
+    adapted:
+      'Venían de una página de otra tabla y se adaptaron a esta: revise sus campos.',
+    skipped_one: '{{count}} bloque no se pudo pegar aquí.',
+    skipped_other: '{{count}} bloques no se pudieron pegar aquí.',
+    skipped_many: '{{count}} bloques no se pudieron pegar aquí.',
+    shortcuts:
+      'Ctrl/Mayús+clic selecciona varios · Ctrl+A selecciona todos · Ctrl+C copia · Ctrl+V pega',
   },
   shortcuts:
     'Supr quita el bloque · Ctrl+D lo duplica · Alt+↑/↓ lo mueve · Ctrl+Z deshace · Ctrl+Y rehace · Esc selecciona la página · F11 muestra u oculta el inspector',
@@ -315,6 +393,34 @@ export const inspectorFrFR: InspectorLocale = {
       dayAdd: 'À l’ajout d’un enregistrement un jour',
     },
   },
+  multi: {
+    title_one: '{{count}} bloc sélectionné',
+    title_other: '{{count}} blocs sélectionnés',
+    title_many: '{{count}} blocs sélectionnés',
+    hint: 'Ctrl+clic ou Maj+clic sur un bloc, ici ou sur la page, pour l’ajouter à la sélection ou l’en retirer. Une modification ici s’applique à tous les blocs sélectionnés.',
+    mixed: 'Mixte',
+    copy: 'Copier',
+    paste: 'Coller',
+    pasteCount_one: 'Coller {{count}} bloc',
+    pasteCount_other: 'Coller {{count}} blocs',
+    pasteCount_many: 'Coller {{count}} blocs',
+    copied_one:
+      '{{count}} bloc copié. Collez-le sur cette page ou une autre avec Ctrl+V.',
+    copied_other:
+      '{{count}} blocs copiés. Collez-les sur cette page ou une autre avec Ctrl+V.',
+    copied_many:
+      '{{count}} blocs copiés. Collez-les sur cette page ou une autre avec Ctrl+V.',
+    pasted_one: '{{count}} bloc collé.',
+    pasted_other: '{{count}} blocs collés.',
+    pasted_many: '{{count}} blocs collés.',
+    adapted:
+      'Ils venaient d’une page d’une autre table et ont été adaptés à celle-ci : vérifiez leurs champs.',
+    skipped_one: '{{count}} bloc n’a pas pu être collé ici.',
+    skipped_other: '{{count}} blocs n’ont pas pu être collés ici.',
+    skipped_many: '{{count}} blocs n’ont pas pu être collés ici.',
+    shortcuts:
+      'Ctrl/Maj+clic en sélectionne plusieurs · Ctrl+A sélectionne tout · Ctrl+C copie · Ctrl+V colle',
+  },
   shortcuts:
     'Suppr retire le bloc · Ctrl+D le duplique · Alt+↑/↓ le déplace · Ctrl+Z annule · Ctrl+Y rétablit · Échap sélectionne la page · F11 affiche ou masque l’inspecteur',
 };
@@ -393,6 +499,28 @@ export const inspectorDeDE: InspectorLocale = {
       dayAdd: 'Wenn an einem Tag ein Datensatz hinzugefügt wird',
     },
   },
+  multi: {
+    title_one: '{{count}} Block ausgewählt',
+    title_other: '{{count}} Blöcke ausgewählt',
+    hint: 'Strg+Klick oder Umschalt+Klick auf einen Block, hier oder auf der Seite, nimmt ihn in die Auswahl auf oder heraus. Eine Änderung hier gilt für alle ausgewählten Blöcke.',
+    mixed: 'Gemischt',
+    copy: 'Kopieren',
+    paste: 'Einfügen',
+    pasteCount_one: '{{count}} Block einfügen',
+    pasteCount_other: '{{count}} Blöcke einfügen',
+    copied_one:
+      '{{count}} Block kopiert. Fügen Sie ihn mit Strg+V auf dieser oder einer anderen Seite ein.',
+    copied_other:
+      '{{count}} Blöcke kopiert. Fügen Sie sie mit Strg+V auf dieser oder einer anderen Seite ein.',
+    pasted_one: '{{count}} Block eingefügt.',
+    pasted_other: '{{count}} Blöcke eingefügt.',
+    adapted:
+      'Sie stammen von einer Seite einer anderen Tabelle und wurden an diese angepasst: Prüfen Sie ihre Felder.',
+    skipped_one: '{{count}} Block konnte hier nicht eingefügt werden.',
+    skipped_other: '{{count}} Blöcke konnten hier nicht eingefügt werden.',
+    shortcuts:
+      'Strg/Umschalt+Klick wählt mehrere · Strg+A wählt alle · Strg+C kopiert · Strg+V fügt ein',
+  },
   shortcuts:
     'Entf entfernt den Block · Strg+D dupliziert ihn · Alt+↑/↓ verschiebt ihn · Strg+Z macht rückgängig · Strg+Y wiederholt · Esc wählt die Seite · F11 blendet den Inspektor ein oder aus',
 };
@@ -470,6 +598,24 @@ export const inspectorZhCN: InspectorLocale = {
       dayAdd: '在某天添加记录时',
     },
   },
+  multi: {
+    title_one: '已选择 {{count}} 个区块',
+    title_other: '已选择 {{count}} 个区块',
+    hint: '在此处或页面上按住 Ctrl 或 Shift 点击区块，可将其加入或移出选择。此处的修改会应用到所有选中的区块。',
+    mixed: '多个值',
+    copy: '复制',
+    paste: '粘贴',
+    pasteCount_one: '粘贴 {{count}} 个区块',
+    pasteCount_other: '粘贴 {{count}} 个区块',
+    copied_one: '已复制 {{count}} 个区块。按 Ctrl+V 粘贴到此页面或其他页面。',
+    copied_other: '已复制 {{count}} 个区块。按 Ctrl+V 粘贴到此页面或其他页面。',
+    pasted_one: '已粘贴 {{count}} 个区块。',
+    pasted_other: '已粘贴 {{count}} 个区块。',
+    adapted: '它们来自另一数据表的页面，已适配到此数据表：请检查其字段。',
+    skipped_one: '有 {{count}} 个区块无法粘贴到这里。',
+    skipped_other: '有 {{count}} 个区块无法粘贴到这里。',
+    shortcuts: 'Ctrl/Shift+点击多选 · Ctrl+A 全选 · Ctrl+C 复制 · Ctrl+V 粘贴',
+  },
   shortcuts:
     'Del 移除区块 · Ctrl+D 复制 · Alt+↑/↓ 移动 · Ctrl+Z 撤销 · Ctrl+Y 重做 · Esc 选择页面 · F11 显示或隐藏检查器',
 };
@@ -546,6 +692,24 @@ export const inspectorZhTW: InspectorLocale = {
       dayMove: '記錄移到其他日期時',
       dayAdd: '在某天新增記錄時',
     },
+  },
+  multi: {
+    title_one: '已選取 {{count}} 個區塊',
+    title_other: '已選取 {{count}} 個區塊',
+    hint: '在此處或頁面上按住 Ctrl 或 Shift 點擊區塊，可將其加入或移出選取。此處的修改會套用到所有選取的區塊。',
+    mixed: '多個值',
+    copy: '複製',
+    paste: '貼上',
+    pasteCount_one: '貼上 {{count}} 個區塊',
+    pasteCount_other: '貼上 {{count}} 個區塊',
+    copied_one: '已複製 {{count}} 個區塊。按 Ctrl+V 貼到此頁面或其他頁面。',
+    copied_other: '已複製 {{count}} 個區塊。按 Ctrl+V 貼到此頁面或其他頁面。',
+    pasted_one: '已貼上 {{count}} 個區塊。',
+    pasted_other: '已貼上 {{count}} 個區塊。',
+    adapted: '它們來自另一資料表的頁面，已調整為此資料表：請檢查其欄位。',
+    skipped_one: '有 {{count}} 個區塊無法貼到這裡。',
+    skipped_other: '有 {{count}} 個區塊無法貼到這裡。',
+    shortcuts: 'Ctrl/Shift+點擊多選 · Ctrl+A 全選 · Ctrl+C 複製 · Ctrl+V 貼上',
   },
   shortcuts:
     'Del 移除區塊 · Ctrl+D 複製 · Alt+↑/↓ 移動 · Ctrl+Z 復原 · Ctrl+Y 重做 · Esc 選取頁面 · F11 顯示或隱藏檢查器',
@@ -625,6 +789,28 @@ export const inspectorJaJP: InspectorLocale = {
       dayAdd: '日付にレコードを追加したとき',
     },
   },
+  multi: {
+    title_one: '{{count}} 個のブロックを選択中',
+    title_other: '{{count}} 個のブロックを選択中',
+    hint: 'ここまたはページでブロックを Ctrl+クリックまたは Shift+クリックすると、選択に追加したり外したりできます。ここでの変更は選択したすべてのブロックに適用されます。',
+    mixed: '複数の値',
+    copy: 'コピー',
+    paste: '貼り付け',
+    pasteCount_one: '{{count}} 個のブロックを貼り付け',
+    pasteCount_other: '{{count}} 個のブロックを貼り付け',
+    copied_one:
+      '{{count}} 個のブロックをコピーしました。Ctrl+V でこのページまたは別のページに貼り付けます。',
+    copied_other:
+      '{{count}} 個のブロックをコピーしました。Ctrl+V でこのページまたは別のページに貼り付けます。',
+    pasted_one: '{{count}} 個のブロックを貼り付けました。',
+    pasted_other: '{{count}} 個のブロックを貼り付けました。',
+    adapted:
+      '別のテーブルのページからコピーされたため、このテーブルに合わせて調整しました。フィールドを確認してください。',
+    skipped_one: '{{count}} 個のブロックはここに貼り付けられませんでした。',
+    skipped_other: '{{count}} 個のブロックはここに貼り付けられませんでした。',
+    shortcuts:
+      'Ctrl/Shift+クリックで複数選択 · Ctrl+A ですべて選択 · Ctrl+C でコピー · Ctrl+V で貼り付け',
+  },
   shortcuts:
     'Del でブロックを削除 · Ctrl+D で複製 · Alt+↑/↓ で移動 · Ctrl+Z で元に戻す · Ctrl+Y でやり直す · Esc でページを選択 · F11 でインスペクターを表示/非表示',
 };
@@ -702,6 +888,28 @@ export const inspectorViVN: InspectorLocale = {
       dayAdd: 'Khi thêm bản ghi vào một ngày',
     },
   },
+  multi: {
+    title_one: 'Đã chọn {{count}} khối',
+    title_other: 'Đã chọn {{count}} khối',
+    hint: 'Ctrl+bấm hoặc Shift+bấm vào một khối, ở đây hoặc trên trang, để thêm vào hoặc bỏ khỏi lựa chọn. Thay đổi ở đây áp dụng cho mọi khối được chọn.',
+    mixed: 'Nhiều giá trị',
+    copy: 'Sao chép',
+    paste: 'Dán',
+    pasteCount_one: 'Dán {{count}} khối',
+    pasteCount_other: 'Dán {{count}} khối',
+    copied_one:
+      'Đã sao chép {{count}} khối. Dán vào trang này hoặc trang khác bằng Ctrl+V.',
+    copied_other:
+      'Đã sao chép {{count}} khối. Dán vào trang này hoặc trang khác bằng Ctrl+V.',
+    pasted_one: 'Đã dán {{count}} khối.',
+    pasted_other: 'Đã dán {{count}} khối.',
+    adapted:
+      'Chúng đến từ trang của một bảng khác và đã được điều chỉnh cho bảng này: hãy kiểm tra các trường.',
+    skipped_one: '{{count}} khối không thể dán vào đây.',
+    skipped_other: '{{count}} khối không thể dán vào đây.',
+    shortcuts:
+      'Ctrl/Shift+bấm chọn nhiều · Ctrl+A chọn tất cả · Ctrl+C sao chép · Ctrl+V dán',
+  },
   shortcuts:
     'Del gỡ khối · Ctrl+D nhân bản · Alt+↑/↓ di chuyển · Ctrl+Z hoàn tác · Ctrl+Y làm lại · Esc chọn trang · F11 hiện hoặc ẩn trình kiểm tra',
 };
@@ -778,6 +986,28 @@ export const inspectorIdID: InspectorLocale = {
       dayMove: 'Saat catatan dipindah ke hari lain',
       dayAdd: 'Saat catatan ditambahkan pada suatu hari',
     },
+  },
+  multi: {
+    title_one: '{{count}} blok dipilih',
+    title_other: '{{count}} blok dipilih',
+    hint: 'Ctrl+klik atau Shift+klik sebuah blok, di sini atau di halaman, untuk menambahkannya ke pilihan atau mengeluarkannya. Perubahan di sini berlaku untuk semua blok yang dipilih.',
+    mixed: 'Campuran',
+    copy: 'Salin',
+    paste: 'Tempel',
+    pasteCount_one: 'Tempel {{count}} blok',
+    pasteCount_other: 'Tempel {{count}} blok',
+    copied_one:
+      '{{count}} blok disalin. Tempel di halaman ini atau halaman lain dengan Ctrl+V.',
+    copied_other:
+      '{{count}} blok disalin. Tempel di halaman ini atau halaman lain dengan Ctrl+V.',
+    pasted_one: '{{count}} blok ditempel.',
+    pasted_other: '{{count}} blok ditempel.',
+    adapted:
+      'Blok berasal dari halaman tabel lain dan telah disesuaikan dengan tabel ini: periksa field-nya.',
+    skipped_one: '{{count}} blok tidak dapat ditempel di sini.',
+    skipped_other: '{{count}} blok tidak dapat ditempel di sini.',
+    shortcuts:
+      'Ctrl/Shift+klik memilih beberapa · Ctrl+A memilih semua · Ctrl+C menyalin · Ctrl+V menempel',
   },
   shortcuts:
     'Del menghapus blok · Ctrl+D menggandakannya · Alt+↑/↓ memindahkannya · Ctrl+Z mengurungkan · Ctrl+Y mengulangi · Esc memilih halaman · F11 menampilkan atau menyembunyikan inspektur',
