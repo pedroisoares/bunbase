@@ -41,6 +41,16 @@ export const inspectorEnUS = {
   hide: 'Hide the object inspector',
   show: 'Show the object inspector',
   invalid: 'Needs attention',
+  palette: {
+    title: 'Component palette',
+    search: 'Search components',
+    groups: { blocks: 'Blocks', charts: 'Charts' },
+    chartHint: 'A {{type}} chart of the records',
+    add: 'Add {{name}}',
+    noMatch: 'No component matches “{{query}}”.',
+    hint: 'Drag a component onto the page, between blocks or onto a block, or click it to add it at the end of the tab shown.',
+    dropHere: 'Drop here',
+  },
   shortcuts:
     'Del removes the block · Ctrl+D duplicates it · Alt+↑/↓ moves it · Ctrl+Z undoes · Ctrl+Y redoes · Esc selects the page · F11 shows or hides the inspector',
 };
@@ -89,6 +99,16 @@ export const inspectorPtBR: InspectorLocale = {
   hide: 'Ocultar o inspetor de objetos',
   show: 'Mostrar o inspetor de objetos',
   invalid: 'Precisa de atenção',
+  palette: {
+    title: 'Paleta de componentes',
+    search: 'Buscar componentes',
+    groups: { blocks: 'Blocos', charts: 'Gráficos' },
+    chartHint: 'Um gráfico de {{type}} dos registros',
+    add: 'Adicionar {{name}}',
+    noMatch: 'Nenhum componente corresponde a “{{query}}”.',
+    hint: 'Arraste um componente até a página, entre blocos ou sobre um bloco, ou clique nele para adicioná-lo ao fim da aba mostrada.',
+    dropHere: 'Solte aqui',
+  },
   shortcuts:
     'Del remove o bloco · Ctrl+D duplica · Alt+↑/↓ move · Ctrl+Z desfaz · Ctrl+Y refaz · Esc seleciona a página · F11 mostra ou oculta o inspetor',
 };
@@ -132,6 +152,16 @@ export const inspectorEsES: InspectorLocale = {
   hide: 'Ocultar el inspector de objetos',
   show: 'Mostrar el inspector de objetos',
   invalid: 'Requiere atención',
+  palette: {
+    title: 'Paleta de componentes',
+    search: 'Buscar componentes',
+    groups: { blocks: 'Bloques', charts: 'Gráficos' },
+    chartHint: 'Un gráfico de {{type}} de los registros',
+    add: 'Añadir {{name}}',
+    noMatch: 'Ningún componente coincide con “{{query}}”.',
+    hint: 'Arrastre un componente a la página, entre bloques o sobre un bloque, o haga clic en él para añadirlo al final de la pestaña mostrada.',
+    dropHere: 'Suelte aquí',
+  },
   shortcuts:
     'Supr quita el bloque · Ctrl+D lo duplica · Alt+↑/↓ lo mueve · Ctrl+Z deshace · Ctrl+Y rehace · Esc selecciona la página · F11 muestra u oculta el inspector',
 };
@@ -175,6 +205,16 @@ export const inspectorFrFR: InspectorLocale = {
   hide: 'Masquer l’inspecteur d’objets',
   show: 'Afficher l’inspecteur d’objets',
   invalid: 'À corriger',
+  palette: {
+    title: 'Palette de composants',
+    search: 'Rechercher un composant',
+    groups: { blocks: 'Blocs', charts: 'Graphiques' },
+    chartHint: 'Un graphique {{type}} des enregistrements',
+    add: 'Ajouter {{name}}',
+    noMatch: 'Aucun composant ne correspond à « {{query}} ».',
+    hint: 'Faites glisser un composant sur la page, entre deux blocs ou sur un bloc, ou cliquez dessus pour l’ajouter à la fin de l’onglet affiché.',
+    dropHere: 'Déposer ici',
+  },
   shortcuts:
     'Suppr retire le bloc · Ctrl+D le duplique · Alt+↑/↓ le déplace · Ctrl+Z annule · Ctrl+Y rétablit · Échap sélectionne la page · F11 affiche ou masque l’inspecteur',
 };
@@ -218,6 +258,16 @@ export const inspectorDeDE: InspectorLocale = {
   hide: 'Objektinspektor ausblenden',
   show: 'Objektinspektor einblenden',
   invalid: 'Prüfen',
+  palette: {
+    title: 'Komponentenpalette',
+    search: 'Komponenten suchen',
+    groups: { blocks: 'Blöcke', charts: 'Diagramme' },
+    chartHint: 'Ein Diagramm vom Typ {{type}} über die Datensätze',
+    add: '{{name}} hinzufügen',
+    noMatch: 'Keine Komponente passt zu „{{query}}“.',
+    hint: 'Ziehen Sie eine Komponente auf die Seite, zwischen Blöcke oder auf einen Block, oder klicken Sie sie an, um sie am Ende der angezeigten Registerkarte hinzuzufügen.',
+    dropHere: 'Hier ablegen',
+  },
   shortcuts:
     'Entf entfernt den Block · Strg+D dupliziert ihn · Alt+↑/↓ verschiebt ihn · Strg+Z macht rückgängig · Strg+Y wiederholt · Esc wählt die Seite · F11 blendet den Inspektor ein oder aus',
 };
@@ -260,6 +310,16 @@ export const inspectorZhCN: InspectorLocale = {
   hide: '隐藏对象检查器',
   show: '显示对象检查器',
   invalid: '需要处理',
+  palette: {
+    title: '组件面板',
+    search: '搜索组件',
+    groups: { blocks: '区块', charts: '图表' },
+    chartHint: '记录的{{type}}图表',
+    add: '添加{{name}}',
+    noMatch: '没有与“{{query}}”匹配的组件。',
+    hint: '将组件拖到页面上的区块之间或某个区块上，或点击它将其添加到当前标签页的末尾。',
+    dropHere: '放到这里',
+  },
   shortcuts:
     'Del 移除区块 · Ctrl+D 复制 · Alt+↑/↓ 移动 · Ctrl+Z 撤销 · Ctrl+Y 重做 · Esc 选择页面 · F11 显示或隐藏检查器',
 };
@@ -302,6 +362,16 @@ export const inspectorZhTW: InspectorLocale = {
   hide: '隱藏物件檢查器',
   show: '顯示物件檢查器',
   invalid: '需要處理',
+  palette: {
+    title: '元件面板',
+    search: '搜尋元件',
+    groups: { blocks: '區塊', charts: '圖表' },
+    chartHint: '記錄的{{type}}圖表',
+    add: '新增{{name}}',
+    noMatch: '沒有與「{{query}}」相符的元件。',
+    hint: '將元件拖到頁面上的區塊之間或某個區塊上，或點擊它將其新增到目前分頁的末尾。',
+    dropHere: '放到這裡',
+  },
   shortcuts:
     'Del 移除區塊 · Ctrl+D 複製 · Alt+↑/↓ 移動 · Ctrl+Z 復原 · Ctrl+Y 重做 · Esc 選取頁面 · F11 顯示或隱藏檢查器',
 };
@@ -345,6 +415,16 @@ export const inspectorJaJP: InspectorLocale = {
   hide: 'オブジェクトインスペクターを隠す',
   show: 'オブジェクトインスペクターを表示',
   invalid: '要確認',
+  palette: {
+    title: 'コンポーネントパレット',
+    search: 'コンポーネントを検索',
+    groups: { blocks: 'ブロック', charts: 'グラフ' },
+    chartHint: 'レコードの{{type}}グラフ',
+    add: '{{name}}を追加',
+    noMatch: '「{{query}}」に一致するコンポーネントはありません。',
+    hint: 'コンポーネントをページのブロックの間やブロックの上にドラッグするか、クリックして表示中のタブの末尾に追加します。',
+    dropHere: 'ここにドロップ',
+  },
   shortcuts:
     'Del でブロックを削除 · Ctrl+D で複製 · Alt+↑/↓ で移動 · Ctrl+Z で元に戻す · Ctrl+Y でやり直す · Esc でページを選択 · F11 でインスペクターを表示/非表示',
 };
@@ -387,6 +467,16 @@ export const inspectorViVN: InspectorLocale = {
   hide: 'Ẩn trình kiểm tra đối tượng',
   show: 'Hiện trình kiểm tra đối tượng',
   invalid: 'Cần xem lại',
+  palette: {
+    title: 'Bảng thành phần',
+    search: 'Tìm thành phần',
+    groups: { blocks: 'Khối', charts: 'Biểu đồ' },
+    chartHint: 'Biểu đồ {{type}} của các bản ghi',
+    add: 'Thêm {{name}}',
+    noMatch: 'Không có thành phần nào khớp với “{{query}}”.',
+    hint: 'Kéo một thành phần vào trang, giữa các khối hoặc lên một khối, hoặc bấm vào nó để thêm vào cuối thẻ đang hiện.',
+    dropHere: 'Thả vào đây',
+  },
   shortcuts:
     'Del gỡ khối · Ctrl+D nhân bản · Alt+↑/↓ di chuyển · Ctrl+Z hoàn tác · Ctrl+Y làm lại · Esc chọn trang · F11 hiện hoặc ẩn trình kiểm tra',
 };
@@ -429,6 +519,16 @@ export const inspectorIdID: InspectorLocale = {
   hide: 'Sembunyikan inspektur objek',
   show: 'Tampilkan inspektur objek',
   invalid: 'Perlu diperiksa',
+  palette: {
+    title: 'Palet komponen',
+    search: 'Cari komponen',
+    groups: { blocks: 'Blok', charts: 'Grafik' },
+    chartHint: 'Grafik {{type}} dari catatan',
+    add: 'Tambah {{name}}',
+    noMatch: 'Tidak ada komponen yang cocok dengan “{{query}}”.',
+    hint: 'Seret komponen ke halaman, di antara blok atau ke atas blok, atau klik untuk menambahkannya di akhir tab yang ditampilkan.',
+    dropHere: 'Lepas di sini',
+  },
   shortcuts:
     'Del menghapus blok · Ctrl+D menggandakannya · Alt+↑/↓ memindahkannya · Ctrl+Z mengurungkan · Ctrl+Y mengulangi · Esc memilih halaman · F11 menampilkan atau menyembunyikan inspektur',
 };

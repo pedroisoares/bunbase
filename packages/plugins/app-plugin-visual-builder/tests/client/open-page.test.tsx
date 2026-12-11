@@ -594,3 +594,83 @@ describe('the object inspector of a page being edited', () => {
     );
   });
 });
+
+describe('the component palette of a page being edited', () => {
+  it('adds a component by a click or by dragging it onto the page', async () => {
+    const { calls } = await renderPage(
+      view({ create: true, update: true, delete: true }),
+      { builder: true, route: '/pages/loanDesk?design=1' },
+    );
+    const palette = await screen.findByRole('region', {
+      name: 'Component palette',
+    });
+    // A kind the table has nothing for is offered, but disabled.
+    expect(
+      within(palette).getByRole('button', { name: 'Add Kanban' }),
+    ).toBeDisabled();
+    // A search narrows the components.
+    fireEvent.change(
+      within(palette).getByRole('searchbox', { name: 'Search components' }),
+      { target: { value: 'kpi' } },
+    );
+    expect(
+      within(palette).queryByRole('button', { name: 'Add Table' }),
+    ).not.toBeInTheDocument();
+    fireEvent.change(
+      within(palette).getByRole('searchbox', { name: 'Search components' }),
+      { target: { value: '' } },
+    );
+
+    // Clicked, a component joins the end of the page, selected in the inspector.
+    fireEvent.click(
+      within(palette).getByRole('button', { name: 'Add Details' }),
+    );
+    expect(
+      screen.getByRole('group', { name: 'Block 4: Details' }),
+    ).toHaveAttribute('aria-current', 'true');
+
+    // Dragged, it shows where it can land, and lands where it is dropped.
+    const dataTransfer = {
+      effectAllowed: '',
+      dropEffect: '',
+      setData: () => undefined,
+    };
+    fireEvent.dragStart(
+      within(palette).getByRole('button', { name: 'Add Form' }),
+      { dataTransfer },
+    );
+    const [first] = screen.getAllByText('Drop here');
+    expect(
+      screen.queryByRole('button', { name: 'Add a block here' }),
+    ).not.toBeInTheDocument();
+    fireEvent.dragOver(first!, { dataTransfer });
+    fireEvent.drop(first!, { dataTransfer });
+    expect(
+      screen.getByRole('group', { name: 'Block 1: Form' }),
+    ).toHaveAttribute('aria-current', 'true');
+    expect(screen.queryByText('Drop here')).not.toBeInTheDocument();
+
+    // Dropped on a block, it lands right after it.
+    fireEvent.dragStart(
+      within(palette).getByRole('button', { name: 'Add Table' }),
+      { dataTransfer },
+    );
+    const details = screen.getByRole('group', { name: 'Block 5: Details' });
+    fireEvent.dragOver(details, { dataTransfer });
+    fireEvent.drop(details, { dataTransfer });
+    expect(
+      screen.getByRole('group', { name: 'Block 6: Table' }),
+    ).toHaveAttribute('aria-current', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(
+        (
+          calls.find((call) => call.method === 'PATCH')?.json as {
+            blocks: { kind: string }[];
+          }
+        ).blocks.map((block) => block.kind),
+      ).toEqual(['form', 'table', 'details', 'form', 'details', 'table']),
+    );
+  });
+});
