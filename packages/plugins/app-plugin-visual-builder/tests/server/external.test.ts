@@ -379,6 +379,10 @@ describe('inferring an external table from its schema', () => {
       normalizeValue(field('datetime'), new Date('2026-12-10T12:00:00Z')),
     ).toBe('2026-12-10T12:00:00.000Z');
     expect(normalizeValue(field('json'), { a: 1 })).toBe('{"a":1}');
+    // MySQL answers a zero date (0000-00-00) as an invalid Date, which names no day.
+    expect(normalizeValue(field('datetime'), new Date(Number.NaN))).toBeNull();
+    expect(normalizeValue(field('date'), new Date(Number.NaN))).toBeNull();
+    expect(normalizeValue(field('other'), new Date(Number.NaN))).toBeNull();
     expect(normalizeValue(field('text'), null)).toBeNull();
   });
 });
