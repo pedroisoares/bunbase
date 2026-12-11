@@ -137,12 +137,15 @@ export function ObjectInspector(props: {
   readonly onHide: () => void;
   /** The groups of properties of the selected component: the page's own, or the selected block's. */
   readonly sections: readonly InspectorSection[];
+  /** The selected component's events, shown on the Events tab. */
+  readonly events: ReactNode;
 }): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { items, selectedId } = props;
   const [query, setQuery] = useState('');
   const [closed, setClosed] = useState<readonly string[]>([]);
   const [structureOpen, setStructureOpen] = useState(true);
+  const [tab, setTab] = useState<'properties' | 'events'>('properties');
   const [matches, setMatches] = useState<Readonly<Record<string, boolean>>>({});
   const index = items.findIndex((item) => item.id === selectedId);
   const selected = items[index];
@@ -352,50 +355,86 @@ export function ObjectInspector(props: {
         </div>
       ) : null}
 
-      <div className='border-b px-3 py-2'>
-        <label className='relative block'>
-          <Search
-            aria-hidden
-            className='pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground'
-          />
-          <Input
-            type='search'
-            aria-label={t('inspector.search')}
-            placeholder={t('inspector.search')}
-            value={query}
-            className='h-7 pl-7 text-xs'
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-      </div>
-
-      <div>
-        {props.sections.map((section) => (
-          <div
-            key={`${String(selectedId)}:${section.id}`}
-            hidden={query !== '' && matches[section.id] === false}
+      <div
+        role='tablist'
+        aria-label={t('inspector.title')}
+        className='flex border-b px-3'
+      >
+        {(['properties', 'events'] as const).map((id) => (
+          <button
+            key={id}
+            type='button'
+            role='tab'
+            id={`vb-inspector-tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={`vb-inspector-panel-${id}`}
+            className={`-mb-px border-b-2 px-3 py-1.5 text-xs font-medium ${tab === id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            onClick={() => setTab(id)}
           >
-            <SectionPanel
-              section={section}
-              query={query}
-              open={!closed.includes(section.id)}
-              onToggle={() =>
-                setClosed(
-                  closed.includes(section.id)
-                    ? closed.filter((id) => id !== section.id)
-                    : [...closed, section.id],
-                )
-              }
-              onMatch={onMatch}
-            />
-          </div>
+            {t(`inspector.tabs.${id}`)}
+          </button>
         ))}
-        {nothingFound ? (
-          <p className='px-3 py-3 text-xs text-muted-foreground'>
-            {t('inspector.noMatch', { query })}
-          </p>
-        ) : null}
       </div>
+      {tab === 'events' ? (
+        <div
+          role='tabpanel'
+          id='vb-inspector-panel-events'
+          aria-labelledby='vb-inspector-tab-events'
+        >
+          {props.events}
+        </div>
+      ) : (
+        <div
+          role='tabpanel'
+          id='vb-inspector-panel-properties'
+          aria-labelledby='vb-inspector-tab-properties'
+        >
+          <div className='border-b px-3 py-2'>
+            <label className='relative block'>
+              <Search
+                aria-hidden
+                className='pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground'
+              />
+              <Input
+                type='search'
+                aria-label={t('inspector.search')}
+                placeholder={t('inspector.search')}
+                value={query}
+                className='h-7 pl-7 text-xs'
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+          </div>
+
+          <div>
+            {props.sections.map((section) => (
+              <div
+                key={`${String(selectedId)}:${section.id}`}
+                hidden={query !== '' && matches[section.id] === false}
+              >
+                <SectionPanel
+                  section={section}
+                  query={query}
+                  open={!closed.includes(section.id)}
+                  onToggle={() =>
+                    setClosed(
+                      closed.includes(section.id)
+                        ? closed.filter((id) => id !== section.id)
+                        : [...closed, section.id],
+                    )
+                  }
+                  onMatch={onMatch}
+                />
+              </div>
+            ))}
+            {nothingFound ? (
+              <p className='px-3 py-3 text-xs text-muted-foreground'>
+                {t('inspector.noMatch', { query })}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      )}
       <p className='border-t px-3 py-2 text-[0.7rem] leading-snug text-muted-foreground'>
         {t('inspector.shortcuts')}
       </p>

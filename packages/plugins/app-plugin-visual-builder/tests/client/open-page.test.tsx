@@ -17,6 +17,7 @@ import type {
   TableDataPermissions,
 } from '../../shared/data.js';
 import type { OpenPageView } from '../../shared/pages.js';
+import type { RuleView } from '../../shared/rules.js';
 
 const table = (permissions: TableDataPermissions): DataTableView => ({
   name: 'loanRequests',
@@ -58,6 +59,32 @@ const ana: BuilderRecord = {
   createdAt: '2026-12-01T10:00:00.000Z',
   updatedAt: '2026-12-01T10:00:00.000Z',
 };
+
+const rule = (
+  name: string,
+  title: string,
+  event: RuleView['event'],
+  extra: Partial<RuleView> = {},
+): RuleView => ({
+  name,
+  title,
+  table: 'loanRequests',
+  event,
+  recipients: { roles: ['member'], users: [] },
+  message: { title },
+  enabled: true,
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+  ...extra,
+});
+
+const rules: RuleView[] = [
+  rule('askedForLoan', 'Tell the desk', 'created'),
+  rule('notesChanged', 'Notes changed', 'updated', {
+    condition: { field: 'notes', equals: 'Returned' },
+  }),
+  rule('otherTable', 'Another table', 'created', { table: 'loans' }),
+];
 
 const denied = () =>
   Response.json(
@@ -133,6 +160,21 @@ async function renderPage(
         }
         if (call.path === 'visualBuilder/data/loanRequests/records/7')
           return { data: ana };
+        if (call.path === 'visualBuilder/rules')
+          return {
+            data: rules,
+            meta: { page: 1, pageSize: rules.length, total: rules.length },
+          };
+        if (
+          call.path.startsWith('visualBuilder/rules/') &&
+          call.method === 'PATCH'
+        )
+          return {
+            data: {
+              ...rules.find((rule) => call.path.endsWith(`/${rule.name}`)),
+              ...(call.json as object),
+            },
+          };
         throw new Error(`Unexpected ${call.method} ${call.path}`);
       }),
     },
@@ -672,5 +714,83 @@ describe('the component palette of a page being edited', () => {
         ).blocks.map((block) => block.kind),
       ).toEqual(['form', 'table', 'details', 'form', 'details', 'table']),
     );
+  });
+});
+
+describe('the events of a page being edited', () => {
+  it('lists the rules each event sets off, turns one off and starts a new one', async () => {
+    const { calls } = await renderPage(
+      view({ create: true, update: true, delete: true }),
+      { builder: true, route: '/pages/loanDesk?design=1' },
+    );
+    const inspector = await screen.findByRole('complementary', {
+      name: 'Object inspector',
+    });
+    // The page's events are those of its table's records, each with the rules it sets off.
+    fireEvent.click(within(inspector).getByRole('tab', { name: 'Events' }));
+    const changed = await within(inspector).findByRole('region', {
+      name: 'When a record changes',
+    });
+    expect(
+      within(changed).getByRole('button', { name: 'Notes changed' }),
+    ).toBeInTheDocument();
+    expect(
+      within(changed).getByText('only when Notes is Returned'),
+    ).toBeInTheDocument();
+    expect(
+      within(inspector).queryByRole('button', { name: 'Another table' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      within(changed).getByRole('checkbox', {
+        name: 'Turn the rule Notes changed on',
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        calls.find(
+          (call) =>
+            call.method === 'PATCH' &&
+            call.path === 'visualBuilder/rules/notesChanged',
+        )?.json,
+      ).toEqual({ enabled: false }),
+    );
+
+    // A form's event is sending it, which sets off the rules of a new record.
+    fireEvent.click(
+      within(
+        within(inspector).getByRole('navigation', { name: 'Structure' }),
+      ).getByRole('button', { name: '3. Form · Ask' }),
+    );
+    const sent = within(inspector).getByRole('region', {
+      name: 'When the form is sent',
+    });
+    expect(
+      within(sent).getByRole('button', { name: 'Tell the desk' }),
+    ).toBeInTheDocument();
+    // A table block's row click opens a page.
+    fireEvent.click(
+      within(
+        within(inspector).getByRole('navigation', { name: 'Structure' }),
+      ).getByRole('button', { name: '1. Table · Requests' }),
+    );
+    expect(
+      within(inspector).getByRole('region', { name: 'When a row is clicked' }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(
+        within(inspector).getByRole('navigation', { name: 'Structure' }),
+      ).getByRole('button', { name: '3. Form · Ask' }),
+    );
+    // A new rule starts on the table and the event it was added from.
+    fireEvent.click(
+      within(
+        within(inspector).getByRole('region', {
+          name: 'When the form is sent',
+        }),
+      ).getByRole('button', { name: 'New rule' }),
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'New rule' }),
+    ).toBeInTheDocument();
   });
 });

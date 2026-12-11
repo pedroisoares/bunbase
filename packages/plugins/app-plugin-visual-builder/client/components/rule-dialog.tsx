@@ -10,6 +10,7 @@ import {
   SCHEDULE_PERIODS,
   isRuleName,
   type RecipientOption,
+  type RuleEvent,
   type RuleView,
 } from '../../shared/rules.js';
 import { isTimeOfDay, nextDue } from '../../shared/schedule.js';
@@ -380,15 +381,20 @@ function ScheduleEditor(props: {
  */
 export function RuleDialog(props: {
   readonly rule?: RuleView;
+  /** For a new rule: the table and the event it starts with, as the page editor's events offer it. */
+  readonly preset?: { readonly table: string; readonly event: RuleEvent };
   readonly onClose: () => void;
 }): ReactElement {
+  const empty: RuleDraft = props.preset
+    ? { ...EMPTY_RULE, ...props.preset }
+    : EMPTY_RULE;
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const action = useRuleAction();
   const run = useRunRule();
   const tables = useTables();
   const pages = usePages();
   const [draft, setDraft] = useState<RuleDraft>(() =>
-    props.rule ? draftOf(props.rule) : EMPTY_RULE,
+    props.rule ? draftOf(props.rule) : empty,
   );
   const [nameEdited, setNameEdited] = useState(!!props.rule);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -438,7 +444,7 @@ export function RuleDialog(props: {
     });
   // The rule as it opened, once its saved condition and actions are shown, to tell whether anything changed since.
   const [baseline, setBaseline] = useState(() =>
-    props.rule ? undefined : JSON.stringify(EMPTY_RULE),
+    props.rule ? undefined : JSON.stringify(empty),
   );
   if (baseline === undefined && loadedCondition && draft.actionsLoaded)
     setBaseline(JSON.stringify(draft));
