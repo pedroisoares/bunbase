@@ -340,7 +340,13 @@ describe('writing the records of an external table', () => {
         return { data: { key: '[1]', values: { id: 1, nome: 'Ana Maria' } } };
       if (call.method === 'DELETE') return new Response(null, { status: 204 });
       return {
-        data: [{ key: '[1]', values: { id: 1, nome: 'Ana', ativo: true } }],
+        data: [
+          {
+            key: '[1]',
+            values: { id: 1, nome: 'Ana', ativo: true },
+            version: 'v1',
+          },
+        ],
         meta: { labels: {} },
       };
     });
@@ -419,7 +425,11 @@ describe('writing the records of an external table', () => {
       expect(writes().at(-1)).toMatchObject({
         method: 'PATCH',
         path: 'visualBuilder/externalData/legacyClientes/records/%5B1%5D',
-        json: { values: { nome: 'Ana Maria' }, confirmed: true },
+        json: {
+          values: { nome: 'Ana Maria' },
+          version: 'v1',
+          confirmed: true,
+        },
       }),
     );
 
@@ -452,9 +462,61 @@ describe('writing the records of an external table', () => {
     await waitFor(() =>
       expect(writes().at(-1)).toMatchObject({
         method: 'DELETE',
-        query: { confirmed: 'true' },
+        query: { confirmed: 'true', version: 'v1' },
       }),
     );
+  });
+
+  it('explains that the record changed since it was opened, and writes nothing over it', async () => {
+    await render(<ExternalRecords table={writable} />, (call) =>
+      call.method === 'PATCH'
+        ? new Response(
+            JSON.stringify({
+              error: {
+                status: 'ABORTED',
+                reason: 'EXTERNAL_RECORD_CHANGED',
+                domain: 'visualBuilder',
+                message: 'Changed.',
+              },
+            }),
+            { status: 409, headers: { 'content-type': 'application/json' } },
+          )
+        : {
+            data: [
+              {
+                key: '[1]',
+                values: { id: 1, nome: 'Ana', ativo: true },
+                version: 'v1',
+              },
+            ],
+            meta: { labels: {} },
+          },
+    );
+    fireEvent.click(await screen.findByText('Ana'));
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Edit',
+      }),
+    );
+    const form = await screen.findByRole('dialog');
+    fireEvent.change(within(form).getByLabelText(/Nome/), {
+      target: { value: 'Ana Maria' },
+    });
+    fireEvent.click(
+      within(form).getByRole('button', { name: 'Review and save' }),
+    );
+    const alert = await screen.findByRole('dialog', {
+      name: /Critical action/,
+    });
+    fireEvent.click(
+      within(alert).getByRole('checkbox', { name: /I understand the risks/ }),
+    );
+    fireEvent.click(
+      within(alert).getByRole('button', { name: 'Save the changes' }),
+    );
+    expect(
+      await within(alert).findByText(/The record changed since you opened it/),
+    ).toBeInTheDocument();
   });
 
   it('offers no write to a reader who may only read', async () => {

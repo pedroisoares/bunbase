@@ -14,6 +14,8 @@
  * against the rules inferred from the schema before the database sees it, and every write is kept in
  * `visualBuilderExternalChanges` with who made it and the values before and after.
  */
+import { createHash } from 'node:crypto';
+
 import { ApiError } from '@nocobase/app-server/router';
 import type {
   ConnectionConfig,
@@ -93,6 +95,7 @@ interface QueryBuilder extends PromiseLike<Record<string, unknown>[]> {
   limit(count: number): QueryBuilder;
   offset(count: number): QueryBuilder;
   timeout(milliseconds: number, options?: { cancel?: boolean }): QueryBuilder;
+  forUpdate(): QueryBuilder;
   insert(values: Record<string, unknown>): WriteBuilder;
   update(values: Record<string, unknown>): WriteBuilder;
   delete(): WriteBuilder;
@@ -124,6 +127,30 @@ function externalTableNotFound(name: string): ApiError {
     reason: 'EXTERNAL_TABLE_NOT_FOUND',
     domain,
     message: `The builder has no external table "${name}".`,
+  });
+}
+
+/** The version of a record as a reader sees it: a digest of the values of `fields`, in order. */
+export function versionOf(
+  fields: readonly ExternalFieldView[],
+  values: Readonly<Record<string, ExternalValue>>,
+): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify(
+        fields.map((field) => [field.name, values[field.name] ?? null]),
+      ),
+    )
+    .digest('base64url')
+    .slice(0, 22);
+}
+
+function recordChanged(name: string, key: string): ApiError {
+  return new ApiError({
+    status: 'ABORTED',
+    reason: 'EXTERNAL_RECORD_CHANGED',
+    domain,
+    message: `The record ${key} of the external table "${name}" changed since it was read; read it again before writing.`,
   });
 }
 
@@ -1035,6 +1062,9 @@ export class VisualBuilderExternalTables {
             )
           : '',
       values,
+      ...(table.primaryKey.length > 0
+        ? { version: versionOf(fields, values) }
+        : {}),
     };
   }
 
@@ -1138,6 +1168,7 @@ export class VisualBuilderExternalTables {
     values: Readonly<Record<string, ExternalValue>>,
     access: ExternalReadAccess,
     actor?: string,
+    version?: string,
   ): Promise<ExternalRecord> {
     const table = await this.writableTable(name);
     const parts = this.keyParts(table, key);
@@ -1150,15 +1181,15 @@ export class VisualBuilderExternalTables {
       Object.hasOwn(checked, field.name),
     );
     const before = await this.inTransaction(table, async (client) => {
-      const rows = await this.whereKey(
-        this.from(client, table).select(written.map((field) => field.name)),
+      const row = await this.current(
+        client,
         table,
         parts,
-      )
-        .limit(1)
-        .timeout(EXTERNAL_QUERY_TIMEOUT, { cancel: CANCELLABLE.has(dialect) });
-      const row = rows[0];
-      if (!row) throw recordNotFound(name, key);
+        fields,
+        name,
+        key,
+        version,
+      );
       const changed = await this.whereKey(
         this.from(client, table),
         table,
@@ -1184,6 +1215,7 @@ export class VisualBuilderExternalTables {
     key: string,
     access: ExternalReadAccess,
     actor?: string,
+    version?: string,
   ): Promise<void> {
     const table = await this.writableTable(name);
     const parts = this.keyParts(table, key);
@@ -1191,15 +1223,15 @@ export class VisualBuilderExternalTables {
     const fields = this.readable(table, access);
     const dialect = this.external(table.connection).dialect;
     const before = await this.inTransaction(table, async (client) => {
-      const rows = await this.whereKey(
-        this.from(client, table).select(fields.map((field) => field.name)),
+      const row = await this.current(
+        client,
         table,
         parts,
-      )
-        .limit(1)
-        .timeout(EXTERNAL_QUERY_TIMEOUT, { cancel: CANCELLABLE.has(dialect) });
-      const row = rows[0];
-      if (!row) throw recordNotFound(name, key);
+        fields,
+        name,
+        key,
+        version,
+      );
       const changed = await this.whereKey(
         this.from(client, table),
         table,
@@ -1216,6 +1248,46 @@ export class VisualBuilderExternalTables {
       );
     });
     await this.remember(table, 'delete', key, before, undefined, actor);
+  }
+
+  /**
+   * The record a write is about to change, locked until the transaction ends where the database can lock one row, and
+   * refused when its values are no longer those of `version`: someone changed it since the writer read it.
+   */
+  private async current(
+    client: Client,
+    table: ExternalTableView,
+    parts: readonly unknown[],
+    fields: readonly ExternalFieldView[],
+    name: string,
+    key: string,
+    version: string | undefined,
+  ): Promise<Record<string, unknown>> {
+    const dialect = this.external(table.connection).dialect;
+    let builder = this.whereKey(
+      this.from(client, table).select([
+        ...new Set([...fields.map((field) => field.name), ...table.primaryKey]),
+      ]),
+      table,
+      parts,
+    ).limit(1);
+    // SQLite locks the whole database for a write transaction, and has no row lock to ask for.
+    if (dialect !== 'sqlite') builder = builder.forUpdate();
+    const rows = await builder.timeout(EXTERNAL_QUERY_TIMEOUT, {
+      cancel: CANCELLABLE.has(dialect),
+    });
+    const row = rows[0];
+    if (!row) throw recordNotFound(name, key);
+    if (version !== undefined) {
+      const values = Object.fromEntries(
+        fields.map((field) => [
+          field.name,
+          normalizeValue(field, row[field.name]),
+        ]),
+      );
+      if (versionOf(fields, values) !== version) throw recordChanged(name, key);
+    }
+    return row;
   }
 
   /** The writes to `name`, newest first, a page at a time: the next page starts before the last id listed. */

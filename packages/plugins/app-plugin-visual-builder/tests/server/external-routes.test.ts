@@ -212,8 +212,16 @@ test('the external tables are chosen by «Manage tables» and read with a grant 
   // The token column starts restricted: a reader without a grant on it never receives it.
   expect(await listed.json()).toEqual({
     data: [
-      { key: '[1]', values: { id: 1, nome: 'Acme' } },
-      { key: '[2]', values: { id: 2, nome: 'Globex' } },
+      {
+        key: '[1]',
+        values: { id: 1, nome: 'Acme' },
+        version: expect.any(String) as unknown,
+      },
+      {
+        key: '[2]',
+        values: { id: 2, nome: 'Globex' },
+        version: expect.any(String) as unknown,
+      },
     ],
     meta: { labels: {} },
   });
@@ -225,6 +233,7 @@ test('the external tables are chosen by «Manage tables» and read with a grant 
     data: {
       key: '[2]',
       values: { id: 2, nome: 'Globex', api_token: 'secret-2' },
+      version: expect.any(String) as unknown,
     },
   });
   expect(
@@ -339,7 +348,11 @@ test('the records of an external table are written only when allowed, granted an
   );
   expect(created.status).toBe(201);
   expect(await created.json()).toEqual({
-    data: { key: '[1]', values: { id: 1, nome: 'Acme' } },
+    data: {
+      key: '[1]',
+      values: { id: 1, nome: 'Acme' },
+      version: expect.any(String) as unknown,
+    },
   });
   const invalidName = await router.request(
     records,
@@ -361,13 +374,45 @@ test('the records of an external table are written only when allowed, granted an
     'legacyFornecedores.update',
     'legacyFornecedores.delete',
   ];
+  const read = (await (await router.request(one)).json()) as {
+    data: { version: string };
+  };
   const updated = await router.request(
     one,
-    send('PATCH', { values: { nome: 'Acme SA' }, confirmed: true }),
+    send('PATCH', {
+      values: { nome: 'Acme SA' },
+      version: read.data.version,
+      confirmed: true,
+    }),
   );
   expect(await updated.json()).toEqual({
-    data: { key: '[1]', values: { id: 1, nome: 'Acme SA' } },
+    data: {
+      key: '[1]',
+      values: { id: 1, nome: 'Acme SA' },
+      version: expect.any(String) as unknown,
+    },
   });
+  // The version read before the change is stale now: nothing that was not seen is overwritten or deleted.
+  const stale = await router.request(
+    one,
+    send('PATCH', {
+      values: { nome: 'Acme Ltda' },
+      version: read.data.version,
+      confirmed: true,
+    }),
+  );
+  expect(stale.status).toBe(409);
+  expect(await stale.json()).toMatchObject({
+    error: { reason: 'EXTERNAL_RECORD_CHANGED' },
+  });
+  expect(
+    (
+      await router.request(
+        `${one}?confirmed=true&version=${read.data.version}`,
+        { method: 'DELETE' },
+      )
+    ).status,
+  ).toBe(409);
   expect((await router.request(one, { method: 'DELETE' })).status).toBe(400);
   expect(
     (await router.request(`${one}?confirmed=true`, { method: 'DELETE' }))

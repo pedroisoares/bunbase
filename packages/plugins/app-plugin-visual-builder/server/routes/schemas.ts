@@ -2788,6 +2788,10 @@ export const ExternalRecordSchema: z.ZodType<ExternalRecord> = z
       description:
         'The primary key values as a JSON array; empty for a table without one.',
     }),
+    version: z.string().optional().meta({
+      description:
+        'A digest of the values read, which a change sends back so it is refused when the record changed since. Absent for a table without a primary key.',
+    }),
     values: z.record(
       z.string(),
       z.union([z.string(), z.number(), z.boolean(), z.null()]),
@@ -2836,19 +2840,29 @@ export const ExternalRecordWriteSchema: z.ZodType<ExternalRecordWrite> =
       description:
         'The values by field name. A field the database fills is never written, nor the primary key of a record that exists.',
     }),
+    version: z.string().max(64).optional().meta({
+      description:
+        'For a change, the `version` of the record as the writer read it. The change is refused with `EXTERNAL_RECORD_CHANGED` (409) when the record changed since.',
+    }),
     confirmed: z.boolean().optional().meta({
       description:
         "Must be `true`: the person writing acknowledged that the write changes another system's database directly. Without it the write is refused with `CONFIRMATION_REQUIRED`.",
     }),
   });
 
-export const ExternalWriteConfirmQuery: z.ZodType<{ confirmed?: string }> =
-  z.strictObject({
-    confirmed: z.string().max(5).optional().meta({
-      description:
-        "Must be `true`: the person deleting acknowledged that it changes another system's database directly.",
-    }),
-  });
+export const ExternalWriteConfirmQuery: z.ZodType<{
+  confirmed?: string;
+  version?: string;
+}> = z.strictObject({
+  version: z.string().max(64).optional().meta({
+    description:
+      'The `version` of the record as the person deleting it read it; refused with `EXTERNAL_RECORD_CHANGED` (409) when it changed since.',
+  }),
+  confirmed: z.string().max(5).optional().meta({
+    description:
+      "Must be `true`: the person deleting acknowledged that it changes another system's database directly.",
+  }),
+});
 
 export const ExternalChangesQuery: z.ZodType<
   { pageSize: number; before?: number },
