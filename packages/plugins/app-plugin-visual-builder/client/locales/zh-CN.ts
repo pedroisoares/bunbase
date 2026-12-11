@@ -1,5 +1,6 @@
 import type { VisualBuilderResource } from './en-US.js';
 import { externalZhCN } from './external.js';
+import { inspectorZhCN } from './inspector.js';
 
 const zhCN: VisualBuilderResource = {
   nav: {
@@ -1274,6 +1275,7 @@ const zhCN: VisualBuilderResource = {
     document: '文档',
   },
   external: externalZhCN,
+  inspector: inspectorZhCN,
 };
 
 export default zhCN;

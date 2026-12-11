@@ -1,5 +1,6 @@
 import type { VisualBuilderResource } from './en-US.js';
 import { externalEsES } from './external.js';
+import { inspectorEsES } from './inspector.js';
 
 const esES: VisualBuilderResource = {
   nav: {
@@ -1356,6 +1357,7 @@ const esES: VisualBuilderResource = {
     document: 'Documento',
   },
   external: externalEsES,
+  inspector: inspectorEsES,
 };
 
 export default esES;

@@ -202,7 +202,9 @@ describe('a page in tabs, with badges, counts and wide fields', () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('group', { name: 'Block 1: Table' }));
-    const panel = screen.getByRole('complementary', { name: 'Block settings' });
+    const panel = screen.getByRole('complementary', {
+      name: 'Object inspector',
+    });
     fireEvent.click(within(panel).getByText('Colours of State'));
     fireEvent.change(
       within(panel).getByRole('combobox', {

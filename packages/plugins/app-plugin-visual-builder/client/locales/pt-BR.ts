@@ -1,5 +1,6 @@
 import type { VisualBuilderResource } from './en-US.js';
 import { externalPtBR } from './external.js';
+import { inspectorPtBR } from './inspector.js';
 
 const ptBR: VisualBuilderResource = {
   nav: {
@@ -1357,6 +1358,7 @@ const ptBR: VisualBuilderResource = {
     document: 'Documento',
   },
   external: externalPtBR,
+  inspector: inspectorPtBR,
 };
 
 export default ptBR;

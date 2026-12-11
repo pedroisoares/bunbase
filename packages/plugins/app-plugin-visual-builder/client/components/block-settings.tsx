@@ -45,6 +45,7 @@ import {
   type IncomingLink,
 } from '../lib/page-draft.js';
 import { useTableViews } from '../api.js';
+import type { SettingsSection } from '../lib/inspector.js';
 import { ButtonsEditor } from './buttons-editor.js';
 import { ExternalBlockSettings } from './external-block-settings.js';
 import { RowColorsEditor } from './row-colors-editor.js';
@@ -68,6 +69,13 @@ function fieldTitle(field: FieldView, t: (key: string) => string): string {
  * editor and the page's own editing mode both use it.
  */
 export function BlockSettings(props: BlockSettingsProps): ReactElement {
+  // An external block keeps all its settings in its general group.
+  if (
+    props.block.kind === 'external' &&
+    props.section !== undefined &&
+    props.section !== 'general'
+  )
+    return <></>;
   return props.block.kind === 'external' ? (
     <ExternalBlockSettings
       {...(props.table ? { table: props.table } : {})}
@@ -92,11 +100,15 @@ interface BlockSettingsProps {
   readonly tabs?: readonly string[];
   /** The pages of the same table a table block may open on a record; without them, it has no such setting. */
   readonly pages?: readonly { readonly name: string; readonly title: string }[];
+  /** The one group of settings to show, as the object inspector lists them; without it, all of them. */
+  readonly section?: SettingsSection;
 }
 
 function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
   const { t } = useTranslation(VISUAL_BUILDER_PACKAGE);
   const { block, table } = props;
+  const show = (section: SettingsSection) =>
+    props.section === undefined || props.section === section;
   const options = table ? blockFieldOptions(block.kind, table) : [];
   const byName = new Map(options.map((field) => [field.name, field]));
   const shown = block.fields.flatMap((name) => byName.get(name) ?? []);
@@ -287,7 +299,7 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
 
   return (
     <div className='grid gap-3'>
-      {block.kind === 'related' ? (
+      {show('data') && block.kind === 'related' ? (
         <label className='grid gap-1 text-sm'>
           {t('blocks.relatedVia')}
           <select
@@ -315,7 +327,7 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           </select>
         </label>
       ) : null}
-      {block.kind === 'kanban' && table ? (
+      {show('data') && block.kind === 'kanban' && table ? (
         <label className='grid gap-1 text-sm'>
           {t('blocks.groupBy')}
           <select
@@ -341,7 +353,7 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           </span>
         </label>
       ) : null}
-      {block.kind === 'calendar' && table ? (
+      {show('data') && block.kind === 'calendar' && table ? (
         <label className='grid gap-1 text-sm'>
           {t('blocks.dateField')}
           <select
@@ -362,7 +374,10 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           </span>
         </label>
       ) : null}
-      {block.kind === 'table' && table && groupFields(table).length ? (
+      {show('data') &&
+      block.kind === 'table' &&
+      table &&
+      groupFields(table).length ? (
         <label className='grid gap-1 text-sm'>
           {t('blocks.groupRows')}
           <select
@@ -389,23 +404,25 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           </span>
         </label>
       ) : null}
-      <label className='grid gap-1 text-sm'>
-        {t('blocks.title')}
-        <Input
-          value={block.title ?? ''}
-          maxLength={100}
-          placeholder={t('blocks.titlePlaceholder')}
-          onChange={(event) => {
-            const { title: _title, ...rest } = block;
-            props.onChange(
-              event.target.value
-                ? { ...rest, title: event.target.value }
-                : rest,
-            );
-          }}
-        />
-      </label>
-      {props.tabs ? (
+      {show('general') ? (
+        <label className='grid gap-1 text-sm'>
+          {t('blocks.title')}
+          <Input
+            value={block.title ?? ''}
+            maxLength={100}
+            placeholder={t('blocks.titlePlaceholder')}
+            onChange={(event) => {
+              const { title: _title, ...rest } = block;
+              props.onChange(
+                event.target.value
+                  ? { ...rest, title: event.target.value }
+                  : rest,
+              );
+            }}
+          />
+        </label>
+      ) : null}
+      {show('general') && props.tabs ? (
         <label className='grid gap-1 text-sm'>
           {t('tabs.blockTab')}
           <Input
@@ -429,106 +446,113 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           </span>
         </label>
       ) : null}
-      <div className='grid grid-cols-2 gap-3'>
-        <label className='grid gap-1 text-sm'>
-          {t('blocks.width')}
-          <select
-            className={SELECT_CLASS}
-            value={block.width ?? 12}
-            onChange={(event) => {
-              const { width: _width, ...rest } = block;
-              const width = Number(event.target.value) as BlockWidth;
-              props.onChange(width === 12 ? rest : { ...rest, width });
-            }}
-          >
-            {BLOCK_WIDTHS.map((width) => (
-              <option key={width} value={width}>
-                {t(`blocks.widths.w${String(width)}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {COLUMN_KINDS.includes(block.kind) ? (
+      {show('general') ? (
+        <div className='grid grid-cols-2 gap-3'>
           <label className='grid gap-1 text-sm'>
-            {t('blocks.columns')}
+            {t('blocks.width')}
             <select
               className={SELECT_CLASS}
-              value={block.columns ?? 2}
+              value={block.width ?? 12}
               onChange={(event) => {
-                const { columns: _columns, ...rest } = block;
-                const columns = Number(event.target.value) as FieldColumns;
-                props.onChange(columns === 2 ? rest : { ...rest, columns });
+                const { width: _width, ...rest } = block;
+                const width = Number(event.target.value) as BlockWidth;
+                props.onChange(width === 12 ? rest : { ...rest, width });
               }}
             >
-              {FIELD_COLUMNS.map((columns) => (
-                <option key={columns} value={columns}>
-                  {t(`blocks.columnCounts.c${String(columns)}`)}
+              {BLOCK_WIDTHS.map((width) => (
+                <option key={width} value={width}>
+                  {t(`blocks.widths.w${String(width)}`)}
                 </option>
               ))}
             </select>
           </label>
-        ) : null}
-      </div>
-      {block.kind === 'chart' && table ? (
+          {COLUMN_KINDS.includes(block.kind) ? (
+            <label className='grid gap-1 text-sm'>
+              {t('blocks.columns')}
+              <select
+                className={SELECT_CLASS}
+                value={block.columns ?? 2}
+                onChange={(event) => {
+                  const { columns: _columns, ...rest } = block;
+                  const columns = Number(event.target.value) as FieldColumns;
+                  props.onChange(columns === 2 ? rest : { ...rest, columns });
+                }}
+              >
+                {FIELD_COLUMNS.map((columns) => (
+                  <option key={columns} value={columns}>
+                    {t(`blocks.columnCounts.c${String(columns)}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </div>
+      ) : null}
+      {show('data') && block.kind === 'chart' && table ? (
         <ChartSettings block={block} table={table} onChange={props.onChange} />
       ) : null}
-      <fieldset hidden={block.kind === 'chart'}>
-        <legend className='text-sm'>{t('blocks.fields')}</legend>
-        <p className='text-xs text-muted-foreground'>
-          {t('blocks.fieldsHint')}
-        </p>
-        <ul className='mt-1 grid gap-1'>
-          {shown.map((field, index) => fieldRow(field, index))}
-        </ul>
-        {others.length ? (
-          <ul
-            className='mt-2 grid gap-1 border-t pt-2'
-            aria-label={t('blocks.otherFields')}
-          >
-            {others.map((field) => fieldRow(field))}
+      {show('data') ? (
+        <fieldset hidden={block.kind === 'chart'}>
+          <legend className='text-sm'>{t('blocks.fields')}</legend>
+          <p className='text-xs text-muted-foreground'>
+            {t('blocks.fieldsHint')}
+          </p>
+          <ul className='mt-1 grid gap-1'>
+            {shown.map((field, index) => fieldRow(field, index))}
           </ul>
-        ) : null}
-      </fieldset>
-      {choiceFields.map((field) => (
-        <details key={field.name} className='rounded-lg border p-2'>
-          <summary className='cursor-pointer text-sm'>
-            {t('blocks.colorsOf', { field: fieldTitle(field, t) })}
-          </summary>
-          <div className='mt-2 grid gap-1'>
-            {(field.choices ?? []).map((choice) => (
-              <label
-                key={choice}
-                className='flex items-center justify-between gap-2 text-sm'
-              >
-                <span className='truncate'>{choice}</span>
-                <select
-                  className='h-7 rounded border border-input bg-transparent px-1 text-xs'
-                  aria-label={t('blocks.colorOf', {
-                    field: fieldTitle(field, t),
-                    value: choice,
-                  })}
-                  value={block.colors?.[field.name]?.[choice] ?? ''}
-                  onChange={(event) =>
-                    setColor(
-                      field.name,
-                      choice,
-                      event.target.value as BadgeColor | '',
-                    )
-                  }
+          {others.length ? (
+            <ul
+              className='mt-2 grid gap-1 border-t pt-2'
+              aria-label={t('blocks.otherFields')}
+            >
+              {others.map((field) => fieldRow(field))}
+            </ul>
+          ) : null}
+        </fieldset>
+      ) : null}
+      {show('appearance') &&
+        choiceFields.map((field) => (
+          <details key={field.name} className='rounded-lg border p-2'>
+            <summary className='cursor-pointer text-sm'>
+              {t('blocks.colorsOf', { field: fieldTitle(field, t) })}
+            </summary>
+            <div className='mt-2 grid gap-1'>
+              {(field.choices ?? []).map((choice) => (
+                <label
+                  key={choice}
+                  className='flex items-center justify-between gap-2 text-sm'
                 >
-                  <option value=''>{t('blocks.noColor')}</option>
-                  {BADGE_COLORS.map((color) => (
-                    <option key={color} value={color}>
-                      {t(`blocks.colorNames.${color}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
-        </details>
-      ))}
-      {block.kind === 'table' && (block.views ?? []).length > 0 ? (
+                  <span className='truncate'>{choice}</span>
+                  <select
+                    className='h-7 rounded border border-input bg-transparent px-1 text-xs'
+                    aria-label={t('blocks.colorOf', {
+                      field: fieldTitle(field, t),
+                      value: choice,
+                    })}
+                    value={block.colors?.[field.name]?.[choice] ?? ''}
+                    onChange={(event) =>
+                      setColor(
+                        field.name,
+                        choice,
+                        event.target.value as BadgeColor | '',
+                      )
+                    }
+                  >
+                    <option value=''>{t('blocks.noColor')}</option>
+                    {BADGE_COLORS.map((color) => (
+                      <option key={color} value={color}>
+                        {t(`blocks.colorNames.${color}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </details>
+        ))}
+      {show('appearance') &&
+      block.kind === 'table' &&
+      (block.views ?? []).length > 0 ? (
         <label className='flex items-center gap-2 text-sm'>
           <input
             type='checkbox'
@@ -544,7 +568,7 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           {t('blocks.counts')}
         </label>
       ) : null}
-      {LIST_KINDS.includes(block.kind) && props.pages ? (
+      {show('behaviour') && LIST_KINDS.includes(block.kind) && props.pages ? (
         <label className='grid gap-1 text-sm'>
           {t('blocks.opens')}
           <select
@@ -571,7 +595,7 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           </span>
         </label>
       ) : null}
-      {block.kind === 'details' ? (
+      {show('behaviour') && block.kind === 'details' ? (
         <label className='flex items-center gap-2 text-sm'>
           <input
             type='checkbox'
@@ -587,7 +611,7 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           {t('blocks.editInPlace')}
         </label>
       ) : null}
-      {block.kind === 'details' && table ? (
+      {show('behaviour') && block.kind === 'details' && table ? (
         <ButtonsEditor
           table={table}
           buttons={block.buttons ?? []}
@@ -597,7 +621,8 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           }}
         />
       ) : null}
-      {block.kind === 'table' &&
+      {show('data') &&
+      block.kind === 'table' &&
       shown.some((field) => totalKindsOf(field).length) ? (
         <details className='rounded-lg border p-2'>
           <summary className='cursor-pointer text-sm'>
@@ -637,7 +662,7 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           </div>
         </details>
       ) : null}
-      {block.kind === 'table' && table ? (
+      {show('appearance') && block.kind === 'table' && table ? (
         <RowColorsEditor
           table={table}
           colors={block.rowColors ?? []}
@@ -647,7 +672,7 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           }}
         />
       ) : null}
-      {FILTER_KINDS.includes(block.kind) && table ? (
+      {show('data') && FILTER_KINDS.includes(block.kind) && table ? (
         <BlockFilterEditor
           table={table}
           filter={block.filter ?? []}
@@ -657,7 +682,7 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           }}
         />
       ) : null}
-      {block.kind === 'table' && table ? (
+      {show('data') && block.kind === 'table' && table ? (
         <ViewsEditor
           table={table}
           views={block.views ?? []}
@@ -667,7 +692,7 @@ function BuilderBlockSettings(props: BlockSettingsProps): ReactElement {
           }}
         />
       ) : null}
-      {props.invalid ? (
+      {show('data') && props.invalid ? (
         <p role='alert' className='text-sm text-destructive'>
           {t(
             block.fields.length === 0

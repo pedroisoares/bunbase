@@ -1,5 +1,6 @@
 import type { VisualBuilderResource } from './en-US.js';
 import { externalZhTW } from './external.js';
+import { inspectorZhTW } from './inspector.js';
 
 const zhTW: VisualBuilderResource = {
   nav: {
@@ -1278,6 +1279,7 @@ const zhTW: VisualBuilderResource = {
     document: '文件',
   },
   external: externalZhTW,
+  inspector: inspectorZhTW,
 };
 
 export default zhTW;

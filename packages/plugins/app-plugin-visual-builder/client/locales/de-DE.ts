@@ -1,5 +1,6 @@
 import type { VisualBuilderResource } from './en-US.js';
 import { externalDeDE } from './external.js';
+import { inspectorDeDE } from './inspector.js';
 
 const deDE: VisualBuilderResource = {
   nav: {
@@ -1370,6 +1371,7 @@ const deDE: VisualBuilderResource = {
     document: 'Dokument',
   },
   external: externalDeDE,
+  inspector: inspectorDeDE,
 };
 
 export default deDE;

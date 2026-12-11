@@ -1,5 +1,6 @@
 import type { VisualBuilderResource } from './en-US.js';
 import { externalJaJP } from './external.js';
+import { inspectorJaJP } from './inspector.js';
 
 const jaJP: VisualBuilderResource = {
   nav: {
@@ -1345,6 +1346,7 @@ const jaJP: VisualBuilderResource = {
     document: 'ドキュメント',
   },
   external: externalJaJP,
+  inspector: inspectorJaJP,
 };
 
 export default jaJP;
