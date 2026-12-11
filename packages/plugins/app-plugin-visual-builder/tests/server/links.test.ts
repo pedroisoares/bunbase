@@ -97,6 +97,28 @@ test('a link field reads back with its target, and its column is not a field of 
   ]);
 });
 
+test('a link added to a table indexes its column once', async ({
+  connection,
+}) => {
+  const { tables } = await desk(connection);
+  await tables.apply({
+    type: 'addField',
+    table: 'places',
+    field: { name: 'building', kind: 'link', title: 'Prédio', target: 'places' },
+  });
+  const physical = await connection.schemaInspector.getPhysicalCollection({
+    tableName: 'bb_places',
+  });
+  // Oracle refuses a second index on the same columns (ORA-01408), so the relation adds none of its own.
+  expect(
+    (physical?.indexes ?? [])
+      .filter((index) =>
+        index.keys.every((key) => key.columnName === 'building_id'),
+      )
+      .map((index) => index.name),
+  ).toEqual(['bb_places_building_id_index']);
+});
+
 test('a link must name a table, and a linked table cannot be dropped', async ({
   connection,
 }) => {

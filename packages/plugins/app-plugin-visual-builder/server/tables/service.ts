@@ -86,7 +86,9 @@ type AnyFieldDefinition = FieldDefinition | RelationFieldDefinition;
 
 /**
  * The database type of each field kind. A `link` field is a `belongsTo` relation without a database constraint, whose
- * column is indexed; `target` is the collection it links to, `collectionNameOf(field.target)` unless given.
+ * column is indexed; `target` is the collection it links to, `collectionNameOf(field.target)` unless given. The link
+ * leaves out the relation's own index, because the builder adds the column's index under its own name
+ * (`indexOf`): a second index on the same column is refused by Oracle (ORA-01408).
  */
 export function definitionOf(
   field: FieldInput,
@@ -127,6 +129,7 @@ export function definitionOf(
         targetKey: 'id',
         foreignKeyType: 'integer',
         constraints: false,
+        index: false,
       };
     case 'text':
       return { ...base, type: 'string', length: 255 };
