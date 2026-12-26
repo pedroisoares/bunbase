@@ -88,8 +88,10 @@ export function testDbCommand({ filters, testArguments }) {
       // One package at a time: several suites at once compete for one machine and one database server, and a
       // timeout they cause reads as a test failure.
       '--concurrency=1',
-      // Every package runs even after one fails, so a run reports each package's result on the dialect.
+      // Every package runs even after one fails, its dependents included, so a run reports each package's result on the
+      // dialect. Tests read their dependencies' sources, not what those build, so the order does not matter.
       '--no-bail',
+      '--no-sort',
       // run-workspaces hands what follows `--` to each package's script, which `bun run` passes on as is.
       ...(testArguments.length > 0 ? ['--', ...testArguments] : []),
     ],

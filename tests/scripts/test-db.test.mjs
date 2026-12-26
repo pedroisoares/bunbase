@@ -35,6 +35,7 @@ test('runs each filtered package test script with the remaining arguments', () =
     '@nocobase/db-testing',
     '--concurrency=1',
     '--no-bail',
+    '--no-sort',
     '--',
     'tests/database.test.ts',
   ]);
