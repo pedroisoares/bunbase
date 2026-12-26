@@ -4,6 +4,7 @@ import { createAppFromRuntime } from '@nocobase/app-server/runtime';
 import {
   createAppDatabaseManager,
   DatabaseProvider,
+  OFFICIAL_DIALECTS,
   type AppDatabaseConfig,
 } from '@nocobase/app-server/database';
 import { IdGeneratorProvider } from '@nocobase/app-server/id-generator';
@@ -25,6 +26,7 @@ import path from 'node:path';
 import { vi } from 'vitest';
 import { ServiceProvider } from '@nocobase/service-provider';
 import type { AppCommand, AppCommandContext } from '../src/context.ts';
+import { driverPackage } from '../src/lib/config-init.ts';
 import { bindAppCommand } from './app-command.ts';
 
 class TaskServiceProvider extends ServiceProvider<Application> {
@@ -66,17 +68,13 @@ export function databaseCommandFixture({
     connections: {},
   };
   // The commands refuse to run unless the application declares the driver of every dialect it connects to.
-  const dialects = new Set([
-    'sqlite',
-    ...Object.values(database.connections ?? {}).map(({ dialect }) => dialect),
-  ]);
   writeFileSync(
     path.join(root, 'package.json'),
     JSON.stringify({
       name: 'test-app',
       version: '1.0.0',
       dependencies: Object.fromEntries(
-        [...dialects].map((dialect) => [`@nocobase/db-${dialect}`, '*']),
+        OFFICIAL_DIALECTS.map((dialect) => [driverPackage(dialect), '*']),
       ),
     }),
   );
