@@ -65,12 +65,19 @@ export function databaseCommandFixture({
   const database: AppDatabaseConfig = configure?.(paths) ?? {
     connections: {},
   };
+  // The commands refuse to run unless the application declares the driver of every dialect it connects to.
+  const dialects = new Set([
+    'sqlite',
+    ...Object.values(database.connections ?? {}).map(({ dialect }) => dialect),
+  ]);
   writeFileSync(
     path.join(root, 'package.json'),
     JSON.stringify({
       name: 'test-app',
       version: '1.0.0',
-      dependencies: { '@nocobase/db-sqlite': '*' },
+      dependencies: Object.fromEntries(
+        [...dialects].map((dialect) => [`@nocobase/db-${dialect}`, '*']),
+      ),
     }),
   );
   const runtime: {
