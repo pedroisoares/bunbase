@@ -94,7 +94,7 @@ describe('authorization plugin database stores', () => {
     expect(collision).toBeInstanceOf(Error);
     expect(collision).not.toBeInstanceOf(PermissionSetConflictError);
     // With the grant also held, the error follows the key the database reports for the failed write: PostgreSQL
-    // reports the primary key, SQLite the grant. It holds when the grant holding the id is revoked right after the
+    // and MySQL report the primary key, SQLite the grant. It holds when the grant holding the id is revoked right after the
     // failure, before the error is classified.
     const reportsGrant = conn.dialect === 'sqlite';
     const daves = {

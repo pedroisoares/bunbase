@@ -85,7 +85,8 @@ test('preserves logical primary keys, defaults, composite keys and the id fallba
   for (const [name, primaryKey, generatedPrimaryKey] of [
     ['automatic', 'recordId', true],
     ['manual', 'recordId', false],
-    ['default0', 'recordId', true],
+    // MySQL makes a primary key NOT NULL, which drops a null default.
+    ['default0', 'recordId', connection.dialect !== 'mysql'],
     ['default1', 'recordId', true],
     ['default2', 'recordId', true],
     ['zeroDefault', 'recordId', true],
@@ -280,12 +281,19 @@ test('preserves create and update permissions for defaulted and manual string ke
       .withPolicy(manual)
       .createOne({ values: { recordId: 'manual', title: 'Manual' } }),
   ).resolves.toMatchObject({ record: { recordId: 'manual' } });
-  await expect(
-    connection
-      .repository('generatedDocuments')
-      .withPolicy(generated)
-      .createOne({ values: { title: 'Generated' } }),
-  ).resolves.toMatchObject({ record: { recordId: 'generated' } });
+  const created = connection
+    .repository('generatedDocuments')
+    .withPolicy(generated)
+    .createOne({ values: { title: 'Generated' } });
+  // The Policy lets the write through on every dialect; MySQL has no RETURNING to read a defaulted string key back.
+  if (connection.dialect === 'mysql')
+    await expect(created).rejects.toMatchObject({
+      code: 'INVALID_UNIQUE_SELECTOR',
+    });
+  else
+    await expect(created).resolves.toMatchObject({
+      record: { recordId: 'generated' },
+    });
   await expect(
     connection
       .repository('generatedDocuments')
