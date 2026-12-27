@@ -122,14 +122,17 @@ it.each(['notSteered', 'steered', 'acknowledged', 'withdrawn'] as const)(
     const restored = await h.services.onlineAgent.realtime(context, {
       sessionId: agent.sessionId,
     });
-    const saved = (await restored.history()).filter(
-      (m) => m.metadata?.clientId === 'queued-client',
-    );
-    expect(saved).toHaveLength(1);
-    expect(saved[0].id).toBe(queued.id);
-    expect(saved[0].metadata?.queue).toBe(
-      delivery === 'withdrawn' ? 'withdrawn' : undefined,
-    );
+    // The conversation is synchronized after the report answers.
+    await vi.waitFor(async () => {
+      const saved = (await restored.history()).filter(
+        (m) => m.metadata?.clientId === 'queued-client',
+      );
+      expect(saved).toHaveLength(1);
+      expect(saved[0].id).toBe(queued.id);
+      expect(saved[0].metadata?.queue).toBe(
+        delivery === 'withdrawn' ? 'withdrawn' : undefined,
+      );
+    });
   },
 );
 
