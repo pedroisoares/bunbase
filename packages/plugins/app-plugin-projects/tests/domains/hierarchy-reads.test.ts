@@ -238,6 +238,8 @@ it('keeps database hierarchy relations equivalent to authorized filter matches',
       { involvesUserId: 'admin' },
       { q: 'STEP 1.' },
       { q: '%' },
+      { q: '!' },
+      { q: '\\' },
     ]) {
       const hierarchy = await h.services.issueQueries.hierarchy(viewer, query);
       const source = await h.services.issueQueries.hierarchySource(
