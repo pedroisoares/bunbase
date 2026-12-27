@@ -40,13 +40,16 @@ concurrency:
 
 jobs:
   test:
-    name: Database tests (${{ matrix.dialect }})
+    name: Database tests (${{ matrix.dialect }}, ${{ matrix.shard }}/4)
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # Each test migrates a database of its own, which takes seconds on a server: one job would run for hours, most of
+      # them in the agents plugin. Every shard runs its part of each package's test files.
       matrix:
+        shard: [1, 2, 3, 4]
         dialect: ${{ github.event_name == 'schedule' && fromJSON('["postgres","mysql"]') || fromJSON(format('["{0}"]', inputs.dialect)) }}
     steps:
       - name: Check out repository
@@ -79,11 +82,13 @@ jobs:
         env:
           DIALECT: ${{ matrix.dialect }}
           FILTER: ${{ inputs.filter }}
+          SHARD: ${{ matrix.shard }}/4
+        # A package with fewer test files than shards has none in some of them.
         run: |
           if [[ -n "$FILTER" ]]; then
-            bun run test:db "$DIALECT" --filter "$FILTER"
+            bun run test:db "$DIALECT" --filter "$FILTER" -- "--shard=$SHARD" --passWithNoTests
           else
-            bun run test:db "$DIALECT" --all
+            bun run test:db "$DIALECT" --all -- "--shard=$SHARD" --passWithNoTests
           fi
 
   plan:
