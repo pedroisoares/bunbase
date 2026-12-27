@@ -1,3 +1,6 @@
+import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createNodeVitestConfig } from '@nocobase/dev-config/vitest/node';
@@ -5,6 +8,10 @@ import { createReactVitestConfig } from '@nocobase/dev-config/vitest/react';
 import { defineConfig } from 'vitest/config';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+
+// Carbone, which the template print example loads, creates this directory when it is missing, and test files that load it
+// at the same moment fail with EEXIST.
+mkdirSync(path.join(tmpdir(), 'carbone_render'), { recursive: true });
 
 export default defineConfig({
   test: {
