@@ -40,16 +40,16 @@ concurrency:
 
 jobs:
   test:
-    name: Database tests (${{ matrix.dialect }}, ${{ matrix.shard }}/4)
+    name: Database tests (${{ matrix.dialect }}, ${{ matrix.part }})
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      # Each test migrates a database of its own, which takes seconds on a server: one job would run for hours, most of
-      # them in the agents plugin. Every shard runs its part of each package's test files.
+      # Each test migrates a database of its own, which takes seconds on a server. The agents plugin alone has enough of
+      # them to run for hours, so its test files are split over jobs of their own, beside one for every other package.
       matrix:
-        shard: [1, 2, 3, 4]
+        part: ${{ inputs.filter && fromJSON('["selected"]') || fromJSON('["others","agents 1/4","agents 2/4","agents 3/4","agents 4/4"]') }}
         dialect: ${{ github.event_name == 'schedule' && fromJSON('["postgres","mysql"]') || fromJSON(format('["{0}"]', inputs.dialect)) }}
     steps:
       - name: Check out repository
@@ -82,14 +82,14 @@ jobs:
         env:
           DIALECT: ${{ matrix.dialect }}
           FILTER: ${{ inputs.filter }}
-          SHARD: ${{ matrix.shard }}/4
-        # A package with fewer test files than shards has none in some of them.
+          PART: ${{ matrix.part }}
+          AGENTS: '@nocobase/app-plugin-agents'
         run: |
-          if [[ -n "$FILTER" ]]; then
-            bun run test:db "$DIALECT" --filter "$FILTER" -- "--shard=$SHARD" --passWithNoTests
-          else
-            bun run test:db "$DIALECT" --all -- "--shard=$SHARD" --passWithNoTests
-          fi
+          case "$PART" in
+            selected) bun run test:db "$DIALECT" --filter "$FILTER" ;;
+            others) bun run test:db "$DIALECT" --all --exclude "$AGENTS" ;;
+            *) bun run test:db "$DIALECT" --filter "$AGENTS" -- "--shard=${PART#agents }" ;;
+          esac
 
   plan:
     name: Select database suites

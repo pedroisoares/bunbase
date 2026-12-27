@@ -1,7 +1,7 @@
 // Runs packages' tests against one database dialect:
 //
 //   bun run test:db <dialect> --filter <package> [--filter <package>…] [-- <arguments for each package's test script>]
-//   bun run test:db <dialect> --all [-- <arguments>]
+//   bun run test:db <dialect> --all [--exclude <package>…] [-- <arguments>]
 //
 // --all selects every package that declares @nocobase/db-testing or @nocobase/app-testing as a dependency, and those
 // two themselves: the packages whose tests take their database from db-testing, directly or, for a plugin or an
@@ -40,6 +40,7 @@ export function parseTestDbArguments(argv) {
     throw new TestDbUsageError(`"${dialect}" is not a dialect name.`);
   }
   const filters = [];
+  const excluded = [];
   const testArguments = [];
   let all = false;
   for (let index = 0; index < rest.length; index += 1) {
@@ -57,6 +58,13 @@ export function parseTestDbArguments(argv) {
       }
       filters.push(value);
       index += 1;
+    } else if (argument === '--exclude') {
+      const value = rest[index + 1];
+      if (!value || value.startsWith('-')) {
+        throw new TestDbUsageError(`${argument} needs a package name.`);
+      }
+      excluded.push(value);
+      index += 1;
     } else if (argument.startsWith('--filter=')) {
       filters.push(argument.slice('--filter='.length));
     } else {
@@ -68,13 +76,16 @@ export function parseTestDbArguments(argv) {
   if (all && filters.length > 0) {
     throw new TestDbUsageError('Pass either --all or --filter, not both.');
   }
+  if (!all && excluded.length > 0) {
+    throw new TestDbUsageError('--exclude goes with --all.');
+  }
   // The whole workspace's tests are CI's job; on one machine they take minutes and say little about a dialect.
   if (!all && filters.length === 0) {
     throw new TestDbUsageError(
       'Name the packages to test with --filter, for example --filter @nocobase/app-plugin-scheduler, or pass --all.',
     );
   }
-  return { dialect, all, filters, testArguments };
+  return { dialect, all, filters, excluded, testArguments };
 }
 
 /** The invocation that runs the filtered packages' tests, one package after another (scripts/run-workspaces.mjs). */
@@ -141,7 +152,9 @@ export async function testDb(argv, { cwd = repoRoot } = {}) {
   const parsed = parseTestDbArguments(argv);
   const { dialect } = parsed;
   const { command, args } = testDbCommand({
-    filters: parsed.all ? dbTestingPackages(cwd) : parsed.filters,
+    filters: parsed.all
+      ? dbTestingPackages(cwd).filter((name) => !parsed.excluded.includes(name))
+      : parsed.filters,
     testArguments: parsed.testArguments,
   });
   const environment = { NOCOBASE_TEST_DB_DIALECT: dialect };
