@@ -657,7 +657,18 @@ export class CollectionCompiler {
               this.resolveColumn(fieldName, fields, definition),
             );
             return columns?.length === 1 && columns[0] === relationColumn;
-          })
+          }) &&
+          // An unnamed primary or unique constraint on the same column already indexes it, under the name the index
+          // would take, which PostgreSQL refuses.
+          !constraints.some(
+            (constraint) =>
+              (constraint.type === 'primary' || constraint.type === 'unique') &&
+              constraint.name === undefined &&
+              !(constraint.type === 'unique' && constraint.predicate) &&
+              constraint.fields.length === 1 &&
+              this.resolveColumn(constraint.fields[0], fields, definition) ===
+                relationColumn,
+          )
         ) {
           indexes.push({ fields: [relation.name] });
         }

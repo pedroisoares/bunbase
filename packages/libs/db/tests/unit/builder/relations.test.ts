@@ -3,6 +3,36 @@ import { CollectionBuilder } from '../../../src/collection/builder/builder.js';
 import { RecordingSchemaAdapter } from './helpers.js';
 
 describe('CollectionBuilder relation fields', () => {
+  it.each(['primary', 'unique'] as const)(
+    'does not index a belongsTo foreign key its %s constraint already indexes',
+    async (kind) => {
+      const result = await new CollectionBuilder().createCollection(
+        'userPhones',
+        (collection) => {
+          const userId = collection.string('userId', { length: 64 }).notNull();
+          if (kind === 'primary') userId.primary();
+          else collection.unique('userId');
+          collection
+            .belongsTo('user', 'user')
+            .targetKey('id')
+            .foreignKey('userId')
+            .constraints(true);
+        },
+        { dryRun: true },
+      );
+
+      const [operation] = result.schemaOperations ?? [];
+      expect(operation).toMatchObject({ type: 'createTable' });
+      const { table } = operation as {
+        table: { indexes?: unknown[]; constraints?: { type: string }[] };
+      };
+      expect(table.indexes ?? []).toEqual([]);
+      expect(table.constraints?.map(({ type }) => type).sort()).toEqual(
+        ['foreignKey', kind].sort(),
+      );
+    },
+  );
+
   it('compiles belongsTo as a local foreign key column with optional constraint', async () => {
     const builder = new CollectionBuilder();
 
