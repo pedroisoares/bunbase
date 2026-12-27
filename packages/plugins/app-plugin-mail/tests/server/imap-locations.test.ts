@@ -5420,7 +5420,8 @@ describe('IMAP synchronized folders', () => {
       .updateTable('mailMessageImapLocations')
       .set({
         status: 'pending',
-        invalidationReason: `move-source:${randomUUID()}`,
+        // A move token has 22 characters.
+        invalidationReason: `move-source:${randomUUID().replaceAll('-', '').slice(0, 22)}`,
       })
       .where('messageId', '=', three.id)
       .execute();

@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { Route, Routes, Navigate } from 'react-router';
 import { randomUUID } from 'node:crypto';
 import type { ReactElement } from 'react';
@@ -16,6 +16,9 @@ import {
   type OnboardingInput,
   type OnboardingDetail,
 } from '../../shared/onboarding.js';
+
+// Every step calls the real API, whose database is a server on some dialects.
+vi.setConfig({ testTimeout: 90_000 });
 const routes: AppClientRegisteredRoute[] = [
   {
     id: 'onboarding',
@@ -389,6 +392,12 @@ it('locks save and submit through refresh and replays an uncertain submission wi
         'The previous result is uncertain. Retry the same action with the original data before editing.',
       ),
     ).toBeVisible();
+    // The message shows from the start of the attempt; until its response arrives the page does not let go.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Submit onboarding' }),
+      ).toBeEnabled(),
+    );
     // An unknown outcome never locks the page: leaving asks, and "Keep editing" stays for the retry.
     await userEvent.click(
       screen.getByRole('link', { name: 'Back to onboarding', exact: true }),

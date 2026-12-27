@@ -76,6 +76,9 @@ import {
 } from '../../shared/tables.js';
 import type { VisualBuilderTables } from './service.js';
 
+/** Text is searched whatever its case; without this it follows the database, and PostgreSQL tells the cases apart. */
+const INSENSITIVE = { mode: 'insensitive' } as const;
+
 const domain = VISUAL_BUILDER_NAMESPACE;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -336,9 +339,9 @@ function nodeOf(
       const string = String(value);
       switch (condition.op) {
         case 'contains':
-          return text.includes(string);
+          return text.includes(string, INSENSITIVE);
         case 'notContains':
-          return orEmpty(text.notIncludes(string));
+          return orEmpty(text.notIncludes(string, INSENSITIVE));
         case 'ne':
           return orEmpty(text.ne(string));
         default:
@@ -1678,7 +1681,7 @@ export class VisualBuilderRecords {
             ...(search && label
               ? [
                   filter.or([
-                    filter.string(label).includes(search),
+                    filter.string(label).includes(search, INSENSITIVE),
                     ...(/^\d+$/.test(search)
                       ? [filter.number('id').eq(Number(search))]
                       : []),
@@ -1744,9 +1747,9 @@ export class VisualBuilderRecords {
     const nodes: FilterNode[] = [];
     for (const field of table.fields) {
       if (field.kind === 'text')
-        nodes.push(builder.string(field.name).includes(text));
+        nodes.push(builder.string(field.name).includes(text, INSENSITIVE));
       else if (field.kind === 'longText')
-        nodes.push(builder.text(field.name).includes(text));
+        nodes.push(builder.text(field.name).includes(text, INSENSITIVE));
     }
     if (/^\d{1,15}$/.test(text))
       nodes.push(builder.number('id').eq(Number(text)));
