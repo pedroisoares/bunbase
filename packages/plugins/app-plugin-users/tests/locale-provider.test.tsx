@@ -99,8 +99,11 @@ async function setup(
       </I18nProvider>
     </ClientApplicationContext.Provider>
   );
+  // The content can show before its effect hands over the preference; the previous test's belongs to another account scope.
+  preference = undefined;
   const view = render(tree());
   await screen.findByText('content');
+  await waitFor(() => expect(preference).toBeDefined());
   if (!load) await waitFor(() => expect(preference?.ready).toBe(true));
   return { request, values, rerender: () => view.rerender(tree()) };
 }
