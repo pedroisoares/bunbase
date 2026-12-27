@@ -95,8 +95,8 @@ const NAME_CONSTRAINT = 'mail_templates_owner_name_unique';
 /**
  * Whether the failed write itself reports the `(ownerId, name)` constraint, read from the driver's structured fields
  * rather than its message or the rows left afterwards. PostgreSQL names the constraint; SQLite tells the primary key
- * apart from other unique keys, and the name is this table's only other one. Any other report, including the primary
- * key and databases that name the key only in their message, stays an unexpected error.
+ * apart from other unique keys, and the name is this table's only other one; MySQL names the key at the end of its
+ * message and nowhere else. Any other report, including the primary key, stays an unexpected error.
  */
 function reportsNameConflict(error: unknown): boolean {
   const visited = new Set<unknown>();
@@ -106,6 +106,11 @@ function reportsNameConflict(error: unknown): boolean {
     const record = current as Record<string, unknown>;
     if (record.code === 'SQLITE_CONSTRAINT_UNIQUE') return true;
     if (record.code === '23505') return record.constraint === NAME_CONSTRAINT;
+    if (record.code === 'ER_DUP_ENTRY')
+      return (
+        typeof record.sqlMessage === 'string' &&
+        record.sqlMessage.endsWith(`${NAME_CONSTRAINT}'`)
+      );
     current = record.cause ?? record.originalError;
   }
   return false;
