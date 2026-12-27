@@ -87,8 +87,11 @@ it.each([false, true])(
     const clearing = first.clear('admin');
     await waiting.entered;
     try {
-      await vi.advanceTimersByTimeAsync(11 * 60_000);
-      expect((await second.status()).state).toBe('clearing');
+      // A minute at a time: each status read gives the renewals it covers the time their database takes.
+      for (let minute = 0; minute < 11; minute += 1) {
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect((await second.status()).state).toBe('clearing');
+      }
       await expect(second.clear('admin')).rejects.toMatchObject({
         reason: 'DEMO_DATA_BUSY',
       });
