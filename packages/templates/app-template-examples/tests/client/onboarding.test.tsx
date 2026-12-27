@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { Route, Routes, Navigate } from 'react-router';
 import { randomUUID } from 'node:crypto';
 import type { ReactElement } from 'react';
@@ -16,9 +16,6 @@ import {
   type OnboardingInput,
   type OnboardingDetail,
 } from '../../shared/onboarding.js';
-
-// Every step calls the real API, whose database is a server on some dialects.
-vi.setConfig({ testTimeout: 90_000 });
 const routes: AppClientRegisteredRoute[] = [
   {
     id: 'onboarding',

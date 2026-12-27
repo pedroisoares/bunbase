@@ -3,13 +3,10 @@ import { authorizationClientToken } from '@nocobase/app-plugin-authorization/cli
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import { DEFAULT_ADMIN_CREDENTIALS } from '@nocobase/app-plugin-authentication/testing';
 import { act, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ClientRoute } from '../../client/routing/client-route.js';
 import { useRouteNavigation } from '../../client/routing/route-navigation.js';
 import { renderAuthenticatedClient } from '../helpers/authenticated-client.js';
-
-// Every step calls the real API, whose database is a server on some dialects.
-vi.setConfig({ testTimeout: 90_000 });
 
 const member = {
   email: 'member@example.test',
