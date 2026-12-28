@@ -1532,14 +1532,17 @@ for (const type of ['text', 'thinking'] as const)
           ).events.find((e) => e.meta?.output?.blockId === blockId);
           expect(stored?.content).toBe(expected);
           if (type === 'text') {
-            const history = await f.agent.history();
-            const message = history.find((m) => m.role === 'assistant');
-            const source = message?.metadata?.sourceRecords?.find(
-              (s) => s.partId === `output:${blockId}`,
-            );
-            expect(message?.parts[source!.partIndex]).toMatchObject({
-              type: 'text',
-              text: expected,
+            // The conversation is synchronized after the report answers.
+            await vi.waitFor(async () => {
+              const history = await f.agent.history();
+              const message = history.find((m) => m.role === 'assistant');
+              const source = message?.metadata?.sourceRecords?.find(
+                (s) => s.partId === `output:${blockId}`,
+              );
+              expect(message?.parts[source!.partIndex]).toMatchObject({
+                type: 'text',
+                text: expected,
+              });
             });
           }
         }

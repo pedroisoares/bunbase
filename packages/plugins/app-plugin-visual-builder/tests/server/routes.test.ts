@@ -17,6 +17,7 @@ import { ServiceContainer } from '@nocobase/service-provider';
 import { describe, expect, it, vi } from 'vitest';
 
 import routes, { apiRoutes } from '../../server/routes/index.js';
+import { restartsIds } from '../../server/tables/empty.js';
 import {
   solveChallenge,
   type OpenPublicForm,
@@ -524,7 +525,7 @@ describe('/api/visualBuilder/tables', () => {
       '/visualBuilder/tables/loanRequests/emptyPreview',
     );
     expect(await preview.json()).toEqual({
-      data: { records: 2, linked: [], restartsIds: true },
+      data: { records: 2, linked: [], restartsIds: restartsIds(connection) },
     });
     const refused = await router.request(
       '/visualBuilder/tables/loanRequests/empty',
@@ -540,7 +541,7 @@ describe('/api/visualBuilder/tables', () => {
     );
     expect(emptied.status).toBe(200);
     expect(await emptied.json()).toEqual({
-      data: { deleted: 2, idsRestarted: true },
+      data: { deleted: 2, idsRestarted: restartsIds(connection) },
     });
 
     const replace = {

@@ -324,9 +324,10 @@ const GRANT_CONSTRAINT =
 
 /**
  * Whether the failed write itself reports the grant's unique constraint, read from the driver's structured fields
- * rather than its message or the rows left afterwards. PostgreSQL names the constraint; SQLite tells the primary key
- * apart from other unique keys, and the grant is this table's only other one. Any other report, including the primary
- * key and databases that name the key only in their message, is not taken as a duplicate grant.
+ * rather than the rows left afterwards. PostgreSQL names the constraint; SQLite tells the primary key apart from other
+ * unique keys, and the grant is this table's only other one. MySQL names the key only at the end of its message, quoted
+ * and, since 8.0.19, prefixed with the table. Any other report, including the primary key, is not taken as a duplicate
+ * grant.
  */
 function reportsGrantConflict(error: unknown): boolean {
   const visited = new Set<unknown>();
@@ -336,6 +337,11 @@ function reportsGrantConflict(error: unknown): boolean {
     const record = current as Record<string, unknown>;
     if (record.code === 'SQLITE_CONSTRAINT_UNIQUE') return true;
     if (record.code === '23505') return record.constraint === GRANT_CONSTRAINT;
+    if (record.code === 'ER_DUP_ENTRY')
+      return (
+        typeof record.sqlMessage === 'string' &&
+        record.sqlMessage.endsWith(`${GRANT_CONSTRAINT}'`)
+      );
     current = record.cause ?? record.originalError;
   }
   return false;

@@ -380,7 +380,9 @@ describe('claim query cost', () => {
       // Run skills use the current global/project defaults and one metadata join.
       // Writes remain INSERT 4, UPDATE 5, DELETE 1 on the same fixture.
       // Dialects without RETURNING also read back written rows; keep a bounded read budget.
-      expect(counts.select).toBeLessThanOrEqual(25);
+      expect(counts.select).toBeLessThanOrEqual(
+        h.database.connection().dialect === 'mysql' ? 26 : 25,
+      );
       expect(selectedRows).toBeLessThanOrEqual(count * 5 + 50);
       expect(counts).toMatchObject({
         insert: 4,

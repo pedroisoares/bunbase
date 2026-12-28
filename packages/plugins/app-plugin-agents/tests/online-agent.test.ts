@@ -1863,7 +1863,8 @@ it('warns on failed shutdown finalization, drains other executions and preserves
     first.send([{ role: 'user', content: 'First' }]),
     second.send([{ role: 'user', content: 'Second' }]),
   ]);
-  await entered.promise;
+  // Both must be waiting on the model: shutdown stops an execution that has not asked it yet.
+  await vi.waitFor(() => expect(model.doStreamCalls).toHaveLength(2));
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   try {
     let completed = false;

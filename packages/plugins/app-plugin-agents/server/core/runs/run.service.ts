@@ -1604,7 +1604,7 @@ export function createRunService(deps: RunServiceDeps): RunService {
 
     cancel: (runId, byUserId, outer, request) =>
       tx.run(async (unit) => {
-        const run = await require(unit.conn, runId);
+        let run = await require(unit.conn, runId);
         if (isTerminal(run.status))
           throw new ProtocolError(
             'RUN_NOT_ACTIVE',
@@ -1636,16 +1636,32 @@ export function createRunService(deps: RunServiceDeps): RunService {
         }
         if (!run.cancelRequestedAt) {
           const now = clock.now().toISOString();
-          const updated = await runsRepo(unit.conn).updateMany({
-            filter: { id: run.id, status: run.status, revision: run.revision },
-            values: {
-              cancelRequestedAt: now,
-              cancelledById: byUserId,
-              updatedAt: now,
-            },
-          });
-          if (updated.updatedCount !== 1)
-            throw conflict('The run changed; try again.');
+          // The runner's own reports move a running run on too; a stop only gives up when they keep doing so.
+          for (let attempt = 0; ; attempt += 1) {
+            const updated = await runsRepo(unit.conn).updateMany({
+              filter: {
+                id: run.id,
+                status: run.status,
+                revision: run.revision,
+              },
+              values: {
+                cancelRequestedAt: now,
+                cancelledById: byUserId,
+                updatedAt: now,
+              },
+            });
+            if (updated.updatedCount === 1) break;
+            const current = await require(unit.conn, runId);
+            if (isTerminal(current.status))
+              throw new ProtocolError(
+                'RUN_NOT_ACTIVE',
+                `The run is ${current.status}.`,
+              );
+            if (current.cancelRequestedAt) return toRun(current);
+            if (attempt === 2 || current.status === 'queued')
+              throw conflict('The run changed; try again.');
+            run = current;
+          }
           await deps.subjects.get(run.subjectKind)?.sink?.onCancelRequested?.(
             unit,
             toRun({

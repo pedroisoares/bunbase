@@ -523,7 +523,9 @@ it.each(['save', 'finish'] as const)(
       countSchema,
     );
     await vi.waitFor(async () => {
-      expect((await job.try()).ok).toBe(false);
+      // Not readable while it runs, and refused once finalizing it has failed.
+      const read = await job.try().catch(() => ({ ok: false }));
+      expect(read.ok).toBe(false);
       expect(f!.prompts).toHaveLength(1);
     });
     await vi.waitFor(() => expect(f!.errors).toHaveLength(1));

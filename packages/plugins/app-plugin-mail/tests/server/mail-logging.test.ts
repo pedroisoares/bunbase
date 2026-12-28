@@ -7,8 +7,18 @@ import { ServiceContainer } from '@nocobase/service-provider';
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 import { mailLogError, writeMailLog } from '../../server/logging.js';
+import { redactMailText } from '../../server/redaction.js';
 
 describe('Mail error serialization', () => {
+  it('redacts addresses, also in a text of a megabyte without spaces', () => {
+    expect(redactMailText("to a.b@example.com, 'c@d.example!e@f.example")).toBe(
+      'to ***@example.com, ***@d.example***@f.example',
+    );
+    const started = Date.now();
+    expect(redactMailText('x'.repeat(1024 * 1024))).toBe('x'.repeat(200));
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+
   it('writes readable structured Mail errors through the production file transport', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'mail-file-logging-'));
     const config = new AppConfig();

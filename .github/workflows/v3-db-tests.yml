@@ -40,13 +40,17 @@ concurrency:
 
 jobs:
   test:
-    name: Database tests (${{ matrix.dialect }})
+    name: Database tests (${{ matrix.dialect }}, ${{ matrix.part }})
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # Each test migrates a database of its own, which takes seconds on a server. The agents plugin alone has enough of
+      # them to run for hours, so its test files are split over jobs of their own. The mail plugin and the examples
+      # template, the next longest, share one, and every other package runs in another.
       matrix:
+        part: ${{ inputs.filter && fromJSON('["selected"]') || fromJSON('["others","mail and examples","agents 1/4","agents 2/4","agents 3/4","agents 4/4"]') }}
         dialect: ${{ github.event_name == 'schedule' && fromJSON('["postgres","mysql"]') || fromJSON(format('["{0}"]', inputs.dialect)) }}
     steps:
       - name: Check out repository
@@ -62,6 +66,13 @@ jobs:
         with:
           node-version: 24
 
+      # @nocobase/app-cli's tests run the real pnpm, which the runner does not have.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+          run_install: false
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
@@ -72,12 +83,17 @@ jobs:
         env:
           DIALECT: ${{ matrix.dialect }}
           FILTER: ${{ inputs.filter }}
+          PART: ${{ matrix.part }}
+          AGENTS: '@nocobase/app-plugin-agents'
+          MAIL: '@nocobase/app-plugin-mail'
+          EXAMPLES: '@nocobase/app-template-examples'
         run: |
-          if [[ -n "$FILTER" ]]; then
-            bun run test:db "$DIALECT" --filter "$FILTER"
-          else
-            bun run test:db "$DIALECT" --all
-          fi
+          case "$PART" in
+            selected) bun run test:db "$DIALECT" --filter "$FILTER" ;;
+            others) bun run test:db "$DIALECT" --all --exclude "$AGENTS" --exclude "$MAIL" --exclude "$EXAMPLES" ;;
+            'mail and examples') bun run test:db "$DIALECT" --filter "$MAIL" --filter "$EXAMPLES" ;;
+            *) bun run test:db "$DIALECT" --filter "$AGENTS" -- "--shard=${PART#agents }" ;;
+          esac
 
   plan:
     name: Select database suites

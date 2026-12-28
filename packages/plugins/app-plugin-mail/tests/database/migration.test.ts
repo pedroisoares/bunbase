@@ -48,6 +48,7 @@ const MIGRATIONS = [
   '202610250001_mail_imap_message_locations',
   '202611180001_mail_account_sync_folders',
   '202611210001_mail_log_created_indexes',
+  '202612270001_mail_long_text',
 ] as const;
 const sources = [
   {
@@ -437,6 +438,52 @@ describeMigration('202611210001_mail_log_created_indexes', {
     await expectCollection('mailSubmissions').toHaveIndex(['createdAt', 'id']);
   },
 });
+
+describeMigration('202612270001_mail_long_text', {
+  sources,
+  before: async ({ connection }) => {
+    await connection
+      .repository('mailTemplates')
+      .createOne({ values: template('existing', 'Hello') });
+  },
+  up: async ({ connection, expectCollection }) => {
+    for (const [collection, field, nullable] of [
+      ['mailMessages', 'recipientsSearch', true],
+      ['mailMessages', 'text', true],
+      ['mailMessages', 'html', true],
+      ['mailTemplates', 'text', true],
+      ['mailTemplates', 'html', true],
+      ['mailSignatures', 'text', false],
+      ['mailSignatures', 'html', true],
+    ] as const)
+      await expectCollection(collection).toHaveField(field, {
+        type: 'text',
+        nullable,
+      });
+    const templates = connection.repository('mailTemplates');
+    expect(
+      await templates.findOne({ filter: { name: 'existing' } }),
+    ).toMatchObject({ html: 'Hello' });
+    const html = 'x'.repeat(200_000);
+    await templates.createOne({ values: template('long', html) });
+    expect(await templates.findOne({ filter: { name: 'long' } })).toMatchObject(
+      { html },
+    );
+    await templates.deleteMany({ filter: { name: 'long' } });
+  },
+});
+
+function template(name: string, html: string) {
+  return {
+    id: randomUUID(),
+    name,
+    subject: name,
+    html,
+    ownerId: 'alice',
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+}
 
 async function migrateUp(database: DatabaseManager) {
   return database.createMigrator(sources[0]).latest();

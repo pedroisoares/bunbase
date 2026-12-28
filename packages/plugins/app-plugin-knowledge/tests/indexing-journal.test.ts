@@ -50,13 +50,17 @@ describe('transactional Knowledge source journal', () => {
       filter: { id: 'global' },
     });
     const original = f.h.database.transaction.bind(f.h.database);
-    vi.spyOn(f.h.database, 'transaction').mockImplementationOnce(async (fn) =>
-      original(async (conn) => {
-        await fn(conn);
-        throw new Error('Injected rollback.');
-      }),
-    );
+    // Every transaction until the create has failed: the indexer runs its own beside it and may come first.
+    const transaction = vi
+      .spyOn(f.h.database, 'transaction')
+      .mockImplementation(async (fn) =>
+        original(async (conn) => {
+          await fn(conn);
+          throw new Error('Injected rollback.');
+        }),
+      );
     await expect(f.create()).rejects.toThrow('Injected rollback.');
+    transaction.mockRestore();
     expect(await sourcesRepo(f.h.database.connection()).findMany()).toEqual([]);
     expect(
       (

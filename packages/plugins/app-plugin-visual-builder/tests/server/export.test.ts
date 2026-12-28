@@ -86,6 +86,7 @@ async function runMigrations(
       };
       await loaded.up({
         builder: connection.builder,
+        connection,
         repository: (collection: string) => connection.repository(collection),
       } as never);
     }
@@ -314,13 +315,17 @@ test('the exported migration takes over the builder table and its records', asyn
       },
       { name: 'returned', kind: 'boolean', title: 'Devolvido' },
       { name: 'takenAt', kind: 'datetime', title: 'Retirado em' },
+      { name: 'notes', kind: 'longText', title: 'Observações' },
     ],
   });
+  // More than MySQL's TEXT holds.
+  const notes = 'x'.repeat(100_000);
   const first = await records.create('loanRequests', {
     borrower: 'Ana',
     item: 'Notebook',
     returned: true,
     takenAt: '2026-12-01T13:30:00.000Z',
+    notes,
   });
   await records.create('loanRequests', { borrower: 'Bruno', item: 'Projetor' });
 
@@ -346,6 +351,7 @@ test('the exported migration takes over the builder table and its records', asyn
     borrower: 'Ana',
     item: 'Notebook',
     returned: true,
+    notes,
   });
   expect(new Date(String(rows[0]?.takenAt)).toISOString()).toBe(
     '2026-12-01T13:30:00.000Z',

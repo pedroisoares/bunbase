@@ -555,8 +555,11 @@ export function createIssueQueries(deps: QueryDeps): IssueQueries {
           )
           .where('type', '=', 'blockedBy')
           .compile();
-        const candidates = (await client
-          .withNotMaterialized('visible', raw(readableIds))
+        // Only PostgreSQL and SQLite take the hint; Knex refuses it for the other databases.
+        const scoped = ['postgres', 'sqlite'].includes(conn.dialect)
+          ? client.withNotMaterialized('visible', raw(readableIds))
+          : client.with('visible', raw(readableIds));
+        const candidates = (await scoped
           .select('id')
           .from('visible')
           .whereIn(

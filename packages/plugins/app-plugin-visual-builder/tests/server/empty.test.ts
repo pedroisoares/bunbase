@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createDatabaseTest } from '@nocobase/app-testing/server';
 import { expect } from 'vitest';
 
+import { restartsIds } from '../../server/tables/empty.js';
 import { VisualBuilderImport } from '../../server/tables/import.js';
 import { VisualBuilderRecords } from '../../server/tables/records.js';
 import { VisualBuilderTables } from '../../server/tables/service.js';
@@ -65,7 +66,7 @@ test('empties a table confirmed by its name, with its history, and starts its id
   expect(await tables.emptyPreview('places')).toEqual({
     records: 3,
     linked: [],
-    restartsIds: true,
+    restartsIds: restartsIds(connection),
   });
 
   for (const confirm of [undefined, '', 'Locais', 'tickets'])
@@ -76,13 +77,13 @@ test('empties a table confirmed by its name, with its history, and starts its id
 
   expect(await tables.empty('places', 'places')).toEqual({
     deleted: 3,
-    idsRestarted: true,
+    idsRestarted: restartsIds(connection),
   });
   expect((await records.list('places', page)).total).toBe(0);
   expect((await records.changes('places', third.id, page)).total).toBe(0);
 
   const again = await records.create('places', { acronym: 'NOVO', code: 1 });
-  expect(again.id).toBe(1);
+  expect(again.id).toBe(restartsIds(connection) ? 1 : 4);
   expect((await records.changes('places', again.id, page)).total).toBe(1);
   expect(
     (await tables.get('places')).fields.map((field) => field.name),
@@ -111,7 +112,7 @@ test('refuses to empty a table while records of another table link to its record
         count: 1,
       },
     ],
-    restartsIds: true,
+    restartsIds: restartsIds(connection),
   });
   await expect(tables.empty('places', 'places')).rejects.toMatchObject({
     reason: 'TABLE_RECORDS_LINKED',
@@ -158,9 +159,11 @@ test('replaces the records of a table with an imported file, starting the ids at
     ...page,
     sort: { field: 'id', direction: 'asc' },
   });
+  // Where the ids carry on, they follow the three records replaced.
+  const first = restartsIds(connection) ? 1 : 4;
   expect(list.records.map((record) => [record.id, record.acronym])).toEqual([
-    [1, 'BLOCO'],
-    [2, 'SALA2'],
+    [first, 'BLOCO'],
+    [first + 1, 'SALA2'],
   ]);
 });
 

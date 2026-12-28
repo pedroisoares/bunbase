@@ -23,6 +23,7 @@ test('runs each filtered package test script with the remaining arguments', () =
     dialect: 'postgres',
     all: false,
     filters: ['@nocobase/app-plugin-scheduler', '@nocobase/db-testing'],
+    excluded: [],
     testArguments: ['tests/database.test.ts'],
   });
   const { command, args } = testDbCommand(parsed);
@@ -35,6 +36,7 @@ test('runs each filtered package test script with the remaining arguments', () =
     '@nocobase/db-testing',
     '--concurrency=1',
     '--no-bail',
+    '--no-sort',
     '--',
     'tests/database.test.ts',
   ]);
@@ -46,8 +48,13 @@ test('accepts --all in place of filters', () => {
     dialect: 'mysql',
     all: true,
     filters: [],
+    excluded: [],
     testArguments: [],
   });
+  assert.deepEqual(
+    parseTestDbArguments(['mysql', '--all', '--exclude', 'x']).excluded,
+    ['x'],
+  );
 });
 
 test('refuses to run the whole workspace or a malformed request', () => {
@@ -59,6 +66,8 @@ test('refuses to run the whole workspace or a malformed request', () => {
     ['postgres', '--filter'],
     ['postgres', '--filter', 'x', 'tests/a.test.ts'],
     ['postgres', '--all', '--filter', 'x'],
+    ['postgres', '--filter', 'x', '--exclude', 'y'],
+    ['postgres', '--all', '--exclude'],
   ]) {
     assert.throws(
       () => parseTestDbArguments(argv),

@@ -94,6 +94,7 @@ export function definitionOf(
   field: FieldInput,
   required: boolean,
   target?: string,
+  dialect?: string,
 ): AnyFieldDefinition {
   const base = {
     name: field.name,
@@ -136,7 +137,12 @@ export function definitionOf(
     case 'user':
       return { ...base, type: 'string', length: USER_COLUMN_LENGTH };
     case 'longText':
-      return { ...base, type: 'text' };
+      // MySQL's TEXT holds 64 KB, less than the longest long text a record may hold (MAX_LONG_TEXT_LENGTH).
+      return {
+        ...base,
+        type: 'text',
+        ...(dialect === 'mysql' ? { db: { nativeType: 'longtext' } } : {}),
+      };
     case 'integer':
       return { ...base, type: 'integer' };
     case 'decimal':
@@ -702,7 +708,12 @@ export class VisualBuilderTables {
         const fields: AnyFieldDefinition[] = [
           { name: 'id', type: 'increments', primaryKey: true, title: 'ID' },
           ...change.fields.map((field) =>
-            definitionOf(field, !!field.required),
+            definitionOf(
+              field,
+              !!field.required,
+              undefined,
+              this.connection().dialect,
+            ),
           ),
           {
             name: 'createdAt',
@@ -775,7 +786,12 @@ export class VisualBuilderTables {
           {
             type: 'addField',
             collection: collectionNameOf(change.table),
-            field: definitionOf(change.field, false),
+            field: definitionOf(
+              change.field,
+              false,
+              undefined,
+              this.connection().dialect,
+            ),
           },
           ...(index
             ? [

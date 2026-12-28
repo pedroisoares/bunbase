@@ -22,16 +22,23 @@ export function redactMailText(
     ]);
   for (const secret of variants.sort((a, b) => b.length - a.length))
     text = text.split(secret).join('[REDACTED]');
-  return text
-    .replace(/\b(?!file:)[a-z][a-z0-9+.-]*:\/\/[^\s]+/giu, '[URL]')
-    .replace(
-      /\b(?:AUTH(?:ENTICATE)?|LOGIN|Bearer|Basic)\s+[^\r\n]*/giu,
-      '[REDACTED]',
-    )
-    .replace(
-      /\b(?:password|pass|secret|token|api[_-]?key|access_token|accessToken|refresh_token|refreshToken|client_secret|clientSecret|code_verifier|credentialReference|authorization|code|state)["']?\s*[=:]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/giu,
-      '[REDACTED]',
-    )
-    .replace(/[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@([A-Z0-9.-]+)/giu, '***@$1')
-    .slice(0, 200);
+  return (
+    text
+      .replace(/\b(?!file:)[a-z][a-z0-9+.-]*:\/\/[^\s]+/giu, '[URL]')
+      .replace(
+        /\b(?:AUTH(?:ENTICATE)?|LOGIN|Bearer|Basic)\s+[^\r\n]*/giu,
+        '[REDACTED]',
+      )
+      .replace(
+        /\b(?:password|pass|secret|token|api[_-]?key|access_token|accessToken|refresh_token|refreshToken|client_secret|clientSecret|code_verifier|credentialReference|authorization|code|state)["']?\s*[=:]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/giu,
+        '[REDACTED]',
+      )
+      // The domain is optional so that a long run of characters without one is passed over once; requiring it here makes
+      // the expression try again from each of them, which takes minutes on a database error that quotes a mail's body.
+      .replace(
+        /[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+(@[A-Z0-9.-]+)?/giu,
+        (run, domain?: string) => (domain ? `***${domain}` : run),
+      )
+      .slice(0, 200)
+  );
 }

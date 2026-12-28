@@ -389,6 +389,12 @@ it('locks save and submit through refresh and replays an uncertain submission wi
         'The previous result is uncertain. Retry the same action with the original data before editing.',
       ),
     ).toBeVisible();
+    // The message shows from the start of the attempt; until its response arrives the page does not let go.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Submit onboarding' }),
+      ).toBeEnabled(),
+    );
     // An unknown outcome never locks the page: leaving asks, and "Keep editing" stays for the retry.
     await userEvent.click(
       screen.getByRole('link', { name: 'Back to onboarding', exact: true }),

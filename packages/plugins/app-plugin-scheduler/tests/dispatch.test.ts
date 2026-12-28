@@ -221,6 +221,24 @@ describe('@nocobase/app-plugin-scheduler', () => {
     const occurrences = new ScheduleOccurrenceStore(database);
     const context = { scheduleId: 'schedule-1', occurrenceId: 'racing' };
 
+    // Neither delivery goes on before both have found no occurrence; one that finds a running occurrence restarts it, as
+    // it does after a crash.
+    const reads = occurrences as unknown as {
+      find(id: string): Promise<unknown>;
+    };
+    const find = reads.find.bind(occurrences);
+    let waiting = 2;
+    let release!: () => void;
+    const bothRead = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(reads, 'find').mockImplementation(async (id) => {
+      const found = await find(id);
+      if (--waiting === 0) release();
+      await bothRead;
+      return found;
+    });
+
     const actions = await Promise.all([
       occurrences.start(context, 'hash', 'test'),
       occurrences.start(context, 'hash', 'test'),

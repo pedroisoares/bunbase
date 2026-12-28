@@ -145,6 +145,11 @@ function literal(value: unknown, indent = ''): string {
     .join('\n')}\n${indent}}`;
 }
 
+/** The database options of a long text column: MySQL's `TEXT` holds 64 KB, less than a record's long text may. */
+const LONG_TEXT_COLUMN = new Code(
+  "connection.dialect === 'mysql' ? { nativeType: 'longtext' } : {}",
+);
+
 const pad = (value: number): string => String(value).padStart(2, '0');
 
 /** The migrations' prefix, the instant to the minute in UTC (`202611301405`), so they sort after older ones. */
@@ -168,10 +173,13 @@ function userFields(table: TableView): FieldView[] {
  * it linked to, found by its place among the ids of its builder table, which the last migration drops.
  */
 function migrationOf(table: TableView, name: string): string {
+  const longTexts = userFields(table).some(
+    (field) => field.kind === 'longText',
+  );
   const fields = [
     { name: 'id', type: 'increments', primaryKey: true, title: 'ID' },
-    ...userFields(table).map((field) =>
-      definitionOf(
+    ...userFields(table).map((field) => ({
+      ...definitionOf(
         {
           name: field.name,
           kind: field.kind as Exclude<FieldView['kind'], 'system'>,
@@ -183,7 +191,9 @@ function migrationOf(table: TableView, name: string): string {
         field.required,
         field.target,
       ),
-    ),
+      // The export may be installed on another database, so its migration chooses the column's type when it runs.
+      ...(field.kind === 'longText' ? { db: LONG_TEXT_COLUMN } : {}),
+    })),
     {
       name: 'createdAt',
       type: 'datetimeTz',
@@ -293,7 +303,7 @@ const migration: MigrationDefinition = defineMigration({
   // Rolling back would drop the records the table took over from the builder.
   irreversible: true,
   async up(context) {
-    const { builder } = context;
+    const { builder${longTexts ? ', connection' : ''} } = context;
     await builder.apply([
       {
         type: 'createCollection',

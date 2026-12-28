@@ -129,12 +129,13 @@ export async function hierarchySource(
       ]),
     );
   if (query.q?.trim()) {
+    // Not a backslash, which MySQL also reads as an escape inside the string literal that names the character.
     const pattern = `%${query.q
       .trim()
       .toLowerCase()
-      .replace(/[\\%_]/gu, '\\$&')}%`;
+      .replace(/[!%_]/gu, '!$&')}%`;
     selected.whereRaw(
-      "(lower(??) like ? escape '\\' or lower(??) like ? escape '\\')",
+      "(lower(??) like ? escape '!' or lower(??) like ? escape '!')",
       ['title', pattern, 'identifier', pattern],
     );
   }
